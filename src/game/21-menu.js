@@ -1,0 +1,641 @@
+    /* ---------- Menu 2.0: diário, talentos, mochila, bestiário, conquistas, save ---------- */
+    var MENU_MODES = { menu: 1, journal: 1, talents: 1, bag: 1, bestiary: 1, achv: 1, save: 1, help: 1, settings: 1 };
+    var TALENTS = [
+      { id: "poder",  name: "Poder",  desc: "+1 ATK por ponto. Com 2 pts: Corte Brutal." },
+      { id: "vital",  name: "Vitalidade", desc: "+4 HP máx. por ponto. Com 2 pts: Luz Restauradora." },
+      { id: "arcano", name: "Arcano", desc: "+2 MP máx. e +1 de dano de fogo por ponto. Com 2 pts: Tempestade Arcana." },
+      { id: "guarda", name: "Guarda", desc: "+1 DEF por ponto. Com 1 pt: Postura de Ferro." }
+    ];
+    function questStatusText(q) {
+      var st = S.quests[q.id];
+      if (st === "done") return "Recompensa entregue.";
+      if (st === "none") return "Fale com " + q.giverName + " na vila.";
+      var prog = q.type === "shroom" ? S.qprog.shrooms : S.qprog[q.id];
+      if (prog >= q.target) return "Entregue a " + q.giverName + ": " + q.rewardText + ".";
+      return prog + "/" + q.target + " · Recompensa: " + q.rewardText + ".";
+    }
+    function renderMenuPanel() {
+      // Fase 2: menus com abas/categorias, título e VOLTAR que fecha
+      // o menu em uma ação, direto para a exploração.
+      var TABS = [
+        ["menu", "♞ Herói"], ["journal", "✎ Diário"], ["talents", "✦ Talentos"],
+        ["bag", "▣ Mochila"], ["bestiary", "♜ Bestiário"], ["achv", "★ Conquistas"],
+        ["save", "▤ Salvar"], ["settings", "⚙ Ajustes"], ["help", "? Ajuda"]
+      ];
+      function menuHead(title) {
+        var tabs = TABS.map(function (t) {
+          return '<button class="tab-btn' + (S.mode === t[0] ? " active" : "") +
+            '" data-act="go-' + t[0] + '" type="button"' +
+            (S.mode === t[0] ? ' aria-current="page"' : "") + '>' + t[1] + '</button>';
+        }).join("");
+        return '<div class="menu-head"><div class="speaker">' + title + '</div>' +
+          '<button class="act-btn gold back-btn" data-act="menu-close" type="button">✕ VOLTAR</button></div>' +
+          '<nav class="tabs" aria-label="Seções do menu">' + tabs + '</nav>';
+      }
+      var back = '<div class="actions dialog-actions"><button class="act-btn" data-act="menu-close" type="button">VOLTAR</button></div>';
+      if (S.mode === "menu") {
+        function statCard(k, v) {
+          return '<div class="stat-card"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
+        }
+        function barRow(tag, cls, val, max) {
+          return '<div class="bar"><label><span class="tag-' + cls + '">' + tag + '</span>' +
+            '<span class="num">' + val + '/' + max + '</span></label>' +
+            '<span class="track"><span class="fill ' + cls + '" style="width:' +
+            Math.max(0, Math.min(100, Math.round(100 * val / max))) + '%"></span></span></div>';
+        }
+        panel.innerHTML =
+          menuHead("PERSONAGEM") +
+          '<div class="char-head"><div class="portrait-frame">' +
+          '<canvas width="66" height="66" aria-hidden="true"></canvas></div>' +
+          '<div><div class="char-title"></div>' +
+          '<div class="char-sub">Nível ' + S.lvl + ' · ' + locLabel(S.mapId) + ' · ' + phase() + '</div></div></div>' +
+          '<div class="char-bars">' +
+          barRow("HP", "hp", S.hp, effMaxHp()) + barRow("MP", "mp", S.mp, effMaxMp()) +
+          barRow("XP", "xp", S.xp, xpNeed()) + '</div>' +
+          '<div class="stat-grid">' +
+          statCard("⚔ ATK", effAtkDisp()) + statCard("⛨ DEF", effDefDisp()) +
+          statCard("● Ouro", S.gold) + statCard("✦ Pts talento", S.talentPts) +
+          statCard("Poções", S.potions) + statCard("Essências", S.ess) +
+          statCard("Elixires", S.elixirs) + statCard("Fragmentos", S.fragments) +
+          statCard("Monstros", S.kills) + statCard("Amanhecer", equippedCount() + "/8") +
+          '</div>' +
+          '<div class="list-row">' + (S.sword ? "Espada de Aço (ATK +3)" : "Espada curta") +
+          ' · ' + (S.armor ? "Armadura de Couro (DEF +2)" : "Roupas de viagem") +
+          (S.amulet ? ' · Amuleto do Amanhecer (ATK +2, DEF +2)' : '') +
+          (ceremonyDone()
+            ? '<br>Classe: <b>' + classById(S.player.class).name + '</b> · Crítico base ' +
+              Math.round(effCrit() * 100) + '% · ' + costaHint()
+            : S.bossDead ? '<br>Classe: fale com Eldrin em Pedraverde para escolher seu caminho.' : '') +
+          '</div>' +
+          ngPlusMenuHtml() +
+          back;
+        panel.querySelector(".char-title").textContent = S.name.toUpperCase();
+        paintPortrait(panel.querySelector(".char-head canvas"), S.name);
+        return;
+      }
+      if (S.mode === "settings") {
+        ensureDesafioState();
+        var dz = S.desafio;
+        function relBtn(key, label) {
+          return '<button class="act-btn" data-act="desafio-' + key +
+            '" type="button" aria-pressed="' + (dz.reliquias[key] ? "true" : "false") +
+            '">' + label + ": " + (dz.reliquias[key] ? "LIGADA" : "DESLIGADA") + "</button>";
+        }
+        panel.innerHTML =
+          menuHead("AJUSTES") +
+          '<div class="speaker">RELÍQUIAS DE DIFICULDADE · CAPÍTULO II</div>' +
+          '<div class="list-row">Valem nos encontros do Capítulo II e são capturadas ao iniciar cada luta — mudar aqui vale da próxima luta. O Capítulo I mantém suas regras.</div>' +
+          '<div class="menu-list">' +
+          '<button class="act-btn" data-act="desafio-preset" type="button">PRESET: ' +
+          DESAFIO_PRESETS[dz.preset].label.toUpperCase() +
+          " (dano inimigo ×" + String(DESAFIO_PRESETS[dz.preset].factor).replace(".", ",") +
+          ")</button>" +
+          relBtn("vigor", "VIGOR INIMIGO (HP INIMIGO ×1,25)") +
+          relBtn("semPocoes", "SEM POÇÕES EM COMBATE") +
+          relBtn("semFuga", "SEM FUGA EM COMBATE") +
+          '<button class="act-btn" data-act="desafio-aperto" type="button" aria-pressed="' +
+          (dz.aperto ? "true" : "false") + '">APERTO CRONOMETRADO (+25% XP/OURO EM 42S): ' +
+          (dz.aperto ? "LIGADO" : "DESLIGADO") + "</button>" +
+          '<button class="act-btn" data-act="a11y-aperto" type="button" aria-pressed="' +
+          (prefSemCronometro ? "true" : "false") +
+          '">DESATIVAR APERTO CRONOMETRADO (ACESSIBILIDADE): ' +
+          (prefSemCronometro ? "LIGADO" : "DESLIGADO") + "</button>" +
+          '</div>' +
+          '<div class="speaker" style="margin-top:14px">ACESSIBILIDADE</div>' +
+          '<div class="menu-list">' +
+          '<button class="act-btn" data-act="a11y-motion" type="button">REDUZIR MOVIMENTO: ' + (prefReduceMotion ? "LIGADO" : "DESLIGADO") + '</button>' +
+          '<button class="act-btn" data-act="a11y-flash" type="button">REDUZIR FLASHES: ' + (prefReduceFlash ? "LIGADO" : "DESLIGADO") + '</button>' +
+          '<button class="act-btn" data-act="camera-zoom" type="button">ZOOM DA EXPLORAÇÃO: ' + (CAM.mode === "geral" ? "GERAL (MAPA INTEIRO)" : "APROXIMADO") + '</button>' +
+          '<button class="act-btn" data-act="quality-toggle" type="button">QUALIDADE VISUAL: ' + (prefQualityLow ? "BAIXA" : "AUTOMÁTICA") + '</button>' +
+          '<button class="act-btn" data-act="hud-toggle" type="button">HUD: ' + (prefHudCompact ? "COMPACTO" : "COMPLETO") + '</button>' +
+          '<button class="act-btn" data-act="guide-toggle" type="button" aria-pressed="' + (prefGuideTrail ? "true" : "false") + '">TRAÇADO DOURADO DA MISSÃO: ' + (prefGuideTrail ? "LIGADO" : "DESLIGADO") + '</button>' +
+          '<button class="act-btn" data-act="perf-toggle" type="button">MEDIDOR DE FPS: ' + (prefPerfHud ? "LIGADO" : "DESLIGADO") + '</button>' +
+          (isPortrait()
+            ? '<button class="act-btn" data-act="input-mode" type="button">CONTROLE DE MOVIMENTO: ' +
+              (inputModePref === "dpad" ? "DIRECIONAL" : "JOYSTICK") + '</button>'
+            : '') +
+          '</div>' +
+          '<div class="speaker" style="margin-top:14px">IMPACTO E MOVIMENTO</div>' +
+          '<div class="menu-list">' +
+          juiceToggleBtn("global", "EFEITOS DE IMPACTO") +
+          juiceToggleBtn("pausa", "PAUSA DE IMPACTO") +
+          juiceToggleBtn("shake", "TREMOR DA ARENA") +
+          juiceToggleBtn("squash", "AMASSAR NO IMPACTO") +
+          juiceToggleBtn("flash", "CLARÃO NO ALVO") +
+          juiceToggleBtn("particulas", "PARTÍCULAS DE IMPACTO") +
+          juiceToggleBtn("numeros", "NÚMEROS DE DANO") +
+          juiceToggleBtn("cadeados", "CADEADOS DE PREPARAÇÃO") +
+          juiceToggleBtn("camera", "CÂMERA SUAVE") +
+          juiceToggleBtn("somImpacto", "SOM DE IMPACTO") +
+          juiceToggleBtn("somPasso", "SOM DE PASSOS") +
+          juiceToggleBtn("pitch", "VARIAÇÃO DE TOM") +
+          '</div>' +
+          '<div class="speaker" style="margin-top:14px">ÁUDIO</div>' +
+          '<div class="vol-row"><label for="volMaster">Mestre</label><input type="range" id="volMaster" data-vol="master" min="0" max="100" step="1" value="' + Math.round(audioVols.master * 100) + '"><span class="vol-val">' + Math.round(audioVols.master * 100) + '%</span></div>' +
+          '<div class="vol-row"><label for="volMusic">Música</label><input type="range" id="volMusic" data-vol="music" min="0" max="100" step="1" value="' + Math.round(audioVols.music * 100) + '"><span class="vol-val">' + Math.round(audioVols.music * 100) + '%</span></div>' +
+          '<div class="vol-row"><label for="volAmbient">Ambiente</label><input type="range" id="volAmbient" data-vol="ambient" min="0" max="100" step="1" value="' + Math.round(audioVols.ambient * 100) + '"><span class="vol-val">' + Math.round(audioVols.ambient * 100) + '%</span></div>' +
+          '<div class="vol-row"><label for="volSfx">Efeitos</label><input type="range" id="volSfx" data-vol="sfx" min="0" max="100" step="1" value="' + Math.round(audioVols.sfx * 100) + '"><span class="vol-val">' + Math.round(audioVols.sfx * 100) + '%</span></div>' +
+          '<div class="vol-row"><label for="volUi">Interface</label><input type="range" id="volUi" data-vol="ui" min="0" max="100" step="1" value="' + Math.round(audioVols.ui * 100) + '"><span class="vol-val">' + Math.round(audioVols.ui * 100) + '%</span></div>' +
+          '<div class="menu-list"><button class="act-btn" data-act="audio-mute" type="button">' +
+          (isPortrait() ? 'SOM: ' + (soundOn ? "LIGADO" : "DESLIGADO")
+                        : 'MUDO GERAL: ' + (soundOn ? "DESLIGADO" : "LIGADO")) + '</button></div>' +
+          '<details class="hist"><summary>Detalhes de áudio, qualidade e acessibilidade</summary>' +
+          '<div class="a11y-note">A música muda com a cena e pausa com a aba oculta; volumes ficam neste navegador, fora do save. Qualidade baixa remove partículas decorativas e luzes secundárias — indicações funcionais nunca somem. Reduzir movimento desliga tremor, pausas de impacto, partículas e deslize da câmera; reduzir flashes troca o clarão no alvo por contorno dourado. Cada camada de impacto pode ser desligada sozinha em Impacto e Movimento, sem mudar dano, turnos ou resultados. Nenhuma informação depende só de cor ou flash.</div></details>' +
+          back;
+        return;
+      }
+      if (S.mode === "journal") {
+        ensureDialogState();
+        var h = menuHead("MISSÕES");
+        var mainChip = S.bossDead ? '<span class="chip done">Completa</span>'
+          : S.quest ? '<span class="chip active">Em andamento</span>'
+          : '<span class="chip ready">Disponível</span>';
+        h += '<div class="quest-item"><div class="qname">◆ A LÂMINA DO AMANHECER ' + mainChip + '</div><div>' +
+          (S.bossDead ? "Capítulo I concluído: Malachar derrotado e a Lâmina recuperada." :
+            S.quest ? "Derrote Malachar na Fortaleza Negra, ao norte." : "Fale com o Ancião Eldrin, na vila.") + '</div></div>';
+        if (S.bossDead && !ceremonyDone())
+          h += '<div class="quest-item"><div class="qname">◆ A CERIMÔNIA DE ELDRIN ' +
+            '<span class="chip ready">Disponível</span></div><div>Volte a Pedraverde e fale com Eldrin para escolher sua classe.</div></div>';
+        if (ceremonyDone() && doisDeTresDone())
+          h += '<div class="quest-item"><div class="qname">◆ CAPÍTULO II — OS FRAGMENTOS DO AMANHECER: CONCLUÍDO ' +
+            '<span class="chip done">Completa</span></div><div>' + FECHAMENTO_HOOK + '</div></div>';
+        else if (ceremonyDone())
+          h += '<div class="quest-item"><div class="qname">◆ CAPÍTULO II — OS FRAGMENTOS DO AMANHECER ' +
+            '<span class="chip active">Em andamento</span></div><div>' +
+            classById(S.player.class).name + ': ' + CLASS_CEREMONY[S.player.class].quest +
+            ' ' + costaHint() + '</div></div>';
+        if (ceremonyDone()) {
+          var costaQuests = [
+            { id: "o_farol_apagado", name: "O FAROL APAGADO",
+              desc: farolReady() ? "Volte a Maren para entregar."
+                : S.quests.o_farol_apagado === "active" && farolCommonDone()
+                ? CLASS_CEREMONY[S.player.class].quest
+                : "Limpe os ninhos dos destroços e das ruínas para Maren, no Farol Partido." },
+            { id: "a_rainha_do_farol", name: "A RAINHA DO FAROL",
+              desc: costaMark("costa_rainha") && S.quests.a_rainha_do_farol === "active"
+                ? "Volte a Maren com o Fragmento da Maré."
+                : "Suba a escada do Farol Partido, derrote a Harpia Rainha e recupere o Fragmento da Maré." },
+            { id: "destrocos_de_familia", name: "DESTROÇOS DE FAMÍLIA",
+              desc: costaMark("pertences_de_familia") && S.quests.destrocos_de_familia === "active"
+                ? "Leve os pertences a Tomas, no acampamento."
+                : "Recupere os pertences de Tomas no baú do casco, na praia." }
+          ];
+          costaQuests.forEach(function (cq) {
+            var cst = S.quests[cq.id];
+            var cchip = cst === "done" ? '<span class="chip done">Completa</span>'
+              : cst === "active" ? '<span class="chip active">Em andamento</span>'
+              : '<span class="chip ready">Disponível na Costa</span>';
+            h += '<div class="quest-item"><div class="qname">◆ ' + cq.name + ' ' + cchip +
+              '</div><div>' + cq.desc + '</div></div>';
+          });
+          if (costaMark("fragmento_da_mare"))
+            h += '<div class="quest-item"><div class="qname">✦ FRAGMENTO DA MARÉ ' +
+              '<span class="chip done">Em posse</span></div><div>Recuperado da Harpia Rainha, no topo do Farol Partido.</div></div>';
+          if (fragmentProgress("fragmento_da_mare")) {
+            var minasQuests = [
+              { id: "fumaca_nas_montanhas", name: "FUMAÇA NAS MONTANHAS",
+                desc: costaMark("boca_do_poco_inspecionada") && S.quests.fumaca_nas_montanhas === "active"
+                  ? "Volte a Brann para entregar."
+                  : "Com o mapa de Brann, passe pela galeria e pelo pátio, vença o capataz no portão e inspecione a boca do poço." },
+              { id: "o_coracao_da_mina", name: "O CORAÇÃO DA MINA",
+                desc: fragmentProgress("fragmento_da_brasa") && S.quests.o_coracao_da_mina === "active"
+                  ? "Volte a Brann com o Fragmento da Brasa."
+                  : "Desça pelos trilhos (01→02→03→05→06→07→08→09→10) e derrote O Forjador Cego." },
+              { id: "o_bau_do_capataz", name: "O BAÚ DO CAPATAZ",
+                desc: costaMark("bau_do_capataz") && S.quests.o_bau_do_capataz === "active"
+                  ? "Leve o baú a Brann, no acampamento."
+                  : "Recupere o baú no almoxarifado, ramal 03↔04 do mapa." }
+            ];
+            minasQuests.forEach(function (mq) {
+              var mst = S.quests[mq.id];
+              var mchip = mst === "done" ? '<span class="chip done">Completa</span>'
+                : mst === "active" ? '<span class="chip active">Em andamento</span>'
+                : '<span class="chip ready">Disponível nas Minas</span>';
+              h += '<div class="quest-item"><div class="qname">◆ ' + mq.name + ' ' + mchip +
+                '</div><div>' + mq.desc + '</div></div>';
+            });
+          }
+          if (costaMark("fragmento_da_brasa"))
+            h += '<div class="quest-item"><div class="qname">✦ FRAGMENTO DA BRASA ' +
+              '<span class="chip done">Em posse</span></div><div>Recuperado de O Forjador Cego, na forja cega do Coração da Mina.</div></div>';
+        }
+        if (doisDeTresActive())
+          h += '<div class="quest-item"><div class="qname">◆ DOIS DE TRÊS ' +
+            '<span class="chip active">Em andamento</span></div><div>' +
+            'Volte a Pedraverde e mostre os dois Fragmentos a Eldrin.</div></div>';
+        else if (doisDeTresDone())
+          h += '<div class="quest-item"><div class="qname">◆ DOIS DE TRÊS — CONCLUÍDA ' +
+            '<span class="chip done">Completa</span></div><div>' + FECHAMENTO_HOOK +
+            (doisDeTresPending()
+              ? ' Bálsamo da Mina guardado com Eldrin — resgate falando com ele.'
+              : '') + '</div></div>';
+        QUESTS.forEach(function (q) {
+          var st = S.quests[q.id];
+          var prog = q.type === "shroom" ? S.qprog.shrooms : S.qprog[q.id];
+          var chip = st === "done" ? '<span class="chip done">Completa</span>'
+            : st === "active" && prog >= q.target ? '<span class="chip ready">Pronta para entregar</span>'
+            : st === "active" ? '<span class="chip active">Em andamento ' + prog + '/' + q.target + '</span>'
+            : '<span class="chip ready">Disponível</span>';
+          h += '<div class="quest-item"><div class="qname"></div><div>' + chip + '</div><div class="qdesc"></div><div class="qstatus"></div></div>';
+        });
+        h += '<details class="hist"><summary>Histórico de diálogos (' + S.dialogHistory.length + '/100)</summary>';
+        if (!S.dialogHistory.length) {
+          h += '<div class="dialog-history"><div class="hline">Nenhuma fala ainda.</div></div>';
+        } else {
+          h += '<div class="dialog-history" id="dialogHistory"></div>';
+        }
+        h += '</details>';
+        h += back;
+        panel.innerHTML = h;
+        var items = panel.querySelectorAll(".quest-item");
+        var questOffset = items.length - QUESTS.length;
+        QUESTS.forEach(function (q, i) {
+          var it = items[i + questOffset];
+          it.querySelector(".qname").textContent = q.name.toUpperCase();
+          it.querySelector(".qdesc").textContent = q.desc;
+          it.querySelector(".qstatus").textContent = questStatusText(q);
+        });
+        var histEl = panel.querySelector("#dialogHistory");
+        if (histEl) {
+          S.dialogHistory.forEach(function (line) {
+            var div = document.createElement("div");
+            div.className = "hline";
+            var idx = line.indexOf(": ");
+            if (idx > 0) {
+              var whoSpan = document.createElement("span");
+              whoSpan.className = "hwho";
+              whoSpan.textContent = line.slice(0, idx).toUpperCase();
+              div.appendChild(whoSpan);
+              div.appendChild(document.createTextNode(" — " + line.slice(idx + 2)));
+            } else div.textContent = line;
+            histEl.appendChild(div);
+          });
+        }
+        return;
+      }
+      if (S.mode === "talents") {
+        var th = menuHead("TALENTOS") + '<div class="objective">✦ <b>' + S.talentPts + '</b> pt' + (S.talentPts === 1 ? "" : "s") + ' disponível' + (S.talentPts === 1 ? "" : "is") + ' · máx. 3 por talento</div>';
+        TALENTS.forEach(function (t) {
+          var lvl = S.talents[t.id];
+          var stateChip = lvl >= 3 ? '<span class="chip done">Máximo</span>'
+            : S.talentPts > 0 ? '<span class="chip ready">Disponível</span>'
+            : '<span class="chip locked">Sem pontos</span>';
+          th += '<div class="talent-row"><span><span class="tname"></span> <span class="pips">' +
+            "●".repeat(lvl) + "○".repeat(3 - lvl) + '</span> ' + stateChip +
+            '<br><span class="tdesc"></span></span>' +
+            '<button class="act-btn gold buy" data-act="tal-' + t.id + '" type="button"' +
+            (S.talentPts <= 0 || lvl >= 3 ? " disabled" : "") + '>GASTAR 1 PT</button></div>';
+        });
+        th += back;
+        panel.innerHTML = th;
+        var rows = panel.querySelectorAll(".talent-row");
+        TALENTS.forEach(function (t, i) {
+          rows[i].querySelector(".tname").textContent = t.name.toUpperCase();
+          rows[i].querySelector(".tdesc").textContent = t.desc;
+        });
+        return;
+      }
+      if (S.mode === "bag") {
+        ensureLootState();
+        var setN = equippedCount();
+        var tiers = [
+          { n: 2, txt: "+5% de dano" },
+          { n: 4, txt: "+1 DEF e +10 HP máx" },
+          { n: 6, txt: "+15% de XP" },
+          { n: 8, txt: "Luz do Amanhecer: Bola de Fogo +4 e cura 5 HP por vitória" }
+        ];
+        var nextTier = null;
+        for (var ti = 0; ti < tiers.length; ti++) if (setN < tiers[ti].n) { nextTier = tiers[ti]; break; }
+        var bh2 = menuHead("MOCHILA");
+        bh2 += '<div class="stat-grid">' +
+          '<div class="stat-card"><span class="k">● Ouro</span><span class="v">' + S.gold + '</span></div>' +
+          '<div class="stat-card"><span class="k">Poções</span><span class="v">' + S.potions + '</span></div>' +
+          '<div class="stat-card"><span class="k">Essências</span><span class="v">' + S.ess + '</span></div>' +
+          '<div class="stat-card"><span class="k">Elixires</span><span class="v">' + S.elixirs + '</span></div>' +
+          '<div class="stat-card"><span class="k">Fragmentos</span><span class="v">' + S.fragments + '</span></div>' +
+          '<div class="stat-card"><span class="k">Cogumelos</span><span class="v">' + S.shroomsGot + '</span></div></div>';
+        if (ceremonyDone())
+          bh2 += '<div class="list-row">Bolsa de restauração: <b>' + restorativeCount() +
+            "/" + RESTORATIVE_CAP + "</b> consumíveis de HP/MP (poções, essências, " +
+            "elixires, tônicos, rum e bálsamos). Acima do teto, use um para abrir espaço.</div>";
+        bh2 += '<div class="list-row">' + (S.sword ? "Espada de Aço (ATK +3)" : "Espada curta") +
+          ' · ' + (S.armor ? "Armadura de Couro (DEF +2)" : "Roupas de viagem") +
+          (S.amulet ? ' · Amuleto do Amanhecer (ATK +2, DEF +2)' : '') +
+          '<br><span class="talent-state">Fragmentos: 3 rerolam · 10 sobem a raridade</span></div>';
+        // Conjunto Amanhecer: bônus ativos e próximo bônus
+        bh2 += '<div class="set-box"><b>Conjunto Amanhecer ' + setN + '/8</b> · ';
+        bh2 += tiers.map(function (t) {
+          return (setN >= t.n ? "◆ " : "◇ ") + t.n + ": " + t.txt;
+        }).join(" · ");
+        bh2 += nextTier ? '<br><span class="talent-state">Próximo bônus em ' + nextTier.n + ' peças.</span>' : "";
+        bh2 += '</div>';
+        // Grade dos 8 slots: ícone + silhueta quando vazio, raridade
+        // por moldura e texto (nunca só cor)
+        bh2 += '<div class="speaker" style="margin-top:8px">SLOTS DO AMANHECER (' + setN + '/8)</div>';
+        bh2 += '<div class="slot-grid">';
+        DAWN_SLOTS.forEach(function (sd) {
+          var ei = equippedItemForSlot(sd.id);
+          if (ei) {
+            bh2 += '<div class="slot-cell rar-frame-' + ei.rarity + '">' +
+              '<canvas width="36" height="36" data-icon="' + sd.id + '" data-rar="' + ei.rarity + '" aria-hidden="true"></canvas>' +
+              '<span class="slot-label">' + (sd.id === "espada" ? WEAPON_TYPE_LABELS[itemWeaponType(ei)] : sd.label) + '</span>' +
+              '<span class="slot-state">' + RARITIES[ei.rarity].name + ' · Nv ' + ei.level + '</span></div>';
+          } else {
+            bh2 += '<div class="slot-cell empty">' +
+              '<canvas width="36" height="36" data-icon="' + sd.id + '" data-rar="" aria-hidden="true"></canvas>' +
+              '<span class="slot-label">' + sd.label + '</span>' +
+              '<span class="slot-state">vazio</span></div>';
+          }
+        });
+        bh2 += '</div>';
+        ensureBagState();
+        var bagIds = Object.keys(S.bag).filter(function (id) { return S.bag[id] > 0; });
+        if (bagIds.length || costaMark("fragmento_da_mare") || costaMark("fragmento_da_brasa") ||
+            costaMark("chave_da_mina") || costaMark("mapa_de_brann") ||
+            (costaMark("bau_do_capataz") && S.quests.o_bau_do_capataz === "active") ||
+            costaMark("pertences_de_familia") || S.pendingLoot) {
+          bh2 += '<div class="speaker" style="margin-top:8px">BOLSA DO CAPÍTULO II</div>';
+          bagIds.forEach(function (id) {
+            var c = catalogItem(id);
+            var useBtn = (id === "tonico_salino" || id === "infusao_da_mare" || id === "balsamo_da_mina")
+              ? ' <button class="act-btn alt" data-act="use-bag-' + id + '" type="button">USAR</button>' : '';
+            bh2 += '<div class="list-row"><b>' + (c ? c.name : id) + ' ×' + S.bag[id] + '</b> · ' +
+              (id === "tonico_salino" ? "Restaura 6 de MP."
+                : id === "infusao_da_mare" ? "Restaura 10 de HP e 2 de MP."
+                : id === "balsamo_da_mina" ? "Restaura 15 de HP e 1 de MP."
+                : id === "fibra_costeira" ? "Material: Borin reforça equipamento da Costa com 1 fibra."
+                : id === "minerio_das_minas" ? "Material: Borin reforça equipamento das Minas com 1 minério."
+                : "Material comerciável com Tomas.") + useBtn + '</div>';
+          });
+          if (costaMark("pertences_de_familia") && S.quests.destrocos_de_familia === "active")
+            bh2 += '<div class="list-row"><b>Pertences de família</b> · embrulhados em pano azul. Leve a Tomas.</div>';
+          if (costaMark("fragmento_da_mare"))
+            bh2 += '<div class="list-row"><b>✦ Fragmento da Maré</b> · item-chave do Capítulo II.</div>';
+          if (costaMark("fragmento_da_brasa"))
+            bh2 += '<div class="list-row"><b>✦ Fragmento da Brasa</b> · item-chave do Capítulo II.</div>';
+          if (costaMark("chave_da_mina"))
+            bh2 += '<div class="list-row"><b>Chave da Mina</b> · abre o portão do Coração da Mina.</div>';
+          if (costaMark("mapa_de_brann"))
+            bh2 += '<div class="list-row"><b>Mapa de Brann</b> · rota 01→02→03→05→06→07→08→09→10, ramal do baú 03↔04, descansos nas salas 06 e 09.</div>';
+          if (costaMark("bau_do_capataz") && S.quests.o_bau_do_capataz === "active")
+            bh2 += '<div class="list-row"><b>Baú do capataz</b> · com a lista do pessoal do turno. Leve a Brann.</div>';
+          if (S.pendingLoot)
+            bh2 += '<div class="list-row"><b>' + catalogName(S.pendingLoot) + '</b> · guardado para resgate com Maren, Tomas ou Brann (abra espaço e fale com um deles).</div>';
+        }
+        // Itens encontrados (loot)
+        bh2 += '<div class="speaker" style="margin-top:8px">EQUIPAMENTOS ENCONTRADOS (' + S.inventory.length + ')</div>';
+        if (!S.inventory.length) {
+          bh2 += '<div class="list-row">Nenhuma peça ainda — monstros derrubam itens (chefes, sempre).</div>';
+        }
+        panel.innerHTML = bh2 +
+          '<div id="lootList"></div>' +
+          '<div class="actions">' +
+          '<button class="act-btn alt" data-act="use-pot" type="button"' + (S.potions <= 0 || S.hp >= effMaxHp() ? " disabled" : "") + '>USAR POÇÃO</button>' +
+          '<button class="act-btn alt" data-act="use-ess" type="button"' + (S.ess <= 0 || S.mp >= effMaxMp() ? " disabled" : "") + '>USAR ESSÊNCIA</button>' +
+          '<button class="act-btn alt" data-act="use-elixir" type="button"' + (S.elixirs <= 0 ? " disabled" : "") + '>USAR ELIXIR</button>' +
+          '</div>' + back;
+        var lootList = panel.querySelector("#lootList");
+        S.inventory.forEach(function (it) {
+          var sd = slotDef(it.slot);
+          var rar = RARITIES[it.rarity];
+          var isEq = S.equipped[it.slot] === it.id;
+          var eqIt = equippedItemForSlot(it.slot);
+          var cmpTxt;
+          if (isEq) cmpTxt = "Equipado.";
+          else if (!eqIt) cmpTxt = "Slot vazio: equipar soma " + itemStatsText(it) + ".";
+          else {
+            var diffs = [];
+            [["atk", "ATK"], ["def", "DEF"], ["hp", "HP máx"], ["mp", "MP máx"]].forEach(function (pr) {
+              var d = (it[pr[0]] || 0) - (eqIt[pr[0]] || 0);
+              if (d !== 0) diffs.push(pr[1] + " " + (d > 0 ? "+" + d : String(d)));
+            });
+            cmpTxt = "vs. equipado: " + (diffs.length ? diffs.join(" · ") : "atributos iguais") + ".";
+          }
+          var row = document.createElement("div");
+          row.className = "loot-item rar-frame-" + it.rarity;
+          row.innerHTML =
+            '<div class="loot-head">' +
+            '<canvas width="36" height="36" data-icon="' + it.slot + '" data-rar="' + it.rarity + '" aria-hidden="true"></canvas>' +
+            '<div><div class="lname"></div><div class="lmeta"></div></div></div>' +
+            '<div class="lmeta lst"></div>' +
+            '<div class="loot-flavor"></div>' +
+            '<div class="lcmp"></div>' +
+            '<div class="lactions">' +
+            (isEq
+              ? '<button class="act-btn" data-act="uneq-' + it.slot + '" type="button">DESEQUIPAR</button>'
+              : '<button class="act-btn gold" data-act="eq-' + it.id + '" type="button"' +
+                (weaponAllowedForClass(it) ? "" : " disabled") + '>EQUIPAR</button>') +
+            '<button class="act-btn alt" data-act="reroll-' + it.id + '" type="button"' + (S.fragments < 3 || it.catalogId ? " disabled" : "") + '>REROLAR (3 FRAG.)</button>' +
+            '<button class="act-btn alt" data-act="uprar-' + it.id + '" type="button"' + (S.fragments < 10 || it.rarity >= 4 || it.catalogId ? " disabled" : "") + '>SUBIR RARIDADE (10 FRAG.)</button>' +
+            '</div>';
+          var nm = row.querySelector(".lname");
+          nm.textContent = it.name;
+          nm.classList.add("rar-" + it.rarity); // Etapa 5: cor por tema, contraste ≥4,5:1
+          // Raridade indicada por mais que a cor: nome por extenso + marcadores ◆/◇.
+          var rarMarks = "◆".repeat(it.rarity + 1) + "◇".repeat(4 - it.rarity);
+          row.querySelector(".lmeta").textContent =
+            (it.slot === "espada" ? WEAPON_TYPE_LABELS[itemWeaponType(it)] : sd.label) +
+            " · " + rar.name + " " + rarMarks + " · Nv " + it.level + (isEq ? " · EQUIPADO" : "") +
+            (it.catalogId ? (KIT_ITEMS[it.catalogId] ? " · presente da cerimônia"
+              : MINAS_EQUIPMENT.indexOf(it.catalogId) >= 0 ? " · Minas" : " · Costa") : "") +
+            ((it.grade || 0) > 0 ? " · reforçado +1" : "");
+          row.querySelector(".lst").textContent = itemStatsText(it);
+          row.querySelector(".loot-flavor").textContent = it.catalogId
+            ? (KIT_ITEMS[it.catalogId] ? "Presente de Eldrin na cerimônia do Capítulo II."
+              : MINAS_EQUIPMENT.indexOf(it.catalogId) >= 0
+              ? "Peça das Minas de Brasa. Borin pode reforçá-la uma vez com Minério do Amanhecer."
+              : "Peça da Costa do Naufrágio. Borin pode reforçá-la uma vez com Fibra Costeira.")
+            : (SLOT_FLAVOR[it.slot] || "");
+          row.querySelector(".lcmp").textContent = !weaponAllowedForClass(it)
+            ? classById(S.player.class).name + " não usa " +
+              WEAPON_TYPE_LABELS[itemWeaponType(it)].toLowerCase() + "."
+            : cmpTxt;
+          lootList.appendChild(row);
+        });
+        paintPanelIcons();
+        return;
+      }
+      if (S.mode === "bestiary") {
+        var tier2Ids = ENEMIES_TIER2.filter(function (e2) {
+          return COSTA_LOOT[e2.id] || MINAS_LOOT[e2.id];
+        }).map(function (e2) { return e2.id; });
+        var totalE = Object.keys(ENEMIES).length + tier2Ids.length;
+        var seenN = Object.keys(ENEMIES).concat(tier2Ids)
+          .filter(function (k) { return S.seen[k]; }).length;
+        var bh = menuHead("BESTIÁRIO");
+        bh += '<div class="objective"><b>Descobertos: ' + seenN + '/' + totalE + '</b></div>' +
+          '<div class="prog-track"><span class="prog-fill" style="width:' + Math.round(100 * seenN / totalE) + '%"></span></div>';
+        ENEMIES_TIER2.filter(function (e2) { return COSTA_LOOT[e2.id] || MINAS_LOOT[e2.id]; }).forEach(function (e2) {
+          if (S.seen[e2.id]) {
+            var chE = challengeOf(e2);
+            var elemTxt = chE && chE.affinity
+              ? '<br><span class="best-meta">Afinidade ' +
+                ELEMENT_LABELS[chE.affinity].toLowerCase() + " · fraco a " +
+                ELEMENT_LABELS[ELEMENT_OPPOSITE[chE.affinity]].toLowerCase() + " ×2" +
+                " · resiste a " + ELEMENT_LABELS[chE.affinity].toLowerCase() + " ×0,5" +
+                (chE.immune && chE.immune.length
+                  ? " · imune a " + chE.immune.map(function (el) {
+                      return ELEMENT_LABELS[el].toLowerCase();
+                    }).join(", ")
+                  : "") + "</span>"
+              : '<br><span class="best-meta">Sem afinidade elemental · aceita todos os status enfraquecidos (chefe)</span>';
+            bh += '<div class="best-row"><canvas width="44" height="44" data-costa-enemy="' + e2.id + '" aria-hidden="true"></canvas>' +
+              '<span><span class="best-name">' + e2.name + '</span><br>' +
+              '<span class="best-meta">HP ' + e2.hp + ' · ATK ' + e2.atk + ' · DEF ' + e2.def +
+              ' · Derrotado: ' + (S.killTypes[e2.id] || 0) + 'x</span>' + elemTxt + '</span></div>';
+          } else {
+            bh += '<div class="best-row"><canvas width="44" height="44" data-enemy="slime" data-unseen="1" aria-hidden="true"></canvas>' +
+              '<span><span class="best-name">???</span><br>' +
+              '<span class="best-meta">— ' + (MINAS_LOOT[e2.id] ? "Minas de Brasa" : "Costa do Naufrágio") + '</span></span></div>';
+          }
+        });
+        Object.keys(ENEMIES).forEach(function (k) {
+          var e = ENEMIES[k];
+          if (S.seen[k]) {
+            bh += '<div class="best-row"><canvas width="44" height="44" data-enemy="' + k + '" aria-hidden="true"></canvas>' +
+              '<span><span class="best-name">' + e.name + '</span><br>' +
+              '<span class="best-meta">HP ' + e.hp + ' · ATK ' + e.atk + ' · DEF ' + e.def +
+              ' · Derrotado: ' + (S.killTypes[k] || 0) + 'x</span></span></div>';
+          } else {
+            bh += '<div class="best-row"><canvas width="44" height="44" data-enemy="' + k + '" data-unseen="1" aria-hidden="true"></canvas>' +
+              '<span><span class="best-name">???</span><br>' +
+              '<span class="best-meta">—</span></span></div>';
+          }
+        });
+        bh += back;
+        panel.innerHTML = bh;
+        panel.querySelectorAll("canvas[data-enemy]").forEach(function (cv) {
+          paintEnemyThumb(cv, cv.dataset.enemy, !cv.dataset.unseen);
+        });
+        panel.querySelectorAll("canvas[data-costa-enemy]").forEach(function (cv) {
+          var ce2 = tier2ById(cv.dataset.costaEnemy);
+          if (!ce2 || !cv.getContext) return;
+          var g2 = cv.getContext("2d");
+          g2.imageSmoothingEnabled = false;
+          g2.fillStyle = "#1E2C38"; g2.fillRect(0, 0, cv.width, cv.height);
+          var spr2 = TIER2_SPRITES[ce2.id]();
+          var pal2 = TIER2_PALS[ce2.id] ? Object.assign({}, PAL, TIER2_PALS[ce2.id]) : PAL;
+          drawSpriteCtx(g2, spr2, pal2, 6, 6, 2, false);
+        });
+        return;
+      }
+      if (S.mode === "achv") {
+        var doneN = ACHIEVEMENTS.filter(function (a) { return S.achv[a.id]; }).length;
+        var questsDone = ["slimes", "goblins", "shrooms"].filter(function (q) { return S.quests[q] === "done"; }).length;
+        var achvProg = {
+          firstblood: Math.min(S.kills, 1) + "/1 batalha vencida",
+          slayer10: Math.min(S.kills, 10) + "/10 monstros derrotados",
+          lvl5: "nível " + Math.min(S.lvl, 5) + "/5",
+          rich: Math.min(S.gold, 150) + "/150 de ouro de uma vez",
+          quests3: questsDone + "/3 missões secundárias"
+        };
+        var ah = menuHead("CONQUISTAS");
+        ah += '<div class="objective"><b>Completas: ' + doneN + '/' + ACHIEVEMENTS.length + '</b></div>' +
+          '<div class="prog-track"><span class="prog-fill" style="width:' + Math.round(100 * doneN / ACHIEVEMENTS.length) + '%"></span></div>';
+        ACHIEVEMENTS.forEach(function (a) {
+          var done = !!S.achv[a.id];
+          ah += '<div class="list-row"><b>' + (done ? "◆ " : "◇ ") + a.name + '</b> ' +
+            (done ? '<span class="chip done">Completa</span>' : '<span class="chip locked">Pendente</span>') +
+            '<br><span class="talent-state">' + a.desc +
+            (achvProg[a.id] && !done ? ' · ' + achvProg[a.id] : "") + '</span>' +
+            '</div>';
+        });
+        ah += back;
+        panel.innerHTML = ah;
+        return;
+      }
+      if (S.mode === "help") {
+        panel.innerHTML =
+          menuHead("COMO JOGAR") +
+          '<ul class="help-list">' +
+          '<li><b>Andar</b> setas/WASD · <b>Agir</b> botão A, E ou Enter · <b>Menu</b> canto inferior.</li>' +
+          '<li><b>◆ no minimapa</b> é o objetivo, e o <b>traçado dourado</b> no chão guia até ele (ou até a saída da região). Dá para desligar em Ajustes. Moradores conhecidos aparecem como ●; segredos, só depois de descobertos.</li>' +
+          '<li>Fale com <b>Eldrin</b>, treine na <b>floresta</b> ao norte, compre com <b>Borin</b> e descanse com <b>Mira</b> (cura grátis).</li>' +
+          '<li>Com <b>nível 4+</b> e poções, siga a estrada até a <b>Fortaleza Negra</b> e enfrente Malachar.</li>' +
+          '<li>Em batalha, leia a <b>intenção ⚠</b>: <b>Defender</b> corta o próximo dano pela metade; <b>Corte Brutal</b> interrompe golpe pesado.</li>' +
+          '<li><b>Talentos</b>: 1 pt por nível. <b>Mochila</b>: peças do Amanhecer dão bônus com 2/4/6/8 equipadas; repetidas viram Fragmentos.</li>' +
+          '<li>Missões com <b>Lia, Borin e Mira</b>. A leste, junto ao lago, a <b>Cripta Sombria</b> guarda um mini-chefe. À noite há lobos.</li>' +
+          '<li>Após a cerimônia de Eldrin, a <b>estrada ao sul</b> leva à <b>Costa do Naufrágio</b>: Maren no Farol Partido, Tomas e Irmã Lúcia no acampamento. Em batalha, leia a <b>distância</b> e o alcance da arma.</li>' +
+          '<li>Com o <b>Fragmento da Maré</b>, a <b>estrada das Minas</b> (sul de Pedraverde, junto ao Borin, ou entrada da Costa) leva às <b>Minas de Brasa</b>: Brann no acampamento de resgate. Com dois inimigos, escolha o <b>ALVO</b> (tecla Q) e leia as duas intenções.</li>' +
+          '<li>No Capítulo II, nas rodadas 1, 4, 7… o inimigo prepara um <b>ataque grande com cadeados</b>: abra todos com o status, elemento ou dano pedidos para <b>interromper</b>; cada cadeado aberto enfraquece o golpe. Recuar também foge do alcance corpo a corpo.</li>' +
+          '<li><b>Elementos</b>: fogo↔gelo e luz↔sombra — o oposto da afinidade causa ×2, o mesmo elemento ×0,5. Armas regionais e assinaturas (tecla F, nível 4) aplicam <b>status</b>; chefes aceitam todos, enfraquecidos e uma vez por luta. Ataque básico que acerta devolve <b>1 MP</b>.</li>' +
+          '<li><b>Relíquias de dificuldade</b> em Ajustes: Conto/Aventura/Desafio, Vigor, Sem Poções, Sem Fuga e aperto cronometrado. Inimigos <b>Elite</b> têm HP ×1,5 e drop garantido. A bolsa guarda até <b>5 consumíveis</b> de restauração.</li>' +
+          '</ul>' + back;
+        return;
+      }
+      if (S.mode === "save") {
+        var backupLabel = lastValidSnapshot
+          ? (lastValidSnapshot.name || "Kael") + " · Nv " + lastValidSnapshot.lvl + " · " +
+            (lastValidSnapshot.mapId === "cripta" ? "Cripta" : "Pedraverde") + " · " + lastValidSnapshot.gold + " ouro"
+          : "";
+        var sh = menuHead("SALVAR / CARREGAR") + '<div class="log"></div>';
+        var autoExists = autosaveExists();
+        var autoValid = null, autoWhen = "";
+        if (autoExists) {
+          var raPanel = readAutosave();
+          if (raPanel.ok) { autoValid = raPanel.payload; autoWhen = fmtSaveDate(raPanel.savedAt); }
+        }
+        for (var i = 0; i < 3; i++) {
+          var meta = saveSlots[i];
+          sh += '<div class="save-row"><span class="slot-label"></span>' +
+            '<span><button class="act-btn gold buy" data-act="save-' + i + '" type="button">SALVAR</button> ' +
+            '<button class="act-btn buy" data-act="load-' + i + '" type="button"' + (meta ? "" : " disabled") + '>CARREGAR</button></span></div>';
+          if (saveConfirmSlot === i && meta) {
+            sh += '<div style="margin-top:2px">Sobrescrever o slot ' + (i + 1) + '? O progresso guardado nele (' +
+              meta.label + ') será substituído pelo atual.</div>' +
+              '<div class="confirm-row"><button class="act-btn gold" data-act="save-confirm-' + i + '" type="button">CONFIRMAR SOBRESCREVER</button>' +
+              '<button class="act-btn alt" data-act="save-cancel" type="button">CANCELAR</button></div>';
+          }
+          if (loadConfirmSlot === i && meta) {
+            sh += '<div style="margin-top:2px">Carregar o slot ' + (i + 1) + ' (' + meta.label +
+              ')? Seu progresso atual da sessão será substituído.</div>' +
+              '<div class="confirm-row"><button class="act-btn gold" data-act="load-confirm-' + i + '" type="button">CONFIRMAR CARREGAR</button>' +
+              '<button class="act-btn alt" data-act="load-cancel" type="button">CANCELAR</button></div>';
+          }
+        }
+        sh += '<div class="talent-state" style="margin-top:8px">Slots duram nesta sessão. ' +
+          (lsAvailable && autosaveEnabled
+            ? 'Save automático grava neste navegador após mudanças importantes — retome pelo CONTINUAR.'
+            : 'Sem save automático: exporte o código antes de fechar.') +
+          ' O código leva o progresso a outro aparelho.</div>' +
+          '<div style="margin-top:6px">Backup da sessão: <b>' + (lastValidSnapshot ? backupLabel : "nenhum") + '</b></div>';
+        if (!lsAvailable) {
+          sh += '<div class="auto-session-note" style="margin-top:10px"></div>' +
+            '<div class="auto-last-write" style="margin-top:4px"></div>';
+        } else {
+          sh += '<div class="save-row"><span>Save automático: <b>' + (autosaveEnabled ? "Ligado" : "Desligado") + '</b></span>' +
+            '<span><button class="act-btn buy" data-act="auto-toggle" type="button">' + (autosaveEnabled ? "DESLIGAR" : "LIGAR") + '</button></span></div>' +
+            '<div style="margin-top:4px">Save automático guardado: <b class="auto-info">' + (autoExists ? "" : "nenhum ainda") + '</b></div>' +
+            '<div class="auto-last-write" style="margin-top:4px"></div>' +
+            '<div class="auto-session-note" style="margin-top:4px"></div>';
+          if (autoDeleteConfirm && autoExists) {
+            sh += '<div style="margin-top:6px">Apagar o save automático deste navegador? Seu progresso atual, os slots da sessão e os códigos exportados não mudam.</div>' +
+              '<div class="actions"><button class="act-btn gold" data-act="auto-delete-confirm" type="button">CONFIRMAR APAGAR</button>' +
+              '<button class="act-btn alt" data-act="auto-delete-cancel" type="button">CANCELAR</button></div>';
+          } else {
+            sh += '<div class="actions"><button class="act-btn alt" data-act="auto-delete" type="button"' + (autoExists ? "" : " disabled") + '>APAGAR SAVE AUTOMÁTICO</button></div>';
+          }
+        }
+        sh += '<div style="margin-top:10px">Código de save (v4, com checksum):</div>' +
+          '<textarea class="save-code" id="saveCode" placeholder="Código de save (exporte ou cole aqui para importar)"></textarea>' +
+          '<div class="actions">' +
+          '<button class="act-btn gold" data-act="save-export" type="button">EXPORTAR CÓDIGO</button>' +
+          '<button class="act-btn" data-act="save-download" type="button">BAIXAR SAVE</button>' +
+          '<button class="act-btn" data-act="save-import" type="button">IMPORTAR CÓDIGO</button>' +
+          '<button class="act-btn alt" data-act="save-restore" type="button"' + (lastValidSnapshot ? "" : " disabled") + '>RESTAURAR ÚLTIMO BACKUP</button>' +
+          '</div>' + back;
+        panel.innerHTML = sh;
+        panel.querySelector(".log").textContent = S.msg;
+        var slotLabels = panel.querySelectorAll(".slot-label");
+        for (var si2 = 0; si2 < 3; si2++)
+          slotLabels[si2].textContent = "Slot " + (si2 + 1) + " — " + (saveSlots[si2] ? saveSlots[si2].label : "vazio");
+        refreshAutosavePanelNotes();
+        var autoInfoEl = panel.querySelector(".auto-info");
+        if (autoInfoEl && autoExists)
+          autoInfoEl.textContent = autoValid
+            ? cleanName(autoValid.name) + " · Nv " + autoValid.lvl + " · " + locLabel(autoValid.mapId) + (autoWhen ? " · " + autoWhen : "")
+            : "inválido — ele é ignorado ao abrir o jogo";
+        return;
+      }
+    }
+

@@ -12,8 +12,14 @@ Minas de Brasa.
 - `original/` — a build completa do jogo como estava antes da migração para
   este repositório (arquivo único, 2026-12-12), preservada sem alterações.
   É a referência e o ponto de retorno da migração.
-- `src/` — (em breve) o jogo modularizado: dados, engine, interface e áudio,
-  com build gerando o `index.html` final e testes automatizados.
+- `src/` — template HTML, CSS, aparência do herói, tela inicial e script
+  principal dividido em arquivos numerados em `src/game/`.
+- `build.js` — monta `dist/index.html` com `node build.js` ou `npm run build`.
+  A build reproduz `original/index.html` byte a byte.
+- `tests/` — testes de identidade, sintaxe e dados, executados com `npm test`.
+- `.github/workflows/ci.yml` — roda os testes em Node 22 e publica a build no
+  GitHub Pages após os testes passarem em um push na `main`.
+- `MODULARIZACAO.md` — mapa dos arquivos e resultados da etapa 1.
 
 ## Como jogar
 

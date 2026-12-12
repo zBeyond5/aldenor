@@ -1,0 +1,367 @@
+    /* ============================================================
+       Áudio 3.0 — Etapa 4b (chiptune preservado, motor novo)
+       - O AudioContext só nasce/retoma DEPOIS de um gesto do
+         usuário (toque, clique ou tecla); sem gesto ou sem suporte,
+         o jogo segue em silêncio, sem erro (fallback silencioso).
+       - Barramentos: Mestre → Música / Ambiente / Efeitos /
+         Interface, cada um com volume próprio (sliders no MENU),
+         mudo geral no botão SOM e um compressor no mestre para
+         nada estourar (sem clipping). Os volumes ficam guardados
+         neste navegador, como as preferências de acessibilidade —
+         NÃO entram no save do jogo. Os volumes padrão dos efeitos
+         são os mesmos de antes (nenhuma mudança brusca).
+       - Pool de vozes: no máximo MAX_VOICES osciladores ao mesmo
+         tempo; efeito novo rouba a voz mais antiga e a música
+         cede lugar aos efeitos.
+       - Música adaptativa (chiptune gerado em código, sem arquivo
+         externo): temas por cena — título/vila, Cripta, batalha e
+         chefe — com troca suave (fade curto) ao mudar de cena.
+       - Ambiente: vento suave filtrado na superfície e um zumbido
+         grave na Cripta, pelo barramento Ambiente.
+       - Aba oculta: o contexto é suspenso (áudio pausado) e
+         retoma ao voltar, se o som estiver ligado.
+       ============================================================ */
+    var audioCtx = null, soundOn = true;
+    var audioGestured = false, audioFailed = false;
+    var BUS = null; // { master, music, musicFade, ambient, sfx, ui, comp }
+    var audioVols = { master: 1, music: 0.55, ambient: 0.5, sfx: 1, ui: 1 };
+    (function initAudioPrefs() {
+      try {
+        var raw = window.localStorage.getItem("aldenor.audio.vol");
+        if (raw) {
+          var p = JSON.parse(raw);
+          ["master", "music", "ambient", "sfx", "ui"].forEach(function (k) {
+            if (typeof p[k] === "number" && isFinite(p[k])) audioVols[k] = Math.max(0, Math.min(1, p[k]));
+          });
+        }
+      } catch (e) { /* sem armazenamento: valem os padrões da sessão */ }
+    })();
+    function audioStorePrefs() {
+      try { window.localStorage.setItem("aldenor.audio.vol", JSON.stringify(audioVols)); } catch (e) {}
+    }
+    var voicePool = [];
+    var MAX_VOICES = 16;
+    function poolAdd(osc) {
+      var v = { osc: osc };
+      voicePool.push(v);
+      osc.onended = function () {
+        var i = voicePool.indexOf(v);
+        if (i >= 0) voicePool.splice(i, 1);
+      };
+    }
+    function busFor(name) {
+      if (!BUS) return null;
+      if (name === "ui") return BUS.ui;
+      if (name === "ambiente" || name === "ambient") return BUS.ambient;
+      if (name === "musica" || name === "music") return BUS.music;
+      return BUS.sfx;
+    }
+    function applyVolumes() {
+      if (!audioCtx || !BUS) return;
+      var t = audioCtx.currentTime;
+      try {
+        BUS.master.gain.setTargetAtTime(soundOn ? audioVols.master : 0, t, 0.03);
+        BUS.music.gain.setTargetAtTime(audioVols.music, t, 0.03);
+        BUS.ambient.gain.setTargetAtTime(audioVols.ambient, t, 0.03);
+        BUS.sfx.gain.setTargetAtTime(audioVols.sfx, t, 0.03);
+        BUS.ui.gain.setTargetAtTime(audioVols.ui, t, 0.03);
+      } catch (e) {}
+    }
+    function setBusVolume(key, v) {
+      if (!(key in audioVols)) return;
+      audioVols[key] = Math.max(0, Math.min(1, v));
+      audioStorePrefs();
+      applyVolumes();
+    }
+    function ensureAudio() {
+      audioGestured = true;
+      if (audioFailed) return false;
+      if (!audioCtx) {
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) { audioFailed = true; return false; }
+          audioCtx = new AC();
+          var comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -14; comp.knee.value = 24; comp.ratio.value = 12;
+          comp.attack.value = 0.003; comp.release.value = 0.25;
+          comp.connect(audioCtx.destination);
+          var master = audioCtx.createGain(); master.connect(comp);
+          var musicFade = audioCtx.createGain(); musicFade.connect(master);
+          var music = audioCtx.createGain(); music.connect(musicFade);
+          var ambient = audioCtx.createGain(); ambient.connect(master);
+          var sfxB = audioCtx.createGain(); sfxB.connect(master);
+          var ui = audioCtx.createGain(); ui.connect(master);
+          BUS = { master: master, music: music, musicFade: musicFade, ambient: ambient, sfx: sfxB, ui: ui, comp: comp };
+          applyVolumes();
+          startAmbience();
+          startMusicScheduler();
+          setAudioScene(currentAudioScene());
+        } catch (e) { audioFailed = true; audioCtx = null; BUS = null; return false; }
+      }
+      if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+        try { audioCtx.resume(); } catch (e) {}
+      }
+      return true;
+    }
+    ["pointerdown", "keydown", "touchstart", "click"].forEach(function (ev) {
+      document.addEventListener(ev, function () { ensureAudio(); }, { capture: true, passive: true });
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!audioCtx) return;
+      if (document.hidden) { try { audioCtx.suspend(); } catch (e) {} }
+      else if (audioGestured && soundOn && audioCtx.state === "suspended") { try { audioCtx.resume(); } catch (e) {} }
+    });
+    function setSoundOn(on) {
+      soundOn = !!on;
+      var btn = document.getElementById("btnSound");
+      if (btn) btn.textContent = soundOn ? "SOM: LIGADO" : "SOM: DESLIGADO";
+      if (soundOn) ensureAudio();
+      applyVolumes();
+    }
+    function tone(freq, dur, type, vol, delay, busName) {
+      if (!soundOn || !audioGestured || audioFailed || !audioCtx || !BUS) return;
+      if (audioCtx.state !== "running") return;
+      try {
+        if (voicePool.length >= MAX_VOICES) {
+          var old = voicePool.shift();
+          try { old.osc.stop(); } catch (e) {}
+        }
+        var t = audioCtx.currentTime + (delay || 0);
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type || "square"; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol || 0.04, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.09));
+        o.connect(g); g.connect(busFor(busName));
+        poolAdd(o);
+        o.start(t); o.stop(t + (dur || 0.09) + 0.02);
+      } catch (e) { /* sem áudio, sem problema */ }
+    }
+    var stepNoiseBuf = null, stepFoot = 0;
+    function stepNoise(kind, foot, rate) {
+      if (!audioCtx || !BUS || !soundOn || audioCtx.state !== "running") return;
+      try {
+        if (!stepNoiseBuf) {
+          var len = Math.floor(audioCtx.sampleRate * 0.12);
+          stepNoiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          var d = stepNoiseBuf.getChannelData(0);
+          for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        }
+        var cfg = { grama: [700, "lowpass", 0.018], terra: [480, "lowpass", 0.026],
+                    areia: [900, "bandpass", 0.020], pedra: [1900, "highpass", 0.014],
+                    madeira: [650, "bandpass", 0.024] }[kind] || [600, "lowpass", 0.018];
+        var src = audioCtx.createBufferSource(); src.buffer = stepNoiseBuf;
+        src.playbackRate.value = rate || 1; // variação de tom do passo (Fase 3)
+        var f = audioCtx.createBiquadFilter();
+        f.type = cfg[1]; f.frequency.value = cfg[0] * (foot ? 1.07 : 0.94);
+        var gn = audioCtx.createGain(); gn.gain.value = cfg[2];
+        src.connect(f); f.connect(gn); gn.connect(BUS.sfx);
+        src.start();
+      } catch (e) { /* passo sem ruído continua tendo o baque */ }
+    }
+    function sfx(name) {
+      /* Fase 3: som de golpe e de passo têm controles próprios e
+         variação de tom 0,9–1,1 (RNG exclusivo de apresentação).
+         Sons tonais de vitória, baú e nível mantêm o tom nativo. */
+      if (name === "hit" || name === "hurt" || name === "magic") {
+        if (!juiceLayerOn("somImpacto")) return;
+        var rate = juicePitch();
+        if (name === "hit")   { tone(220 * rate, .07, "square", .05); tone(140 * rate, .09, "square", .04, .05); }
+        if (name === "hurt")  { tone(110 * rate, .12, "sawtooth", .05); }
+        if (name === "magic") { tone(660 * rate, .08, "square", .04); tone(880 * rate, .1, "square", .04, .07); tone(520 * rate, .12, "square", .04, .14); }
+        return;
+      }
+      if (name === "coin")  { tone(990, .06, "square", .04); tone(1320, .1, "square", .04, .06); }
+      if (name === "heal")  { tone(523, .09, "sine", .05); tone(659, .09, "sine", .05, .08); tone(784, .12, "sine", .05, .16); }
+      if (name === "win")   { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, .12, "square", .045, i * .11); }); }
+      if (name === "lose")  { [392, 330, 262, 196].forEach(function (f, i) { tone(f, .14, "sawtooth", .04, i * .13); }); }
+      if (name === "step")  {
+        if (!juiceLayerOn("somPasso")) return;
+        // Passo por terreno (terra/pedra/madeira/grama/areia): ruído
+        // filtrado curto + baque grave discreto, alternando o pé.
+        // Volume sempre abaixo da trilha e dos efeitos de combate.
+        var kind = (typeof S !== "undefined" && S) ? terrainKind(S.px, S.py) : "grama";
+        stepFoot ^= 1;
+        var stepRate = juicePitch();
+        stepNoise(kind, stepFoot, stepRate);
+        var pf = (stepFoot ? 1.06 : 0.95) * stepRate;
+        if (kind === "pedra") { tone(150 * pf, .035, "triangle", .018); tone(96 * pf, .03, "square", .010, .012); }
+        else if (kind === "madeira") tone(172 * pf, .045, "triangle", .020);
+        else if (kind === "terra") tone(84 * pf, .04, "sine", .018);
+        else if (kind === "areia") tone(58 * pf, .045, "sine", .014);
+        else tone(64 * pf, .045, "sine", .016);
+      }
+      if (name === "ui")    { tone(660, .05, "square", .03, 0, "ui"); }
+    }
+
+    /* ---------- Música adaptativa + ambiente (Etapa 4b) ---------- */
+    function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    var MUSIC = {
+      scene: null, step: 0, nextTime: 0, timer: null,
+      tracks: {
+        titulo: { stepDur: .21, bassWave: "triangle", leadWave: "triangle", bassVol: .05, leadVol: .04,
+          bass: [45,0,0,0, 41,0,0,0, 43,0,0,0, 41,0,0,0],
+          lead: [69,0,0,0, 72,0,0,0, 71,0,0,0, 69,0,0,0] },
+        vila: { stepDur: .21, bassWave: "triangle", leadWave: "triangle", bassVol: .055, leadVol: .045,
+          bass: [45,0,0,0, 41,0,0,0, 43,0,0,0, 41,0,0,0],
+          lead: [69,0,72,0, 76,0,72,0, 74,0,71,0, 69,0,0,0] },
+        cripta: { stepDur: .26, bassWave: "sine", leadWave: "triangle", bassVol: .06, leadVol: .035,
+          bass: [33,0,0,0, 0,0,0,0, 31,0,0,0, 0,0,0,0],
+          lead: [57,0,0,0, 0,60,0,0, 55,0,0,0, 0,0,0,0] },
+        batalha: { stepDur: .155, bassWave: "square", leadWave: "square", bassVol: .04, leadVol: .032,
+          bass: [45,0,45,0, 45,0,48,0, 43,0,43,0, 43,0,50,0],
+          lead: [69,72,76,72, 74,76,79,76, 81,79,76,74, 72,74,71,0] },
+        chefe: { stepDur: .14, bassWave: "square", leadWave: "sawtooth", bassVol: .045, leadVol: .026,
+          bass: [45,45,0,45, 44,44,0,44, 43,43,0,43, 50,0,49,0],
+          lead: [76,0,75,0, 76,0,79,0, 81,0,79,0, 76,74,71,0] }
+      }
+    };
+    function musicNote(freq, t, dur, type, vol) {
+      if (voicePool.length >= MAX_VOICES) return; // a música cede a voz aos efeitos
+      try {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(BUS.music);
+        poolAdd(o);
+        o.start(t); o.stop(t + dur + 0.02);
+      } catch (e) {}
+    }
+    function musicTick() {
+      if (!audioCtx || !BUS) return;
+      if (MUSIC.scene === "titulo") { // abertura: tema do módulo da tela inicial, sem dobrar
+        MUSIC.nextTime = Math.max(MUSIC.nextTime, audioCtx.currentTime + 0.05);
+        return;
+      }
+      if (audioCtx.state !== "running" || document.hidden) {
+        MUSIC.nextTime = Math.max(MUSIC.nextTime, audioCtx.currentTime + 0.05);
+        return;
+      }
+      var tr = MUSIC.tracks[MUSIC.scene] || MUSIC.tracks.vila;
+      while (MUSIC.nextTime < audioCtx.currentTime + 0.22) {
+        var st = MUSIC.step, t = MUSIC.nextTime;
+        if (tr.bass[st]) musicNote(mtof(tr.bass[st]), t, tr.stepDur * 1.8, tr.bassWave, tr.bassVol);
+        if (tr.lead[st]) musicNote(mtof(tr.lead[st]), t, tr.stepDur * 1.6, tr.leadWave, tr.leadVol);
+        MUSIC.nextTime += tr.stepDur;
+        MUSIC.step = (MUSIC.step + 1) % 16;
+      }
+    }
+    function startMusicScheduler() {
+      if (MUSIC.timer || !audioCtx) return;
+      MUSIC.nextTime = audioCtx.currentTime + 0.06;
+      MUSIC.timer = setInterval(musicTick, 90);
+    }
+    function currentAudioScene() {
+      var titleEl = document.getElementById("aldenorTitle");
+      if (titleEl && !titleEl.hidden) return "titulo";
+      if (typeof S !== "undefined" && S) {
+        if (S.battle) return S.battle.isBoss ? "chefe" : "batalha";
+        return (S.mapId === "cripta" || S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID) ? "cripta" : "vila";
+      }
+      return "titulo";
+    }
+    /* Fase 3: ambiente por região nos barramentos existentes —
+       vila, floresta, lago, Cripta e Fortaleza têm filtro, ganho e
+       eventos próprios (pássaros, água, gotejamento, vento), com
+       crossfade suave ao trocar de região. Sem segundo mixer, sem
+       autoplay: só depois do gesto que cria o contexto, e a aba
+       oculta continua suspendendo tudo. */
+    var ambNodes = null, ambRegion = null, ambEventTimer = null;
+    var AMB_REGION = {
+      titulo:    { f: 420, g: 0, drone: 0 }, // vento do título vem do módulo da tela inicial
+      vila:      { f: 420, g: 0.045, drone: 0 },
+      floresta:  { f: 300, g: 0.055, drone: 0 },
+      lago:      { f: 540, g: 0.060, drone: 0 },
+      fortaleza: { f: 240, g: 0.050, drone: 0.012 },
+      cripta:    { f: 160, g: 0.035, drone: 0.028 },
+      minas:     { f: 200, g: 0.040, drone: 0.020 },
+      coracao:   { f: 150, g: 0.035, drone: 0.030 },
+      batalha:   { f: 300, g: 0.040, drone: 0 },
+      chefe:     { f: 220, g: 0.045, drone: 0.015 }
+    };
+    function setAudioScene(scene) {
+      var region = scene === "vila" ? regionAtHero() : scene;
+      if (MUSIC.scene === scene && ambRegion === region) return;
+      var sceneChanged = MUSIC.scene !== scene;
+      MUSIC.scene = scene;
+      ambRegion = region;
+      if (sceneChanged) {
+        MUSIC.step = 0;
+        if (audioCtx && BUS) {
+          var t = audioCtx.currentTime;
+          try {
+            BUS.musicFade.gain.cancelScheduledValues(t);
+            BUS.musicFade.gain.setValueAtTime(BUS.musicFade.gain.value, t);
+            BUS.musicFade.gain.linearRampToValueAtTime(0.0001, t + 0.16);
+            BUS.musicFade.gain.linearRampToValueAtTime(1, t + 0.55);
+            MUSIC.nextTime = Math.max(MUSIC.nextTime, t + 0.17);
+          } catch (e) {}
+        }
+      }
+      updateAmbience();
+    }
+    function startAmbience() {
+      if (!audioCtx || !BUS || ambNodes) return;
+      try {
+        var len = 2 * audioCtx.sampleRate;
+        var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        var d = buf.getChannelData(0), last = 0;
+        for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+        var src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+        var f = audioCtx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420;
+        var g = audioCtx.createGain(); g.gain.value = 0.05;
+        src.connect(f); f.connect(g); g.connect(BUS.ambient);
+        var drone = audioCtx.createOscillator(); drone.type = "sine"; drone.frequency.value = 55;
+        var dg = audioCtx.createGain(); dg.gain.value = 0;
+        drone.connect(dg); dg.connect(BUS.ambient);
+        src.start(); drone.start();
+        ambNodes = { filter: f, gain: g, droneGain: dg };
+        updateAmbience();
+        if (!ambEventTimer) ambEventTimer = setInterval(ambienceEvent, 1100);
+      } catch (e) { ambNodes = null; }
+    }
+    function updateAmbience() {
+      if (!ambNodes || !audioCtx) return;
+      var p = AMB_REGION[ambRegion] || AMB_REGION.vila;
+      var t = audioCtx.currentTime;
+      try {
+        // crossfade de ~0,5–1,5 s entre regiões (tau 0,45)
+        ambNodes.filter.frequency.setTargetAtTime(p.f, t, 0.45);
+        ambNodes.gain.gain.setTargetAtTime(p.g, t, 0.45);
+        ambNodes.droneGain.gain.setTargetAtTime(p.drone, t, 0.45);
+      } catch (e) {}
+    }
+    function ambienceEvent() {
+      if (!audioCtx || !BUS || !soundOn || document.hidden) return;
+      if (audioCtx.state !== "running") return;
+      var r = Math.random();
+      if ((ambRegion === "vila" || ambRegion === "floresta") && phase() === "Dia" && r < 0.30) {
+        // pássaros discretos de dia
+        var base = 2200 + Math.random() * 700;
+        tone(base, .07, "sine", .010, 0, "ambiente");
+        tone(base * 1.25, .06, "sine", .008, .09, "ambiente");
+      } else if (ambRegion === "lago" && r < 0.45) {
+        tone(170 + Math.random() * 40, .7, "sine", .010, 0, "ambiente"); // água suave
+      } else if (ambRegion === "cripta" && r < 0.35) {
+        tone(880, .05, "sine", .012, 0, "ambiente"); // gotejamento
+        tone(520, .09, "sine", .010, .07, "ambiente");
+      } else if (ambRegion === "fortaleza" && r < 0.35) {
+        tone(88, 1.1, "sawtooth", .006, 0, "ambiente"); // vento nas muralhas
+      } else if (ambRegion === "floresta" && phase() === "Noite" && r < 0.22) {
+        tone(1175, .12, "sine", .008, 0, "ambiente"); // coruja distante
+        tone(988, .16, "sine", .007, .18, "ambiente");
+      }
+    }
+    try {
+      window.__ALDENOR_AUDIO__ = {
+        vols: function () { return Object.assign({}, audioVols); },
+        setVolume: setBusVolume,
+        scene: function () { return MUSIC.scene; },
+        region: function () { return ambRegion; },
+        state: function () { return audioCtx ? audioCtx.state : "sem-contexto"; },
+        voices: function () { return voicePool.length; },
+        ensure: ensureAudio
+      };
+    } catch (e) {}
+
