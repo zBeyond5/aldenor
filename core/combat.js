@@ -18,6 +18,28 @@ export function applyBattleCommand(s, cmd, rng) {
   if (s.phase !== "player") return { ok: false, error: "batalha encerrada", events };
   const action = cmd.payload && cmd.payload.action;
   const foe = s.foes[cmd.payload && cmd.payload.target || 0];
+  // Validação integral antes de mutar ou consumir RNG (Missão 02A).
+  const reach0 = (cmd.payload && cmd.payload.reach) ?? 0;
+  if (["attack","skill","recuar"].includes(action) && (!foe || foe.hp <= 0)) {
+    return { ok: false, error: "alvo inválido", events };
+  }
+  if (action === "attack" && (foe.distance || 0) > reach0) {
+    return { ok: false, error: "fora de alcance", events };
+  }
+  if (action === "potion" && (s.player.potions <= 0 || s.player.hp >= s.player.maxHp)) {
+    return { ok: false, error: s.player.potions <= 0 ? "sem poções" : "HP já está cheio", events };
+  }
+  if (action === "flee" && s.foes.some(f => f.boss)) {
+    return { ok: false, error: "não se foge de chefe", events };
+  }
+  if (action === "skill") {
+    const cost = { fireball: 4, heal: 5 }[cmd.payload.skill];
+    if (cost === undefined) return { ok: false, error: `habilidade desconhecida: ${cmd.payload.skill}`, events };
+    if (s.player.mp < cost) return { ok: false, error: "MP insuficiente", events };
+  }
+  if (!["attack","defend","potion","flee","recuar","skill"].includes(action)) {
+    return { ok: false, error: `ação desconhecida: ${action}`, events };
+  }
   s.defending = false;
 
   const reach = (cmd.payload && cmd.payload.reach) ?? 0; // espada 0, arco 1-2, cajado 0-2
@@ -58,12 +80,12 @@ export function applyBattleCommand(s, cmd, rng) {
   } else if (action === "potion") {
     if (s.player.potions <= 0) return { ok: false, error: "sem poções", events };
     s.player.potions--;
-    const healed = Math.min(20, s.player.maxHp - s.player.hp);
+    const healed = Math.min(16, s.player.maxHp - s.player.hp); 
     s.player.hp += healed;
     events.push({ type: "heal", actorId: cmd.actorId, data: { healed } });
   } else if (action === "flee") {
     if (s.foes.some(f => f.boss)) return { ok: false, error: "não se foge de chefe", events };
-    if (rng.chance("combat", 0.75)) {
+    if (rng.chance("combat", 0.6)) {
       s.phase = "fled";
       events.push({ type: "battle.fled" });
       return { ok: true, events };
@@ -92,7 +114,7 @@ export function applyBattleCommand(s, cmd, rng) {
     }
     const roll = rng.int("combat", 0, 2); // inimigo: ATK+0..2
     let dmg = damage(f.atk + roll, s.player.def);
-    if (s.defending) dmg = Math.max(1, Math.floor(dmg / 2));
+    if (s.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); s.defending = false; }
     s.player.hp = Math.max(0, s.player.hp - dmg);
     events.push({ type: "damage", actorId: f.id, data: { target: s.player.id, dmg } });
     if (s.player.hp === 0) {

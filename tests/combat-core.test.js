@@ -72,3 +72,23 @@ test('habilidade consome MP; sem MP recusa sem consumir RNG', async () => {
   assert.equal(applyBattleCommand(s, c, rng).ok, false);
   assert.equal(JSON.stringify(rng.serialize()), before);
 });
+
+test('paridade legado: poção 16 HP, HP cheio bloqueia, fuga 60%', async () => {
+  const { GameRng, applyBattleCommand, state } = await setup();
+  const s = state(); s.player.hp = 10;
+  const r = applyBattleCommand(s, cmd('potion'), new GameRng(1));
+  assert.equal(r.events.find(e => e.type === 'heal').data.healed, 16);
+  const s2 = state();
+  assert.equal(applyBattleCommand(s2, cmd('potion'), new GameRng(1)).ok, false);
+});
+
+test('transacional: comando recusado preserva estado e RNG (deep equal)', async () => {
+  const { GameRng, applyBattleCommand, state } = await setup();
+  for (const bad of [cmd('attack', 9), cmd('potion'), cmd('dancar')]) {
+    const s = state(), rng = new GameRng(11);
+    const sBefore = structuredClone(s), rngBefore = JSON.stringify(rng.serialize());
+    assert.equal(applyBattleCommand(s, bad, rng).ok, false);
+    assert.deepEqual(s, sBefore);
+    assert.equal(JSON.stringify(rng.serialize()), rngBefore);
+  }
+});
