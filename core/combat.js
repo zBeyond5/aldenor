@@ -11,15 +11,44 @@ import { rollLoot } from "./loot.js";
  *   atk:number, def:number, maxMp?:number, distance?:number, elite?:boolean, boss?:boolean,
  *   status?:{poison?:number}, summon?:boolean, xp?:number, gold?:number, key?:string,
  *   intent?:{type:string, bruto?:number|null}, guardTurns?:number,
- *   dodgesLeft?:number, dodgeChance?:number }} Combatant
+ *   dodgesLeft?:number, dodgeChance?:number, patternStep?:number, phase?:number }} Combatant
  * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, maxMp:number,
  *   level?:number, xp?:number, gold?:number, equippedPieces?:number,
  *   poison?:{turns:number,dmg:number,fresh:boolean}|null, magicAtk?:number,
  *   arcano?:number, stance?:number}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
- *   defeatedFoes?:Combatant[] }} BattleState
+ *   defeatedFoes?:Combatant[], ngDmgFactor?:number }} BattleState
  * Pity tem fonte única: player.pity (formato histórico do save v4).
  */
+
+/**
+ * Intenção dos chefes Cap I (legado decideIntent, king/dragon).
+ * Fase 2 quando HP <= 50%. patternStep sob autoridade do Core.
+ * @param {{key?:string,atk:number,hp:number,maxHp:number,patternStep?:number}} f
+ * @param {any} rng
+ */
+export function decideBossIntent(f, rng) {
+  const step = f.patternStep || 0;
+  const phase2 = f.hp <= f.maxHp / 2;
+  const roll = () => rng.int("combat", 0, 2);
+  if (f.key === "king") {
+    if (!phase2) return step % 3 === 2
+      ? { type: "defend", bruto: Math.max(1, f.atk - 3) + roll(), phase: 1 }
+      : { type: "attack", bruto: f.atk + roll(), phase: 1 };
+    return step % 2 === 1
+      ? { type: "heavy", bruto: f.atk + 4 + roll(), phase: 2 }
+      : { type: "attack", bruto: f.atk + 1 + roll(), phase: 2 };
+  }
+  if (f.key === "dragon") {
+    if (!phase2) return step % 3 === 2
+      ? { type: "heavy", bruto: f.atk + 4 + roll(), phase: 1 }
+      : { type: "attack", bruto: f.atk + roll(), phase: 1 };
+    return step % 3 !== 1
+      ? { type: "heavy", bruto: f.atk + 5 + roll(), phase: 2 }
+      : { type: "attack", bruto: f.atk + 2 + roll(), phase: 2 };
+  }
+  return { type: "attack", bruto: f.atk + roll(), phase: 1 };
+}
 
 /** @param {BattleState} s @param {any} cmd @param {any} rng */
 export function applyBattleCommand(s, cmd, rng) {
@@ -96,7 +125,10 @@ export function applyBattleCommand(s, cmd, rng) {
       const interrupted = !!(foe.intent && foe.intent.type === "heavy");
       const roll = rng.int("combat", 0, 3);
       hit(s.player.atk + 9 + roll, foe.def, roll === 3, "phys");
-      if (interrupted) events.push({ type: "intent.interrupted", data: { target: foe.id } });
+      if (interrupted) {
+        foe.intent = { type: "interrupted", bruto: null };
+        events.push({ type: "intent.interrupted", data: { target: foe.id } });
+      }
     } else if (skill === "storm") {
       const roll = rng.int("combat", 0, 5);
       hit(magic + 13 + roll, Math.floor(foe.def / 2), roll === 5, "magic");
@@ -183,6 +215,12 @@ export function applyBattleCommand(s, cmd, rng) {
     return { ok: true, events };
   };
   if (s.foes.every(f => f.hp <= 0)) return finishVictory();
+  for (const f of s.foes) {
+    if (f.boss && f.hp > 0 && f.hp <= f.maxHp / 2 && f.phase !== 2) {
+      f.phase = 2;
+      events.push({ type: "boss.phase", data: { target: f.id, phase: 2 } });
+    }
+  }
 
   // Turno dos inimigos: intenção publicada é o ataque básico.
   for (const f of s.foes) {
@@ -196,7 +234,7 @@ export function applyBattleCommand(s, cmd, rng) {
     // Intenção publicada (legado decideIntent): bruto pré-sorteado.
     const intent = f.intent || { type: "attack" };
     const hitHero = (bruto, kind) => {
-      let dmg = damage(bruto, s.player.def + (s.player.stance || 0));
+      let dmg = damage(bruto * (s.ngDmgFactor || 1), s.player.def + (s.player.stance || 0));
       if (s.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); s.defending = false; }
       s.player.hp = Math.max(0, s.player.hp - dmg);
       events.push({ type: "damage", actorId: f.id, data: { target: s.player.id, dmg, kind } });
@@ -206,6 +244,8 @@ export function applyBattleCommand(s, cmd, rng) {
       s.defending = false;
   let heroAttacked = action === "attack";
       events.push({ type: "intent.prepare", actorId: f.id });
+    } else if (intent.type === "interrupted") {
+      events.push({ type: "intent.cancelled", actorId: f.id });
     } else if (intent.type === "defend") {
       f.guardTurns = 1;
       events.push({ type: "intent.defend", actorId: f.id });

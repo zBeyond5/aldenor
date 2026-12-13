@@ -171,3 +171,16 @@ motor, sem autoridade duplicada.
 1. NG+, chefes, aliados e Capítulo II seguem no legado.
 2. Linha do typecheck no `ci.yml` (proprietário).
 3. Merge de `aldenor-core` em `main`: decisão do proprietário.
+
+## Missão 04 fatia 1 — chefes Cap I e NG+
+
+- Rei Esqueleto e Malachar delegam ao Core: intenção decidida por
+  `decideBossIntent` (padrões/fases fiéis a `decideIntent`), evento
+  `boss.phase` ao cruzar 50%, Corte Brutal cancela o pesado sem dano,
+  fuga recusada sem mutação/RNG. Flags/conquistas seguem no fluxo
+  legado de encerramento, sem crédito duplicado.
+- NG+ em `core/ngplus.js` (puro): tiers/fatores/elegibilidade/
+  candidato; legado delega. Fator de dano NG+ aplicado uma vez no
+  motor. Aliados e Capítulo II continuam fora da delegação.
+- E2E de chefe: NOT RUN nesta fatia (smoke existente do Rei roda na
+  CI); testes unitários 71/71, typecheck e build verdes localmente.

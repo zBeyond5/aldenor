@@ -373,6 +373,26 @@
         return;
       }
       var phase2 = (key === "king" || key === "dragon") && b.hp <= b.maxHp / 2;
+      // Missão 04: intenção dos chefes Cap I é decidida pelo Core.
+      if ((key === "king" || key === "dragon") &&
+          typeof AldenorCore !== "undefined" && AldenorCore.decideBossIntent) {
+        ensureRng();
+        var coreRng = AldenorCore.GameRng.deserialize(S.rng);
+        var ci = AldenorCore.decideBossIntent(
+          { key: key, atk: b.atk, hp: b.hp, maxHp: b.maxHp, patternStep: step }, coreRng);
+        S.rng = coreRng.serialize();
+        var labels = { attack: "Vai atacar", heavy: "Vai usar golpe pesado", defend: "Vai se defender" };
+        var extras = {
+          king: ci.phase === 2
+            ? (ci.type === "heavy" ? "Fase 2 do Rei: golpe telegrafado — defenda ou interrompa com Corte Brutal." : "Fase 2: o Rei está mais agressivo.")
+            : (ci.type === "defend" ? "Se você atacar, ele contra-ataca; a guarda dele reduz o próximo dano." : ""),
+          dragon: ci.phase === 2
+            ? (ci.type === "heavy" ? "Malachar enfurecido (HP abaixo de 50%): defenda ou interrompa com Corte Brutal." : "Malachar enfurecido (HP abaixo de 50%).")
+            : (ci.type === "heavy" ? "Golpe telegrafado: defenda ou interrompa com Corte Brutal." : "")
+        };
+        b.intent = { type: ci.type, label: labels[ci.type], bruto: ci.bruto, extra: extras[key] };
+        return;
+      }
       var it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "" };
       if (key === "slime") {
         it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "" };

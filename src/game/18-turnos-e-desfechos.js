@@ -328,8 +328,8 @@
     function coreDelegable(act, b) {
       if (["atk", "defend", "pot", "ess", "elixir", "flee", "brutal", "storm", "mag", "healspell", "stance"].indexOf(act) < 0) return false;
       if (!b || b.chapter === 2 || b.bossScript || b.desafio || b.aperto || b.lootPools) return false;
-      if (b.isBoss || (b.allies && b.allies.length)) return false;
-      if (typeof b.ngDmgFactor === "number" && b.ngDmgFactor !== 1) return false;
+      // Missão 04: chefes Cap I e NG+ delegam; aliados/Cap II não.
+      if (b.allies && b.allies.length) return false;
       // Intenções Cap I modeladas no Core (Missão 03 Fase 5).
       if (b.intent && ["attack", "heavy", "prepare", "defend", "poison"]
           .indexOf(b.intent.type) < 0) return false;
@@ -358,7 +358,8 @@
           def: b.enemy.def, xp: b.enemy.xp, gold: b.enemy.gold,
           boss: !!b.isBoss, distance: 0, key: b.key,
           intent: b.intent ? { type: b.intent.type, bruto: b.intent.bruto } : null,
-          guardTurns: b.enemyGuardTurns || 0,
+          guardTurns: b.enemyGuardTurns || 0, patternStep: b.patternStep || 0,
+          phase: b.hp <= b.maxHp / 2 ? 2 : 1,
           dodgesLeft: b.batDodgesLeft || 0, dodgeChance: b.batDodgeChance || 0
         }],
         defeatedFoes: (b.defeatedFoes || []).map(function (f) {
@@ -366,7 +367,8 @@
             def: f.enemy.def, xp: f.enemy.xp, gold: f.enemy.gold,
             boss: !!f.isBoss, summon: !!f.summon };
         }),
-        turn: b.turn || 1, phase: "player", defending: !!b.heroDefending
+        turn: b.turn || 1, phase: "player", defending: !!b.heroDefending,
+        ngDmgFactor: typeof b.ngDmgFactor === "number" ? b.ngDmgFactor : 1
       };
       var skillActs = ["brutal", "storm", "mag", "healspell", "stance"];
       var action = skillActs.indexOf(act) >= 0 ? "skill"
@@ -469,6 +471,10 @@
           battleLog("Postura de Ferro! Sua DEF aumenta em 4 até o fim da batalha.");
           floatText(battleHeroPos().x, battleHeroPos().y - 42, "DEF +4", "info");
           sfx("heal");
+        } else if (ev.type === "boss.phase") {
+          battleLog(b.key === "dragon"
+            ? "Malachar enfurecido (HP abaixo de 50%)!"
+            : "Fase 2 do Rei: ele está mais agressivo!");
         } else if (ev.type === "intent.interrupted") {
           floatText(battleEnemyPos().x, battleEnemyPos().y - 82, "INTERROMPIDO!", "info");
         } else if (ev.type === "heal") {
