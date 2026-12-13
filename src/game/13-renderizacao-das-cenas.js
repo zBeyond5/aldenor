@@ -731,6 +731,7 @@
       var hsBattle = heroSprite(heroPose, heroSpr, heroPose === "fallen" ? "fallen" : "side");
       drawSprite(hsBattle.map, hsBattle.pal, 30 + (b.pLunge || 0), 218 + heroBob, 5, false);
       if (heroPose !== "fallen")
+        drawEquipmentOverlay(70 + (b.pLunge || 0), 298 + heroBob, 5, false);
         drawClassWeaponOverlay(70 + (b.pLunge || 0), 298 + heroBob, 4, false);
       var flashP = juiceFlashOf("hero");
       if (flashP > 0) {

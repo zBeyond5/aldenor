@@ -729,7 +729,6 @@
        sprite base customizado, só depois da cerimônia e com arma
        equipada. (x,y) = centro/pé aproximado; u = unidade (px). */
     function drawClassWeaponOverlay(x, y, u, flip) {
-      if (!ceremonyDone()) return;
       /* Fase 2: na batalha do Capítulo II o overlay é a arma ativa
          do encontro (a troca do Patrulheiro aparece na tela). */
       var it = (S.battle && S.battle.chapter === 2)
@@ -753,13 +752,50 @@
         ctx.fillStyle = "#8a5a2b"; ctx.fillRect(0, -2 * u, Math.max(1, u), 7 * u);
         ctx.fillStyle = "#C9A66B"; ctx.fillRect(-1.5 * u, -6 * u, 4 * u, 4 * u);
       } else if (type === "adaga") {
-        ctx.fillStyle = "#d9e0ea"; ctx.fillRect(0, -4 * u, Math.max(1, u), 5 * u);
+        ctx.fillStyle = RARITY_GEM[it.rarity] || "#d9e0ea"; ctx.fillRect(0, -4 * u, Math.max(1, u), 5 * u);
         ctx.fillStyle = "#C9A66B"; ctx.fillRect(-u, u, 3 * u, Math.max(1, u));
       } else {
-        ctx.fillStyle = "#d9e0ea"; ctx.fillRect(0, -7 * u, Math.max(1, u), 8 * u);
+        ctx.fillStyle = RARITY_GEM[it.rarity] || "#d9e0ea"; ctx.fillRect(0, -7 * u, Math.max(1, u), 8 * u);
         ctx.fillStyle = "#C9A66B"; ctx.fillRect(-1.5 * u, u, 4 * u, Math.max(1, u));
       }
       ctx.restore();
+    }
+    /* Equipamento visível (Etapa 2C): cada slot equipado aparece no
+       corpo, no material da raridade. Coordenadas em unidades do
+       sprite (16x16, origem no centro do pé). */
+    function drawEquipmentOverlay(x, y, u, flip) {
+      var dir = flip ? -1 : 1;
+      function piece(slot) { return equippedItemForSlot(slot); }
+      function mat(it) { return RARITY_GEM[it.rarity] || "#C7CDD6"; }
+      ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+      var it;
+      if ((it = piece("botas"))) { ctx.fillStyle = mat(it);
+        ctx.fillRect(-5*u, -2*u, 4*u, 2*u); ctx.fillRect(1*u, -2*u, 4*u, 2*u); }
+      if ((it = piece("armadura"))) { ctx.fillStyle = mat(it);
+        ctx.fillRect(-4*u, -10*u, 8*u, 5*u);
+        ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(-4*u, -6*u, 8*u, u); }
+      if ((it = piece("luvas"))) { ctx.fillStyle = mat(it);
+        ctx.fillRect(-6*u, -8*u, 2*u, 2*u); ctx.fillRect(4*u, -8*u, 2*u, 2*u); }
+      if ((it = piece("amuleto"))) { ctx.fillStyle = mat(it);
+        ctx.fillRect(-u, -11*u, 2*u, 2*u); }
+      if ((it = piece("escudo"))) { ctx.fillStyle = mat(it);
+        ctx.fillRect(-8*u, -11*u, 3*u, 7*u);
+        ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(-7*u, -9*u, u, 3*u); }
+      if ((it = piece("elmo"))) { ctx.fillStyle = mat(it);
+        ctx.fillRect(-4*u, -16*u, 8*u, 3*u);
+        ctx.fillRect(-u, -18*u, 2*u, 2*u); }
+      if ((it = piece("anel"))) { ctx.fillStyle = mat(it);
+        ctx.fillRect(5*u, -6*u, u, u); }
+      ctx.restore();
+      // Aura do conjunto: 6+ peças brilho discreto, 8 peças anel de luz
+      var n = equippedCount();
+      if (n >= 6) {
+        ctx.save();
+        ctx.strokeStyle = n >= 8 ? "rgba(242,192,99,0.9)" : "rgba(242,192,99,0.45)";
+        ctx.lineWidth = Math.max(1, u * 0.7);
+        ctx.beginPath(); ctx.ellipse(x, y - u, 9*u, 2.6*u, 0, 0, Math.PI*2);
+        ctx.stroke(); ctx.restore();
+      }
     }
     function drawHeroExplore(now) {
       // caminhada ~117 ms/quadro (passo/pouso), idle ~233 ms;
@@ -795,5 +831,6 @@
           cx - w / 2 - w / 16, footY - h - h / 16 + hop + bobP, w * 18 / 16, h * 18 / 16);
         ctx.globalAlpha = 1;
       }
+      drawEquipmentOverlay(cx, footY + hop + bobP, 1, S.dir === "left");
       drawClassWeaponOverlay(cx, footY + hop + bobP, 1, S.dir === "left");
     }
