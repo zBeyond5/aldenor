@@ -106,7 +106,7 @@
     }
     function rollRarityIdx() {
       var total = 0, i; for (i = 0; i < RARITY_WEIGHTS.length; i++) total += RARITY_WEIGHTS[i];
-      var roll = Math.random() * total;
+      var roll = gameRng("loot") * total;
       for (i = 0; i < RARITY_WEIGHTS.length; i++) { roll -= RARITY_WEIGHTS[i]; if (roll < 0) return i; }
       return 0;
     }
@@ -214,7 +214,7 @@
       var obt = S.obtained[String(newRarity)];
       var avail = DAWN_SLOTS.filter(function (sd) { return obt.indexOf(sd.id) < 0; });
       if (!avail.length) avail = DAWN_SLOTS.slice(); // set completo nessa raridade: reroll ainda devolve um equipamento
-      var sd = avail[Math.floor(Math.random() * avail.length)];
+      var sd = avail[Math.floor(gameRng("loot") * avail.length)];
       var fresh = makeItem(sd.id, newRarity, S.lvl);
       fresh.id = it.id; // mantém a identidade do item rerolado
       S.nextItemId--; // makeItem consumiu um id; o reroll reaproveita o id antigo
@@ -256,7 +256,7 @@
       if (S.pity.sinceLegendary >= 75) floor = 4;
       else if (S.pity.sinceEpic >= 40) floor = 3;
       else if (S.pity.sinceRare >= 20) floor = 2;
-      var occurs = isBoss || floor > 0 || Math.random() < 0.40;
+      var occurs = isBoss || floor > 0 || gameRng("loot") < 0.40;
       if (!occurs) return null;
       var rarity = rollRarityIdx();
       if (rarity < floor) rarity = floor;
@@ -272,7 +272,7 @@
         S.lastLoot = fragInfo;
         return fragInfo;
       }
-      var sd = avail[Math.floor(Math.random() * avail.length)];
+      var sd = avail[Math.floor(gameRng("loot") * avail.length)];
       var it = makeItem(sd.id, rarity, S.lvl);
       obt.push(sd.id);
       S.inventory.push(it);

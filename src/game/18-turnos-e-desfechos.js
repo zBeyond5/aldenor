@@ -862,7 +862,7 @@
       tryAutosave();
       return true;
     }
-    function rnd(n) { return Math.floor(Math.random() * n); }
+    function rnd(n) { return Math.floor(gameRng("combat") * n); }
 
     function gameOver() {
       S.battle = null; S.mode = "end"; juiceExitBattle();

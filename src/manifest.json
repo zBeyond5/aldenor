@@ -1,5 +1,6 @@
 {
   "game": [
+    "00-rng-core.js",
     "00-mapas-e-sprites.js",
     "01-animacoes-e-icones.js",
     "02-missoes-classes-e-combate.js",

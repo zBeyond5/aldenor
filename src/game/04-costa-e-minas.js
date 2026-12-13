@@ -165,11 +165,11 @@
       if (dropsDisabled()) return null;
       /* Fase 5: normal 40%, chefe e elite 100%, um equipamento por
          sucesso, raridade nas faixas 55/25/12/6/2. */
-      if (!isBoss && !isElite && Math.random() >= 0.40) return null;
+      if (!isBoss && !isElite && gameRng("loot") >= 0.40) return null;
       var rarity = rollRarityIdx();
       var pool = pools && pools[enemyId] && pools[enemyId][String(rarity)];
       if (pool && pool.length) {
-        var pick = pool[Math.floor(Math.random() * pool.length)];
+        var pick = pool[Math.floor(gameRng("loot") * pool.length)];
         return grantCatalogItem(pick);
       }
       var obt = S.obtained[String(rarity)];
@@ -180,7 +180,7 @@
         S.lastLoot = fragInfo;
         return { ok: true, line: lootLines(fragInfo)[0] };
       }
-      var sd = avail[Math.floor(Math.random() * avail.length)];
+      var sd = avail[Math.floor(gameRng("loot") * avail.length)];
       var it = makeItem(sd.id, rarity, S.lvl);
       obt.push(sd.id);
       S.inventory.push(it);
