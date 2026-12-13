@@ -362,7 +362,7 @@
       } else if (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID) {
         if (t === "F") drawFlame(px + 8, py + 7, true);
         else if (t === "o" && !prefReduceFlash) {
-          ctx.globalAlpha = 0.35 + 0.3 * Math.abs(Math.sin(tick / 16 + x));
+          ctx.globalAlpha = (prefPixelLight && prefReduceMotion) ? 0.55 : 0.35 + 0.3 * Math.abs(Math.sin(tick / 16 + x));
           ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 4, py + 6, 3, 2); ctx.fillRect(px + 10, py + 11, 3, 2);
           ctx.globalAlpha = 1;
         } else if (t === "u" && !prefReduceMotion) {
@@ -370,7 +370,7 @@
           var drift = Math.floor(tick / 12 + x * 2) % 5;
           ctx.fillRect(px + 1 + drift, py + 2, 8, 2);
         } else if (t === "P" && !prefReduceFlash) {
-          ctx.globalAlpha = 0.45 + 0.4 * Math.abs(Math.sin(tick / 14));
+          ctx.globalAlpha = (prefPixelLight && prefReduceMotion) ? 0.65 : 0.45 + 0.4 * Math.abs(Math.sin(tick / 14));
           ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 6, py + 12, 4, 2);
           ctx.globalAlpha = 1;
         } else if (t === "D") {
@@ -385,12 +385,34 @@
       } else if (t === "c") {
         if (hash2(x, y, 11) > 0.9 && x !== 15) drawFlame(px + 7, py + 10, false);
         if (Math.abs(x - KING_POS.x) + Math.abs(y - KING_POS.y) === 2) {
-          ctx.globalAlpha = prefReduceFlash ? 0.6 : 0.4 + 0.3 * Math.abs(Math.sin(tick / 20));
+          ctx.globalAlpha = (prefReduceFlash || (prefPixelLight && prefReduceMotion))
+            ? 0.6 : 0.4 + 0.3 * Math.abs(Math.sin(tick / 20));
           ctx.fillStyle = "#B7A6D9"; ctx.fillRect(px + 7, py + 7, 2, 2);
           ctx.globalAlpha = 1;
         }
       }
     }
+    /* Objetos da luz B1 em uma camada própria. O cache padrão de terreno
+       permanece compartilhado entre as duas opções de iluminação. */
+    var PIXEL_CRYPT_ART = (function () {
+      var art = document.createElement("canvas");
+      art.width = COLS * TILE; art.height = ROWS * TILE;
+      var g = art.getContext("2d");
+      PIXEL_CRYPT_FIXTURES.torches.forEach(function (t) {
+        var x = t.x * TILE + 8, y = t.y * TILE + 8;
+        g.fillStyle = "#38291A"; g.fillRect(x - 1, y + 1, 2, 5);
+        g.fillStyle = "#7A5C22"; g.fillRect(x - 2, y, 4, 2);
+        g.fillStyle = "#E07B39"; g.fillRect(x - 2, y - 6, 4, 6);
+        g.fillStyle = "#FFF3C4"; g.fillRect(x - 1, y - 4, 2, 3);
+      });
+      PIXEL_CRYPT_FIXTURES.candles.forEach(function (t) {
+        var x = t.x * TILE + 7, y = t.y * TILE + 10;
+        g.fillStyle = "#C9A66B"; g.fillRect(x - 1, y, 3, 3);
+        g.fillStyle = "#E07B39"; g.fillRect(x - 1, y - 3, 3, 3);
+        g.fillStyle = "#FFF3C4"; g.fillRect(x, y - 2, 1, 2);
+      });
+      return art;
+    })();
     var ANIM_TILES = {};
     function animTiles(mapId) {
       if (ANIM_TILES[mapId]) return ANIM_TILES[mapId];

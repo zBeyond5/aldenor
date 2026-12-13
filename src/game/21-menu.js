@@ -107,6 +107,7 @@
           '<button class="act-btn" data-act="a11y-flash" type="button">REDUZIR FLASHES: ' + (prefReduceFlash ? "LIGADO" : "DESLIGADO") + '</button>' +
           '<button class="act-btn" data-act="camera-zoom" type="button">ZOOM DA EXPLORAÇÃO: ' + (CAM.mode === "geral" ? "GERAL (MAPA INTEIRO)" : "APROXIMADO") + '</button>' +
           '<button class="act-btn" data-act="quality-toggle" type="button">QUALIDADE VISUAL: ' + (prefQualityLow ? "BAIXA" : "AUTOMÁTICA") + '</button>' +
+          '<button class="act-btn" data-act="light-toggle" type="button" aria-pressed="' + (prefPixelLight ? "true" : "false") + '">LUZ APRIMORADA: ' + (prefPixelLight ? "LIGADA" : "DESLIGADA") + '</button>' +
           '<button class="act-btn" data-act="hud-toggle" type="button">HUD: ' + (prefHudCompact ? "COMPACTO" : "COMPLETO") + '</button>' +
           '<button class="act-btn" data-act="guide-toggle" type="button" aria-pressed="' + (prefGuideTrail ? "true" : "false") + '">TRAÇADO DOURADO DA MISSÃO: ' + (prefGuideTrail ? "LIGADO" : "DESLIGADO") + '</button>' +
           '<button class="act-btn" data-act="perf-toggle" type="button">MEDIDOR DE FPS: ' + (prefPerfHud ? "LIGADO" : "DESLIGADO") + '</button>' +

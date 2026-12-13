@@ -286,6 +286,7 @@
         var a = anims[ai];
         if (rectVisible(a.x * TILE, a.y * TILE, TILE, TILE, 0)) drawTileAnim(a.x, a.y, a.t);
       }
+      if (prefPixelLight && S.mapId === "cripta") ctx.drawImage(PIXEL_CRYPT_ART, 0, 0);
       perfMark("tiles");
       drawWalkGround(now); // pegadas e grama reagindo, sob as entidades
       drawGuideTrail(); // traçado dourado: sobre o chão, sob personagens/objetos
@@ -303,7 +304,8 @@
       perfMark("ents");
       // ambiente sob a luz, compositor de iluminação, brilhos sobre
       drawAmbient("under");
-      drawLighting();
+      if (prefPixelLight) drawPixelLighting();
+      else drawLighting();
       drawDepthFog(); // névoa de profundidade (Cripta/Minas)
       perfMark("light");
       drawAmbient("over");

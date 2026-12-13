@@ -63,6 +63,14 @@
        prendia o jogo sem animação e o interruptor não desligava).
        As preferências ficam neste navegador; NÃO entram no save. --- */
     var prefReduceMotion = false, prefReduceFlash = false;
+    var prefPixelLight = true;
+    try {
+      prefPixelLight = window.localStorage.getItem("aldenor.luz.aprimorada") !== "0";
+    } catch (e) {}
+    function setPixelLight(v) {
+      prefPixelLight = !!v;
+      try { window.localStorage.setItem("aldenor.luz.aprimorada", prefPixelLight ? "1" : "0"); } catch (e) {}
+    }
     /* Fase 5: desativar o aperto cronometrado (acessibilidade)
        prevalece sobre a opção da campanha e remove cronômetro e
        bônus; religar vale a partir da luta seguinte. */

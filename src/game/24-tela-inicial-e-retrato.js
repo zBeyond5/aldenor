@@ -131,6 +131,20 @@
       if (openBtn) openBtn.addEventListener("click", refreshGuide);
       refreshGuide();
     })();
+    (function bindTitlePixelLight() {
+      var btn = document.getElementById("atTglPixelLight");
+      if (!btn) return;
+      function refresh() {
+        btn.setAttribute("aria-checked", prefPixelLight ? "true" : "false");
+      }
+      btn.addEventListener("click", function () {
+        setPixelLight(!prefPixelLight);
+        refresh();
+      });
+      var openBtn = document.querySelector('[data-open="settings"]');
+      if (openBtn) openBtn.addEventListener("click", refresh);
+      refresh();
+    })();
     document.getElementById("btnMenu").addEventListener("click", function () { dispatchAction("menu"); });
     document.getElementById("btnMapExpand").addEventListener("click", function () {
       mapUserSet = true;

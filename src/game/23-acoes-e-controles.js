@@ -66,6 +66,10 @@
           : "Medidor de FPS DESLIGADO.";
         renderPanel();
       }
+      else if (act === "light-toggle") {
+        setPixelLight(!prefPixelLight);
+        renderPanel();
+      }
       else if (act === "hud-toggle") {
         setHudCompact(!prefHudCompact);
         S.msg = prefHudCompact

@@ -79,7 +79,8 @@
       ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 8, py - 6 + wave, 2, 2);
     }
     function drawForgeGlow(px, py) {
-      ctx.globalAlpha = prefReduceFlash ? 0.75 : 0.55 + 0.35 * Math.abs(Math.sin(tick / 9));
+      ctx.globalAlpha = (prefReduceFlash || (prefPixelLight && prefReduceMotion))
+        ? 0.75 : 0.55 + 0.35 * Math.abs(Math.sin(tick / 9));
       ctx.fillStyle = "#E07B39"; ctx.fillRect(px + 21, py + 21, 6, 4);
       ctx.globalAlpha = 1;
     }
