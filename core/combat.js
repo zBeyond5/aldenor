@@ -1,5 +1,7 @@
 // @ts-check
-import { damage, rollRarity } from "./rules.js";
+import { damage } from "./rules.js";
+import { computeRewards, applyXp } from "./rewards.js";
+import { rollLoot } from "./loot.js";
 /**
  * Motor de combate do Core (Missão 02). Sem DOM/Canvas/storage.
  * Cliente envia intenções (Command), Core decide e emite eventos.
@@ -7,8 +9,9 @@ import { damage, rollRarity } from "./rules.js";
  *
  * @typedef {{ id:string, name:string, hp:number, maxHp:number, mp:number,
  *   atk:number, def:number, maxMp?:number, distance?:number, elite?:boolean, boss?:boolean,
- *   status?:{poison?:number} }} Combatant
- * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, maxMp:number}, foes:Combatant[],
+ *   status?:{poison?:number}, summon?:boolean, xp?:number, gold?:number }} Combatant
+ * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, maxMp:number,
+ *   level?:number, xp?:number, gold?:number, equippedPieces?:number}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
  *   pity:{sinceRare:number,sinceEpic:number,sinceLegendary:number} }} BattleState
  */
@@ -113,13 +116,23 @@ export function applyBattleCommand(s, cmd, rng) {
     return { ok: false, error: `ação desconhecida: ${action}`, events };
   }
 
-  if (s.foes.every(f => f.hp <= 0)) {
+  const finishVictory = () => {
+    // Ordem do legado: loot usa o nível ANTES do level-up;
+    // recompensas creditadas uma única vez (phase trava repetição).
     s.phase = "won";
-    const lootRoll = rng.next("loot");
-    const rarity = rollRarity(lootRoll, s.pity);
-    events.push({ type: "battle.won", data: { rarity } });
+    const paid = s.foes.filter(f => !f.summon);
+    const loot = paid.map(f => rollLoot(s.player, !!f.boss, rng)).filter(Boolean);
+    const rewards = computeRewards(
+      s.foes.map(f => ({ xp: f.xp || 0, gold: f.gold || 0, isBoss: !!f.boss, summon: !!f.summon })),
+      { level: s.player.level || 1, equippedPieces: s.player.equippedPieces || 0 });
+    s.player.gold = (s.player.gold || 0) + rewards.gold;
+    events.push({ type: "rewards", data: { xp: rewards.xp, gold: rewards.gold, paidCount: rewards.paidCount } });
+    for (const l of loot) events.push({ type: "loot", data: l });
+    events.push(...applyXp(s.player, rewards.xp));
+    events.push({ type: "battle.won" });
     return { ok: true, events };
-  }
+  };
+  if (s.foes.every(f => f.hp <= 0)) return finishVictory();
 
   // Turno dos inimigos: intenção publicada é o ataque básico.
   for (const f of s.foes) {
@@ -141,6 +154,7 @@ export function applyBattleCommand(s, cmd, rng) {
       break;
     }
   }
+  if (s.foes.every(f => f.hp <= 0)) return finishVictory();
   s.turn++;
   return { ok: true, events };
 }
