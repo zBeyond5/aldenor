@@ -122,3 +122,14 @@ aliados e Cap II inteiro — motivos na matriz abaixo.
 | Aperto cronometrado (+25%) | NÃO IMPLEMENTADO | apertoClockText (17), checkBattleEnd (18) |
 
 Nenhuma paridade de Capítulo II declarada; migração fora desta fatia.
+
+### Habilidades Cap I no Core (Missão 03)
+
+Delegadas: brutal (MP3, ATK+9+0..3, interrompe heavy), storm
+(MP7, magicAtk+13+0..5, DEF/2), mag (MP4, magicAtk+6+arcano+
+bônus 8 peças+0..3, DEF/2), healspell (MP5, cura 18, HP cheio
+recusa), stance (MP2, DEF+4 na batalha, sincronizada na ponte).
+Crítico = rolo máximo (selo visual, sem dano extra, como o legado);
+bônus de 2 peças e guarda inimiga aplicam como no hitEnemy.
+Continuam fora: NG+ com fator, chefes, aliados e Cap II inteiro
+(assinaturas de classe, heroImpactDamage/elementos/status).

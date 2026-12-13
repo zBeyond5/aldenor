@@ -326,10 +326,9 @@
        e intenções que não sejam ataque básico — o motor ainda não
        modela esses sistemas sem mudar o balanceamento. */
     function coreDelegable(act, b) {
-      if (["atk", "defend", "pot", "ess", "elixir", "flee"].indexOf(act) < 0) return false;
+      if (["atk", "defend", "pot", "ess", "elixir", "flee", "brutal", "storm", "mag", "healspell", "stance"].indexOf(act) < 0) return false;
       if (!b || b.chapter === 2 || b.bossScript || b.desafio || b.aperto || b.lootPools) return false;
       if (b.isBoss || (b.allies && b.allies.length)) return false;
-      if (b.stance) return false;
       if (typeof b.ngDmgFactor === "number" && b.ngDmgFactor !== 1) return false;
       // Intenções Cap I modeladas no Core (Missão 03 Fase 5).
       if (b.intent && ["attack", "heavy", "prepare", "defend", "poison"]
@@ -342,7 +341,9 @@
       var state = {
         player: {
           id: "kael", hp: S.hp, maxHp: effMaxHp(), mp: S.mp, maxMp: effMaxMp(),
-          atk: effAtk(), def: heroEffDef(b), potions: S.potions,
+          atk: effAtk(), def: heroEffDef(b) - (b.stance || 0), magicAtk: typeof magicAtk === "function" ? magicAtk() : effAtk(),
+          arcano: (S.talents && S.talents.arcano) || 0, stance: b.stance || 0,
+          potions: S.potions,
           essences: S.ess, elixirs: S.elixirs, level: S.lvl, xp: S.xp,
           gold: S.gold, talentPts: S.talentPts,
           equippedPieces: equippedCount(), pity: S.pity,
@@ -367,12 +368,14 @@
         }),
         turn: b.turn || 1, phase: "player", defending: !!b.heroDefending
       };
-      var action = { atk: "attack", defend: "defend", pot: "potion",
-        ess: "essence", elixir: "elixir", flee: "flee" }[act];
+      var skillActs = ["brutal", "storm", "mag", "healspell", "stance"];
+      var action = skillActs.indexOf(act) >= 0 ? "skill"
+        : { atk: "attack", defend: "defend", pot: "potion",
+            ess: "essence", elixir: "elixir", flee: "flee" }[act];
       var rng = AldenorCore.GameRng.deserialize(S.rng);
       var result = AldenorCore.applyBattleCommand(state,
         { id: "core-" + (b.turn || 1) + "-" + act, actorId: "kael",
-          type: "battle.action", payload: { action: action, target: 0 } }, rng);
+          type: "battle.action", payload: { action: action, target: 0, skill: act } }, rng);
       if (!result.ok) {
         // Recusa do Core não consome turno nem RNG (transacional).
         var textos = {
@@ -407,6 +410,7 @@
         b.poisonFresh = !!p.poison.fresh;
       } else b.poisonTurns = 0;
       b.heroDefending = !!state.defending;
+      b.stance = p.stance || 0;
       var won = state.phase === "won", fled = state.phase === "fled";
       var dead = state.phase === "lost";
       result.events.forEach(function (ev) {
@@ -422,9 +426,14 @@
             target: b, colors: ["#C9A66B", "#E9D9B6"] });
           floatText(battleEnemyPos().x, battleEnemyPos().y - 50, d.dmg,
             d.crit ? "crit" : "dmg");
-          battleLog((armaEq
+          var skillText = {
+            brutal: "Corte Brutal! " + d.dmg + " de dano no " + b.enemy.name + "!",
+            storm: "A Tempestade Arcana devasta o " + b.enemy.name + ": " + d.dmg + " de dano!",
+            mag: "Sua Bola de Fogo explode no " + b.enemy.name + " causando " + d.dmg + " de dano!"
+          }[d.skill];
+          battleLog((skillText || (armaEq
             ? "Você ataca com " + armaEq.name + ": " + d.dmg + " de dano no " + b.enemy.name + "!"
-            : "Você golpeia com a espada: " + d.dmg + " de dano no " + b.enemy.name + "!") +
+            : "Você golpeia com a espada: " + d.dmg + " de dano no " + b.enemy.name + "!")) +
             (d.crit ? " (Crítico!)" : ""));
           sfx("hit");
         } else if (ev.type === "damage") {
@@ -455,8 +464,17 @@
           battleLog("Você ergue a guarda: o próximo dano recebido cai pela metade.");
           feedback("pequeno", battleHeroPos(), { noShake: true, noFlash: true, colors: ["#9FB4C7", "#E9D9B6"], count: 4 });
           sfx("heal");
+        } else if (ev.type === "stance") {
+          b.shieldT = 18;
+          battleLog("Postura de Ferro! Sua DEF aumenta em 4 até o fim da batalha.");
+          floatText(battleHeroPos().x, battleHeroPos().y - 42, "DEF +4", "info");
+          sfx("heal");
+        } else if (ev.type === "intent.interrupted") {
+          floatText(battleEnemyPos().x, battleEnemyPos().y - 82, "INTERROMPIDO!", "info");
         } else if (ev.type === "heal") {
-          battleLog("Você bebeu uma poção e recuperou " + d.healed + " de HP.");
+          battleLog(d.skill === "healspell"
+            ? "A Luz Restauradora fecha seus ferimentos: +" + d.healed + " de HP."
+            : "Você bebeu uma poção e recuperou " + d.healed + " de HP.");
           presentHeal(d.healed, false); sfx("heal");
         } else if (ev.type === "consumable" && d.item === "essence") {
           battleLog("A essência restaura todo o seu MP.");

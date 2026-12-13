@@ -14,7 +14,8 @@ import { rollLoot } from "./loot.js";
  *   dodgesLeft?:number, dodgeChance?:number }} Combatant
  * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, maxMp:number,
  *   level?:number, xp?:number, gold?:number, equippedPieces?:number,
- *   poison?:{turns:number,dmg:number,fresh:boolean}|null}, foes:Combatant[],
+ *   poison?:{turns:number,dmg:number,fresh:boolean}|null, magicAtk?:number,
+ *   arcano?:number, stance?:number}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
  *   defeatedFoes?:Combatant[] }} BattleState
  * Pity tem fonte única: player.pity (formato histórico do save v4).
@@ -47,14 +48,18 @@ export function applyBattleCommand(s, cmd, rng) {
     return { ok: false, error: "não se foge de chefe", events };
   }
   if (action === "skill") {
-    const cost = { fireball: 4, heal: 5 }[cmd.payload.skill];
+    const cost = { fireball: 4, heal: 5, brutal: 3, storm: 7, mag: 4, healspell: 5, stance: 2 }[cmd.payload.skill];
     if (cost === undefined) return { ok: false, error: `habilidade desconhecida: ${cmd.payload.skill}`, events };
     if (s.player.mp < cost) return { ok: false, error: "MP insuficiente", events };
+    if (cmd.payload.skill === "healspell" && s.player.hp >= s.player.maxHp) {
+      return { ok: false, error: "HP já está cheio", events };
+    }
   }
   if (!["attack","defend","potion","essence","elixir","flee","recuar","skill"].includes(action)) {
     return { ok: false, error: `ação desconhecida: ${action}`, events };
   }
   s.defending = false;
+  let heroAttacked = action === "attack";
 
   const reach = (cmd.payload && cmd.payload.reach) ?? 0; // espada 0, arco 1-2, cajado 0-2
   if (action === "recuar") {
@@ -62,23 +67,52 @@ export function applyBattleCommand(s, cmd, rng) {
     foe.distance = Math.min(2, (foe.distance || 0) + 1);
     events.push({ type: "distance", data: { target: foe.id, distance: foe.distance } });
   } else if (action === "skill") {
-    if (!foe || foe.hp <= 0) return { ok: false, error: "alvo inválido", events };
+    // Habilidades Cap I fiéis ao legado (18-turnos-e-desfechos.js).
     const skill = cmd.payload.skill;
-    if (skill === "fireball") {
-      if (s.player.mp < 4) return { ok: false, error: "MP insuficiente", events };
-      s.player.mp -= 4;
-      const roll = rng.int("combat", 0, 5);
-      const dmg = damage(Math.round(s.player.atk * 1.4) + roll, foe.def);
+    const costs = { brutal: 3, storm: 7, mag: 4, healspell: 5, stance: 2, fireball: 4, heal: 5 };
+    s.player.mp -= costs[skill];
+    const setBonus = (d) => (s.player.equippedPieces || 0) >= 2
+      ? Math.max(1, Math.round(d * 1.05)) : d;
+    const hit = (raw, def, crit, kind) => {
+      heroAttacked = true;
+      if (kind === "phys" && foe.key === "bat" && (foe.dodgesLeft || 0) > 0 &&
+          rng.chance("combat", foe.dodgeChance ?? 0.35)) {
+        foe.dodgesLeft--;
+        events.push({ type: "dodge", actorId: foe.id, data: { target: foe.id, dodgesLeft: foe.dodgesLeft } });
+        return;
+      }
+      let dmg = setBonus(damage(raw, def));
+      let guarded = false;
+      if ((foe.guardTurns || 0) > 0 && dmg > 0) {
+        dmg = Math.max(1, Math.floor(dmg / 2)); foe.guardTurns--; guarded = true;
+      }
       foe.hp = Math.max(0, foe.hp - dmg);
-      events.push({ type: "damage", actorId: cmd.actorId, data: { target: foe.id, dmg, crit: roll === 5, element: "fogo" } });
+      events.push({ type: "damage", actorId: cmd.actorId,
+        data: { target: foe.id, dmg, crit, guarded, skill, kind } });
       if (foe.hp === 0) events.push({ type: "foe.defeated", data: { target: foe.id } });
-    } else if (skill === "heal") {
-      if (s.player.mp < 5) return { ok: false, error: "MP insuficiente", events };
-      s.player.mp -= 5;
-      const healed = Math.min(25, s.player.maxHp - s.player.hp);
+    };
+    const magic = s.player.magicAtk ?? s.player.atk;
+    if (skill === "brutal") {
+      const interrupted = !!(foe.intent && foe.intent.type === "heavy");
+      const roll = rng.int("combat", 0, 3);
+      hit(s.player.atk + 9 + roll, foe.def, roll === 3, "phys");
+      if (interrupted) events.push({ type: "intent.interrupted", data: { target: foe.id } });
+    } else if (skill === "storm") {
+      const roll = rng.int("combat", 0, 5);
+      hit(magic + 13 + roll, Math.floor(foe.def / 2), roll === 5, "magic");
+    } else if (skill === "mag" || skill === "fireball") {
+      const fireBonus = (s.player.equippedPieces || 0) >= 8 ? 4 : 0;
+      const roll = rng.int("combat", 0, 3);
+      hit(magic + 6 + (s.player.arcano || 0) + fireBonus + roll,
+        Math.floor(foe.def / 2), roll === 3, "magic");
+    } else if (skill === "healspell" || skill === "heal") {
+      const healed = Math.min(18, s.player.maxHp - s.player.hp);
       s.player.hp += healed;
-      events.push({ type: "heal", actorId: cmd.actorId, data: { healed } });
-    } else return { ok: false, error: `habilidade desconhecida: ${skill}`, events };
+      events.push({ type: "heal", actorId: cmd.actorId, data: { healed, skill } });
+    } else if (skill === "stance") {
+      s.player.stance = 4;
+      events.push({ type: "stance", actorId: cmd.actorId, data: { defBonus: 4 } });
+    }
   } else if (action === "attack") {
     if (!foe || foe.hp <= 0) return { ok: false, error: "alvo inválido", events };
     if ((foe.distance || 0) > reach) return { ok: false, error: "fora de alcance", events };
@@ -162,7 +196,7 @@ export function applyBattleCommand(s, cmd, rng) {
     // Intenção publicada (legado decideIntent): bruto pré-sorteado.
     const intent = f.intent || { type: "attack" };
     const hitHero = (bruto, kind) => {
-      let dmg = damage(bruto, s.player.def);
+      let dmg = damage(bruto, s.player.def + (s.player.stance || 0));
       if (s.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); s.defending = false; }
       s.player.hp = Math.max(0, s.player.hp - dmg);
       events.push({ type: "damage", actorId: f.id, data: { target: s.player.id, dmg, kind } });
@@ -170,11 +204,12 @@ export function applyBattleCommand(s, cmd, rng) {
     const bruto = intent.bruto ?? (f.atk + rng.int("combat", 0, 2));
     if (intent.type === "prepare") {
       s.defending = false;
+  let heroAttacked = action === "attack";
       events.push({ type: "intent.prepare", actorId: f.id });
     } else if (intent.type === "defend") {
       f.guardTurns = 1;
       events.push({ type: "intent.defend", actorId: f.id });
-      if (action === "attack") hitHero(bruto, "counter");
+      if (heroAttacked) hitHero(bruto, "counter");
       else s.defending = false;
     } else if (intent.type === "poison") {
       hitHero(bruto, "poison");
