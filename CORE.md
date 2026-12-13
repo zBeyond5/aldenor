@@ -133,3 +133,41 @@ Crítico = rolo máximo (selo visual, sem dano extra, como o legado);
 bônus de 2 peças e guarda inimiga aplicam como no hitEnemy.
 Continuam fora: NG+ com fator, chefes, aliados e Cap II inteiro
 (assinaturas de classe, heroImpactDamage/elementos/status).
+
+## Estado final Missão 03 (Fases 6 e 8)
+
+Arquitetura real: cliente captura intenção → comando identificado →
+LocalGameAdapter (idempotente) → Core decide → eventos → apresentação
+legada (Canvas/animações/sons inalterados). O bundle injeta
+`core/*.js` a partir da fonte única; `battleAct` Cap I delega ao
+motor, sem autoridade duplicada.
+
+### Matriz final
+
+| Sistema | Core | Integrado ao cliente | Paridade |
+| --- | --- | --- | --- |
+| Ataque/defesa/consumíveis/fuga | sim | sim (Cap I) | comprovada |
+| Habilidades Cap I (brutal/storm/mag/healspell/stance) | sim | sim | comprovada |
+| Intenções/esquiva/status Cap I | sim | sim | comprovada |
+| Recompensas XP/ouro + progressão | sim | sim (Cap I) | comprovada |
+| Loot/pity/fragmento Cap I | sim | sim | comprovada (estatística) |
+| NG+ com fator | não | não | legado |
+| Chefes/roteirizados | não | não | legado |
+| Aliados | não | não | legado |
+| Capítulo II inteiro | parcial/não | não | NÃO DECLARADA |
+
+### Testes
+
+- Unitários/integração: `npm test` (68).
+- Typecheck: `npm run typecheck:core` verde localmente; na CI falta
+  a linha no `ci.yml` (commit web do proprietário; conector não
+  envia workflow).
+- E2E Playwright: batalha Cap I comum pela UI (encontro na floresta,
+  ataque reduz HP do inimigo) + smokes existentes (título, exploração,
+  menu, Rei Esqueleto, joystick).
+
+### Pendências
+
+1. NG+, chefes, aliados e Capítulo II seguem no legado.
+2. Linha do typecheck no `ci.yml` (proprietário).
+3. Merge de `aldenor-core` em `main`: decisão do proprietário.

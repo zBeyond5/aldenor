@@ -135,3 +135,27 @@ test('joystick por arraste move o herói e soltar para o movimento', async ({ pa
   await page.waitForTimeout(600);
   expect(await playerPosition(page)).toEqual(stopped);
 });
+
+test('batalha Cap I comum: encontro na floresta e ataque pela UI reduz HP do inimigo', async ({ page }) => {
+  const codec = saveCodec();
+  Object.assign(codec.S, { mapId: 'vila', px: 6, py: 7, dir: 'left', grace: 0 });
+  await page.addInitScript(({ key, code }) => {
+    localStorage.setItem(key, code);
+  }, { key: autosaveKey, code: codec.encodeSaveV4() });
+  await page.goto(gameURL);
+  await mainMenu(page).getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Retomar jornada' }).click();
+  await expect(mode(page)).toHaveAttribute('data-mode', 'explore');
+
+  // Encontro aleatório em tile de floresta (16% diurno): caminha até batalhar.
+  for (let i = 0; i < 80 && await mode(page).getAttribute('data-mode') !== 'battle'; i++) {
+    await page.keyboard.press(i % 2 ? 'ArrowRight' : 'ArrowLeft');
+    await page.waitForTimeout(120);
+  }
+  await expect(mode(page)).toHaveAttribute('data-mode', 'battle');
+  const enemyHP = page.locator('.enemy-hp-num');
+  const currentHP = async () => Number((await enemyHP.textContent()).match(/HP (\d+)\//)[1]);
+  const before = await currentHP();
+  await page.locator('button[data-act="atk"]').click();
+  await expect.poll(currentHP).toBeLessThan(before);
+});
