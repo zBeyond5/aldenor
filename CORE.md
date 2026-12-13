@@ -276,3 +276,57 @@ cobertos por testes unitários/ponte).
 - `npm run typecheck:core`: PASS local.
 - `node build.js`: PASS.
 - `npm run test:smoke`: 8/8 PASS local.
+
+## Missão 04.1 — fechamento Malachar + NG+ (E2E pela UI)
+
+Três smokes novos em `tests/smoke/aldenor.spec.js`, perfil
+descartável via autosave v4 gravado em localStorage (sem init
+script, para o reload provar persistência real):
+
+- **Malachar completo**: herói forte diante do portão da Fortaleza
+  (15,3), sobe ao tile G, diálogo e batalha pela UI; fase 2
+  apresentada na intenção ("enfurecido"); intenção pesada
+  interrompida com Corte Brutal pela UI com HP do herói intacto;
+  vitória com tela "A LÂMINA VOLTOU", ouro 100→350 (250 do chefe,
+  sem bônus de nível, uma vez), `bossDead` no autosave; reload +
+  Continuar mantém ouro e `bossDead`, sem segundo pagamento.
+  Nota: `data-mode` pode permanecer `battle` sob a tela de vitória;
+  a evidência é `#endTitle` visível.
+- **NG+ execução**: save com Dois de três legítimo; Menu → Herói →
+  INICIAR NOVO JOGO+ (TIER 1) → CONFIRMAR; tier 1 no autosave,
+  nível/ouro/fragmentos e posse dos dois Fragmentos preservados,
+  ciclo reiniciado (`bossDead`/`capitulo2Concluido` falsos,
+  `dois_de_tres` resetado); reload mantém tier e dados.
+- **NG+ bloqueio**: Bálsamo pendente com Eldrin desabilita a
+  confirmação, mostra o motivo e não altera tier/ouro/estado.
+
+### Matriz 04.1
+
+| Critério | Resultado |
+| --- | --- |
+| Typecheck local | PASS |
+| Typecheck CI | NÃO VALIDADO — pendente do proprietário (linha no `ci.yml`; conector não envia workflow) |
+| CI remota | NÃO VALIDADO nesta fatia (sem push) |
+| E2E Malachar | PASS |
+| Segunda fase | PASS (intenção "enfurecido" pela UI) |
+| Interrupção real | PASS (HP do herói intacto) |
+| Vitória Malachar | PASS |
+| Recompensas | PASS (ouro exato, uma vez; loot no texto de vitória) |
+| Persistência | PASS (reload, sem duplicar) |
+| E2E NG+ | PASS |
+| Elegibilidade | PASS |
+| Bloqueios | PASS (pendência; demais bloqueios cobertos em unitário) |
+| Preservação | PASS |
+| Falha transacional | NÃO VALIDADO em E2E (unitário/legado apenas) |
+| Regressão geral | PASS |
+
+### Gates 04.1
+
+- `npm test`: 76/76 PASS.
+- `npm run typecheck:core`: PASS local.
+- `node build.js`: PASS.
+- `npm run test:smoke`: 11/11 PASS local (8 anteriores + 3 novos).
+
+Veredito 04.1: PASS nos critérios executáveis localmente;
+PARCIAL apenas pelo typecheck na CI remota, que depende do
+proprietário, e pela falha transacional não exercitada em E2E.

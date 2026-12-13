@@ -189,3 +189,164 @@ test('chefe Cap I pela UI: dois turnos contra o Rei Esqueleto reduzem o HP', asy
   await page.locator('button[data-act="atk"]').click();
   await expect.poll(currentHP).toBeLessThan(afterFirst);
 });
+
+// Missão 04.1 — perfil descartável via autosave v4, sem init script
+// (para o reload provar persistência real, não a fixture de novo).
+async function loadDisposableSave(page, codec) {
+  await page.goto(gameURL);
+  await page.evaluate(({ key, code }) => localStorage.setItem(key, code),
+    { key: autosaveKey, code: codec.encodeSaveV4() });
+  await page.reload();
+  await mainMenu(page).getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Retomar jornada' }).click();
+  await expect(mode(page)).toHaveAttribute('data-mode', 'explore');
+}
+
+async function decodedAutosave(page) {
+  const code = await page.evaluate(key => localStorage.getItem(key), autosaveKey);
+  const decoded = saveCodec().decodeSave(code);
+  expect(decoded.ok, decoded.error).toBe(true);
+  return decoded.payload;
+}
+
+test('Malachar pela UI: fase 2, interrupção do pesado, vitória e persistência', async ({ page }) => {
+  test.setTimeout(90000);
+  const codec = saveCodec();
+  Object.assign(codec.S, {
+    mapId: 'vila', px: 15, py: 3, dir: 'up', quest: true, grace: 5,
+    lvl: 8, hp: 200, maxHp: 200, mp: 50, maxMp: 50, atk: 26, def: 10, gold: 100,
+  });
+  codec.S.talents.poder = 2; // Corte Brutal disponível
+  await loadDisposableSave(page, codec);
+  await expect.poll(() => playerPosition(page)).toEqual({ map: 'vila', x: 15, y: 3 });
+
+  // Sobe ao portão da Fortaleza (tile G em 15,2) pela exploração real.
+  await page.keyboard.press('ArrowUp');
+  await advanceDialog(page, 'battle');
+  await expect(page.locator('.enemy-name')).toHaveText(/Malachar/i);
+
+  const enemyHP = async () =>
+    Number((await page.locator('.enemy-hp-num').textContent()).match(/HP (\d+)\//)[1]);
+  const heroHP = async () =>
+    Number((await page.locator('#hudHpTxt').textContent()).match(/(\d+)\//)[1]);
+  const intent = () => page.locator('.intent-txt').textContent();
+  const atkBtn = page.locator('button[data-act="atk"]');
+
+  let sawPhase2 = false;
+  let interrupted = false;
+  for (let turn = 0; turn < 16; turn++) {
+    // A vitória troca o modo com atraso de apresentação: espera estabilizar.
+    await expect.poll(async () =>
+      (await mode(page).getAttribute('data-mode')) !== 'battle' ||
+      await atkBtn.isEnabled(),
+      { timeout: 10000 }).toBe(true);
+    if (await mode(page).getAttribute('data-mode') !== 'battle') break;
+    if (await enemyHP() <= 0) break;
+    const text = await intent();
+    if (/enfurecido/i.test(text)) sawPhase2 = true;
+    if (!interrupted && /golpe pesado/i.test(text)) {
+      const heroBefore = await heroHP();
+      await page.evaluate(() => { const p = document.getElementById('panel'); p.scrollTop = p.scrollHeight; });
+      await page.locator('button[data-act="brutal"]').click();
+      // Espera a resolução do turno: botão reabilita ou batalha acaba.
+      await expect.poll(async () =>
+        (await mode(page).getAttribute('data-mode')) !== 'battle' ||
+        await atkBtn.isEnabled()).toBe(true);
+      expect(await heroHP(), 'golpe pesado interrompido não causa dano').toBe(heroBefore);
+      interrupted = true;
+    } else {
+      await page.evaluate(() => { const p = document.getElementById('panel'); p.scrollTop = p.scrollHeight; });
+      try {
+        await atkBtn.click({ timeout: 3000 });
+      } catch (e) {
+        if (await mode(page).getAttribute('data-mode') !== 'battle' ||
+            await page.locator('#endTitle').isVisible()) break;
+        throw e;
+      }
+      await expect.poll(async () =>
+        (await mode(page).getAttribute('data-mode')) !== 'battle' ||
+        await atkBtn.isEnabled()).toBe(true);
+    }
+  }
+
+  expect(sawPhase2, 'fase 2 apresentada na intenção').toBe(true);
+  expect(interrupted, 'intenção pesada interrompida com Corte Brutal').toBe(true);
+  // A tela de vitória é a evidência; data-mode pode ficar em 'battle'.
+  await expect(page.locator('#endTitle')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#endTitle')).toHaveText(/A LÂMINA VOLTOU/);
+  // Ouro do chefe: 250, sem bônus de nível, creditado uma vez.
+  await expect(page.locator('#hudGold')).toHaveText('350');
+  let payload = await decodedAutosave(page);
+  expect(payload.bossDead).toBe(true);
+  expect(payload.gold).toBe(350);
+
+  // Reload: continua derrotado, sem segundo pagamento.
+  await page.reload();
+  await mainMenu(page).getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Retomar jornada' }).click();
+  await expect(page.locator('#hudGold')).toHaveText('350');
+  payload = await decodedAutosave(page);
+  expect(payload.bossDead).toBe(true);
+  expect(payload.gold).toBe(350);
+});
+
+function ngPlusReadyCodec() {
+  const codec = saveCodec();
+  Object.assign(codec.S, {
+    mapId: 'vila', px: 5, py: 17, dir: 'up', quest: true, bossDead: true,
+    capitulo2: true, capitulo2Concluido: true,
+    lvl: 10, hp: 90, maxHp: 90, mp: 30, maxMp: 30, atk: 20, def: 8,
+    gold: 777, fragments: 3, grace: 5,
+  });
+  codec.S.quests.cerimonia_eldrin = 'done';
+  codec.S.quests.dois_de_tres = true;
+  codec.S.quests.fragmento_da_mare = 'done';
+  codec.S.quests.fragmento_da_brasa = 'done';
+  return codec;
+}
+
+test('NG+ pela UI: confirma tier 1, preserva personagem e persiste após reload', async ({ page }) => {
+  await loadDisposableSave(page, ngPlusReadyCodec());
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(mode(page)).toHaveAttribute('data-mode', 'menu');
+  await expect(page.locator('button[data-act="ngplus-open"]')).toBeVisible();
+  await page.locator('button[data-act="ngplus-open"]').click();
+  const confirm = page.locator('button[data-act="ngplus-confirm"]');
+  await expect(confirm).toHaveText(/TIER 1/);
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+
+  // Ciclo reiniciado em Pedraverde; personagem preservado.
+  await expect.poll(async () => (await decodedAutosave(page)).ngPlus.tier).toBe(1);
+  let payload = await decodedAutosave(page);
+  expect(payload).toMatchObject({
+    lvl: 10, gold: 777, fragments: 3, mapId: 'vila',
+    bossDead: false, capitulo2Concluido: false,
+  });
+  expect(payload.quests.fragmento_da_mare).toBe('done');
+  expect(payload.quests.fragmento_da_brasa).toBe('done');
+  expect(payload.quests.dois_de_tres).not.toBe(true);
+
+  await page.reload();
+  await mainMenu(page).getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Retomar jornada' }).click();
+  await expect(mode(page)).toHaveAttribute('data-mode', 'explore');
+  await expect(page.locator('#hudGold')).toHaveText('777');
+  payload = await decodedAutosave(page);
+  expect(payload.ngPlus.tier).toBe(1);
+  expect(payload.lvl).toBe(10);
+});
+
+test('NG+ bloqueado por pendência: confirmação desabilitada e estado intacto', async ({ page }) => {
+  const codec = ngPlusReadyCodec();
+  codec.S.quests.dois_de_tres_balsamo_pendente = true;
+  await loadDisposableSave(page, codec);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.locator('button[data-act="ngplus-open"]').click();
+  await expect(page.locator('button[data-act="ngplus-confirm"]')).toBeDisabled();
+  await expect(page.locator('#panel')).toContainText(/Bálsamo da Mina/);
+  const payload = await decodedAutosave(page);
+  expect(payload.ngPlus.tier).toBe(0);
+  expect(payload.gold).toBe(777);
+  expect(payload.capitulo2Concluido).toBe(true);
+});
