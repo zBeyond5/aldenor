@@ -20,7 +20,14 @@
     }
     function ensureRng() {
       if (!S.rng || !S.rng.streams) {
-        S.rng = rngInit((Date.now() % 2147483647) >>> 0);
+        // Seed nasce na fronteira do cliente (crypto), nunca no Core.
+        var seed = 0x9e3779b9;
+        try {
+          var buf = new Uint32Array(1);
+          window.crypto.getRandomValues(buf);
+          seed = buf[0] >>> 0;
+        } catch (e) { /* sem crypto: seed fixa documentada, sem Math.random */ }
+        S.rng = rngInit(seed);
       }
       return S.rng;
     }

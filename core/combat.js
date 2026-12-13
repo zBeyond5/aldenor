@@ -1,0 +1,106 @@
+// @ts-check
+import { damage, rollRarity } from "./rules.js";
+/**
+ * Motor de combate do Core (Missão 02). Sem DOM/Canvas/storage.
+ * Cliente envia intenções (Command), Core decide e emite eventos.
+ * Determinístico: mesmo estado + comandos + RNG = mesmo resultado.
+ *
+ * @typedef {{ id:string, name:string, hp:number, maxHp:number, mp:number,
+ *   atk:number, def:number, distance?:number, elite?:boolean, boss?:boolean }} Combatant
+ * @typedef {{ player:Combatant & {potions:number}, foes:Combatant[],
+ *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
+ *   pity:{sinceRare:number,sinceEpic:number,sinceLegendary:number} }} BattleState
+ */
+
+/** @param {BattleState} s @param {any} cmd @param {any} rng */
+export function applyBattleCommand(s, cmd, rng) {
+  const events = [];
+  if (s.phase !== "player") return { ok: false, error: "batalha encerrada", events };
+  const action = cmd.payload && cmd.payload.action;
+  const foe = s.foes[cmd.payload && cmd.payload.target || 0];
+  s.defending = false;
+
+  const reach = (cmd.payload && cmd.payload.reach) ?? 0; // espada 0, arco 1-2, cajado 0-2
+  if (action === "recuar") {
+    if (!foe || foe.hp <= 0) return { ok: false, error: "alvo inválido", events };
+    foe.distance = Math.min(2, (foe.distance || 0) + 1);
+    events.push({ type: "distance", data: { target: foe.id, distance: foe.distance } });
+  } else if (action === "skill") {
+    if (!foe || foe.hp <= 0) return { ok: false, error: "alvo inválido", events };
+    const skill = cmd.payload.skill;
+    if (skill === "fireball") {
+      if (s.player.mp < 4) return { ok: false, error: "MP insuficiente", events };
+      s.player.mp -= 4;
+      const roll = rng.int("combat", 0, 5);
+      const dmg = damage(Math.round(s.player.atk * 1.4) + roll, foe.def);
+      foe.hp = Math.max(0, foe.hp - dmg);
+      events.push({ type: "damage", actorId: cmd.actorId, data: { target: foe.id, dmg, crit: roll === 5, element: "fogo" } });
+      if (foe.hp === 0) events.push({ type: "foe.defeated", data: { target: foe.id } });
+    } else if (skill === "heal") {
+      if (s.player.mp < 5) return { ok: false, error: "MP insuficiente", events };
+      s.player.mp -= 5;
+      const healed = Math.min(25, s.player.maxHp - s.player.hp);
+      s.player.hp += healed;
+      events.push({ type: "heal", actorId: cmd.actorId, data: { healed } });
+    } else return { ok: false, error: `habilidade desconhecida: ${skill}`, events };
+  } else if (action === "attack") {
+    if (!foe || foe.hp <= 0) return { ok: false, error: "alvo inválido", events };
+    if ((foe.distance || 0) > reach) return { ok: false, error: "fora de alcance", events };
+    const roll = rng.int("combat", 0, 3); // espada: ATK+0..3, crítico no 3
+    const crit = roll === 3;
+    const dmg = damage(s.player.atk + roll, foe.def);
+    foe.hp = Math.max(0, foe.hp - dmg);
+    events.push({ type: "damage", actorId: cmd.actorId, data: { target: foe.id, dmg, crit } });
+    if (foe.hp === 0) events.push({ type: "foe.defeated", data: { target: foe.id } });
+  } else if (action === "defend") {
+    s.defending = true;
+    events.push({ type: "defend", actorId: cmd.actorId });
+  } else if (action === "potion") {
+    if (s.player.potions <= 0) return { ok: false, error: "sem poções", events };
+    s.player.potions--;
+    const healed = Math.min(20, s.player.maxHp - s.player.hp);
+    s.player.hp += healed;
+    events.push({ type: "heal", actorId: cmd.actorId, data: { healed } });
+  } else if (action === "flee") {
+    if (s.foes.some(f => f.boss)) return { ok: false, error: "não se foge de chefe", events };
+    if (rng.chance("combat", 0.75)) {
+      s.phase = "fled";
+      events.push({ type: "battle.fled" });
+      return { ok: true, events };
+    }
+    events.push({ type: "flee.failed" });
+  } else {
+    return { ok: false, error: `ação desconhecida: ${action}`, events };
+  }
+
+  if (s.foes.every(f => f.hp <= 0)) {
+    s.phase = "won";
+    const lootRoll = rng.next("loot");
+    const rarity = rollRarity(lootRoll, s.pity);
+    events.push({ type: "battle.won", data: { rarity } });
+    return { ok: true, events };
+  }
+
+  // Turno dos inimigos: intenção publicada é o ataque básico.
+  for (const f of s.foes) {
+    if (f.hp <= 0) continue;
+    if (f.status && f.status.poison > 0) {
+      f.status.poison--;
+      f.hp = Math.max(0, f.hp - 3);
+      events.push({ type: "status.tick", data: { target: f.id, status: "poison", dmg: 3 } });
+      if (f.hp === 0) { events.push({ type: "foe.defeated", data: { target: f.id } }); continue; }
+    }
+    const roll = rng.int("combat", 0, 2); // inimigo: ATK+0..2
+    let dmg = damage(f.atk + roll, s.player.def);
+    if (s.defending) dmg = Math.max(1, Math.floor(dmg / 2));
+    s.player.hp = Math.max(0, s.player.hp - dmg);
+    events.push({ type: "damage", actorId: f.id, data: { target: s.player.id, dmg } });
+    if (s.player.hp === 0) {
+      s.phase = "lost";
+      events.push({ type: "battle.lost" });
+      break;
+    }
+  }
+  s.turn++;
+  return { ok: true, events };
+}
