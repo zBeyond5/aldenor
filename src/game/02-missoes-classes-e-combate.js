@@ -225,13 +225,7 @@
        aplica o status; só o multiplicador de dano some.
        Inimigos comuns mantêm ×2/×0,5 e a imunidade segue ×0. */
     function elementFactor(element, rec) {
-      if (!element) return 1;
-      var ch = challengeOf(rec);
-      if (!ch || !ch.affinity) return 1;
-      if (ch.immune && ch.immune.indexOf(element) >= 0) return 0;
-      if (ELEMENT_OPPOSITE[ch.affinity] === element) return rec.boss && rec.tier === 2 ? 1 : 2;
-      if (ch.affinity === element) return rec.boss && rec.tier === 2 ? 0.85 : 0.5;
-      return 1;
+      return AldenorCore.elementFactorOf(element, rec);
     }
     function lockLabel(lock) {
       if (lock.type === "status") return STATUS_DEFS[lock.value].label.toLowerCase();
@@ -246,30 +240,10 @@
        max(1, floor(duração/2)) e uma aplicação aceita por status
        por luta — falha preserva a oportunidade. */
     function applyStatusEffect(holder, statusId, isBoss) {
-      if (!holder || !statusId || !STATUS_DEFS[statusId]) return false;
-      if (!holder.efeitos) holder.efeitos = {};
-      if (!holder.efeitosOrdem) holder.efeitosOrdem = [];
-      if (!holder.statusUsados) holder.statusUsados = {};
-      if (holder.efeitos[statusId]) return false;
-      if (isBoss && holder.statusUsados[statusId]) return false;
-      var dur = STATUS_DEFS[statusId].duration;
-      /* Fase 7 (equilíbrio): controle sobre Kael dura 1 turno — com 2,
-         a carga das rodadas 1/4/7 encadeava atordoamento e o corpo a
-         corpo nunca agia contra a Rainha/Guardião (medido no probe:
-         derrota sem golpe nas 4 classes de perto). Defender evita o
-         controle (postura firme) e a intenção comum do arquétipo
-         guardião virou lentidão: o atordoamento fica só na carga
-         telegrafada, que tem respostas (defender/recuar/interromper). */
-      if (holder === (S.battle && S.battle.heroStatus) &&
-          (statusId === "atordoamento" || statusId === "congelar_dormir"))
-        dur = 1;
-      if (isBoss) {
-        dur = Math.max(1, Math.floor(dur / 2));
-        holder.statusUsados[statusId] = true;
-      }
-      holder.efeitos[statusId] = dur;
-      holder.efeitosOrdem.push(statusId);
-      return true;
+      return AldenorCore.applyStatusEffectOf(holder, statusId, {
+        isBoss: !!isBoss,
+        isHero: holder === (S.battle && S.battle.heroStatus)
+      });
     }
     function removeStatusEffect(holder, statusId) {
       if (!holder) return;
@@ -288,21 +262,7 @@
        derrota. applyDamage(dano, statusId) devolve se o afetado
        continua vivo. O fator é o preset quando o afetado é Kael. */
     function endPhaseStatus(holder, factor, applyDamage) {
-      if (!holder || !holder.efeitos) return;
-      var ordem = (holder.efeitosOrdem || []).slice();
-      for (var i = 0; i < ordem.length; i++) {
-        var id = ordem[i];
-        if (!holder.efeitos[id]) continue;
-        var tick = STATUS_DEFS[id].tick;
-        var alive = true;
-        if (tick) alive = applyDamage(Math.max(1, Math.round(tick * (factor || 1))), id);
-        holder.efeitos[id]--;
-        if (holder.efeitos[id] <= 0) delete holder.efeitos[id];
-        if (!alive) break;
-      }
-      holder.efeitosOrdem = (holder.efeitosOrdem || []).filter(function (x) {
-        return holder.efeitos[x] > 0;
-      });
+      AldenorCore.endPhaseStatusOf(holder, factor, applyDamage);
     }
     /* Relíquias de dificuldade: um escalar por preset no raw
        inimigo contra Kael (e no tick inimigo), mais três relíquias
@@ -336,12 +296,7 @@
       return o;
     }
     function desafioConfig(st) {
-      ensureDesafioState(st);
-      var d = (st || S).desafio;
-      return { preset: d.preset, factor: DESAFIO_PRESETS[d.preset].factor,
-        reliquias: { vigor: !!d.reliquias.vigor, semPocoes: !!d.reliquias.semPocoes,
-          semFuga: !!d.reliquias.semFuga },
-        aperto: !!d.aperto };
+      return AldenorCore.desafioConfigOf(st || S);
     }
     /* Bolsa de restauração: teto de 5 unidades somadas (poções,
        essências, elixires e os três consumíveis regionais), valendo

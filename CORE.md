@@ -340,3 +340,16 @@ proprietário, e pela falha transacional não exercitada em E2E.
   contra-ataque e acesso a habilidade — extração + paridade.
 - Batalhas Cap II ainda NÃO delegam (integração por grupos nas
   fatias seguintes). 80/80 testes, typecheck e build verdes.
+
+## Missão 05 fatia 2 (Fases 6–7)
+- core/elements.js: 8 status, 4 elementos (×2/×0,5/×0; couraça
+  chefe T2 ×1/×0,85), fichas de arquétipo com cargas, aplicação
+  (sem renovação; chefe metade+1×/luta; controle no herói 1 turno)
+  e tick de fim de fase. Legado delega elementFactor/
+  applyStatusEffect/endPhaseStatus.
+- core/desafio.js: presets 0,65/1,0/1,45, relíquias, config
+  capturada (cópia), abertura de cadeados, fator de carga
+  1,5×restante/total, aperto com tempo injetado (42s, +25%).
+  Legado delega desafioConfig. Sem Date.now no Core.
+- Batalhas Cap II ainda NÃO delegam. 86/86 testes, typecheck e
+  build verdes.
