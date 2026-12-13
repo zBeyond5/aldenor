@@ -442,4 +442,17 @@ test('Forjador Cego pela UI: roteiro invoca golem e ataque reduz HP', async ({ p
   await expect(page.getByRole('button', { name: /ALVO: GOLEM/ })).toHaveCount(1);
   await page.locator('button[data-act="atk"]').click();
   await expect.poll(currentHP).toBeLessThan(before);
+  for (let i = 0; i < 40 && await mode(page).getAttribute('data-mode') === 'battle'; i++) {
+    const inc = page.locator('button[data-act="incapacitado"]:not([disabled])');
+    const atk = page.locator('button[data-act="atk"]:not([disabled])');
+    if (await inc.count()) await inc.first().click();
+    else if (await atk.count()) await atk.first().click();
+    await page.waitForTimeout(900);
+  }
+  await expect(mode(page)).not.toHaveAttribute('data-mode', 'battle');
+  await page.waitForTimeout(1500);
+  const saved = await page.evaluate(key => localStorage.getItem(key), autosaveKey);
+  const decoded = saveCodec().decodeSave(saved);
+  expect(decoded.ok).toBe(true);
+  expect(decoded.payload.quests.fragmento_da_brasa).toBe('done');
 });

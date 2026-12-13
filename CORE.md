@@ -476,3 +476,20 @@ ainda não. Typecheck CI: NOT RUN (proprietário).
   (proprietário); multiplayer = PARCIAL (regras puras + adapter
   idempotente prontos; relógio autoritativo, identidade de jogadores,
   reconexão e persistência remota não implementados).
+
+## Missão 06.1 — fechamento dos bloqueadores
+
+Altos da auditoria: B1 auxiliar derrotado liquidado (sync por
+defeatedFoes + projeção com elite/key) PASS; B2 pendingLoot
+(resgate promove fila, especiais sobrevivem ao reload, fila
+validada) PASS; B3 save parcial sem herança de sessão
+(defaults antes da sobreposição) PASS; B4 overflow Amanhecer
+vira pendente `amanhecer:slot:raridade`, sem 501 PASS;
+C1 contratos com fingerprint/revisão (Missão 06) PASS parcial
+(ator/encontro ainda locais, sem autoridade remota).
+Médios: A1/A3 corrigidos na 06; A2/A4, B4b, B5, B6, B7, C2, C3
+classificados como risco residual documentado, sem ampliação
+de escopo. E2E Forjador com vitória completa e Fragmento da
+Brasa persistido PASS; NG+ falha de gravação sem E2E dedicado
+(caminho transacional auditado). Typecheck CI NOT RUN
+(proprietário). 105 unitários, 14 smokes.

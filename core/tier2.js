@@ -216,6 +216,12 @@ export function grantTier2LootOf(p, d) {
       level: Math.max(1, p.level || 1), name: sd.label + " do Amanhecer",
       atk: sc(sd.atk), def: sc(sd.def), hp: sc(sd.hp), mp: sc(sd.mp) };
     (p.obtained[String(d.rarity)] || (p.obtained[String(d.rarity)] = [])).push(d.slot);
+    if (p.inventory.length >= 500) {
+      const pendId = "amanhecer:" + d.slot + ":" + d.rarity;
+      if (!p.pendingLoot) p.pendingLoot = pendId;
+      else (p.pendingLootQueue || (p.pendingLootQueue = [])).push(pendId);
+      return { kind: "dawn", rarity: d.rarity, pending: true, pendingId: pendId };
+    }
     p.inventory.push(item);
     return { kind: "dawn", rarity: d.rarity, item };
   }

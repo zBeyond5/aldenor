@@ -97,6 +97,8 @@
       if (id === "fragmento_da_brasa") return "Fragmento da Brasa";
       if (id === "pocao_maior") return "Poção Maior";
       if (id === "chave_da_mina") return "Chave da Mina";
+      if (typeof id === "string" && id.indexOf("amanhecer:") === 0)
+        return slotDef(id.split(":")[1]).label + " do Amanhecer";
       var c = catalogItem(id);
       return c ? c.name : id;
     }
@@ -149,7 +151,19 @@
     }
     function claimPendingLoot() {
       ensureLootState(); ensureBagState();
+      if (!S.pendingLoot && S.pendingLootQueue && S.pendingLootQueue.length)
+        S.pendingLoot = S.pendingLootQueue.shift();
       if (!S.pendingLoot) return null;
+      if (S.pendingLoot.indexOf("amanhecer:") === 0) {
+        if (S.inventory.length >= 500) return null;
+        var parts = S.pendingLoot.split(":");
+        var dit = makeItem(parts[1], Number(parts[2]), S.lvl);
+        S.pendingLoot = null;
+        S.inventory.push(dit); S.lastLoot = { item: dit };
+        if (S.pendingLootQueue && S.pendingLootQueue.length)
+          S.pendingLoot = S.pendingLootQueue.shift();
+        return "✦ Você resgatou: " + dit.name + " — " + RARITIES[dit.rarity].name + ".";
+      }
       if (isRestorativeCatalogId(S.pendingLoot)) {
         if (!restorativeFits(1)) return null; // resgate quando abrir espaço na bolsa
       } else if (S.inventory.length >= 500) return null;
@@ -182,6 +196,13 @@
       }
       var it = makeItem(d.slot, d.rarity, S.lvl);
       S.obtained[String(d.rarity)].push(d.slot);
+      if (S.inventory.length >= 500) {
+        var pendId = "amanhecer:" + d.slot + ":" + d.rarity;
+        if (S.pendingLoot) (S.pendingLootQueue = S.pendingLootQueue || []).push(pendId);
+        else S.pendingLoot = pendId;
+        return { ok: false, pending: true,
+          line: "Sua mochila está cheia: " + it.name + " ficou guardado para resgate — fale com Maren, Tomas ou Brann depois de abrir espaço." };
+      }
       S.inventory.push(it);
       S.lastLoot = { item: it };
       return { ok: true, item: it, line: lootLines(S.lastLoot)[0] };

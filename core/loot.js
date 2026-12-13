@@ -56,6 +56,12 @@ export function rollLoot(state, isBoss, rng) {
     atk: sc(sd.atk), def: sc(sd.def), hp: sc(sd.hp), mp: sc(sd.mp),
   };
   obt.push(sd.id);
+  if (state.inventory.length >= 500) {
+    const pendId = "amanhecer:" + sd.id + ":" + rarity;
+    if (!state.pendingLoot) state.pendingLoot = pendId;
+    else (state.pendingLootQueue || (state.pendingLootQueue = [])).push(pendId);
+    return { pending: true, pendingId: pendId, rarity };
+  }
   state.inventory.push(item);
   return { item };
 }

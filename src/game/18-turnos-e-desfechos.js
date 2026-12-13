@@ -407,9 +407,9 @@
           };
         }),
         defeatedFoes: (b.defeatedFoes || []).map(function (f) {
-          return { id: f.key, hp: 0, maxHp: f.maxHp, mp: 0, atk: f.atk,
-            def: f.enemy.def, xp: f.enemy.xp, gold: f.enemy.gold,
-            boss: !!f.isBoss, summon: !!f.summon };
+          return { id: f._coreId || f.key, hp: 0, maxHp: f.maxHp, mp: 0, atk: f.atk,
+            def: f.enemy.def, xp: f.enemy.xp, gold: f.enemy.gold, key: f.key,
+            elite: !!f.elite, boss: !!f.isBoss, summon: !!f.summon };
         }),
         turn: b.turn || 1, phase: "player", defending: !!b.heroDefending,
         chapter: b.chapter || 1, lootPools: b.lootPools || null,
@@ -528,6 +528,10 @@
       if (b.chapter === 2 && b.allies) {
         b.allies = b.allies.filter(function (f) {
           var alive = state.foes.some(function (cf) { return cf.id === f._coreId; });
+          // Missão 06.1 (B1): auxiliar removido pelo Core já caiu —
+          // sincroniza o HP antes de decidir a liquidação.
+          if (!alive && (state.defeatedFoes || []).some(function (df) { return df.id === f._coreId; }))
+            f.hp = 0;
           if (!alive && f.hp <= 0 && !f.summon) {
             b.defeatedFoes = b.defeatedFoes || [];
             if (b.defeatedFoes.indexOf(f) < 0) b.defeatedFoes.push(f);

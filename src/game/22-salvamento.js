@@ -136,6 +136,10 @@
       if (p.pendingLoot !== undefined && p.pendingLoot !== null &&
           (typeof p.pendingLoot !== "string" || p.pendingLoot.length > 60))
         return bad("Save recusado: o campo “pendingLoot” está inválido.");
+      if (p.pendingLootQueue !== undefined &&
+          (!Array.isArray(p.pendingLootQueue) || p.pendingLootQueue.length > 100 ||
+           p.pendingLootQueue.some(function (x) { return typeof x !== "string" || x.length > 60; })))
+        return bad("Save recusado: o campo “pendingLootQueue” está inválido.");
       /* --- Capítulo II Fase 0: campos novos (opcionais no v3/v2;
          quando presentes, validados como vieram) --- */
       if (p.player !== undefined) {
@@ -420,6 +424,7 @@
     }
     function applySave(o) {
       if (!o || typeof o !== "object" || typeof o.lvl !== "number") throw new Error("save inválido");
+      newGame(); // Missão 06.1 (B3): defaults primeiro, sem herdar a sessão
       SAVE_KEYS.forEach(function (k) { if (o[k] !== undefined) S[k] = o[k]; });
       extraSaveFields = {};
       Object.keys(o).forEach(function (k) {
@@ -448,7 +453,14 @@
         }
         else { it.name = slotDef(it.slot).label + " do Amanhecer"; delete it.catalogId; delete it.grade; }
       });
-      if (S.pendingLoot && !catalogItem(S.pendingLoot)) S.pendingLoot = null;
+      var pendOk = function (id) { return !!catalogItem(id) ||
+        id === "elixir_mp" || id === "pocao_maior" ||
+        (typeof id === "string" && id.indexOf("amanhecer:") === 0); };
+      if (S.pendingLoot && !pendOk(S.pendingLoot)) S.pendingLoot = null;
+      if (Array.isArray(S.pendingLootQueue))
+        S.pendingLootQueue = S.pendingLootQueue.filter(pendOk);
+      if (!S.pendingLoot && S.pendingLootQueue && S.pendingLootQueue.length)
+        S.pendingLoot = S.pendingLootQueue.shift();
       /* Retomada fora de Pedraverde com a cerimônia concluída implica
          a saída: materializa a marca antes de ativar o estado. */
       if (ceremonyDone() && !inVillageArea()) registerVillageExit();
