@@ -645,6 +645,7 @@
       try {
         // encodeSaveV4() relê o mesmo estado síncrono validado acima;
         // o envelope v4 + CRC32 é idêntico ao do código exportado.
+        rotateAutosaveBackup();
         window.localStorage.setItem(AUTOSAVE_KEY, encodeSaveV4());
       } catch (e) {
         // Falha de escrita: o save válido anterior continua guardado, o
@@ -721,7 +722,11 @@
       try { raw = window.localStorage.getItem(AUTOSAVE_KEY); } catch (e) { return { ok: false, unavailable: true, error: unav }; }
       if (!raw) return { ok: false, empty: true };
       var res = decodeSave(raw);
-      if (!res.ok) return { ok: false, error: "Save automático ignorado: " + res.error + " Nada foi apagado do seu progresso." };
+      if (!res.ok) {
+        var backup = readAutosaveBackup();
+        if (backup) return backup;
+        return { ok: false, error: "Save automático ignorado: " + res.error + " Nada foi apagado do seu progresso." };
+      }
       try {
         var env = JSON.parse(b64Decode(raw));
         if (!env || !env.meta || env.meta.game !== "aldenor")
@@ -739,7 +744,34 @@
       try {
         window.localStorage.removeItem(AUTOSAVE_KEY);
         window.localStorage.removeItem(AUTOSAVE_TIME_KEY);
+        AUTOSAVE_BACKUP_KEYS.forEach(function (k) { window.localStorage.removeItem(k); });
       } catch (e) { /* armazenamento bloqueado: nada a apagar */ }
+    }
+    /* CORE Fase 5: backups rotativos verificáveis. Antes de
+       sobrescrever o autosave, o conteúdo atual — se decodificar
+       válido — desce para o anel .bak1..bak3. Leitura com autosave
+       corrompido tenta os backups do mais novo ao mais antigo. */
+    var AUTOSAVE_BACKUP_KEYS = [AUTOSAVE_KEY + ".bak1", AUTOSAVE_KEY + ".bak2", AUTOSAVE_KEY + ".bak3"];
+    function rotateAutosaveBackup() {
+      try {
+        var current = window.localStorage.getItem(AUTOSAVE_KEY);
+        if (!current || !decodeSave(current).ok) return;
+        for (var i = AUTOSAVE_BACKUP_KEYS.length - 1; i > 0; i--) {
+          var prev = window.localStorage.getItem(AUTOSAVE_BACKUP_KEYS[i - 1]);
+          if (prev) window.localStorage.setItem(AUTOSAVE_BACKUP_KEYS[i], prev);
+        }
+        window.localStorage.setItem(AUTOSAVE_BACKUP_KEYS[0], current);
+      } catch (e) { /* backup é proteção extra; nunca bloqueia o save */ }
+    }
+    function readAutosaveBackup() {
+      for (var i = 0; i < AUTOSAVE_BACKUP_KEYS.length; i++) {
+        var raw = null;
+        try { raw = window.localStorage.getItem(AUTOSAVE_BACKUP_KEYS[i]); } catch (e) { return null; }
+        if (!raw) continue;
+        var res = decodeSave(raw);
+        if (res.ok) return { ok: true, payload: res.payload, recovered: true, backup: i + 1 };
+      }
+      return null;
     }
     var HUD_ELS = null, HUD_LAST = {};
     function hudSet(key, el, value) {

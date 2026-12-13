@@ -461,6 +461,21 @@
     try { window.__ALDENOR_INPUT__ = { context: inputContext, dispatch: dispatchAction, clearHeld: clearHeldInput, isFormField: isFormFieldTarget }; } catch (e) {}
 
     var KEYMAP = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down" };
+    /* CORE Fase 6: trap de foco — com painel aberto, Tab/Shift+Tab
+       circulam só dentro dele (botões, links, selects e campos). */
+    document.addEventListener("keydown", function (e) {
+      if (e.code !== "Tab") return;
+      var panel = document.querySelector(".panel:not(.hidden), .overlay:not(.hidden)");
+      if (!panel) return;
+      var focusables = Array.prototype.slice.call(panel.querySelectorAll(
+        "button:not([disabled]), a[href], select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+      )).filter(function (el) { return el.offsetParent !== null; });
+      if (!focusables.length) return;
+      var first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!panel.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    });
     document.addEventListener("keydown", function (e) {
       // Foco em campo de texto/select/slider: a tecla é do campo, nunca do jogo.
       if (isFormFieldTarget(e.target)) return;

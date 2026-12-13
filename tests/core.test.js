@@ -47,3 +47,20 @@ test('invariantes detectam estado quebrado', async () => {
   assert.deepEqual(checkInvariants({ level: 3, hp: 10, mp: 5, gold: 20 }), []);
   assert.ok(checkInvariants({ level: 0, hp: -1, mp: 0, gold: -5 }).length >= 3);
 });
+
+test('paridade: dano do Core = fórmula do cliente', async () => {
+  const { damage } = await import('../core/rules.js');
+  for (const [raw, def] of [[10,0],[10,2],[25,7],[3,20],[100,3],[1,0]]) {
+    assert.equal(damage(raw, def), Math.max(1, Math.round(raw * 8 / (8 + def))));
+  }
+});
+
+test('paridade: raridade e pity', async () => {
+  const { rollRarity } = await import('../core/rules.js');
+  const fresh = { sinceRare: 0, sinceEpic: 0, sinceLegendary: 0 };
+  assert.equal(rollRarity(0, fresh), 0);
+  assert.equal(rollRarity(0.99, fresh), 4);
+  assert.equal(rollRarity(0, { sinceRare: 20, sinceEpic: 0, sinceLegendary: 0 }), 2);
+  assert.equal(rollRarity(0, { sinceRare: 40, sinceEpic: 40, sinceLegendary: 0 }), 3);
+  assert.equal(rollRarity(0, { sinceRare: 75, sinceEpic: 75, sinceLegendary: 75 }), 4);
+});
