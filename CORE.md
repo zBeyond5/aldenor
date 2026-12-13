@@ -76,3 +76,21 @@ Não delegar ainda: encontros Cap II (chapter===2), chefes
 roteirizados (bossScript), desafio/contramedidas, loot Tier 2.
 Estratégia: battleAct monta BattleState, chama applyBattleCommand,
 aplica eventos à apresentação e sincroniza S uma única vez.
+
+### Ponte do turno — estado (Missão 03, fatia delegada)
+
+Delegado ao Core em batalhas Cap I simples (sem aliados/chefe/
+morcego/guarda/postura/veneno/NG+ dano/intenção não-ataque):
+`atk`, `defend`, `pot`, `ess`, `elixir`, `flee` — ação, turno
+inimigo, vitória, recompensas, loot e level-up decididos por
+`applyBattleCommand`; `checkBattleEnd` vira apresentação/flags
+quando `b.coreCredited` (sem segundo crédito). Bônus de 2 peças
+(+5%) entrou no ataque do Core. RNG do turno delegado é o
+`GameRng` persistido em `S.rng` (o legado usava `combatSeed`
+separado: mesma distribuição, sequência diferente).
+
+Não delegado, com motivo: habilidades Cap I (brutal/storm/mag/
+healspell/stance — fórmulas com talentos/magicAtk ainda fora do
+Core), intenções heavy/prepare/defend/poison e esquiva do
+morcego (motor só modela ataque básico inimigo), chefes e
+aliados, Cap II inteiro. Próxima fatia: intenções no motor.

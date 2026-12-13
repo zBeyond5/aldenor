@@ -81,7 +81,8 @@ export function applyBattleCommand(s, cmd, rng) {
     if ((foe.distance || 0) > reach) return { ok: false, error: "fora de alcance", events };
     const roll = rng.int("combat", 0, 3); // espada: ATK+0..3, crítico no 3
     const crit = roll === 3;
-    const dmg = damage(s.player.atk + roll, foe.def);
+    let dmg = damage(s.player.atk + roll, foe.def);
+    if ((s.player.equippedPieces || 0) >= 2) dmg = Math.max(1, Math.round(dmg * 1.05));
     foe.hp = Math.max(0, foe.hp - dmg);
     events.push({ type: "damage", actorId: cmd.actorId, data: { target: foe.id, dmg, crit } });
     if (foe.hp === 0) events.push({ type: "foe.defeated", data: { target: foe.id } });

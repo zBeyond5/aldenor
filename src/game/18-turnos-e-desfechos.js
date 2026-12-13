@@ -1,3 +1,4 @@
+
     function battleAct(act) {
       var b = S.battle;
       if (!b || b.busy || S.mode !== "battle") return; // um único comando válido por turno
@@ -37,6 +38,7 @@
         battleLog("Relíquia Sem Fuga: não há fuga neste combate. Recuar continua possível.");
         renderPanel(); return;
       }
+      if (coreDelegable(act, b)) { coreBattleAct(act); return; }
       b.heroAttacked = false;
       /* Fase 2 — Trocar arma (Patrulheiro): gratuito, 1× por turno,
          não avança o turno nem recalcula a intenção publicada. */
@@ -314,6 +316,172 @@
         "phys", { crit: rollA === 3, action: "sword" });
       sfx("hit");
       if (!checkBattleEnd()) enemyTurn();
+    }
+    /* Checkpoint C — ponte do turno (Capítulo I simples).
+       O Core decide ação, turno inimigo, vitória e recompensas;
+       o cliente só apresenta eventos e sincroniza S uma vez.
+       Fora do escopo (legado integral): Cap II, bossScript,
+       desafio/aperto/lootPools, aliados, chefe, morcego (esquiva),
+       guarda inimiga, postura, veneno ativo, NG+ com fator de dano
+       e intenções que não sejam ataque básico — o motor ainda não
+       modela esses sistemas sem mudar o balanceamento. */
+    function coreDelegable(act, b) {
+      if (["atk", "defend", "pot", "ess", "elixir", "flee"].indexOf(act) < 0) return false;
+      if (!b || b.chapter === 2 || b.bossScript || b.desafio || b.aperto || b.lootPools) return false;
+      if (b.isBoss || (b.allies && b.allies.length) || b.key === "bat") return false;
+      if (b.stance || b.poisonTurns > 0 || b.enemyGuardTurns > 0) return false;
+      if (typeof b.ngDmgFactor === "number" && b.ngDmgFactor !== 1) return false;
+      if (b.intent && b.intent.type !== "attack") return false;
+      return typeof AldenorCore !== "undefined" && !!AldenorCore.applyBattleCommand;
+    }
+    function coreBattleAct(act) {
+      var b = S.battle;
+      ensureLootState(); ensureRng();
+      var state = {
+        player: {
+          id: "kael", hp: S.hp, maxHp: effMaxHp(), mp: S.mp, maxMp: effMaxMp(),
+          atk: effAtk(), def: heroEffDef(b), potions: S.potions,
+          essences: S.ess, elixirs: S.elixirs, level: S.lvl, xp: S.xp,
+          gold: S.gold, talentPts: S.talentPts,
+          equippedPieces: equippedCount(), pity: S.pity,
+          inventory: S.inventory, obtained: S.obtained,
+          fragments: S.fragments, nextItemId: S.nextItemId
+        },
+        foes: [{
+          id: b.key, hp: b.hp, maxHp: b.maxHp, mp: 0, atk: b.atk,
+          def: b.enemy.def, xp: b.enemy.xp, gold: b.enemy.gold,
+          boss: !!b.isBoss, distance: 0
+        }],
+        defeatedFoes: (b.defeatedFoes || []).map(function (f) {
+          return { id: f.key, hp: 0, maxHp: f.maxHp, mp: 0, atk: f.atk,
+            def: f.enemy.def, xp: f.enemy.xp, gold: f.enemy.gold,
+            boss: !!f.isBoss, summon: !!f.summon };
+        }),
+        turn: b.turn || 1, phase: "player", defending: !!b.heroDefending
+      };
+      var action = { atk: "attack", defend: "defend", pot: "potion",
+        ess: "essence", elixir: "elixir", flee: "flee" }[act];
+      var rng = AldenorCore.GameRng.deserialize(S.rng);
+      var result = AldenorCore.applyBattleCommand(state,
+        { id: "core-" + (b.turn || 1) + "-" + act, actorId: "kael",
+          type: "battle.action", payload: { action: action, target: 0 } }, rng);
+      if (!result.ok) {
+        // Recusa do Core não consome turno nem RNG (transacional).
+        var textos = {
+          "sem poções": "Você não tem poções!",
+          "HP já está cheio": "Seu HP já está cheio.",
+          "sem essências": "Você não tem essências de mana!",
+          "MP já está cheio": "Seu MP já está cheio.",
+          "sem elixires": "Você não tem elixires!",
+          "não se foge de chefe": "Não há fuga de Malachar!"
+        };
+        battleLog(textos[result.error] || result.error);
+        renderPanel(); return;
+      }
+      S.rng = rng.serialize();
+      var p = state.player, lvlBefore = S.lvl;
+      var levels = (p.level || S.lvl) - S.lvl;
+      S.hp = p.hp; S.mp = p.mp; S.potions = p.potions;
+      S.ess = p.essences; S.elixirs = p.elixirs;
+      S.xp = p.xp; S.gold = p.gold; S.talentPts = p.talentPts;
+      S.fragments = p.fragments; S.nextItemId = p.nextItemId;
+      if (levels > 0) {
+        // Máximos/atributos persistidos sobem pelo delta; os efetivos
+        // continuam derivados (equipamento não é contado duas vezes).
+        S.lvl = p.level; S.maxHp += 6 * levels; S.maxMp += 3 * levels;
+        S.atk += 2 * levels; S.def += levels;
+      }
+      b.hp = state.foes[0].hp;
+      b.heroDefending = !!state.defending;
+      var won = state.phase === "won", fled = state.phase === "fled";
+      var dead = state.phase === "lost";
+      result.events.forEach(function (ev) {
+        var d = ev.data || {};
+        if (ev.type === "damage" && ev.actorId === "kael") {
+          b.heroAttacked = true; b.heroAttackedFoe = b;
+          b.flash = prefReduceFlash ? 0 : 6; b.spark = 6;
+          b.eSquashT = 8; b.eSquashMax = 8; b.slashT = 7;
+          b.pLunge = prefReduceMotion ? 0 : 26; b.pLungeT = 10;
+          var armaEq = ceremonyDone() ? equippedItemForSlot("espada") : null;
+          feedback(null, battleEnemyPos(), {
+            profile: b.hp <= 0 ? "derrota" : d.crit ? "critico" : "basico",
+            target: b, colors: ["#C9A66B", "#E9D9B6"] });
+          floatText(battleEnemyPos().x, battleEnemyPos().y - 50, d.dmg,
+            d.crit ? "crit" : "dmg");
+          battleLog((armaEq
+            ? "Você ataca com " + armaEq.name + ": " + d.dmg + " de dano no " + b.enemy.name + "!"
+            : "Você golpeia com a espada: " + d.dmg + " de dano no " + b.enemy.name + "!") +
+            (d.crit ? " (Crítico!)" : ""));
+          sfx("hit");
+        } else if (ev.type === "damage") {
+          b.pFlash = prefReduceFlash ? 0 : 6;
+          b.eLunge = prefReduceMotion ? 0 : -18; b.eLungeT = 11;
+          b.pSquashT = 7; b.pSquashMax = 7;
+          battleLog(b.enemy.name + " ataca: você perde " + d.dmg + " de HP." +
+            (act === "defend" ? " (Defender: dano reduzido pela metade)" : ""));
+          feedback(null, battleHeroPos(), {
+            profile: S.hp <= 0 ? "derrota" : "inimigo", target: "hero",
+            colors: ["#ff9a8a", "#E9D9B6"] });
+          floatText(battleHeroPos().x, battleHeroPos().y - 46, d.dmg, "dmgHero");
+          sfx("hurt");
+        } else if (ev.type === "defend") {
+          b.shieldT = 16;
+          battleLog("Você ergue a guarda: o próximo dano recebido cai pela metade.");
+          feedback("pequeno", battleHeroPos(), { noShake: true, noFlash: true, colors: ["#9FB4C7", "#E9D9B6"], count: 4 });
+          sfx("heal");
+        } else if (ev.type === "heal") {
+          battleLog("Você bebeu uma poção e recuperou " + d.healed + " de HP.");
+          presentHeal(d.healed, false); sfx("heal");
+        } else if (ev.type === "consumable" && d.item === "essence") {
+          battleLog("A essência restaura todo o seu MP.");
+          feedback("pequeno", battleHeroPos(), { noShake: true, noFlash: true, colors: ["#9FB4C7", "#E9D9B6"], count: 6, up: true });
+          floatText(battleHeroPos().x, battleHeroPos().y - 42, "MP CHEIO", "info");
+          sfx("heal");
+        } else if (ev.type === "consumable" && d.item === "elixir") {
+          battleLog("O Elixir restaura todo o seu HP e MP!");
+          presentHeal(null, false);
+          floatText(battleHeroPos().x, battleHeroPos().y - 42, "HP E MP CHEIOS", "info");
+          sfx("heal");
+        } else if (ev.type === "flee.failed") {
+          battleLog("Não conseguiu fugir!");
+        } else if (ev.type === "rewards") {
+          b.coreCredited = true;
+          b.coreRewards = { xp: d.xp, gold: d.gold, lootLines: [], levelLines: [] };
+        } else if (ev.type === "loot") {
+          if (b.coreRewards) lootLines(d).forEach(function (ll) {
+            b.coreRewards.lootLines.push(ll);
+          });
+        } else if (ev.type === "level.up") {
+          if (b.coreRewards) b.coreRewards.levelLines.push(
+            "NÍVEL " + d.level + "! HP, MP, ATK e DEF aumentaram. +1 ponto de talento (gaste no MENU).");
+          if (d.level >= 5) unlock("lvl5");
+        }
+      });
+      updateHUD();
+      if (fled) {
+        battleLog("Você fugiu da batalha…");
+        S.battle = null; S.mode = "explore"; S.grace = 5; juiceExitBattle();
+        S.msg = "Você escapou e voltou à estrada. Respire fundo.";
+        scheduleAutosave(); renderPanel(); return;
+      }
+      if (won) { checkBattleEnd(); return; }
+      // Liberação do turno igual à do enemyTurn legado.
+      b.busy = true; b.patternStep = (b.patternStep || 0) + 1;
+      b.turn++; b.heroAttacked = false;
+      if (dead) S.hp = 0;
+      updateHUD();
+      b._released = false; b._releaseAt = Date.now() + 620;
+      b._release = function () {
+        if (b._released) return;
+        b._released = true;
+        if (b._releaseTimer) { clearTimeout(b._releaseTimer); b._releaseTimer = null; }
+        if (S.battle !== b || S.mode !== "battle") return;
+        if (dead) { gameOver(); return; }
+        decideIntent(b); b.swapped = false; b.busy = false;
+        renderPanel();
+      };
+      b._releaseTimer = setTimeout(b._release, 620);
+      renderPanel();
     }
     function hitEnemy(dmg, text, kind, opts, foe) {
       opts = opts || {};
@@ -724,7 +892,11 @@
       var apertoBonus = (b.chapter === 2 && b.aperto && b.aperto.ativo &&
         b.aperto.elegivel && b.aperto.tempoMs <= 42000) ? 1.25 : 1;
       var xp = 0, gold = 0;
-      if (b.chapter === 2) {
+      if (b.coreCredited && b.coreRewards) {
+        // Core já creditou XP/ouro/loot/level-up: aqui só apresentação,
+        // kills/missões/flags e encerramento — sem segundo crédito.
+        xp = b.coreRewards.xp; gold = b.coreRewards.gold;
+      } else if (b.chapter === 2) {
         paidFoes.forEach(function (f) {
           xp += Math.round(f.enemy.xp * (f.elite ? 1.5 : 1) * apertoBonus);
           gold += Math.round(f.enemy.gold * apertoBonus);
@@ -740,8 +912,9 @@
         xp = coreRewards.xp;
         gold = coreRewards.gold;
       }
-      var lootLinesAll = [];
-      paidFoes.forEach(function (f) {
+      var lootLinesAll = b.coreCredited && b.coreRewards
+        ? b.coreRewards.lootLines.slice() : [];
+      if (!b.coreCredited) paidFoes.forEach(function (f) {
         var loot = (b.chapter === 2 && b.lootPools && b.lootPools[f.key])
           ? rollTier2Loot(f.key, f.isBoss, b.lootPools, f.elite) : rollLoot(f.isBoss);
         if (loot && loot.line) lootLinesAll.push(loot.line);
@@ -794,7 +967,8 @@
       });
       if (S.kills === 1) unlock("firstblood");
       if (S.kills >= 10) unlock("slayer10");
-      S.xp += xp; S.gold += gold; checkRich();
+      if (!b.coreCredited) { S.xp += xp; S.gold += gold; }
+      checkRich();
       var names = paidFoes.map(function (f) {
         return b.chapter === 2 ? foeName(f) : f.enemy.name;
       }).join(" e ");
@@ -812,7 +986,9 @@
         if (S.quests[q.id] === "active" && paidFoes.some(function (f) { return f.key === q.type; }) && S.qprog[q.id] >= q.target)
           lines.push("Missão \"" + q.name + "\" pronta: volte para " + q.giverName + ".");
       });
-      while (S.xp >= xpNeed()) {
+      if (b.coreCredited && b.coreRewards)
+        b.coreRewards.levelLines.forEach(function (ll) { lines.push(ll); });
+      while (!b.coreCredited && S.xp >= xpNeed()) {
         S.xp -= xpNeed(); S.lvl++;
         S.maxHp += 6; S.maxMp += 3; S.atk += 2; S.def += 1; S.talentPts++;
         S.hp = Math.min(effMaxHp(), S.hp + 12); S.mp = Math.min(effMaxMp(), S.mp + 4);
