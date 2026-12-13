@@ -351,6 +351,42 @@
        uma única vez num offscreen; o quadro quente só faz drawImage.
        Antes: ~150 fillRect por sprite, por quadro (herói, NPCs e,
        na batalha, inimigo em escala 5–7). */
+    /* Contorno sel-out (Etapa 2A): cada célula de borda projeta, nas
+       casas vazias vizinhas, o tom escuro e frio do próprio material
+       — nunca preto puro. Só atores passam por spriteCanvas (herói,
+       NPCs, inimigos); cenário não ganha contorno e o olho acha quem
+       importa. O canvas ganha 1 célula de margem por lado. */
+    var OUTLINE_CACHE = {};
+    function outlineColor(col) {
+      var hit = OUTLINE_CACHE[col];
+      if (hit) return hit;
+      var m = /^#([0-9a-f]{6})$/i.exec(col || "");
+      if (!m) return (OUTLINE_CACHE[col] = "#1c2430");
+      var n = parseInt(m[1], 16);
+      var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      // escurece 62% e gira o matiz para o frio (sombra recebe o céu)
+      r = Math.round(r * 0.38); g = Math.round(g * 0.40);
+      b = Math.round(Math.min(255, b * 0.48 + 14));
+      var out = "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+      return (OUTLINE_CACHE[col] = out);
+    }
+    function drawSpriteOutline(g, map, pal, scale, flip) {
+      var H = map.length, W = map[0].length;
+      for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) {
+        var col = pal[map[r][c]];
+        if (!col) continue;
+        var oc = outlineColor(col);
+        var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (var d = 0; d < 4; d++) {
+          var nr = r + dirs[d][1], nc = c + dirs[d][0];
+          var filled = nr >= 0 && nr < H && nc >= 0 && nc < W && pal[map[nr][nc]];
+          if (filled) continue;
+          var cc = flip ? (W - 1 - nc) : nc;
+          g.fillStyle = oc;
+          g.fillRect((cc + 1) * scale, (nr + 1) * scale, scale, scale);
+        }
+      }
+    }
     var spriteCache = new WeakMap();
     function spriteCanvas(map, pal, scale, flip) {
       var byPal = spriteCache.get(map);
@@ -361,14 +397,28 @@
       var cv = byKey[key];
       if (!cv) {
         cv = document.createElement("canvas");
-        cv.width = map[0].length * scale; cv.height = map.length * scale;
-        drawSpriteCtx(cv.getContext("2d"), map, pal, 0, 0, scale, flip);
+        cv.width = (map[0].length + 2) * scale;
+        cv.height = (map.length + 2) * scale;
+        var g = cv.getContext("2d");
+        drawSpriteOutline(g, map, pal, scale, flip);
+        drawSpriteCtx(g, map, pal, scale, scale, scale, flip);
         byKey[key] = cv;
       }
       return cv;
     }
     function drawSprite(map, pal, dx, dy, scale, flip) {
-      ctx.drawImage(spriteCanvas(map, pal, scale, flip), dx, dy);
+      ctx.drawImage(spriteCanvas(map, pal, scale, flip), dx - scale, dy - scale);
+    }
+    /* Última linha com conteúdo: âncora no chão por sprite, para
+       aranha/salamandra/caranguejo não flutuarem sobre a sombra. */
+    var anchorCache = new WeakMap();
+    function spriteAnchorY(map) {
+      var hit = anchorCache.get(map);
+      if (hit !== undefined) return hit;
+      var last = map.length - 1;
+      while (last > 0 && !/[A-Za-z]/.test(map[last])) last--;
+      anchorCache.set(map, last);
+      return last;
     }
     /* Sprite do herói com a aparência escolhida: camadas (cabelo,
        traje, acessório) + paleta (pele, olhos, cores) aplicadas uma

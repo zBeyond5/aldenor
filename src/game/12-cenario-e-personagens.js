@@ -785,12 +785,14 @@
          torno do pé; flash local branco sobre a silhueta. */
       var jsq = juiceSquashOf("exploreHero");
       var w = 16 * (1 + sq * 0.7 + jsq), h = 16 * (1 - sq - jsq);
-      ctx.drawImage(spr, cx - w / 2, footY - h + hop + bobP, w, h);
+      // spriteCanvas tem 1 célula de margem (contorno): escala junto
+      ctx.drawImage(spr, cx - w / 2 - w / 16, footY - h - h / 16 + hop + bobP,
+        w * 18 / 16, h * 18 / 16);
       var jfl = juiceFlashOf("exploreHero");
       if (jfl > 0) {
         ctx.globalAlpha = jfl;
         ctx.drawImage(spriteCanvas(hs.map, whitePal(hs.pal), 1, S.dir === "left"),
-          cx - w / 2, footY - h + hop + bobP, w, h);
+          cx - w / 2 - w / 16, footY - h - h / 16 + hop + bobP, w * 18 / 16, h * 18 / 16);
         ctx.globalAlpha = 1;
       }
       drawClassWeaponOverlay(cx, footY + hop + bobP, 1, S.dir === "left");

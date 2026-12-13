@@ -585,7 +585,12 @@
     /* Geometria do inimigo principal na arena (compartilhada pelo
        desenho da arena e pelo HUD fora da transformação). */
     function battleEnemyGeom(b) {
-      var es = b.key === "dragon" ? 5 : b.key === "king" ? 6 : b.key === "bat" ? 6 : 7;
+      // Patente visual (Etapa 2A): chefe Tier 2 e elite leem pelo
+      // tamanho antes do nome; comum continua 7 (rei/morcego 6,
+      // dragão 5 pelo mapa maior).
+      var boss = b.key === "harpia_rainha" || b.key === "forjador_cego";
+      var es = b.key === "dragon" ? 5 : b.key === "king" ? 6 : b.key === "bat" ? 6
+        : boss ? 9 : b.elite ? 8 : 7;
       var spr = b.enemy.sprite;
       if (!prefReduceMotion && b.key === "bat" && Math.floor(tick / 12) % 2) spr = BAT_B;
       if (!prefReduceMotion && b.key === "dragon" && Math.floor(tick / 26) % 2) spr = DRAGON_B;
@@ -595,8 +600,13 @@
         : b.key === "dragon" ? Math.round(Math.sin(tick / 20) * 3)
         : Math.round(Math.sin(tick / 16) * 2);
       var ecx = 240 + (b.chapter === 2 ? b.distance * 34 : 0); // Fase 2: distância visível
+      // Âncora na última linha de conteúdo: ninguém flutua sobre a
+      // sombra; voadores mantêm altura de voo explícita e menor.
+      var anchor = spriteAnchorY(spr);
+      var hover = b.key === "bat" ? 26 : b.key === "dragon" ? 10 : 0;
       return { es: es, spr: spr, ew: ew, eH: eH, ecx: ecx,
-        ex: ecx - ew / 2 + (b.eLunge || 0), ey: 202 - eH + idleBob };
+        ex: ecx - ew / 2 + (b.eLunge || 0),
+        ey: 202 - (anchor + 1) * es - hover + idleBob };
     }
     function drawBattle(b) {
       b = b || S.battle; if (!b) return;
@@ -606,6 +616,13 @@
       var es = g.es, spr = g.spr, ew = g.ew, eH = g.eH, ecx = g.ecx, ex = g.ex, ey = g.ey;
       var pal = b.enemy.pal || PAL;
       drawGroundShadow(ecx + (b.eLunge || 0), 206, Math.min(150, ew * 0.8));
+      if (b.elite) { // anel dourado: elite se lê sem ler o nome
+        ctx.save();
+        ctx.strokeStyle = "rgba(242,192,99,0.85)"; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(ecx + (b.eLunge || 0), 206, ew * 0.42, 7, 0, 0, Math.PI * 2);
+        ctx.stroke(); ctx.restore();
+      }
       /* Squash do perfil (scaleX = 1+s, scaleY = 1−s em torno do pé,
          s decaindo linearmente em 100 ms) e flash local: branco a
          35% sobre a silhueta, decaindo — sem clarão de tela. Com
@@ -638,7 +655,8 @@
         if (ally.hp <= 0) return;
         var aspr = ally.enemy.sprite, aes = 5;
         var aw = aspr[0].length * aes, ah = aspr.length * aes;
-        var acx = 352 + ally.distance * 30, aey = 202 - ah;
+        var acx = 352 + ally.distance * 30,
+          aey = 202 - (spriteAnchorY(aspr) + 1) * aes;
         drawGroundShadow(acx, 206, Math.min(110, aw * 0.8));
         var apal = ally.enemy.pal || PAL;
         var squashA = juiceSquashOf(ally);
@@ -758,7 +776,8 @@
         if (ally.hp <= 0) return;
         var aspr = ally.enemy.sprite, aes = 5;
         var aw = aspr[0].length * aes, ah = aspr.length * aes;
-        var acx = 352 + ally.distance * 30, aey = 202 - ah;
+        var acx = 352 + ally.distance * 30,
+          aey = 202 - (spriteAnchorY(aspr) + 1) * aes;
         if (targetFoe(b) === ally) {
           ctx.strokeStyle = "#F2C063"; ctx.lineWidth = 2;
           ctx.strokeRect(acx - aw / 2 - 4, aey - 4, aw + 8, ah + 8);

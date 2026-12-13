@@ -398,7 +398,7 @@
       ".TTTT..SS..TTTT.",
       "TTTTTTSSSS TTT..".replace(" ", "T"),
       ".TTTTSSSSSSTTT..",
-      "..TT.SKSKS.TT...",
+      "..TT.SKSSKS.TT..",
       ".....SSSS.......",
       "....TTTTTT......",
       "...TTTTTTTT.....",
@@ -433,11 +433,11 @@
       ".EE..........EE.",
       "EEEE........EEEE",
       "EE.EE..EE..EE.EE",
-      ".EEEEEEEEEEEEEE.",
-      "..EEEEEEEEEEEE..",
-      ".EEKEEEEEEEEKEE.",
-      ".EEEEEEEEEEEEEE.",
-      "..EEEEEEEEEEEE..",
+      ".....EEEEEE.....",
+      ".....EEEEEE.....",
+      ".....EEEEEE.....",
+      ".....EEEEEE.....",
+      ".....EEEEEE.....",
       ".E.EEEEEEEEEE.E.",
       "E...EEEEEEEE...E",
       "....EE.EE.EE....",
@@ -450,7 +450,7 @@
       ".CC..........CC.",
       "CCCC..SSSS..CCCC",
       "CCCCCSSSSSS CCCC".replace(" ", "C"),
-      ".CCC.SKSKSK.CCC.",
+      ".CCC.SKSSKS.CCC.",
       "..CC.SSSSSS.CC..",
       ".....SSSS.......",
       "....TTTTTT......",
@@ -483,26 +483,26 @@
       "....VVVVVVVV....","....VVV..VVV....","...VVVV..VVVV...","...VVVV..VVVV..."
     ];
     var SALAMANDRA = [
-      "................","................","......EEEE......",".....EEEEEE..E..",
-      "....EEKEKEEE.E..","...EEEEEEEEEE...","..EEYYYYYYYYEE..",".EEEEEEEEEEEEEE.",
-      ".EE.EEEEEEEE.EE.","....EE....EE....","...EE......EE...","..EE........EE..",
+      "................","................","......EEEE......",".....EEEEEE.....",
+      "....EEKEKEEE....","...EEEEEEEEEE...","..EEYYYYYYYYEE..",".....EEEEEE.....",
+      ".....EEEEEE.....","....EE....EE....","...EE......EE...","..EE........EE..",
       "................","................","................","................"
     ];
     var CULTISTA = [
       "................",".....KKKKKK.....","....KKKKKKKK....","....KSSSSSSK....",
-      "....SKSKKSKS....","....KSSSSSSK....","...KKKKKKKKKK.E.","..KKKKEEKKKKK.E.",
+      "....SKSSSSKS....","....KSSSSSSK....","...KKKKKKKKKK.E.","..KKKKEEKKKKK.E.",
       "..SKKKEEKKKKS.E.","..SKKKKKKKKKS...","....KKKKKKKK....","....KKKKKKKK....",
       "....KKK..KKK....","....KKK..KKK....","...FFFF..FFFF...","................"
     ];
     var CAPATAZ = [
       "................","....NNNNNNNN....","...NNNNNNNNNN...","....SSSSSSSS....",
-      "....SKSKKSKS....","....SSSSSSSS....","...OOOOOOOOOO...","..OOOOOOOOOOOO..",
+      "....SKSSSSKS....","....SSSSSSSS....","...OOOOOOOOOO...","..OOOOOOOOOOOO..",
       "..SOOOCCCCOOOS..","..SOOOOOOOOOOS..","....OOOOOOOO....","....OOOOOOOO....",
       "....DDD..DDD....","....DDD..DDD....","...FFFF..FFFF...","................"
     ];
     var FORJADOR = [
       "..........CCCC..","..........CCCC..",".....KK...CCCC..","....KKKK..NN....",
-      "....SSSS.NN.....","....SKSKSNN.....","....SSSS........","...KKKKKKKKKK...",
+      "....SSSS.NN.....","....SKSSKSNN....","....SSSS........","...KKKKKKKKKK...",
       "..KKKKEEEEKKKS..","..SKKKEEEEKKKS..","..SKKKKKKKKKKS..","....KKKKKKKK....",
       "....KKKKKKKK....","....KKK..KKK....","...FFFF..FFFF...","................"
     ];
@@ -526,8 +526,8 @@
       "..WWVVVVVVVV....",
       "...VVVVVVVVVV...",
       "...VLVVVVVVVV...",
-      "...VVV..VVV.V...",
-      "...VV....VV..V..",
+      "...VVV..VVVVV...",
+      "...VV....VVVV...",
       "...VV....VV.....",
       "..VVV...VVV.....",
       "..VVV...VVV.....",
@@ -575,7 +575,7 @@
       "....VVLVVVVV....",
       "....VEEVVEEV....",
       "....VVVVVVVV....",
-      ".....VVVVVV..M..",
+      ".....VVVVVV.....",
       "...VVVVVVVVVV...",
       "..VVVVVEEVVVVV..",
       ".VVV.VVEEVV.VVV.",
