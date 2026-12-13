@@ -159,3 +159,33 @@ test('batalha Cap I comum: encontro na floresta e ataque pela UI reduz HP do ini
   await page.locator('button[data-act="atk"]').click();
   await expect.poll(currentHP).toBeLessThan(before);
 });
+
+test('chefe Cap I pela UI: dois turnos contra o Rei Esqueleto reduzem o HP', async ({ page }) => {
+  const codec = saveCodec();
+  Object.assign(codec.S, {
+    mapId: 'cripta', px: 15, py: 4, dir: 'up',
+    dialogSeen: { 'cripta.rei.1': true, 'cripta.rei.2': true },
+  });
+  await page.addInitScript(({ key, code }) => {
+    localStorage.setItem(key, code);
+  }, { key: autosaveKey, code: codec.encodeSaveV4() });
+  await page.goto(gameURL);
+  await mainMenu(page).getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Retomar jornada' }).click();
+  await expect(mode(page)).toHaveAttribute('data-mode', 'explore');
+  await expect.poll(() => playerPosition(page)).toEqual({ map: 'cripta', x: 15, y: 4 });
+  await page.keyboard.press('KeyE');
+  await advanceDialog(page, 'battle');
+  await expect(page.locator('.enemy-name')).toHaveText(/Rei Esqueleto/i);
+  const enemyHP = page.locator('.enemy-hp-num');
+  const currentHP = async () => Number((await enemyHP.textContent()).match(/HP (\d+)\//)[1]);
+  const start = await currentHP();
+  await page.locator('button[data-act="atk"]').click();
+  await expect.poll(currentHP).toBeLessThan(start);
+  const afterFirst = await currentHP();
+  // Liberação do turno (620 ms) + nova intenção do chefe.
+  await page.waitForTimeout(900);
+  await expect(mode(page)).toHaveAttribute('data-mode', 'battle');
+  await page.locator('button[data-act="atk"]').click();
+  await expect.poll(currentHP).toBeLessThan(afterFirst);
+});

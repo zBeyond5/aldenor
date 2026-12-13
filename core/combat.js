@@ -88,7 +88,7 @@ export function applyBattleCommand(s, cmd, rng) {
     return { ok: false, error: `ação desconhecida: ${action}`, events };
   }
   s.defending = false;
-  let heroAttacked = action === "attack";
+  let heroAttackedFoe = action === "attack" ? foe.id : null;
 
   const reach = (cmd.payload && cmd.payload.reach) ?? 0; // espada 0, arco 1-2, cajado 0-2
   if (action === "recuar") {
@@ -103,7 +103,7 @@ export function applyBattleCommand(s, cmd, rng) {
     const setBonus = (d) => (s.player.equippedPieces || 0) >= 2
       ? Math.max(1, Math.round(d * 1.05)) : d;
     const hit = (raw, def, crit, kind) => {
-      heroAttacked = true;
+      heroAttackedFoe = foe.id;
       if (kind === "phys" && foe.key === "bat" && (foe.dodgesLeft || 0) > 0 &&
           rng.chance("combat", foe.dodgeChance ?? 0.35)) {
         foe.dodgesLeft--;
@@ -242,14 +242,13 @@ export function applyBattleCommand(s, cmd, rng) {
     const bruto = intent.bruto ?? (f.atk + rng.int("combat", 0, 2));
     if (intent.type === "prepare") {
       s.defending = false;
-  let heroAttacked = action === "attack";
       events.push({ type: "intent.prepare", actorId: f.id });
     } else if (intent.type === "interrupted") {
       events.push({ type: "intent.cancelled", actorId: f.id });
     } else if (intent.type === "defend") {
       f.guardTurns = 1;
       events.push({ type: "intent.defend", actorId: f.id });
-      if (heroAttacked) hitHero(bruto, "counter");
+      if (heroAttackedFoe === f.id) hitHero(bruto, "counter");
       else s.defending = false;
     } else if (intent.type === "poison") {
       hitHero(bruto, "poison");

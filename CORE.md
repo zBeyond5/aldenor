@@ -184,3 +184,95 @@ motor, sem autoridade duplicada.
   motor. Aliados e Capítulo II continuam fora da delegação.
 - E2E de chefe: NOT RUN nesta fatia (smoke existente do Rei roda na
   CI); testes unitários 71/71, typecheck e build verdes localmente.
+
+## Missão 04 fatia 2 — encontros compostos, E2E e auditoria final
+
+### Encontros compostos
+
+Contrato `foes[]` validado em `tests/compound-core.test.js` (5 testes):
+alvo por índice; alvo morto/inexistente recusado sem mutação nem
+RNG; turnos inimigos na ordem nativa; intenção/guarda/status por
+combatente; contra-ataque de guarda só contra quem atacou o próprio
+guarda (fiel a `heroAttackedFoe` do legado — corrigido no motor,
+antes qualquer ataque disparava o contra-ataque); recompensa
+individual com invocação excluída e derrotado anterior
+contabilizado; vitória só com todos caídos; repetição pós-vitória
+não duplica.
+
+`b.allies` NÃO delega, motivo exato: no legado ele só existe em
+batalhas do Capítulo II — criado em `startTier2Battle`
+(17-encontros-de-batalha.js, dupla da sala 05 via
+`allies: foes.slice(1)` em 04-costa-e-minas.js) e na invocação do
+Golem do Forjador (18-turnos-e-desfechos.js, `bossScript`). Não há
+encontro composto do Capítulo I para delegar; delegar `b.allies`
+seria migrar Cap II (desafio/status/cargas/lootPools), fora do
+escopo. O motor genérico está pronto para essa migração.
+
+### E2E (rodou localmente, Playwright)
+
+`npm run test:smoke`: 8/8 PASS, incluindo novo cenário de chefe
+pela UI — dois turnos completos contra o Rei Esqueleto a partir do
+autosave na Cripta, HP caindo nos dois ataques (caminho delegado
+ao Core). Malachar e NG+ pela UI: NÃO VALIDADO (sem cenário E2E;
+cobertos por testes unitários/ponte).
+
+### Matriz final Missão 04
+
+| Sistema | Extraído | Core decide | Integrado | Paridade |
+| --- | --- | --- | --- | --- |
+| Combate comum | PASS | PASS | PASS | PASS |
+| Habilidades Cap I | PASS | PASS | PASS | PASS |
+| Intenções Cap I | PASS | PASS | PASS | PASS |
+| Rei Esqueleto | PASS | PASS | PASS | PASS |
+| Malachar | PASS | PASS | PASS | PARCIAL (sem E2E UI) |
+| Fases dos chefes | PASS | PASS | PASS | PASS |
+| NG+ | PASS | PASS | PASS | PARCIAL (sem E2E UI) |
+| Escalonamento NG+ | PASS | PASS | PASS | PASS |
+| Recompensas | PASS | PASS | PASS | PASS |
+| Loot Cap I | PASS | PASS | PASS | PASS |
+| Progressão | PASS | PASS | PASS | PASS |
+| Save v4 | PASS | PARCIAL | PASS | PASS |
+| Encontros compostos | PASS | PASS | NÃO INTEGRADO | PARCIAL |
+| Capítulo II | PARCIAL | NÃO IMPLEMENTADO | NÃO INTEGRADO | NÃO VALIDADO |
+
+### Auditoria final (13 perguntas)
+
+1. Chefes decididos pelo Core? Sim — `coreDelegable` aceita
+   `b.isBoss` Cap I; turno via `applyBattleCommand`
+   (tests/bosses-ngplus-core.test.js, bridge-core.test.js).
+2. Core controla as duas fases? Sim — evento `boss.phase` ao
+   cruzar 50% em core/combat.js; padrões por fase em
+   `decideBossIntent`.
+3. Intenções desde o primeiro telegraph? Sim para chefes —
+   decideIntent (17) delega a `AldenorCore.decideBossIntent`;
+   comuns Cap I usam bruto pré-sorteado publicado.
+4. Corte Brutal interrompe de verdade? Sim — intenção vira
+   `interrupted`, turno inimigo emite `intent.cancelled` sem dano
+   (teste dedicado).
+5. NG+ calculado pelo Core? Sim — `core/ngplus.js` puro, legado
+   delega (03-progressao-e-cerimonia.js).
+6. Elegibilidade fiel? Sim — `doisDeTresDone`, tier máximo e
+   bloqueios preservados; teste de elegibilidade/preservação/reset.
+7. Reinício transacional? PARCIAL — candidato puro validado antes
+   do commit legado; falha de gravação não exercitada em E2E.
+8. Saves compatíveis? Sim — v4 inalterado, pity fonte única,
+   testes de save verdes.
+9. Encontros compostos genéricos? Sim no motor (compound-core);
+   integração `b.allies` é Cap II, NÃO INTEGRADO.
+10. Regra duplicada Core+legado? Não no Cap I delegado
+    (`b.coreCredited` trava segundo crédito); Cap II segue só
+    legado, sem dupla autoridade.
+11. Cap I ainda no legado? Apresentação, flags/conquistas de
+    encerramento e persistência (fronteira do cliente, por desenho).
+12. CI executa typecheck? NÃO — pendente do proprietário: linha
+    `- run: npm run typecheck:core` no `ci.yml` (conector não
+    envia workflow). Local: verde.
+13. E2E reais? Sim — 8/8 smokes locais, batalha comum e Rei pela
+    UI; Malachar/NG+ UI NÃO VALIDADO.
+
+### Gates desta fatia
+
+- `npm test`: 76/76 PASS (71 + 5 compostos).
+- `npm run typecheck:core`: PASS local.
+- `node build.js`: PASS.
+- `npm run test:smoke`: 8/8 PASS local.
