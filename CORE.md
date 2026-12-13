@@ -369,3 +369,30 @@ proprietário, e pela falha transacional não exercitada em E2E.
   Tier 2 (sem bossScript no legado).
 - Batalhas Cap II ainda NÃO delegam (integração por grupos na
   fatia seguinte). 90/90 testes, typecheck e build verdes.
+
+## Missão 05 fatia 4 (Fases 12–15) — matriz final
+- Turno Cap II NÃO delega, motivo exato: toda batalha Tier 2
+  nasce com lootPools+desafio+distância+habilidades de classe;
+  o finishVictory do motor credita loot/recompensas do Cap I.
+  Liberar qualquer grupo (A–D) misturaria autoridades ou
+  pagaria errado. Encontro Cap II fica inteiro no legado, que
+  já delega as DECISÕES (intenção, elementos, status, desafio,
+  loot, recompensas) aos módulos do Core.
+- E2E Cap II pela UI: Brigão da Costa atacado pela interface,
+  HP cai. Smokes 12/12.
+
+| Sistema | Extraído | Core decide | Integrado | Paridade | E2E |
+|---|---|---|---|---|---|
+| Cap I comum/chefes/NG+ | PASS | PASS | PASS | PASS | PASS |
+| Classes/atributos/distância/armas | PASS | PASS | PARCIAL | PASS | PARCIAL |
+| Habilidades Cap II | PASS | PARCIAL | NÃO INTEGRADO | PARCIAL | NÃO VALIDADO |
+| Elementos/status | PASS | PASS | PARCIAL | PASS | NÃO VALIDADO |
+| Relíquias/contramedidas/aperto | PASS | PARCIAL | NÃO INTEGRADO | PARCIAL | NÃO VALIDADO |
+| Compostos/Harpia/Forjador | PASS | PARCIAL | NÃO INTEGRADO | PARCIAL | NÃO VALIDADO |
+| Loot Tier 2/recompensas | PASS | PASS | PARCIAL | PASS | PARCIAL |
+| Turno Cap II | PARCIAL | NÃO | NÃO INTEGRADO | PARCIAL | PASS (legado) |
+| Persistência | PASS | PARCIAL | PASS | PASS | PASS |
+
+Multiplayer: regras puras serializáveis e adapter idempotente
+prontos; turno Cap II, relógio do aperto e autoridade remota
+ainda não. Typecheck CI: NOT RUN (proprietário).

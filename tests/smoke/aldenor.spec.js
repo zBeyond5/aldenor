@@ -350,3 +350,29 @@ test('NG+ bloqueado por pendência: confirmação desabilitada e estado intacto'
   expect(payload.gold).toBe(777);
   expect(payload.capitulo2Concluido).toBe(true);
 });
+
+test('Capítulo II pela UI: batalha comum Tier 2 na Costa, ataque reduz HP', async ({ page }) => {
+  const codec = saveCodec();
+  Object.assign(codec.S, {
+    mapId: 'costa_do_naufragio', px: 9, py: 10, dir: 'right',
+    capitulo2: true, bossDead: true, lvl: 10,
+    hp: 200, maxHp: 200, mp: 40, maxMp: 40, atk: 30, def: 10, grace: 0,
+  });
+  codec.S.quests.cerimonia_eldrin = 'done';
+  codec.S.inventory = [{ id: 900, slot: 'espada', rarity: 0, level: 10, name: 'Espada do Amanhecer', atk: 5, def: 0, hp: 0, mp: 0 }];
+  codec.S.equipped = { espada: 900 };
+  codec.S.nextItemId = 901;
+  await loadDisposableSave(page, codec);
+  // Brigão da entrada em (10,10): botão de ação inicia o encontro.
+  await page.getByRole('button', { name: /Enfrentar Brigão/ }).click();
+  for (let i = 0; i < 10 && await mode(page).getAttribute('data-mode') === 'dialog'; i++) {
+    await page.keyboard.press('KeyE');
+    await page.waitForTimeout(150);
+  }
+  await expect(mode(page)).toHaveAttribute('data-mode', 'battle');
+  const enemyHP = page.locator('.enemy-hp-num').first();
+  const currentHP = async () => Number((await enemyHP.textContent()).match(/HP (\d+)\//)[1]);
+  const before = await currentHP();
+  await page.locator('button[data-act="atk"]').click();
+  await expect.poll(currentHP).toBeLessThan(before);
+});
