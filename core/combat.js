@@ -9,9 +9,12 @@ import { rollLoot } from "./loot.js";
  *
  * @typedef {{ id:string, name:string, hp:number, maxHp:number, mp:number,
  *   atk:number, def:number, maxMp?:number, distance?:number, elite?:boolean, boss?:boolean,
- *   status?:{poison?:number}, summon?:boolean, xp?:number, gold?:number }} Combatant
+ *   status?:{poison?:number}, summon?:boolean, xp?:number, gold?:number, key?:string,
+ *   intent?:{type:string, bruto?:number|null}, guardTurns?:number,
+ *   dodgesLeft?:number, dodgeChance?:number }} Combatant
  * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, maxMp:number,
- *   level?:number, xp?:number, gold?:number, equippedPieces?:number}, foes:Combatant[],
+ *   level?:number, xp?:number, gold?:number, equippedPieces?:number,
+ *   poison?:{turns:number,dmg:number,fresh:boolean}|null}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
  *   defeatedFoes?:Combatant[] }} BattleState
  * Pity tem fonte única: player.pity (formato histórico do save v4).
@@ -81,10 +84,21 @@ export function applyBattleCommand(s, cmd, rng) {
     if ((foe.distance || 0) > reach) return { ok: false, error: "fora de alcance", events };
     const roll = rng.int("combat", 0, 3); // espada: ATK+0..3, crítico no 3
     const crit = roll === 3;
-    let dmg = damage(s.player.atk + roll, foe.def);
-    if ((s.player.equippedPieces || 0) >= 2) dmg = Math.max(1, Math.round(dmg * 1.05));
-    foe.hp = Math.max(0, foe.hp - dmg);
-    events.push({ type: "damage", actorId: cmd.actorId, data: { target: foe.id, dmg, crit } });
+    // Esquiva do morcego (legado hitEnemy): 35%, 2x, só físico.
+    if (foe.key === "bat" && (foe.dodgesLeft || 0) > 0 &&
+        rng.chance("combat", foe.dodgeChance ?? 0.35)) {
+      foe.dodgesLeft--;
+      events.push({ type: "dodge", actorId: foe.id, data: { target: foe.id, dodgesLeft: foe.dodgesLeft } });
+    } else {
+      let dmg = damage(s.player.atk + roll, foe.def);
+      if ((s.player.equippedPieces || 0) >= 2) dmg = Math.max(1, Math.round(dmg * 1.05));
+      let guarded = false;
+      if ((foe.guardTurns || 0) > 0 && dmg > 0) {
+        dmg = Math.max(1, Math.floor(dmg / 2)); foe.guardTurns--; guarded = true;
+      }
+      foe.hp = Math.max(0, foe.hp - dmg);
+      events.push({ type: "damage", actorId: cmd.actorId, data: { target: foe.id, dmg, crit, guarded } });
+    }
     if (foe.hp === 0) events.push({ type: "foe.defeated", data: { target: foe.id } });
   } else if (action === "defend") {
     s.defending = true;
@@ -145,11 +159,30 @@ export function applyBattleCommand(s, cmd, rng) {
       events.push({ type: "status.tick", data: { target: f.id, status: "poison", dmg: 3 } });
       if (f.hp === 0) { events.push({ type: "foe.defeated", data: { target: f.id } }); continue; }
     }
-    const roll = rng.int("combat", 0, 2); // inimigo: ATK+0..2
-    let dmg = damage(f.atk + roll, s.player.def);
-    if (s.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); s.defending = false; }
-    s.player.hp = Math.max(0, s.player.hp - dmg);
-    events.push({ type: "damage", actorId: f.id, data: { target: s.player.id, dmg } });
+    // Intenção publicada (legado decideIntent): bruto pré-sorteado.
+    const intent = f.intent || { type: "attack" };
+    const hitHero = (bruto, kind) => {
+      let dmg = damage(bruto, s.player.def);
+      if (s.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); s.defending = false; }
+      s.player.hp = Math.max(0, s.player.hp - dmg);
+      events.push({ type: "damage", actorId: f.id, data: { target: s.player.id, dmg, kind } });
+    };
+    const bruto = intent.bruto ?? (f.atk + rng.int("combat", 0, 2));
+    if (intent.type === "prepare") {
+      s.defending = false;
+      events.push({ type: "intent.prepare", actorId: f.id });
+    } else if (intent.type === "defend") {
+      f.guardTurns = 1;
+      events.push({ type: "intent.defend", actorId: f.id });
+      if (action === "attack") hitHero(bruto, "counter");
+      else s.defending = false;
+    } else if (intent.type === "poison") {
+      hitHero(bruto, "poison");
+      s.player.poison = { turns: 3, dmg: 2, fresh: true };
+      events.push({ type: "poison.applied", actorId: f.id, data: { turns: 3, dmg: 2 } });
+    } else {
+      hitHero(bruto, intent.type === "heavy" ? "heavy" : "attack");
+    }
     if (s.player.hp === 0) {
       s.phase = "lost";
       events.push({ type: "battle.lost" });
@@ -157,6 +190,17 @@ export function applyBattleCommand(s, cmd, rng) {
     }
   }
   if (s.foes.every(f => f.hp <= 0)) return finishVictory();
+  // Veneno Cap I: sem tick no turno da aplicação; 2/turno por 3.
+  const pz = s.player.poison;
+  if (pz && pz.turns > 0 && s.player.hp > 0 && s.phase === "player") {
+    if (pz.fresh) pz.fresh = false;
+    else {
+      const tick = Math.max(1, pz.dmg);
+      s.player.hp = Math.max(0, s.player.hp - tick); pz.turns--;
+      events.push({ type: "poison.tick", data: { dmg: tick, turnsLeft: pz.turns } });
+      if (s.player.hp === 0) { s.phase = "lost"; events.push({ type: "battle.lost" }); }
+    }
+  }
   s.turn++;
   return { ok: true, events };
 }

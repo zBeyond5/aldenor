@@ -328,10 +328,12 @@
     function coreDelegable(act, b) {
       if (["atk", "defend", "pot", "ess", "elixir", "flee"].indexOf(act) < 0) return false;
       if (!b || b.chapter === 2 || b.bossScript || b.desafio || b.aperto || b.lootPools) return false;
-      if (b.isBoss || (b.allies && b.allies.length) || b.key === "bat") return false;
-      if (b.stance || b.poisonTurns > 0 || b.enemyGuardTurns > 0) return false;
+      if (b.isBoss || (b.allies && b.allies.length)) return false;
+      if (b.stance) return false;
       if (typeof b.ngDmgFactor === "number" && b.ngDmgFactor !== 1) return false;
-      if (b.intent && b.intent.type !== "attack") return false;
+      // Intenções Cap I modeladas no Core (Missão 03 Fase 5).
+      if (b.intent && ["attack", "heavy", "prepare", "defend", "poison"]
+          .indexOf(b.intent.type) < 0) return false;
       return typeof AldenorCore !== "undefined" && !!AldenorCore.applyBattleCommand;
     }
     function coreBattleAct(act) {
@@ -345,12 +347,18 @@
           gold: S.gold, talentPts: S.talentPts,
           equippedPieces: equippedCount(), pity: S.pity,
           inventory: S.inventory, obtained: S.obtained,
-          fragments: S.fragments, nextItemId: S.nextItemId
+          fragments: S.fragments, nextItemId: S.nextItemId,
+          poison: b.poisonTurns > 0
+            ? { turns: b.poisonTurns, dmg: b.poisonDmg || 2, fresh: !!b.poisonFresh }
+            : null
         },
         foes: [{
           id: b.key, hp: b.hp, maxHp: b.maxHp, mp: 0, atk: b.atk,
           def: b.enemy.def, xp: b.enemy.xp, gold: b.enemy.gold,
-          boss: !!b.isBoss, distance: 0
+          boss: !!b.isBoss, distance: 0, key: b.key,
+          intent: b.intent ? { type: b.intent.type, bruto: b.intent.bruto } : null,
+          guardTurns: b.enemyGuardTurns || 0,
+          dodgesLeft: b.batDodgesLeft || 0, dodgeChance: b.batDodgeChance || 0
         }],
         defeatedFoes: (b.defeatedFoes || []).map(function (f) {
           return { id: f.key, hp: 0, maxHp: f.maxHp, mp: 0, atk: f.atk,
@@ -392,6 +400,12 @@
         S.atk += 2 * levels; S.def += levels;
       }
       b.hp = state.foes[0].hp;
+      b.enemyGuardTurns = state.foes[0].guardTurns || 0;
+      b.batDodgesLeft = state.foes[0].dodgesLeft || 0;
+      if (p.poison) {
+        b.poisonTurns = p.poison.turns; b.poisonDmg = p.poison.dmg;
+        b.poisonFresh = !!p.poison.fresh;
+      } else b.poisonTurns = 0;
       b.heroDefending = !!state.defending;
       var won = state.phase === "won", fled = state.phase === "fled";
       var dead = state.phase === "lost";
@@ -424,6 +438,18 @@
             colors: ["#ff9a8a", "#E9D9B6"] });
           floatText(battleHeroPos().x, battleHeroPos().y - 46, d.dmg, "dmgHero");
           sfx("hurt");
+        } else if (ev.type === "dodge") {
+          battleLog("O Morcego da Cripta desviou do seu ataque! (" + d.dodgesLeft + " esquiva(s) restante(s))");
+          floatText(battleEnemyPos().x, battleEnemyPos().y - 48, "DESVIOU!", "info");
+        } else if (ev.type === "intent.prepare") {
+          battleLog(b.enemy.name + " está se preparando para um golpe forte…");
+        } else if (ev.type === "intent.defend") {
+          battleLog(b.enemy.name + " se defende (guarda por 1 turno).");
+        } else if (ev.type === "poison.applied") {
+          battleLog("Você foi envenenado! 2 de dano por turno, por 3 turnos.");
+        } else if (ev.type === "poison.tick") {
+          battleLog("Veneno: você perde " + d.dmg + " de HP. (Veneno: " + d.turnsLeft + " turno(s) restante(s))");
+          floatText(battleHeroPos().x, battleHeroPos().y - 30, d.dmg + " VENENO", "poison");
         } else if (ev.type === "defend") {
           b.shieldT = 16;
           battleLog("Você ergue a guarda: o próximo dano recebido cai pela metade.");

@@ -94,3 +94,31 @@ healspell/stance — fórmulas com talentos/magicAtk ainda fora do
 Core), intenções heavy/prepare/defend/poison e esquiva do
 morcego (motor só modela ataque básico inimigo), chefes e
 aliados, Cap II inteiro. Próxima fatia: intenções no motor.
+
+### Intenções Cap I no Core (Missão 03 Fase 5)
+
+Extraídas de decideIntent/hitEnemy/enemyTurn: heavy e poison com
+bruto pré-sorteado da intenção publicada; prepare sem dano;
+defend com guarda de 1 turno (dano do herói pela metade, consumida)
+e contra-ataque se o herói atacou; poison 2/turno por 3 turnos sem
+tick na aplicação; esquiva do morcego 35%, 2x, só físico.
+`coreDelegable` ampliado: intenções attack/heavy/prepare/defend/
+poison, morcego, guarda e veneno ativo delegam. Continuam fora:
+habilidades Cap I, postura (stance), NG+ com fator, chefes,
+aliados e Cap II inteiro — motivos na matriz abaixo.
+
+### Auditoria Capítulo II (Missão 03 Fase 5)
+
+| Sistema Cap II | Classificação | Evidência legado |
+| --- | --- | --- |
+| Relíquias (×0,65/1,0/1,45) | NÃO IMPLEMENTADO | 02-missoes-classes-e-combate.js (desafioConfig) |
+| Desafio (status/elementos/cadeados) | NÃO IMPLEMENTADO | desafioDefaults/ensureDesafioState (02) |
+| Contramedidas (carga/cadeados) | NÃO IMPLEMENTADO | decideIntent carga (17), enemyTurn (18) |
+| Intenções Cap II (status/guarda/carga) | PARCIAL | Cap I no Core; status/carga só legado (17) |
+| Habilidades de classe | PARCIAL | fireball/heal genéricas no Core; assinaturas só legado (02/18) |
+| Chefes roteirizados/fases | NÃO IMPLEMENTADO | bossScript/bossPhase (04/17/18) |
+| Loot pools Tier 2 | NÃO IMPLEMENTADO | rollTier2Loot (04-costa-e-minas.js) |
+| Elite (HP/ATK/DEF, XP ×1,5) | PARCIAL | flag no contrato; regras só legado (17/18) |
+| Aperto cronometrado (+25%) | NÃO IMPLEMENTADO | apertoClockText (17), checkBattleEnd (18) |
+
+Nenhuma paridade de Capítulo II declarada; migração fora desta fatia.
