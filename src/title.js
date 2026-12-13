@@ -32,7 +32,16 @@
       var active = true; // falso depois de entrar no jogo: sem loop, sem teclas, sem áudio do título
       var settings = {
         musicVolume: 0.7, sfxVolume: 0.8,
-        reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        /* Escolha explícita do jogador (mesma chave do jogo) vence
+           o prefers-reduced-motion do sistema, que é só o padrão
+           inicial (correção 2026-12-12). */
+        reduceMotion: (function () {
+          try {
+            var stored = window.localStorage.getItem("aldenor.a11y.motion");
+            if (stored !== null) return stored === "1";
+          } catch (e) {}
+          return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        })(),
         atmosphere: true
       };
       function emit(name, detail) {
@@ -922,6 +931,9 @@
       if (window.matchMedia) {
         var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
         var onMotionChange = function (e) {
+          try {
+            if (window.localStorage.getItem("aldenor.a11y.motion") !== null) return;
+          } catch (err) {}
           settings.reduceMotion = e.matches;
           var tgl = document.getElementById("atTglMotion");
           if (tgl) tgl.setAttribute("aria-checked", settings.reduceMotion ? "true" : "false");
@@ -1500,6 +1512,13 @@
         el.addEventListener("click", function () {
           settings[key] = !settings[key];
           el.setAttribute("aria-checked", settings[key] ? "true" : "false");
+          if (key === "reduceMotion") {
+            try {
+              window.localStorage.setItem("aldenor.a11y.motion",
+                settings.reduceMotion ? "1" : "0");
+            } catch (e) {}
+            syncSceneLoop();
+          }
           ensureAudio(); sfx.select(); applySettings();
         });
       }

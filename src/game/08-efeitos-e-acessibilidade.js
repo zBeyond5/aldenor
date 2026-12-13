@@ -56,17 +56,18 @@
     function fxEmitCap() { return fxPortraitMobile() ? 20 : 40; }
 
     /* --- Acessibilidade: reduzir movimento / reduzir flashes.
-       Interruptores no MENU do jogo. prefers-reduced-motion é
-       reavaliado ao vivo e a preferência mais restritiva vence:
-       com o sistema pedindo redução, o jogo reduz mesmo que o
-       interruptor interno esteja desligado. As preferências ficam
-       neste navegador; NÃO entram no save do jogo. --- */
+       Interruptores no MENU do jogo. prefers-reduced-motion do
+       sistema é só o padrão inicial: depois que o jogador escolhe
+       no interruptor interno, a escolha dele vence a do sistema
+       (correção 2026-12-12: desktop com animações do SO desligadas
+       prendia o jogo sem animação e o interruptor não desligava).
+       As preferências ficam neste navegador; NÃO entram no save. --- */
     var prefReduceMotion = false, prefReduceFlash = false;
     /* Fase 5: desativar o aperto cronometrado (acessibilidade)
        prevalece sobre a opção da campanha e remove cronômetro e
        bônus; religar vale a partir da luta seguinte. */
     var prefSemCronometro = false;
-    var userReduceMotion = false, mqReduceMotion = false;
+    var userReduceMotion = false, mqReduceMotion = false, userChoseMotion = false;
     (function initA11yPrefs() {
       var storedM = null, storedF = null;
       try {
@@ -75,8 +76,9 @@
         prefSemCronometro = window.localStorage.getItem("aldenor.a11y.aperto") === "1";
       } catch (e) { /* sem armazenamento: vale só a sessão */ }
       try { mqReduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e2) {}
-      userReduceMotion = storedM !== null ? storedM === "1" : mqReduceMotion;
-      prefReduceMotion = userReduceMotion || mqReduceMotion;
+      userChoseMotion = storedM !== null;
+      userReduceMotion = userChoseMotion ? storedM === "1" : mqReduceMotion;
+      prefReduceMotion = userReduceMotion;
       prefReduceFlash = storedF !== null ? storedF === "1" : mqReduceMotion;
     })();
     function a11yStorePrefs() {
@@ -86,7 +88,8 @@
       } catch (e) { /* preferência continua valendo nesta sessão */ }
     }
     function applyReduceMotion() {
-      prefReduceMotion = userReduceMotion || mqReduceMotion;
+      prefReduceMotion = userChoseMotion ? userReduceMotion
+        : (userReduceMotion || mqReduceMotion);
       try { document.body.classList.toggle("reduce-motion", prefReduceMotion); } catch (e) {}
       if (prefReduceMotion) { // desligar o movimento é imediato e total
         FX.trauma = 0; FX.shakeX = 0; FX.shakeY = 0; FX.shakeEnd = 0;
@@ -102,12 +105,13 @@
     }
     function setReduceMotion(v) {
       userReduceMotion = !!v;
+      userChoseMotion = true;
       applyReduceMotion();
       a11yStorePrefs();
     }
     try {
       var mqMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-      var onMqMotion = function (e) { mqReduceMotion = !!e.matches; applyReduceMotion(); };
+      var onMqMotion = function (e) { mqReduceMotion = !!e.matches; if (!userChoseMotion) applyReduceMotion(); };
       if (mqMotion.addEventListener) mqMotion.addEventListener("change", onMqMotion);
       else if (mqMotion.addListener) mqMotion.addListener(onMqMotion);
     } catch (e) {}
