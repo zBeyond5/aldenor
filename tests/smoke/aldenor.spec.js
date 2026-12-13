@@ -119,3 +119,19 @@ test('o autosave na Cripta permite iniciar e atacar o Rei Esqueleto', async ({ p
   await page.locator('button[data-act="atk"]').click();
   await expect.poll(currentHP).toBeLessThan(before);
 });
+
+test('joystick por arraste move o herói e soltar para o movimento', async ({ page }) => {
+  await startAdventure(page);
+  const before = await playerPosition(page);
+  const joy = page.locator('#joystick');
+  const box = await joy.boundingBox();
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 40, cy, { steps: 5 });
+  await expect.poll(async () => (await playerPosition(page)).x).toBeGreaterThan(before.x);
+  await page.mouse.up();
+  const stopped = await playerPosition(page);
+  await page.waitForTimeout(600);
+  expect(await playerPosition(page)).toEqual(stopped);
+});
