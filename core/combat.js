@@ -13,7 +13,8 @@ import { rollLoot } from "./loot.js";
  * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, maxMp:number,
  *   level?:number, xp?:number, gold?:number, equippedPieces?:number}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
- *   pity:{sinceRare:number,sinceEpic:number,sinceLegendary:number} }} BattleState
+ *   defeatedFoes?:Combatant[] }} BattleState
+ * Pity tem fonte única: player.pity (formato histórico do save v4).
  */
 
 /** @param {BattleState} s @param {any} cmd @param {any} rng */
@@ -120,10 +121,10 @@ export function applyBattleCommand(s, cmd, rng) {
     // Ordem do legado: loot usa o nível ANTES do level-up;
     // recompensas creditadas uma única vez (phase trava repetição).
     s.phase = "won";
-    const paid = s.foes.filter(f => !f.summon);
+    const paid = s.foes.concat(s.defeatedFoes || []).filter(f => !f.summon);
     const loot = paid.map(f => rollLoot(s.player, !!f.boss, rng)).filter(Boolean);
     const rewards = computeRewards(
-      s.foes.map(f => ({ xp: f.xp || 0, gold: f.gold || 0, isBoss: !!f.boss, summon: !!f.summon })),
+      paid.map(f => ({ xp: f.xp || 0, gold: f.gold || 0, isBoss: !!f.boss, summon: !!f.summon })),
       { level: s.player.level || 1, equippedPieces: s.player.equippedPieces || 0 });
     s.player.gold = (s.player.gold || 0) + rewards.gold;
     events.push({ type: "rewards", data: { xp: rewards.xp, gold: rewards.gold, paidCount: rewards.paidCount } });

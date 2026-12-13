@@ -59,3 +59,19 @@ test('vitória por veneno encerra sem turno extra', async () => {
   assert.equal(s.phase, 'won');
   assert.ok(r.events.some(e => e.type === 'battle.won'));
 });
+
+test('estatística: drop 40% e raridades 55/25/12/6/2 (seed fixa)', async () => {
+  const { GameRng } = await import('../core/rng.js');
+  const { rollLoot } = await import('../core/loot.js');
+  const rng = new GameRng(2026);
+  let drops = 0; const rar = [0,0,0,0,0]; const N = 4000;
+  for (let i = 0; i < N; i++) {
+    const st = { level: 1, inventory: [], obtained: {}, fragments: 0, nextItemId: 1,
+      pity: { sinceRare: 0, sinceEpic: 0, sinceLegendary: 0 } };
+    const r = rollLoot(st, false, rng);
+    if (r) { drops++; rar[r.item ? r.item.rarity : r.rarity]++; }
+  }
+  assert.ok(Math.abs(drops / N - 0.40) < 0.03, `drop ${drops}/${N}`);
+  const expected = [0.55, 0.25, 0.12, 0.06, 0.02];
+  rar.forEach((c, i) => assert.ok(Math.abs(c / drops - expected[i]) < 0.04, `raridade ${i}`));
+});

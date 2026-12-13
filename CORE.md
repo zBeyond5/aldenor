@@ -30,3 +30,21 @@ Especificação: Notion "ALDENOR CORE — Fundação Arquitetural e Modernizaç�
 - Extração completa de combate/inventário/missões para o Core (progressiva).
 - Typecheck/lint na CI (JSDoc presente; gate ainda não ligado).
 - Merge para main: decisão do proprietário.
+
+## Matriz de paridade (Missão 03)
+
+| Sistema | Core | Paridade Cap I | Integrado ao cliente |
+| --- | --- | --- | --- |
+| Ataque/defesa | sim | sim | não (Checkpoint C) |
+| Consumíveis | sim | sim | não |
+| Habilidades | parcial | parcial | não |
+| Distância/recuo | sim | parcial | não |
+| Fuga 60% | sim | sim | não |
+| Recompensas XP/ouro | sim | sim | não |
+| Loot/pity/fragmento | sim | sim (estatística seed fixa) | não |
+| Progressão | sim | sim | não |
+| Cap II (relíquias/desafio/contramedidas/chefes) | não | NÃO DECLARADA | não |
+
+Pity: fonte única `player.pity` (formato do save v4).
+CI typecheck: adicionar `- run: npm run typecheck:core` após `npm ci`
+no job test do ci.yml (conector não envia workflow).
