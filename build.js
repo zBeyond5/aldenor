@@ -21,11 +21,20 @@ if (new Set(manifest.game).size !== manifest.game.length) {
   throw new Error('Manifesto com módulo duplicado');
 }
 
+/* Checkpoint C: regras puras do Core entram no bundle a partir da
+   fonte única core/rules.js (export removido), sem duplicar fórmula. */
+function coreBundle() {
+  const rules = ['rules.js', 'loot.js', 'rewards.js'].map((f) =>
+    readFileSync(join(__dirname, 'core', f), 'utf8').replace(/^export /gm, '')).join('\n');
+  return 'var AldenorCore = (function () {\n' + rules +
+    '\nreturn { damage: damage, rollRarity: rollRarity, xpForLevel: xpForLevel, rollLoot: rollLoot, computeRewards: computeRewards, applyXp: applyXp };\n})();\n';
+}
+
 const parts = {
   CSS: readFileSync(join(src, 'styles.css'), 'utf8'),
   APPEARANCE_JS: readFileSync(join(src, 'appearance.js'), 'utf8'),
   TITLE_JS: readFileSync(join(src, 'title.js'), 'utf8'),
-  GAME_JS: manifest.game.map((file) => readFileSync(join(game, file), 'utf8')).join(''),
+  GAME_JS: coreBundle() + manifest.game.map((file) => readFileSync(join(game, file), 'utf8')).join(''),
 };
 
 const html = template.replace(/\{\{(CSS|APPEARANCE_JS|TITLE_JS|GAME_JS)\}\}/g, (_, name) => parts[name]);

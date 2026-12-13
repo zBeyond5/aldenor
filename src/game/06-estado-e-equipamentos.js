@@ -251,33 +251,18 @@
       ensureLootState();
       S.lastLoot = null;
       if (dropsDisabled()) return null;
-      S.pity.sinceRare++; S.pity.sinceEpic++; S.pity.sinceLegendary++;
-      var floor = 0;
-      if (S.pity.sinceLegendary >= 75) floor = 4;
-      else if (S.pity.sinceEpic >= 40) floor = 3;
-      else if (S.pity.sinceRare >= 20) floor = 2;
-      var occurs = isBoss || floor > 0 || gameRng("loot") < 0.40;
-      if (!occurs) return null;
-      var rarity = rollRarityIdx();
-      if (rarity < floor) rarity = floor;
-      // Zera só os contadores atendidos pela raridade final obtida.
-      if (rarity >= 2) S.pity.sinceRare = 0;
-      if (rarity >= 3) S.pity.sinceEpic = 0;
-      if (rarity >= 4) S.pity.sinceLegendary = 0;
-      var obt = S.obtained[String(rarity)];
-      var avail = DAWN_SLOTS.filter(function (sd) { return obt.indexOf(sd.id) < 0; });
-      if (!avail.length) {
-        S.fragments++;
-        var fragInfo = { fragment: true, rarity: rarity, total: S.fragments };
-        S.lastLoot = fragInfo;
-        return fragInfo;
-      }
-      var sd = avail[Math.floor(gameRng("loot") * avail.length)];
-      var it = makeItem(sd.id, rarity, S.lvl);
-      obt.push(sd.id);
-      S.inventory.push(it);
-      S.lastLoot = { item: it };
-      return S.lastLoot;
+      // Checkpoint C5: autoridade do loot é o Core (core/loot.js).
+      var shim = {
+        level: S.lvl, pity: S.pity, obtained: S.obtained,
+        inventory: S.inventory, fragments: S.fragments, nextItemId: S.nextItemId
+      };
+      var result = AldenorCore.rollLoot(shim, isBoss, {
+        next: function () { return gameRng("loot"); }
+      });
+      S.fragments = shim.fragments;
+      S.nextItemId = shim.nextItemId;
+      S.lastLoot = result;
+      return result;
     }
     function lootLines(loot) {
       if (!loot) return [];

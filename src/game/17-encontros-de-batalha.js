@@ -12,8 +12,8 @@
     function crnd(n) { return Math.floor(combatRandom() * n); }
     /* Fórmula central e ÚNICA de dano: dmg = max(1, round(bruto * 8/(8+DEF))) */
     function calcDamage(bruto, defAlvo) {
-      var d = Math.max(0, defAlvo || 0);
-      return Math.max(1, Math.round(bruto * 8 / (8 + d)));
+      // Checkpoint C1: autoridade do dano é o Core (core/rules.js).
+      return AldenorCore.damage(bruto, defAlvo);
     }
     function heroEffDef(b) {
       var d = effDef() + ((b && b.stance) || 0);
