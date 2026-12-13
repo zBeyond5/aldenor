@@ -268,32 +268,20 @@
        prioridade, sem consumir a etapa da fila. Todos os golpes do
        roteiro são ataque básico (ATK + rolagem), sem atordoamento. */
     function decideBossIntent(b) {
-      if (b.distance > 0) {
-        b.intent = { type: "avancar", label: "Avançar 1 passo", bruto: null,
-          extra: "Ele gasta o turno avançando — não ataca neste turno." };
-        return;
-      }
-      if (b.bossPhase === 2) {
-        b.intent = b.bossStep === "martelo"
-          ? { type: "martelo", label: "Martelo em área · Engajado (0). Recue para evitar.",
-              bruto: b.atk + crnd(3), extra: "Zona de impacto: só a distância 0. A 1 ou 2, o martelo erra." }
-          : { type: "erguer", label: "Ergue o martelo. Próximo impacto na zona engajada.",
-              bruto: null, extra: "Erguer gasta a ação dele, sem dano." };
-        return;
-      }
-      var step = b.bossStep || "preparar";
-      if (step === "preparar")
-        b.intent = { type: "preparar", label: "Revira as brasas. Vai moldar um golem.",
-          bruto: null, extra: "Preparar a invocação, sem dano." };
-      else if (step === "invocar")
-        b.intent = { type: "invocar", label: "Abre o molde. Golem a 2.",
-          bruto: null, extra: "Um Golem de Cinza entra a distância 2 e só age na próxima escolha." };
-      else if (step === "atacar")
-        b.intent = { type: "attack", label: "Golpe de forja · Engajado.",
-          bruto: b.atk + crnd(3), extra: "Recuar deste alvo consome o golpe fora de alcance." };
-      else
-        b.intent = { type: "sustentar", label: "Mantém o molde no fogo.",
-          bruto: null, extra: "Sustenta a forja enquanto o golem existir, sem dano nesta ação." };
+      // Missão 05: roteiro do Forjador decidido pelo Core.
+      var d = AldenorCore.decideScriptedBossIntentOf(
+        { atk: b.atk, distance: b.distance, bossPhase: b.bossPhase, bossStep: b.bossStep },
+        { next: function () { return combatRandom(); } });
+      var meta = {
+        avancar: ["Avançar 1 passo", "Ele gasta o turno avançando — não ataca neste turno."],
+        martelo: ["Martelo em área · Engajado (0). Recue para evitar.", "Zona de impacto: só a distância 0. A 1 ou 2, o martelo erra."],
+        erguer: ["Ergue o martelo. Próximo impacto na zona engajada.", "Erguer gasta a ação dele, sem dano."],
+        preparar: ["Revira as brasas. Vai moldar um golem.", "Preparar a invocação, sem dano."],
+        invocar: ["Abre o molde. Golem a 2.", "Um Golem de Cinza entra a distância 2 e só age na próxima escolha."],
+        attack: ["Golpe de forja · Engajado.", "Recuar deste alvo consome o golpe fora de alcance."],
+        sustentar: ["Mantém o molde no fogo.", "Sustenta a forja enquanto o golem existir, sem dano nesta ação."]
+      }[d.type];
+      b.intent = { type: d.type, label: meta[0], bruto: d.bruto, extra: meta[1] };
     }
     function decideIntent(b) {
       var key = b.key;
@@ -303,72 +291,54 @@
          — troca, recuo e recusas reutilizam a mesma intenção. */
       if (b.chapter === 2) {
         if (b.bossScript) { decideBossIntent(b); return; }
-        /* Fase 5: rodadas 1, 4, 7, … publicam um ataque grande com
-           cadeados, na rotação da lista do arquétipo (posição
-           inicial sorteada ao instanciar). Avançar tem precedência
-           para corpo a corpo a 1 ou 2 e consome a vaga da rodada.
-           O Brigão da entrada (basicOnly) usa só a intenção básica
-           — é o gate da primeira luta. */
+        // Missão 05: intenção Tier 2 decidida pelo Core; o cliente
+        // só apresenta label/extra e monta o estado da carga.
         var round = S.battle ? S.battle.turn : 1;
-        var chFicha = challengeOf(b.enemy);
-        var charge = null;
-        /* Fase 7 (equilíbrio): carga nas rodadas 1/5/9 (era 1/4/7).
-           Defender/recuar na carga custa 1 ação em 3 e empurrava o
-           corpo a corpo neutro (Cavaleiro/Clérigo) para 13–14 ações
-           contra a Rainha; 1 em 4 fecha o gate de 8–12 sem tirar o
-           telegraph nem o atordoamento. */
-        if ((round - 1) % 4 === 0 && !b.basicOnly && chFicha && chFicha.charges.length) {
-          var cIdx = ((b.chargeIdx || 0) % chFicha.charges.length +
-            chFicha.charges.length) % chFicha.charges.length;
-          charge = chFicha.charges[cIdx];
-          b.chargeIdx = cIdx + 1;
-        }
-        if (b.behavior === "corpo_a_corpo" && b.distance > 0) {
+        var d = AldenorCore.decideTier2IntentOf(
+          { atk: b.atk, behavior: b.behavior, distance: b.distance,
+            basicOnly: b.basicOnly, patternStep: step,
+            chargeIdx: b.chargeIdx || 0, enemy: b.enemy },
+          round, { next: function () { return combatRandom(); } });
+        b.chargeIdx = d.chargeIdx;
+        if (d.type === "avancar") {
           b.intent = { type: "avancar", label: "Avançar para " + (b.distance - 1),
             bruto: null, extra: "Ele gasta o turno avançando — não ataca neste turno." };
-          return;
-        }
-        if (charge) {
+        } else if (d.type === "carga") {
           var seq = S.battle ? (S.battle.intentSeq = (S.battle.intentSeq || 0) + 1) : 1;
-          b.intent = { type: "carga", label: "Vai usar " + charge.name,
-            bruto: b.atk + crnd(3),
+          b.intent = { type: "carga", label: "Vai usar " + d.charge.name,
+            bruto: d.bruto,
             extra: "Ataque grande de " +
-              (chFicha.affinity ? ELEMENT_LABELS[chFicha.affinity].toLowerCase() : "elemento neutro") +
-              ": cadeados " + chargeLockText(charge) +
+              (d.affinity ? ELEMENT_LABELS[d.affinity].toLowerCase() : "elemento neutro") +
+              ": cadeados " + chargeLockText(d.charge) +
               ". Abra todos para interromper; cada cadeado aberto enfraquece o golpe." +
-              " Se acertar, causa " + STATUS_DEFS[charge.statusOnHit].label.toLowerCase() + ".",
+              " Se acertar, causa " + STATUS_DEFS[d.charge.statusOnHit].label.toLowerCase() + ".",
             carga: { idIntencao: "intencao-" + seq, idAlvo: b.instanceId || b.key,
-              nomeAtaque: charge.name, total: charge.locks.length,
-              restante: charge.locks.length, estado: "Preparando",
-              ataque: charge, abertos: {} } };
-          return;
-        }
-        /* Rodadas comuns: intenção nativa (status do arquétipo,
-           guarda com contra-ataque, ataque), sem ficha de carga. */
-        var status = b.enemy && b.enemy.status;
-        if (!b.basicOnly && status && step % 4 === 2) {
+              nomeAtaque: d.charge.name, total: d.charge.locks.length,
+              restante: d.charge.locks.length, estado: "Preparando",
+              ataque: d.charge, abertos: {} } };
+        } else if (d.type === "status") {
           var statusLabel = { sangramento: "Vai causar sangramento", queimadura: "Vai causar queimadura",
-            lentidao: "Vai causar lentidão", atordoamento: "Vai atordoar" }[status] || "Vai atacar";
-          var statusExtra = status === "lentidao"
+            lentidao: "Vai causar lentidão", atordoamento: "Vai atordoar" }[d.status] || "Vai atacar";
+          var statusExtra = d.status === "lentidao"
             ? "Lentidão: seu ataque básico perde 2 de bruto enquanto durar (2 turnos)."
-            : status === "atordoamento"
+            : d.status === "atordoamento"
             ? "Atordoamento: se acertar, você perde suas ações por 2 turnos."
-            : status === "queimadura"
+            : d.status === "queimadura"
             ? "Queimadura: 4 de dano no fim da sua fase, por 2 turnos."
             : "Sangramento: 3 de dano no fim da sua fase, por 3 turnos.";
-          b.intent = { type: "status", status: status, label: statusLabel,
-            bruto: b.atk + (status === "atordoamento" ? 3 : -2) + crnd(3), extra: statusExtra };
-        } else if (!b.basicOnly && b.behavior === "corpo_a_corpo" && step % 4 === 3) {
-          b.intent = { type: "defend", label: "Vai se defender", bruto: Math.max(1, b.atk - 3) + crnd(3),
+          b.intent = { type: "status", status: d.status, label: statusLabel,
+            bruto: d.bruto, extra: statusExtra };
+        } else if (d.type === "defend") {
+          b.intent = { type: "defend", label: "Vai se defender", bruto: d.bruto,
             extra: "Se você atacar engajado com espada ou adaga, ele contra-ataca; a guarda dele reduz o próximo dano." };
         } else if (b.behavior === "conjurador") {
-          b.intent = { type: "attack", label: "Vai conjurar", bruto: b.atk + crnd(3),
+          b.intent = { type: "attack", label: "Vai conjurar", bruto: d.bruto,
             extra: "Conjuração à distância: a distância dele não muda." };
         } else if (b.behavior === "a_distancia") {
-          b.intent = { type: "attack", label: "Vai atacar à distância", bruto: b.atk + crnd(3),
+          b.intent = { type: "attack", label: "Vai atacar à distância", bruto: d.bruto,
             extra: b.distance === 0 ? "Acompanha se você recuar deste inimigo." : "" };
         } else {
-          b.intent = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "" };
+          b.intent = { type: "attack", label: "Vai atacar", bruto: d.bruto, extra: "" };
         }
         return;
       }

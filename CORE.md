@@ -353,3 +353,19 @@ proprietário, e pela falha transacional não exercitada em E2E.
   Legado delega desafioConfig. Sem Date.now no Core.
 - Batalhas Cap II ainda NÃO delegam. 86/86 testes, typecheck e
   build verdes.
+
+## Missão 05 fatia 3 (Fases 8–10)
+- core/tier2.js: decideTier2IntentOf (carga 1/5/9 com rotação,
+  avançar precede, status step%4=2, guarda step%4=3, por
+  comportamento), roteiro do Forjador (preparar/invocar/atacar/
+  sustentar/erguer/martelo, avançar sem consumir etapa),
+  transição no limiar 68 e vitória roteirizada, pools
+  COSTA/MINAS, decisão de loot Tier 2 (40%/chefe/elite,
+  raridade 55/25/12/6/2, fragmento), decisões de
+  grant/claim pendingLoot e recompensas elite/aperto.
+- Legado delega: decideIntent Cap II, decideBossIntent,
+  rollTier2Loot e recompensas Cap II — labels, textos e
+  sequências de RNG preservados. Harpia Rainha usa a intenção
+  Tier 2 (sem bossScript no legado).
+- Batalhas Cap II ainda NÃO delegam (integração por grupos na
+  fatia seguinte). 90/90 testes, typecheck e build verdes.

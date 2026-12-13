@@ -965,11 +965,11 @@
         // kills/missões/flags e encerramento — sem segundo crédito.
         xp = b.coreRewards.xp; gold = b.coreRewards.gold;
       } else if (b.chapter === 2) {
-        paidFoes.forEach(function (f) {
-          xp += Math.round(f.enemy.xp * (f.elite ? 1.5 : 1) * apertoBonus);
-          gold += Math.round(f.enemy.gold * apertoBonus);
-        });
-        if (equippedCount() >= 6) xp = Math.round(xp * 1.15);
+        var t2 = AldenorCore.tier2RewardsOf(
+          paidFoes.map(function (f) {
+            return { xp: f.enemy.xp, gold: f.enemy.gold, elite: !!f.elite };
+          }), apertoBonus, equippedCount());
+        xp = t2.xp; gold = t2.gold;
       } else {
         // Checkpoint C5: recompensas do Capítulo I são do Core.
         var coreRewards = AldenorCore.computeRewards(

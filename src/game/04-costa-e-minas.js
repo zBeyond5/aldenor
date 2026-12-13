@@ -163,26 +163,22 @@
       ensureLootState(); ensureBagState();
       S.lastLoot = null;
       if (dropsDisabled()) return null;
-      /* Fase 5: normal 40%, chefe e elite 100%, um equipamento por
-         sucesso, raridade nas faixas 55/25/12/6/2. */
-      if (!isBoss && !isElite && gameRng("loot") >= 0.40) return null;
-      var rarity = rollRarityIdx();
-      var pool = pools && pools[enemyId] && pools[enemyId][String(rarity)];
-      if (pool && pool.length) {
-        var pick = pool[Math.floor(gameRng("loot") * pool.length)];
-        return grantCatalogItem(pick);
-      }
-      var obt = S.obtained[String(rarity)];
-      var avail = DAWN_SLOTS.filter(function (sd) { return obt.indexOf(sd.id) < 0; });
-      if (!avail.length) {
+      // Missão 05: decisão do loot Tier 2 é do Core; concessão e
+      // apresentação seguem no cliente.
+      var d = AldenorCore.rollTier2LootOf(
+        { obtained: S.obtained }, enemyId, isBoss, pools, isElite,
+        { next: function () { return gameRng("loot"); } },
+        DAWN_SLOTS.map(function (sd) { return sd.id; }));
+      if (!d) return null;
+      if (d.kind === "catalog") return grantCatalogItem(d.pick);
+      if (d.kind === "fragment") {
         S.fragments++;
-        var fragInfo = { fragment: true, rarity: rarity, total: S.fragments };
+        var fragInfo = { fragment: true, rarity: d.rarity, total: S.fragments };
         S.lastLoot = fragInfo;
         return { ok: true, line: lootLines(fragInfo)[0] };
       }
-      var sd = avail[Math.floor(gameRng("loot") * avail.length)];
-      var it = makeItem(sd.id, rarity, S.lvl);
-      obt.push(sd.id);
+      var it = makeItem(d.slot, d.rarity, S.lvl);
+      S.obtained[String(d.rarity)].push(d.slot);
       S.inventory.push(it);
       S.lastLoot = { item: it };
       return { ok: true, item: it, line: lootLines(S.lastLoot)[0] };
