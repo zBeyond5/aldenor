@@ -6,8 +6,9 @@ import { damage, rollRarity } from "./rules.js";
  * Determinístico: mesmo estado + comandos + RNG = mesmo resultado.
  *
  * @typedef {{ id:string, name:string, hp:number, maxHp:number, mp:number,
- *   atk:number, def:number, distance?:number, elite?:boolean, boss?:boolean }} Combatant
- * @typedef {{ player:Combatant & {potions:number}, foes:Combatant[],
+ *   atk:number, def:number, maxMp?:number, distance?:number, elite?:boolean, boss?:boolean,
+ *   status?:{poison?:number} }} Combatant
+ * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, maxMp:number}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
  *   pity:{sinceRare:number,sinceEpic:number,sinceLegendary:number} }} BattleState
  */
@@ -29,6 +30,12 @@ export function applyBattleCommand(s, cmd, rng) {
   if (action === "potion" && (s.player.potions <= 0 || s.player.hp >= s.player.maxHp)) {
     return { ok: false, error: s.player.potions <= 0 ? "sem poções" : "HP já está cheio", events };
   }
+  if (action === "essence" && ((s.player.essences || 0) <= 0 || s.player.mp >= s.player.maxMp)) {
+    return { ok: false, error: (s.player.essences || 0) <= 0 ? "sem essências" : "MP já está cheio", events };
+  }
+  if (action === "elixir" && (s.player.elixirs || 0) <= 0) {
+    return { ok: false, error: "sem elixires", events };
+  }
   if (action === "flee" && s.foes.some(f => f.boss)) {
     return { ok: false, error: "não se foge de chefe", events };
   }
@@ -37,7 +44,7 @@ export function applyBattleCommand(s, cmd, rng) {
     if (cost === undefined) return { ok: false, error: `habilidade desconhecida: ${cmd.payload.skill}`, events };
     if (s.player.mp < cost) return { ok: false, error: "MP insuficiente", events };
   }
-  if (!["attack","defend","potion","flee","recuar","skill"].includes(action)) {
+  if (!["attack","defend","potion","essence","elixir","flee","recuar","skill"].includes(action)) {
     return { ok: false, error: `ação desconhecida: ${action}`, events };
   }
   s.defending = false;
@@ -83,6 +90,17 @@ export function applyBattleCommand(s, cmd, rng) {
     const healed = Math.min(16, s.player.maxHp - s.player.hp); 
     s.player.hp += healed;
     events.push({ type: "heal", actorId: cmd.actorId, data: { healed } });
+  } else if (action === "essence") {
+    s.player.essences--;
+    const restored = s.player.maxMp - s.player.mp;
+    s.player.mp = s.player.maxMp;
+    events.push({ type: "consumable", data: { item: "essence", mpRestored: restored } });
+  } else if (action === "elixir") {
+    s.player.elixirs--;
+    const hpRestored = s.player.maxHp - s.player.hp;
+    const mpRestored = s.player.maxMp - s.player.mp;
+    s.player.hp = s.player.maxHp; s.player.mp = s.player.maxMp;
+    events.push({ type: "consumable", data: { item: "elixir", hpRestored, mpRestored } });
   } else if (action === "flee") {
     if (s.foes.some(f => f.boss)) return { ok: false, error: "não se foge de chefe", events };
     if (rng.chance("combat", 0.6)) {
