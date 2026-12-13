@@ -328,8 +328,28 @@
     var coreEncounterSeq = 0;
     function coreDelegable(act, b) {
       if (["atk", "defend", "pot", "ess", "elixir", "flee", "brutal", "storm", "mag", "healspell", "stance"].indexOf(act) < 0) return false;
-      if (!b || b.chapter === 2 || b.bossScript || b.desafio || b.aperto || b.lootPools) return false;
-      // Missão 04: chefes Cap I e NG+ delegam; aliados/Cap II não.
+      if (!b || b.bossScript) return false;
+      if (b.chapter === 2) {
+        /* Missão 05.1 Grupo A (comprovado): combate regional comum,
+           1 inimigo, espada neutra a distância 0, sem status ativo,
+           sem counter blindado, sem elite/chefe, intenção
+           attack/defend. Demais grupos seguem no legado — o turno
+           Tier 2 completo (carga/status/elementos/habilidades de
+           classe/compostos/chefes) ainda não é fiel no motor. */
+        if (["atk", "defend", "pot", "ess", "elixir", "flee"].indexOf(act) < 0) return false;
+        if (b.isBoss || b.elite || (b.allies && b.allies.length)) return false;
+        if ((b.distance || 0) !== 0) return false;
+        if (b.counter && b.counter.id === "blindado") return false;
+        if (b.heroStatus && b.heroStatus.efeitos &&
+            Object.keys(b.heroStatus.efeitos).length) return false;
+        if (b.efeitos && Object.keys(b.efeitos).length) return false;
+        if (!b.intent || ["attack", "defend"].indexOf(b.intent.type) < 0) return false;
+        var arma = activeWeaponItem(b);
+        if (!arma || itemWeaponType(arma) !== "espada") return false;
+        if (weaponElementStatus(arma)) return false;
+        return typeof AldenorCore !== "undefined" && !!AldenorCore.LocalGameAdapter;
+      }
+      // Missão 04: chefes Cap I e NG+ delegam; aliados não.
       if (b.allies && b.allies.length) return false;
       // Intenções Cap I modeladas no Core (Missão 03 Fase 5).
       if (b.intent && ["attack", "heavy", "prepare", "defend", "poison"]
@@ -350,26 +370,39 @@
           equippedPieces: equippedCount(), pity: S.pity,
           inventory: S.inventory, obtained: S.obtained,
           fragments: S.fragments, nextItemId: S.nextItemId,
+          bag: S.bag || (S.bag = {}), pendingLoot: S.pendingLoot || null,
+          pendingLootQueue: S.pendingLootQueue || [],
           poison: b.poisonTurns > 0
             ? { turns: b.poisonTurns, dmg: b.poisonDmg || 2, fresh: !!b.poisonFresh }
             : null
         },
-        foes: [{
-          id: b.key, hp: b.hp, maxHp: b.maxHp, mp: 0, atk: b.atk,
-          def: b.enemy.def, xp: b.enemy.xp, gold: b.enemy.gold,
-          boss: !!b.isBoss, distance: 0, key: b.key,
-          intent: b.intent ? { type: b.intent.type, bruto: b.intent.bruto } : null,
-          guardTurns: b.enemyGuardTurns || 0, patternStep: b.patternStep || 0,
-          phase: b.hp <= b.maxHp / 2 ? 2 : 1,
-          dodgesLeft: b.batDodgesLeft || 0, dodgeChance: b.batDodgeChance || 0
-        }],
+        // Missão 05.1: todos os combatentes reais, ids estáveis.
+        foes: (typeof allFoes === "function" ? allFoes(b) : [b]).map(function (f, i) {
+          if (!f._coreId) f._coreId = (b._coreEncounterId || "enc") + ":foe:" + i + ":" + f.key;
+          return {
+            id: f._coreId, hp: f.hp, maxHp: f.maxHp, mp: 0, atk: f.atk,
+            def: f.enemy.def, xp: f.enemy.xp, gold: f.enemy.gold,
+            boss: !!f.isBoss, elite: !!f.elite, summon: !!f.summon,
+            distance: f.distance || 0, key: f.key,
+            intent: f.intent ? { type: f.intent.type, bruto: f.intent.bruto } : null,
+            guardTurns: f.enemyGuardTurns || 0, patternStep: f.patternStep || 0,
+            phase: f.hp <= f.maxHp / 2 ? 2 : 1,
+            dodgesLeft: f.batDodgesLeft || 0, dodgeChance: f.batDodgeChance || 0
+          };
+        }),
         defeatedFoes: (b.defeatedFoes || []).map(function (f) {
           return { id: f.key, hp: 0, maxHp: f.maxHp, mp: 0, atk: f.atk,
             def: f.enemy.def, xp: f.enemy.xp, gold: f.enemy.gold,
             boss: !!f.isBoss, summon: !!f.summon };
         }),
         turn: b.turn || 1, phase: "player", defending: !!b.heroDefending,
-        ngDmgFactor: typeof b.ngDmgFactor === "number" ? b.ngDmgFactor : 1
+        chapter: b.chapter || 1, lootPools: b.lootPools || null,
+        aperto: b.aperto || null, scriptedBoss: !!b.bossScript,
+        dropsDisabled: typeof dropsDisabled === "function" ? dropsDisabled() : false,
+        // Cap II: fator do preset compõe o dano inimigo (sem status
+        // ativo no grupo delegado, enemyRawFactor = preset × NG+).
+        ngDmgFactor: (typeof b.ngDmgFactor === "number" ? b.ngDmgFactor : 1) *
+          (b.chapter === 2 && b.desafio ? b.desafio.factor : 1)
       };
       var skillActs = ["brutal", "storm", "mag", "healspell", "stance"];
       var action = skillActs.indexOf(act) >= 0 ? "skill"
@@ -394,7 +427,7 @@
       var result = b._coreAdapter.dispatch(
         { id: b._coreEncounterId + ":" + (++b._coreSeq) + ":" + act,
           actorId: "kael", type: "battle.action", revision: b.turn || 1,
-          payload: { action: action, target: 0, skill: act } });
+          payload: { action: action, target: typeof targetFoe === "function" ? Math.max(0, allFoes(b).indexOf(targetFoe(b))) : 0, skill: act } });
       if (result.duplicate) { renderPanel(); return; }
       if (!result.ok) {
         // Recusa do Core não consome turno nem RNG (transacional).
@@ -416,15 +449,19 @@
       S.ess = p.essences; S.elixirs = p.elixirs;
       S.xp = p.xp; S.gold = p.gold; S.talentPts = p.talentPts;
       S.fragments = p.fragments; S.nextItemId = p.nextItemId;
+      S.pendingLoot = p.pendingLoot || null;
+      S.pendingLootQueue = p.pendingLootQueue || [];
       if (levels > 0) {
         // Máximos/atributos persistidos sobem pelo delta; os efetivos
         // continuam derivados (equipamento não é contado duas vezes).
         S.lvl = p.level; S.maxHp += 6 * levels; S.maxMp += 3 * levels;
         S.atk += 2 * levels; S.def += levels;
       }
-      b.hp = state.foes[0].hp;
-      b.enemyGuardTurns = state.foes[0].guardTurns || 0;
-      b.batDodgesLeft = state.foes[0].dodgesLeft || 0;
+      (typeof allFoes === "function" ? allFoes(b) : [b]).forEach(function (f, i) {
+        var cf = state.foes[i]; if (!cf) return;
+        f.hp = cf.hp; f.enemyGuardTurns = cf.guardTurns || 0;
+        f.batDodgesLeft = cf.dodgesLeft || 0; f.distance = cf.distance || 0;
+      });
       if (p.poison) {
         b.poisonTurns = p.poison.turns; b.poisonDmg = p.poison.dmg;
         b.poisonFresh = !!p.poison.fresh;
@@ -516,9 +553,16 @@
           b.coreCredited = true;
           b.coreRewards = { xp: d.xp, gold: d.gold, lootLines: [], levelLines: [] };
         } else if (ev.type === "loot") {
-          if (b.coreRewards) lootLines(d).forEach(function (ll) {
-            b.coreRewards.lootLines.push(ll);
-          });
+          if (b.coreRewards) {
+            if (d.pending) b.coreRewards.lootLines.push(
+              "Sua bolsa/mochila está cheia: " + catalogName(d.pick) +
+              " ficou guardado para resgate — fale com Maren, Tomas ou Brann depois de abrir espaço.");
+            else if (d.kind === "catalog" && !d.item) b.coreRewards.lootLines.push(
+              "Você encontrou: " + catalogName(d.pick) + ". Veja na mochila (MENU).");
+            else lootLines(d).forEach(function (ll) {
+              b.coreRewards.lootLines.push(ll);
+            });
+          }
         } else if (ev.type === "level.up") {
           if (b.coreRewards) b.coreRewards.levelLines.push(
             "NÍVEL " + d.level + "! HP, MP, ATK e DEF aumentaram. +1 ponto de talento (gaste no MENU).");

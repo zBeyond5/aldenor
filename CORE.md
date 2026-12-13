@@ -396,3 +396,34 @@ proprietário, e pela falha transacional não exercitada em E2E.
 Multiplayer: regras puras serializáveis e adapter idempotente
 prontos; turno Cap II, relógio do aperto e autoridade remota
 ainda não. Typecheck CI: NOT RUN (proprietário).
+
+## Missão 05.1 fatia 1 — finishVictory Tier 2 e Grupo A
+
+- `finishVictory` Tier 2 no motor: `tier2RewardsOf` (elite XP×1,5,
+  aperto +25% com tempo injetado no estado, arredondamento por
+  inimigo, conjunto 6+ +15% após soma, invocações excluídas,
+  derrotados anteriores uma vez) e loot regional via
+  `rollTier2LootOf` + concessão real `grantTier2LootOf` (catálogo
+  Tier 2 no Core, bolsa, essências/poções, Fragmento, Amanhecer).
+  Sem pool regional p/ o inimigo, cai no loot Cap I (legado).
+  `dropsDisabled` não consome RNG de loot.
+- Liquidação idempotente: `settled` + `phase` travam reaplicação.
+  Vitória roteirizada: chefe caído encerra com invocação viva.
+- PendingLoot: múltiplos pendentes vão para `pendingLootQueue`
+  (nova chave aditiva do save v4) sem sobrescrever `pendingLoot`.
+- Ponte monta todos os combatentes de `allFoes(b)` com ids
+  estáveis, alvo real e sincronização por combatente.
+- **Grupo A liberado** (comprovado): Cap II, 1 inimigo comum
+  (sem elite/chefe/aliados), espada neutra a distância 0, sem
+  status ativo, sem counter blindado, intenção attack/defend;
+  ações atk/defend/pot/ess/elixir/flee. Básico devolve 1 MP.
+- **Grupos B–G bloqueados, motivo exato**: o motor ainda não
+  resolve fielmente armas/distância/habilidades de classe (B),
+  elementos/status no turno (C), carga/cadeados/relíquias (D),
+  compostos com intenções próprias (E), Harpia (F) e roteiro do
+  Forjador (G) — liberar misturaria autoridades ou mudaria
+  balanceamento. Decisões seguem extraídas e delegadas.
+- Testes: 93/93 unitários, typecheck e build verdes, smokes
+  12/12. E2E Costa verde; o primeiro turno do Brigão publica
+  carga, fora do Grupo A — delegação provada por testes da
+  ponte/motor, não por esse E2E. Typecheck CI: NOT RUN.

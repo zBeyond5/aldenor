@@ -7,6 +7,7 @@
  * o legado consulta estas decisões e apresenta.
  */
 import { challengeOfOf } from "./elements.js";
+import { SLOT_DEFS, RARITY_MULT } from "./loot.js";
 
 export const COSTA_LOOT_OF = {
   harpia_da_costa:     { "1": ["pena_do_batedor", "arco_da_mare"] },
@@ -167,4 +168,80 @@ export function tier2RewardsOf(foes, apertoBonus, equippedPieces) {
   }
   if (equippedPieces >= 6) xp = Math.round(xp * 1.15);
   return { xp, gold };
+}
+
+/** Catálogo Tier 2 (fonte: ITEMS_TIER2 legado, campos de concessão). */
+export const ITEMS_TIER2_OF = [{"id":"espada_do_recruta","name":"Espada do Recruta","category":"arma","slot":"espada","weaponType":"espada","rarity":0,"stats":{"atk":1,"def":1},"effect":null},{"id":"arco_do_recruta","name":"Arco do Recruta","category":"arma","slot":"espada","weaponType":"arco","rarity":0,"stats":{"atk":1},"effect":null},{"id":"cajado_do_recruta","name":"Cajado do Recruta","category":"arma","slot":"espada","weaponType":"cajado","rarity":0,"stats":{"hp":1,"mp":1},"effect":null},{"id":"adaga_do_recruta","name":"Adaga do Recruta","category":"arma","slot":"espada","weaponType":"adaga","rarity":0,"stats":{"atk":1},"effect":null},{"id":"maca_do_recruta","name":"Maça do Recruta","category":"arma","slot":"espada","weaponType":"maca","rarity":0,"stats":{"def":1},"effect":null},{"id":"espada_salina","name":"Espada Salina","category":"arma","slot":"espada","weaponType":"espada","rarity":1,"stats":{"atk":2},"effect":null},{"id":"arco_da_mare","name":"Arco da Maré","category":"arma","slot":"espada","weaponType":"arco","rarity":1,"stats":{"def":1},"effect":null},{"id":"cajado_de_cristal","name":"Cajado de Cristal","category":"arma","slot":"espada","weaponType":"cajado","rarity":1,"stats":{"mp":2},"effect":null},{"id":"adaga_da_mare","name":"Adaga da Maré","category":"arma","slot":"espada","weaponType":"adaga","rarity":1,"stats":{"def":1},"effect":null},{"id":"maca_da_mina","name":"Maça da Mina","category":"arma","slot":"espada","weaponType":"maca","rarity":1,"stats":{"atk":2},"effect":null},{"id":"colete_da_costa","name":"Colete da Costa","category":"armadura","slot":"armadura","weaponType":null,"rarity":0,"stats":{"hp":3},"effect":null},{"id":"manto_da_mare","name":"Manto da Maré","category":"armadura","slot":"armadura","weaponType":null,"rarity":1,"stats":{"mp":2},"effect":null},{"id":"couraca_da_mina","name":"Couraça da Mina","category":"armadura","slot":"armadura","weaponType":null,"rarity":1,"stats":{"def":2},"effect":null},{"id":"luvas_da_mina","name":"Luvas da Mina","category":"armadura","slot":"luvas","weaponType":null,"rarity":0,"stats":{"mp":1,"def":1},"effect":null},{"id":"anel_da_mare","name":"Anel da Maré","category":"acessorio","slot":"anel","weaponType":null,"rarity":1,"stats":{"atk":1,"mp":2},"effect":null},{"id":"anel_da_mina","name":"Anel da Mina","category":"acessorio","slot":"anel","weaponType":null,"rarity":1,"stats":{"def":1,"hp":2},"effect":null},{"id":"amuleto_da_costa","name":"Amuleto da Costa","category":"acessorio","slot":"amuleto","weaponType":null,"rarity":0,"stats":{"hp":1,"mp":1},"effect":null},{"id":"tonico_salino","name":"Tônico Salino","category":"consumivel","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":{"mp":6}},{"id":"infusao_da_mare","name":"Rum de Cura","category":"consumivel","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":{"hp":10,"mp":2}},{"id":"balsamo_da_mina","name":"Bálsamo da Mina","category":"consumivel","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":{"hp":15,"mp":1}},{"id":"sal_mineral","name":"Casca Rígida","category":"material","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":null},{"id":"fibra_costeira","name":"Fibra Costeira","category":"material","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":null},{"id":"minerio_das_minas","name":"Minério do Amanhecer","category":"material","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":null},{"id":"lasca_de_cristal","name":"Lasca de Cristal","category":"material","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":null},{"id":"insignia_do_saqueador","name":"Insígnia do Saqueador","category":"trofeu","slot":null,"weaponType":null,"rarity":1,"stats":{},"effect":null},{"id":"pena_do_batedor","name":"Pena de Tempestade","category":"material","slot":null,"weaponType":null,"rarity":1,"stats":{},"effect":null},{"id":"selo_do_guardiao","name":"Selo do Guardião","category":"trofeu","slot":null,"weaponType":null,"rarity":2,"stats":{},"effect":null},{"id":"escama_ignea","name":"Escama Ígnea","category":"material","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":null},{"id":"asa_de_fumaca","name":"Asa de Fumaça","category":"material","slot":null,"weaponType":null,"rarity":0,"stats":{},"effect":null}];
+const RESTORATIVE_BAG_IDS_OF = ["tonico_salino", "infusao_da_mare", "balsamo_da_mina"];
+/** @param {string} id */
+export function catalogItemOf(id) {
+  return ITEMS_TIER2_OF.find(i => i.id === id) || null;
+}
+/** @param {any} p jogador @param {string} id */
+function isRestorativeOf(p, id) {
+  if (id === "elixir_mp" || id === "pocao_maior") return true;
+  const c = catalogItemOf(id);
+  return !!(c && c.category === "consumivel" && c.effect && (c.effect.hp || c.effect.mp));
+}
+/** @param {any} p */
+function restorativeCountOf(p) {
+  let n = (p.potions || 0) + (p.essences || 0) + (p.elixirs || 0);
+  for (const id of RESTORATIVE_BAG_IDS_OF) n += (p.bag && p.bag[id]) || 0;
+  return n;
+}
+/**
+ * Concessão real do loot Tier 2 (legado grantCatalogItem +
+ * ramo Amanhecer/Fragmento de rollTier2Loot), mutando o jogador
+ * serializável. Múltiplos pendentes vão para pendingLootQueue
+ * sem sobrescrever o pendingLoot (formato antigo preservado).
+ * @param {any} p jogador {inventory,bag,pendingLoot,pendingLootQueue,
+ *   potions,essences,elixirs,fragments,obtained,nextItemId,level}
+ * @param {any} d decisão de rollTier2LootOf
+ * @returns {any} evento de loot {kind,pick?,rarity,pending?,item?,fragment?,total?}
+ */
+export function grantTier2LootOf(p, d) {
+  p.inventory = p.inventory || []; p.bag = p.bag || {};
+  p.obtained = p.obtained || {}; p.nextItemId = p.nextItemId || 1;
+  if (d.kind === "fragment") {
+    p.fragments = (p.fragments || 0) + 1;
+    return { kind: "fragment", fragment: true, rarity: d.rarity, total: p.fragments };
+  }
+  if (d.kind === "dawn") {
+    const sd = SLOT_DEFS.find(x => x.id === d.slot);
+    const mult = RARITY_MULT[d.rarity];
+    const lf = 1 + (Math.max(1, p.level || 1) - 1) * 0.25;
+    const sc = (/** @type {number} */ base) =>
+      base > 0 ? Math.max(1, Math.round(base * lf * mult)) : 0;
+    const item = { id: p.nextItemId++, slot: d.slot, rarity: d.rarity,
+      level: Math.max(1, p.level || 1), name: sd.label + " do Amanhecer",
+      atk: sc(sd.atk), def: sc(sd.def), hp: sc(sd.hp), mp: sc(sd.mp) };
+    (p.obtained[String(d.rarity)] || (p.obtained[String(d.rarity)] = [])).push(d.slot);
+    p.inventory.push(item);
+    return { kind: "dawn", rarity: d.rarity, item };
+  }
+  const id = d.pick;
+  const pend = () => {
+    if (!p.pendingLoot) p.pendingLoot = id;
+    else (p.pendingLootQueue || (p.pendingLootQueue = [])).push(id);
+    return { kind: "catalog", pick: id, rarity: d.rarity, pending: true };
+  };
+  if (isRestorativeOf(p, id) && restorativeCountOf(p) + 1 > 5) return pend();
+  if (id === "elixir_mp") { p.essences = (p.essences || 0) + 1;
+    return { kind: "catalog", pick: id, rarity: d.rarity }; }
+  if (id === "pocao_maior") { p.potions = (p.potions || 0) + 1;
+    return { kind: "catalog", pick: id, rarity: d.rarity }; }
+  const c = catalogItemOf(id);
+  if (!c) return { kind: "catalog", pick: id, rarity: d.rarity };
+  if (c.slot) {
+    if (p.inventory.length >= 500) return pend();
+    const item = { id: p.nextItemId++, slot: c.slot, rarity: c.rarity,
+      level: Math.max(1, p.level || 1), name: c.name, catalogId: c.id,
+      weaponType: c.weaponType || undefined, grade: 0,
+      atk: c.stats.atk || 0, def: c.stats.def || 0,
+      hp: c.stats.hp || 0, mp: c.stats.mp || 0 };
+    p.inventory.push(item);
+    return { kind: "catalog", pick: id, rarity: d.rarity, item };
+  }
+  p.bag[id] = (p.bag[id] || 0) + 1;
+  return { kind: "catalog", pick: id, rarity: d.rarity, total: p.bag[id] };
 }

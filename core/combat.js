@@ -1,7 +1,9 @@
 // @ts-check
 import { damage } from "./rules.js";
 import { computeRewards, applyXp } from "./rewards.js";
-import { rollLoot } from "./loot.js";
+import { rollLoot, SLOT_DEFS } from "./loot.js";
+import { tier2RewardsOf, rollTier2LootOf, grantTier2LootOf, scriptedVictoryOf } from "./tier2.js";
+import { apertoBonusOf } from "./desafio.js";
 /**
  * Motor de combate do Core (Missão 02). Sem DOM/Canvas/storage.
  * Cliente envia intenções (Command), Core decide e emite eventos.
@@ -17,7 +19,9 @@ import { rollLoot } from "./loot.js";
  *   poison?:{turns:number,dmg:number,fresh:boolean}|null, magicAtk?:number,
  *   arcano?:number, stance?:number}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
- *   defeatedFoes?:Combatant[], ngDmgFactor?:number }} BattleState
+ *   defeatedFoes?:Combatant[], ngDmgFactor?:number, chapter?:number,
+ *   lootPools?:any, aperto?:any, scriptedBoss?:boolean,
+ *   dropsDisabled?:boolean, settled?:boolean }} BattleState
  * Pity tem fonte única: player.pity (formato histórico do save v4).
  */
 
@@ -166,6 +170,13 @@ export function applyBattleCommand(s, cmd, rng) {
       events.push({ type: "damage", actorId: cmd.actorId, data: { target: foe.id, dmg, crit, guarded } });
     }
     if (foe.hp === 0) events.push({ type: "foe.defeated", data: { target: foe.id } });
+    // Cap II: básico aceito com dano devolve 1 MP até o teto.
+    if (s.chapter === 2 && foe.hp >= 0 &&
+        events.some(e => e.type === "damage" && e.actorId === cmd.actorId && e.data.dmg > 0) &&
+        s.player.mp < Math.floor(s.player.maxMp)) {
+      s.player.mp++;
+      events.push({ type: "mp.regen", actorId: cmd.actorId, data: { mp: s.player.mp } });
+    }
   } else if (action === "defend") {
     s.defending = true;
     events.push({ type: "defend", actorId: cmd.actorId });
@@ -198,23 +209,45 @@ export function applyBattleCommand(s, cmd, rng) {
     return { ok: false, error: `ação desconhecida: ${action}`, events };
   }
 
+  const victoryReached = () => s.scriptedBoss
+    ? scriptedVictoryOf((s.foes.find(f => f.boss) || s.foes[0]).hp)
+    : s.foes.every(f => f.hp <= 0);
   const finishVictory = () => {
-    // Ordem do legado: loot usa o nível ANTES do level-up;
-    // recompensas creditadas uma única vez (phase trava repetição).
+    // Liquidação idempotente por encontro: settled + phase travam
+    // qualquer reaplicação (XP/ouro/loot/level-up uma única vez).
+    if (s.settled) return { ok: true, events };
+    s.settled = true;
     s.phase = "won";
     const paid = s.foes.concat(s.defeatedFoes || []).filter(f => !f.summon);
-    const loot = paid.map(f => rollLoot(s.player, !!f.boss, rng)).filter(Boolean);
-    const rewards = computeRewards(
-      paid.map(f => ({ xp: f.xp || 0, gold: f.gold || 0, isBoss: !!f.boss, summon: !!f.summon })),
-      { level: s.player.level || 1, equippedPieces: s.player.equippedPieces || 0 });
+    // Ordem do legado: loot usa o nível ANTES do level-up.
+    let rewards, loot;
+    if (s.chapter === 2) {
+      rewards = tier2RewardsOf(
+        paid.map(f => ({ xp: f.xp || 0, gold: f.gold || 0, elite: !!f.elite })),
+        apertoBonusOf(s.aperto), s.player.equippedPieces || 0);
+      loot = s.dropsDisabled ? [] : paid.map(f => {
+        // Legado: sem pool regional p/ o inimigo, cai no loot Cap I.
+        if (s.lootPools && s.lootPools[f.key]) {
+          const d = rollTier2LootOf(s.player, f.key, !!f.boss, s.lootPools,
+            !!f.elite, rng, SLOT_DEFS.map(sd => sd.id));
+          return d ? grantTier2LootOf(s.player, d) : null;
+        }
+        return rollLoot(s.player, !!f.boss, rng);
+      }).filter(Boolean);
+    } else {
+      loot = paid.map(f => rollLoot(s.player, !!f.boss, rng)).filter(Boolean);
+      rewards = computeRewards(
+        paid.map(f => ({ xp: f.xp || 0, gold: f.gold || 0, isBoss: !!f.boss, summon: !!f.summon })),
+        { level: s.player.level || 1, equippedPieces: s.player.equippedPieces || 0 });
+    }
     s.player.gold = (s.player.gold || 0) + rewards.gold;
-    events.push({ type: "rewards", data: { xp: rewards.xp, gold: rewards.gold, paidCount: rewards.paidCount } });
+    events.push({ type: "rewards", data: { xp: rewards.xp, gold: rewards.gold, paidCount: paid.length } });
     for (const l of loot) events.push({ type: "loot", data: l });
     events.push(...applyXp(s.player, rewards.xp));
     events.push({ type: "battle.won" });
     return { ok: true, events };
   };
-  if (s.foes.every(f => f.hp <= 0)) return finishVictory();
+  if (victoryReached()) return finishVictory();
   for (const f of s.foes) {
     if (f.boss && f.hp > 0 && f.hp <= f.maxHp / 2 && f.phase !== 2) {
       f.phase = 2;
@@ -263,7 +296,7 @@ export function applyBattleCommand(s, cmd, rng) {
       break;
     }
   }
-  if (s.foes.every(f => f.hp <= 0)) return finishVictory();
+  if (victoryReached()) return finishVictory();
   // Veneno Cap I: sem tick no turno da aplicação; 2/turno por 3.
   const pz = s.player.poison;
   if (pz && pz.turns > 0 && s.player.hp > 0 && s.phase === "player") {

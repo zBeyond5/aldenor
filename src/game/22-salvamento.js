@@ -13,7 +13,7 @@
     var saveSlots = [null, null, null];
     var saveConfirmSlot = -1, loadConfirmSlot = -1; // Fase 3: confirmação inline
     var lastValidSnapshot = null; // último snapshot válido da sessão (backup restaurável)
-    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","desafio","ngPlus","rng"];
+    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","pendingLootQueue","desafio","ngPlus","rng"];
     /* Campos desconhecidos de um save importado são preservados e
        reexportados como vieram; as chaves conhecidas sempre vencem. */
     var extraSaveFields = {};
