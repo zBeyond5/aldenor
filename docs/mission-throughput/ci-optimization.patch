@@ -1,0 +1,31 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -15,9 +15,25 @@
+           node-version: '22'
+           cache: npm
+       - run: npm ci
+-      - run: npm test
++      - name: Cache do Chromium do Playwright
++        uses: actions/cache@v4
++        with:
++          path: ~/.cache/ms-playwright
++          key: playwright-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+       - run: npx playwright install --only-shell chromium
+-      - run: npm run test:smoke
++      - name: Validação completa
++        env:
++          TMPDIR: ${{ runner.temp }}/mission-throughput
++        run: |
++          mkdir -p "$TMPDIR"
++          node tools/mission-throughput/runner.mjs final
++      - name: Relatórios da validação
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: mission-throughput
++          path: ${{ runner.temp }}/mission-throughput
++          if-no-files-found: ignore
+ 
+   deploy:
+     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

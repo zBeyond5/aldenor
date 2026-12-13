@@ -414,6 +414,15 @@ test('Harpia Rainha pela UI: batalha Tier 2 delegada reduz HP', async ({ page })
   const before = await currentHP();
   await page.locator('button[data-act="atk"]').click();
   await expect.poll(currentHP).toBeLessThan(before);
+  // Vitória completa pela UI (Missão 06).
+  for (let i = 0; i < 30 && await mode(page).getAttribute('data-mode') === 'battle'; i++) {
+    const inc = page.locator('button[data-act="incapacitado"]:not([disabled])');
+    const atk = page.locator('button[data-act="atk"]:not([disabled])');
+    if (await inc.count()) await inc.first().click();
+    else if (await atk.count()) await atk.first().click();
+    await page.waitForTimeout(900);
+  }
+  await expect(mode(page)).not.toHaveAttribute('data-mode', 'battle');
 });
 
 test('Forjador Cego pela UI: roteiro invoca golem e ataque reduz HP', async ({ page }) => {

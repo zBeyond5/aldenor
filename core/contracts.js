@@ -19,6 +19,13 @@ export function validateCommand(cmd) {
   if (!cmd.id || typeof cmd.id !== "string") return "comando sem id";
   if (!cmd.actorId || typeof cmd.actorId !== "string") return "comando sem actorId";
   if (!COMMAND_TYPES.includes(cmd.type)) return `tipo desconhecido: ${cmd.type}`;
+  if (cmd.revision !== undefined && (!Number.isInteger(cmd.revision) || cmd.revision < 0))
+    return "revision inválida";
+  if (cmd.payload !== undefined && (typeof cmd.payload !== "object" || cmd.payload === null))
+    return "payload inválido";
+  if (cmd.payload && cmd.payload.target !== undefined &&
+      (!Number.isInteger(cmd.payload.target) || cmd.payload.target < 0))
+    return "alvo inválido";
   return null;
 }
 
@@ -33,7 +40,15 @@ export function checkInvariants(s) {
   if (!(s.level >= 1)) v.push("level < 1");
   if (!(s.hp >= 0)) v.push("hp negativo");
   if (!(s.mp >= 0)) v.push("mp negativo");
-  if (!(s.gold >= 0)) v.push("gold negativo");
+  if (!(s.gold >= 0) || !Number.isFinite(s.gold)) v.push("gold negativo");
+  if (s.maxHp !== undefined && s.hp > s.maxHp) v.push("hp acima do máximo");
+  if (s.maxMp !== undefined && s.mp > s.maxMp) v.push("mp acima do máximo");
+  for (const k of ["potions", "essences", "elixirs"])
+    if (s[k] !== undefined && !(s[k] >= 0)) v.push(k + " negativo");
+  if (s.inventory) {
+    const seen = new Set();
+    for (const i of s.inventory) { if (seen.has(i.id)) v.push("id duplicado"); seen.add(i.id); }
+  }
   if (s.pity && (s.pity.sinceRare < 0 || s.pity.sinceEpic < 0 || s.pity.sinceLegendary < 0)) {
     v.push("pity negativo");
   }

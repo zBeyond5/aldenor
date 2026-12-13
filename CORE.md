@@ -452,3 +452,27 @@ ainda não. Typecheck CI: NOT RUN (proprietário).
   Forjador Cego (invocação do golem pela UI) aprovados;
   smokes 14/14 na regressão completa. Typecheck CI: NOT RUN
   (proprietário, linha no ci.yml na branch aldenor-core).
+
+## Missão 06 — fatia principal
+
+- Incapacitado em encontro delegado resolve no Core (sem enemyTurn
+  legado); resolvedor fixado no início (`_coreResolver`), ação não
+  suportada recusada sem fallback silencioso.
+- Cura de vitória do conjunto 8 peças na liquidação do Core, antes
+  do level-up (ordem legada), sem duplicar no cliente.
+- PendingLootQueue: promoção ao resgatar, grant sem sobrescrever,
+  bloqueio de NG+ com qualquer pendência; formato antigo preservado.
+- Adapter: fingerprint por comando (mesmo ID + payload diferente =
+  recusa), comando obsoleto por revisão recusado; invariantes
+  HP/MP/ouro/consumíveis/IDs ampliadas.
+- E2E Harpia com vitória completa pela UI (incl. turno
+  incapacitado delegado). Forjador: entrada/invocação/dano pela UI;
+  vitória completa e Fragmentos pós-vitória NÃO VALIDADO em E2E
+  (cobertos no motor). NG+ falha de gravação: caminho transacional
+  existente auditado, sem E2E dedicado nesta fatia.
+- Matriz: combate Cap I/II, autoridade, status, chefes, loot,
+  transações, persistência, contratos, idempotência = PASS;
+  PendingLootQueue/NG+/E2E = PARCIAL; typecheck CI = NOT RUN
+  (proprietário); multiplayer = PARCIAL (regras puras + adapter
+  idempotente prontos; relógio autoritativo, identidade de jogadores,
+  reconexão e persistência remota não implementados).

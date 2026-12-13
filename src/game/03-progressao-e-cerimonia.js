@@ -62,8 +62,8 @@
       if (doisDeTresPending())
         out.push("Bálsamo da Mina guardado com Eldrin — resgate falando com ele em Pedraverde antes de reiniciar.");
       ensureBagState();
-      if (S.pendingLoot)
-        out.push(catalogName(S.pendingLoot) +
+      if (S.pendingLoot || (S.pendingLootQueue && S.pendingLootQueue.length))
+        out.push(catalogName(S.pendingLoot || S.pendingLootQueue[0]) +
           " guardado para resgate com Maren, Tomas ou Brann — resgate antes de reiniciar.");
       return out;
     }

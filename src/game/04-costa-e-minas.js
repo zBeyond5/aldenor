@@ -120,7 +120,7 @@
       /* Fase 5: consumível de restauração acima do teto fica
          pendente para resgate, sem consumir a origem. */
       if (isRestorativeCatalogId(id) && !restorativeFits(1)) {
-        S.pendingLoot = id;
+        (S.pendingLoot ? (S.pendingLootQueue = S.pendingLootQueue || []).push(id) : S.pendingLoot = id);
         return { ok: false, pending: true,
           line: "Sua bolsa de restauração está cheia (" + restorativeCount() + "/" +
             RESTORATIVE_CAP + "): " + catalogName(id) +
@@ -132,7 +132,8 @@
       if (!c) return { ok: false, line: "" };
       if (c.slot) {
         if (S.inventory.length >= 500) {
-          S.pendingLoot = id;
+          if (S.pendingLoot) (S.pendingLootQueue = S.pendingLootQueue || []).push(id);
+          else S.pendingLoot = id;
           return { ok: false, pending: true,
             line: "Sua mochila está cheia: " + c.name + " ficou guardado para resgate — fale com Maren, Tomas ou Brann depois de abrir espaço." };
         }
@@ -155,6 +156,8 @@
       var id = S.pendingLoot;
       S.pendingLoot = null;
       var g = grantCatalogItem(id);
+      if (g.ok && !S.pendingLoot && S.pendingLootQueue && S.pendingLootQueue.length)
+        S.pendingLoot = S.pendingLootQueue.shift();
       return g.ok ? g.line : null;
     }
     /* Loot da Costa: normal 40% de um item; Rainha sempre um

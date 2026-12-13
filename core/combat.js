@@ -96,6 +96,11 @@ export function applyBattleCommand(s, cmd, rng) {
     s.player.gold = (s.player.gold || 0) + rewards.gold;
     events.push({ type: "rewards", data: { xp: rewards.xp, gold: rewards.gold, paidCount: paid.length } });
     for (const l of loot) events.push({ type: "loot", data: l });
+    if ((s.player.equippedPieces || 0) >= 8) {
+      const dawnHeal = Math.min(5, s.player.maxHp - s.player.hp);
+      if (dawnHeal > 0) { s.player.hp += dawnHeal;
+        events.push({ type: "log", data: { text: "Luz do Amanhecer: você recuperou " + dawnHeal + " de HP pela vitória." } }); }
+    }
     events.push(...applyXp(s.player, rewards.xp));
     events.push({ type: "battle.won" });
     return { ok: true, events };

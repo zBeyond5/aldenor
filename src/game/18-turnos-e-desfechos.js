@@ -18,6 +18,9 @@
          Sem Poções e Sem Fuga valem no menu e em qualquer atalho,
          pois toda ação passa por aqui. */
       if (b.chapter === 2 && controlledByStatus(b.heroStatus)) {
+        if (act === "incapacitado" && coreDelegable(act, b)) {
+          b._coreResolver = "core"; coreBattleAct(act); return;
+        }
         if (act === "incapacitado") {
           b.heroAttacked = false;
           battleLog(hasStatus(b.heroStatus, "atordoamento")
@@ -38,7 +41,10 @@
         battleLog("Relíquia Sem Fuga: não há fuga neste combate. Recuar continua possível.");
         renderPanel(); return;
       }
-      if (coreDelegable(act, b)) { coreBattleAct(act); return; }
+      if (b._coreResolver === "core" && !coreDelegable(act, b)) {
+        battleLog("Ação não suportada neste encontro."); renderPanel(); return;
+      }
+      if (coreDelegable(act, b)) { b._coreResolver = "core"; coreBattleAct(act); return; }
       b.heroAttacked = false;
       /* Fase 2 — Trocar arma (Patrulheiro): gratuito, 1× por turno,
          não avança o turno nem recalcula a intenção publicada. */
@@ -1183,7 +1189,7 @@
           Math.floor(b.aperto.tempoMs / 1000) + "s).");
       lootLinesAll.forEach(function (ll) { lines.push(ll); });
       regionLines.forEach(function (ll) { lines.push(ll); });
-      if (equippedCount() >= 8) {
+      if (!b.coreCredited && equippedCount() >= 8) {
         var dawnHeal = Math.min(5, effMaxHp() - S.hp);
         if (dawnHeal > 0) { S.hp += dawnHeal; lines.push("Luz do Amanhecer: você recuperou " + dawnHeal + " de HP pela vitória."); }
       }
