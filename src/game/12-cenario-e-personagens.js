@@ -760,40 +760,83 @@
       }
       ctx.restore();
     }
-    /* Equipamento visível (Etapa 2C): cada slot equipado aparece no
-       corpo, no material da raridade. Coordenadas em unidades do
-       sprite (16x16, origem no centro do pé). */
+    /* Equipamento visível (Etapa 2C, refeito): camadas de pixels
+       alinhadas ao mapa do herói (rosto linhas 4–7 intocado), cada
+       peça com rampa de 3 tons do material da raridade — luz, base
+       e sombra — e detalhe próprio (emblema, penacho, cravo).
+       M = luz, m = base, d = sombra, g = gema. */
+    var EQUIP_LAYERS = {
+      elmo: [
+        "......gggg......",
+        ".....MMMMMM.....",
+        "....MMMMMMMM....",
+        "...MMmmmmmmMM...",
+        "...Mm......mM..."],
+      armadura: [
+        "................","................","................","................",
+        "................","................","................","................",
+        "...MMmmmmmmMM...",
+        "..SMMmggggmMMS..",
+        "..SMMmmmmmmMMS..",
+        "...dddddddddd..."],
+      escudo: [
+        "................","................","................","................",
+        "................","................","................","................",
+        ".MMM............",
+        ".Mgm............",
+        ".Mmm............",
+        ".Mmm............",
+        ".Mdd............",
+        "..dd............"],
+      luvas: [
+        "................","................","................","................",
+        "................","................","................","................",
+        "................",
+        "..MM........MM..",
+        "..mm........mm.."],
+      botas: [
+        "................","................","................","................",
+        "................","................","................","................",
+        "................","................","................","................",
+        "................","................",
+        "....ddd..ddd....",
+        "...MMMM..MMMM..."],
+      amuleto: [
+        "................","................","................","................",
+        "................","................","................","................",
+        ".......gg......."],
+      anel: [
+        "................","................","................","................",
+        "................","................","................","................",
+        "................","................",
+        ".............g.."]
+    };
+    function rarityRamp(hex) {
+      var n = parseInt(hex.slice(1), 16);
+      var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      function tone(f, add) {
+        var rr = Math.min(255, Math.round(r * f + add));
+        var gg = Math.min(255, Math.round(g * f + add));
+        var bb = Math.min(255, Math.round(b * f + add));
+        return "#" + ((1 << 24) + (rr << 16) + (gg << 8) + bb).toString(16).slice(1);
+      }
+      return { M: tone(1.0, 36), m: hex, d: tone(0.55, 0), g: tone(1.25, 60) };
+    }
     function drawEquipmentOverlay(x, y, u, flip) {
-      var dir = flip ? -1 : 1;
-      function piece(slot) { return equippedItemForSlot(slot); }
-      function mat(it) { return RARITY_GEM[it.rarity] || "#C7CDD6"; }
-      ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
-      var it;
-      if ((it = piece("botas"))) { ctx.fillStyle = mat(it);
-        ctx.fillRect(-5*u, -2*u, 4*u, 2*u); ctx.fillRect(1*u, -2*u, 4*u, 2*u); }
-      if ((it = piece("armadura"))) { ctx.fillStyle = mat(it);
-        ctx.fillRect(-4*u, -10*u, 8*u, 5*u);
-        ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(-4*u, -6*u, 8*u, u); }
-      if ((it = piece("luvas"))) { ctx.fillStyle = mat(it);
-        ctx.fillRect(-6*u, -8*u, 2*u, 2*u); ctx.fillRect(4*u, -8*u, 2*u, 2*u); }
-      if ((it = piece("amuleto"))) { ctx.fillStyle = mat(it);
-        ctx.fillRect(-u, -11*u, 2*u, 2*u); }
-      if ((it = piece("escudo"))) { ctx.fillStyle = mat(it);
-        ctx.fillRect(-8*u, -11*u, 3*u, 7*u);
-        ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(-7*u, -9*u, u, 3*u); }
-      if ((it = piece("elmo"))) { ctx.fillStyle = mat(it);
-        ctx.fillRect(-4*u, -16*u, 8*u, 3*u);
-        ctx.fillRect(-u, -18*u, 2*u, 2*u); }
-      if ((it = piece("anel"))) { ctx.fillStyle = mat(it);
-        ctx.fillRect(5*u, -6*u, u, u); }
-      ctx.restore();
-      // Aura do conjunto: 6+ peças brilho discreto, 8 peças anel de luz
+      // origem: centro do pé; mapa 16x16 ocupa x-8u..x+8u, y-16u..y
+      var order = ["escudo", "botas", "armadura", "luvas", "amuleto", "anel", "elmo"];
+      for (var i = 0; i < order.length; i++) {
+        var it = equippedItemForSlot(order[i]);
+        if (!it) continue;
+        var pal = rarityRamp(RARITY_GEM[it.rarity] || "#C7CDD6");
+        drawSprite(EQUIP_LAYERS[order[i]], pal, x - 8 * u, y - 16 * u, u, flip);
+      }
       var n = equippedCount();
       if (n >= 6) {
         ctx.save();
         ctx.strokeStyle = n >= 8 ? "rgba(242,192,99,0.9)" : "rgba(242,192,99,0.45)";
         ctx.lineWidth = Math.max(1, u * 0.7);
-        ctx.beginPath(); ctx.ellipse(x, y - u, 9*u, 2.6*u, 0, 0, Math.PI*2);
+        ctx.beginPath(); ctx.ellipse(x, y - u, 9 * u, 2.6 * u, 0, 0, Math.PI * 2);
         ctx.stroke(); ctx.restore();
       }
     }
