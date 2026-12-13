@@ -6,12 +6,26 @@ const game = join(src, 'game');
 const dist = join(__dirname, 'dist');
 const template = readFileSync(join(src, 'index.template.html'), 'utf8');
 
-const gameFiles = readdirSync(game).filter((file) => file.endsWith('.js')).sort();
+/* Manifesto explícito (CORE Fase 2): ordem de carregamento é
+   declarada, não alfabética implícita. Arquivo fora do manifesto
+   ou manifesto apontando para arquivo ausente quebra o build. */
+const manifest = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8'));
+const onDisk = readdirSync(game).filter((f) => f.endsWith('.js')).sort();
+const listed = [...manifest.game].sort();
+if (JSON.stringify(onDisk) !== JSON.stringify(listed)) {
+  const missing = onDisk.filter((f) => !manifest.game.includes(f));
+  const ghost = manifest.game.filter((f) => !onDisk.includes(f));
+  throw new Error(`Manifesto divergente. Fora do manifesto: ${missing.join(', ') || '-'}; inexistentes: ${ghost.join(', ') || '-'}`);
+}
+if (new Set(manifest.game).size !== manifest.game.length) {
+  throw new Error('Manifesto com módulo duplicado');
+}
+
 const parts = {
   CSS: readFileSync(join(src, 'styles.css'), 'utf8'),
   APPEARANCE_JS: readFileSync(join(src, 'appearance.js'), 'utf8'),
   TITLE_JS: readFileSync(join(src, 'title.js'), 'utf8'),
-  GAME_JS: gameFiles.map((file) => readFileSync(join(game, file), 'utf8')).join(''),
+  GAME_JS: manifest.game.map((file) => readFileSync(join(game, file), 'utf8')).join(''),
 };
 
 const html = template.replace(/\{\{(CSS|APPEARANCE_JS|TITLE_JS|GAME_JS)\}\}/g, (_, name) => parts[name]);
