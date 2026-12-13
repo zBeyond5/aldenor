@@ -48,3 +48,31 @@ Especificação: Notion "ALDENOR CORE — Fundação Arquitetural e Modernizaç�
 Pity: fonte única `player.pity` (formato do save v4).
 CI typecheck: adicionar `- run: npm run typecheck:core` após `npm ci`
 no job test do ci.yml (conector não envia workflow).
+
+## Checkpoint C — ponte do turno (mapeamento)
+
+Bundle completo: `AldenorCore` expõe damage, rollRarity, xpForLevel,
+rollLoot, computeRewards, applyXp, GameRng e applyBattleCommand
+(fonte única em `core/`, imports removidos na concatenação).
+
+| Legado (S / S.battle) | BattleState do Core | Observação |
+| --- | --- | --- |
+| S.hp/maxHp/mp/maxMp/atk/def | player.hp/maxHp/mp/maxMp/atk/def | máximos efetivos (equip. incluído) |
+| S.lvl/xp/gold/talentPts | player.level/xp/gold/talentPts | |
+| S.potions/ess/elixirs | player.potions/essences/elixirs | |
+| S.pity/inventory/obtained/fragments/nextItemId | player.* (fonte única) | formato do save v4 |
+| equippedCount() | player.equippedPieces | bônus 6/8 peças |
+| b.enemy + foes (allFoes) | foes[] (hp/atk/def/xp/gold/boss/summon) | distância em b.foes[i].distance |
+| b.defeatedFoes | defeatedFoes | recompensas multi-etapa |
+| b.heroDefending | defending | consumida no 1º dano |
+| b.heroStatus / foe status | player/foe.status | veneno etc. |
+| b.bossScript/bossPhase/desafio/aperto/lootPools | — sem equivalente | Cap II: NÃO delegar ainda |
+| b.busy/flash/lunge/squash | — apresentação | fica no cliente |
+| gameRng(stream) | GameRng serializável | estado no save v4 (rng) |
+
+Ações delegáveis sem duplicar autoridade (Cap I): attack, defend,
+potion, essence, elixir, flee, recuar, skill (fireball/heal).
+Não delegar ainda: encontros Cap II (chapter===2), chefes
+roteirizados (bossScript), desafio/contramedidas, loot Tier 2.
+Estratégia: battleAct monta BattleState, chama applyBattleCommand,
+aplica eventos à apresentação e sincroniza S uma única vez.

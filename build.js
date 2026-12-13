@@ -24,10 +24,10 @@ if (new Set(manifest.game).size !== manifest.game.length) {
 /* Checkpoint C: regras puras do Core entram no bundle a partir da
    fonte única core/rules.js (export removido), sem duplicar fórmula. */
 function coreBundle() {
-  const rules = ['rules.js', 'loot.js', 'rewards.js'].map((f) =>
-    readFileSync(join(__dirname, 'core', f), 'utf8').replace(/^export /gm, '')).join('\n');
+  const rules = ['rules.js', 'loot.js', 'rewards.js', 'rng.js', 'combat.js'].map((f) =>
+    readFileSync(join(__dirname, 'core', f), 'utf8').replace(/^export /gm, '').replace(/^import .*$/gm, '')).join('\n');
   return 'var AldenorCore = (function () {\n' + rules +
-    '\nreturn { damage: damage, rollRarity: rollRarity, xpForLevel: xpForLevel, rollLoot: rollLoot, computeRewards: computeRewards, applyXp: applyXp };\n})();\n';
+    '\nreturn { damage: damage, rollRarity: rollRarity, xpForLevel: xpForLevel, rollLoot: rollLoot, computeRewards: computeRewards, applyXp: applyXp, GameRng: GameRng, applyBattleCommand: applyBattleCommand };\n})();\n';
 }
 
 const parts = {

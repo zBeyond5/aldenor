@@ -6,10 +6,10 @@ const { createContext, runInContext } = require('node:vm');
 function gameVM(globals = {}) {
   const context = createContext(globals);
   // Mesma injeção do build: regras do Core a partir da fonte única.
-  const rules = ['rules.js', 'loot.js', 'rewards.js'].map((f) =>
-    readFileSync(join(__dirname, '..', '..', 'core', f), 'utf8').replace(/^export /gm, '')).join('\n');
+  const rules = ['rules.js', 'loot.js', 'rewards.js', 'rng.js', 'combat.js'].map((f) =>
+    readFileSync(join(__dirname, '..', '..', 'core', f), 'utf8').replace(/^export /gm, '').replace(/^import .*$/gm, '')).join('\n');
   runInContext('var AldenorCore = (function () {\n' + rules +
-    '\nreturn { damage: damage, rollRarity: rollRarity, xpForLevel: xpForLevel, rollLoot: rollLoot, computeRewards: computeRewards, applyXp: applyXp };\n})();', context);
+    '\nreturn { damage: damage, rollRarity: rollRarity, xpForLevel: xpForLevel, rollLoot: rollLoot, computeRewards: computeRewards, applyXp: applyXp, GameRng: GameRng, applyBattleCommand: applyBattleCommand };\n})();', context);
 
   function load(file, from, until) {
     const filename = join(__dirname, '..', '..', 'src', file);
