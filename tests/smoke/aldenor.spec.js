@@ -376,3 +376,61 @@ test('Capítulo II pela UI: batalha comum Tier 2 na Costa, ataque reduz HP', asy
   await page.locator('button[data-act="atk"]').click();
   await expect.poll(currentHP).toBeLessThan(before);
 });
+
+async function tier2BossSave(page, mapId, px, py) {
+  const codec = saveCodec();
+  Object.assign(codec.S, {
+    mapId, px, py, dir: 'right', capitulo2: true, bossDead: true, lvl: 12,
+    hp: 400, maxHp: 400, mp: 60, maxMp: 60, atk: 40, def: 15, grace: 0,
+  });
+  codec.S.quests.cerimonia_eldrin = 'done';
+  codec.S.quests.costa_entrada_brigao = 'done';
+  codec.S.quests.a_rainha_do_farol = 'active';
+  codec.S.quests.fragmento_da_mare = 'done';
+  codec.S.quests.o_coracao_da_mina = 'active';
+  codec.S.quests.minas_salamandra_do_canal = 'done';
+  codec.S.quests.minas_golem_dos_moldes = 'done';
+  codec.S.inventory = [{ id: 900, slot: 'espada', rarity: 0, level: 12, name: 'Espada do Amanhecer', atk: 5, def: 0, hp: 0, mp: 0 }];
+  codec.S.equipped = { espada: 900 };
+  codec.S.nextItemId = 901;
+  await loadDisposableSave(page, codec);
+}
+async function enterBattle(page) {
+  const enfrentar = page.getByRole('button', { name: /Enfrentar/ });
+  if (await enfrentar.count()) await enfrentar.first().click();
+  for (let i = 0; i < 12 && await mode(page).getAttribute('data-mode') === 'dialog'; i++) {
+    await page.keyboard.press('KeyE');
+    await page.waitForTimeout(150);
+  }
+  await expect(mode(page)).toHaveAttribute('data-mode', 'battle');
+}
+
+test('Harpia Rainha pela UI: batalha Tier 2 delegada reduz HP', async ({ page }) => {
+  await tier2BossSave(page, 'costa_do_naufragio', 24, 3);
+  await enterBattle(page);
+  await expect(page.locator('.enemy-name').first()).toHaveText(/Harpia Rainha/i);
+  const enemyHP = page.locator('.enemy-hp-num').first();
+  const currentHP = async () => Number((await enemyHP.textContent()).match(/HP (\d+)\//)[1]);
+  const before = await currentHP();
+  await page.locator('button[data-act="atk"]').click();
+  await expect.poll(currentHP).toBeLessThan(before);
+});
+
+test('Forjador Cego pela UI: roteiro invoca golem e ataque reduz HP', async ({ page }) => {
+  test.setTimeout(90000);
+  await tier2BossSave(page, 'coracao_da_mina', 4, 3);
+  await enterBattle(page);
+  await expect(page.locator('.enemy-name').first()).toHaveText(/Forjador/i);
+  const enemyHP = page.locator('.enemy-hp-num').first();
+  const currentHP = async () => Number((await enemyHP.textContent()).match(/HP (\d+)\//)[1]);
+  const before = await currentHP();
+  // preparar -> invocar: dois turnos de defesa até o golem entrar.
+  for (let i = 0; i < 3; i++) {
+    await page.locator('button[data-act="defend"]').click();
+    await page.waitForTimeout(900);
+    if (await page.getByRole('button', { name: /ALVO: GOLEM/ }).count()) break;
+  }
+  await expect(page.getByRole('button', { name: /ALVO: GOLEM/ })).toHaveCount(1);
+  await page.locator('button[data-act="atk"]').click();
+  await expect.poll(currentHP).toBeLessThan(before);
+});

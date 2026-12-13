@@ -427,3 +427,28 @@ ainda não. Typecheck CI: NOT RUN (proprietário).
   12/12. E2E Costa verde; o primeiro turno do Brigão publica
   carga, fora do Grupo A — delegação provada por testes da
   ponte/motor, não por esse E2E. Typecheck CI: NOT RUN.
+
+## Missão 05.1 fatia 2 — turno Tier 2 integral, grupos B–G
+
+- `applyTier2Turn` em `core/combat.js`: armas/distância 0/1/2
+  (alcance do catálogo, troca gratuita do Patrulheiro, recuar,
+  contra-ataque só espada/adaga engajado, cajado 2 MP e devolve
+  1), habilidades comuns e assinatura de classe, elementos e
+  os 8 status (ticks, couraça, controle), presets/relíquias
+  (semPocoes/semFuga), cargas/cadeados/contramedidas, IA Tier 2
+  publicada, compostos com intenções próprias e roteiro do
+  Forjador (preparar/invocar/sustentar/erguer/martelo, transição
+  no limiar, vitória roteirizada). Validação transacional:
+  recusa não muta estado nem consome RNG. Eventos carregam o
+  texto legado (`log`); apresentação não recalcula.
+- Ponte sincroniza por id estável (status, distância, guarda,
+  patternStep, chargeIdx, bossPhase/bossStep), cria a invocação
+  no cliente a partir do evento e move auxiliares derrotados
+  para `defeatedFoes` uma única vez.
+- **Grupos A–G liberados**: todo encontro Cap II delega inteiro
+  ao Core (sem mistura de autoridades no meio da batalha).
+- Testes: 99/99 unitários (6 novos de turno Tier 2, seed fixa),
+  typecheck e build verdes. E2E novos de Harpia Rainha e
+  Forjador Cego (invocação do golem pela UI) aprovados;
+  smokes 14/14 na regressão completa. Typecheck CI: NOT RUN
+  (proprietário, linha no ci.yml na branch aldenor-core).
