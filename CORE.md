@@ -493,3 +493,19 @@ de escopo. E2E Forjador com vitória completa e Fragmento da
 Brasa persistido PASS; NG+ falha de gravação sem E2E dedicado
 (caminho transacional auditado). Typecheck CI NOT RUN
 (proprietário). 105 unitários, 14 smokes.
+
+## Missão 06.2 — freeze do Core
+
+E2E de falha de gravação do NG+ criado e PASS: `setItem` do
+autosave simulando QuotaExceededError durante a confirmação pela
+UI; aviso de falha exibido, autosave anterior byte a byte intacto,
+tier 0, nível/ouro/Fragmentos/flags preservados; gravação
+restaurada e nova tentativa conclui tier 1, persistindo após
+reload. Nenhum defeito comprovado — nenhuma correção de código
+necessária (caminho já transacional). Regressão FINAL: 105/105
+unitários, typecheck local PASS, build PASS, 15/15 smokes.
+Typecheck remoto CI: NOT RUN (workflow do proprietário).
+Riscos residuais: médios da auditoria (A2/A4, B4b, B5, B6, B7,
+C2, C3) documentados na 06.1; ator/encontro ainda locais, sem
+autoridade remota; playtest em aparelho físico pendente.
+Core congelado como release candidate, salvo regressão crítica.

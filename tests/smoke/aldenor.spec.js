@@ -351,6 +351,50 @@ test('NG+ bloqueado por pendência: confirmação desabilitada e estado intacto'
   expect(payload.capitulo2Concluido).toBe(true);
 });
 
+test('NG+ com falha de gravação: save e personagem intactos, nova tentativa funciona', async ({ page }) => {
+  await loadDisposableSave(page, ngPlusReadyCodec());
+  const rawBefore = await page.evaluate(key => localStorage.getItem(key), autosaveKey);
+  expect(rawBefore).toBeTruthy();
+
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.locator('button[data-act="ngplus-open"]').click();
+  const confirm = page.locator('button[data-act="ngplus-confirm"]');
+  await expect(confirm).toBeEnabled();
+
+  // Falha simulada só na gravação do autosave, durante a confirmação.
+  await page.evaluate(key => {
+    window.__origSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === key) throw new DOMException('QuotaExceededError simulado', 'QuotaExceededError');
+      return window.__origSetItem.call(this, k, v);
+    };
+  }, autosaveKey);
+  await confirm.click();
+
+  // Aviso de falha visível e nada mudou: autosave byte a byte, tier, ouro, flags.
+  await expect(page.locator('#panel')).toContainText(/Não foi possível gravar o Novo Jogo\+/);
+  expect(await page.evaluate(key => localStorage.getItem(key), autosaveKey)).toBe(rawBefore);
+  let payload = await decodedAutosave(page);
+  expect(payload.ngPlus.tier).toBe(0);
+  expect(payload).toMatchObject({ lvl: 10, gold: 777, fragments: 3, capitulo2Concluido: true, bossDead: true });
+  await expect(page.locator('#hudGold')).toHaveText('777');
+
+  // Gravação restaurada: a nova tentativa pela mesma tela conclui o NG+.
+  await page.evaluate(() => { Storage.prototype.setItem = window.__origSetItem; });
+  await page.locator('button[data-act="ngplus-confirm"]').click();
+  await expect.poll(async () => (await decodedAutosave(page)).ngPlus.tier).toBe(1);
+  payload = await decodedAutosave(page);
+  expect(payload).toMatchObject({ lvl: 10, gold: 777, fragments: 3, bossDead: false, capitulo2Concluido: false });
+
+  await page.reload();
+  await mainMenu(page).getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Retomar jornada' }).click();
+  await expect(mode(page)).toHaveAttribute('data-mode', 'explore');
+  payload = await decodedAutosave(page);
+  expect(payload.ngPlus.tier).toBe(1);
+  expect(payload.lvl).toBe(10);
+});
+
 test('Capítulo II pela UI: batalha comum Tier 2 na Costa, ataque reduz HP', async ({ page }) => {
   const codec = saveCodec();
   Object.assign(codec.S, {
