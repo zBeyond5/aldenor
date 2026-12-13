@@ -724,16 +724,22 @@
       var apertoBonus = (b.chapter === 2 && b.aperto && b.aperto.ativo &&
         b.aperto.elegivel && b.aperto.tempoMs <= 42000) ? 1.25 : 1;
       var xp = 0, gold = 0;
-      paidFoes.forEach(function (f) {
-        if (b.chapter === 2) {
+      if (b.chapter === 2) {
+        paidFoes.forEach(function (f) {
           xp += Math.round(f.enemy.xp * (f.elite ? 1.5 : 1) * apertoBonus);
           gold += Math.round(f.enemy.gold * apertoBonus);
-        } else {
-          xp += f.enemy.xp;
-          gold += f.enemy.gold + (f.isBoss ? 0 : (S.lvl - 1) * 2);
-        }
-      });
-      if (equippedCount() >= 6) xp = Math.round(xp * 1.15);
+        });
+        if (equippedCount() >= 6) xp = Math.round(xp * 1.15);
+      } else {
+        // Checkpoint C5: recompensas do Capítulo I são do Core.
+        var coreRewards = AldenorCore.computeRewards(
+          paidFoes.map(function (f) {
+            return { xp: f.enemy.xp, gold: f.enemy.gold, isBoss: !!f.isBoss };
+          }),
+          { level: S.lvl, equippedPieces: equippedCount() });
+        xp = coreRewards.xp;
+        gold = coreRewards.gold;
+      }
       var lootLinesAll = [];
       paidFoes.forEach(function (f) {
         var loot = (b.chapter === 2 && b.lootPools && b.lootPools[f.key])
