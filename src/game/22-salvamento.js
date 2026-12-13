@@ -20,7 +20,7 @@
     function snapshot() {
       var o = {};
       Object.keys(extraSaveFields).forEach(function (k) { o[k] = extraSaveFields[k]; });
-      SAVE_KEYS.forEach(function (k) { o[k] = S[k]; });
+      SAVE_KEYS.forEach(function (k) { if (S[k] !== undefined) o[k] = S[k]; });
       return JSON.parse(JSON.stringify(o));
     }
     function cleanName(v) {
