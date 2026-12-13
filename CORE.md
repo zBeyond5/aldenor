@@ -330,3 +330,13 @@ script, para o reload provar persistência real):
 Veredito 04.1: PASS nos critérios executáveis localmente;
 PARCIAL apenas pelo typecheck na CI remota, que depende do
 proprietário, e pela falha transacional não exercitada em E2E.
+
+## Missão 05 fatia 1 (Fases 2–5)
+- Adapter no caminho real: coreBattleAct despacha pelo
+  LocalGameAdapter persistente por encontro, id único
+  encontro+sequência+ação; duplicado não reaplica nem consome RNG.
+- core/classes.js: 5 classes, WEAPON_RANGES, catálogo SKILLS,
+  derivedStatsOf (legado delega), erros de alcance/recuo/troca/
+  contra-ataque e acesso a habilidade — extração + paridade.
+- Batalhas Cap II ainda NÃO delegam (integração por grupos nas
+  fatias seguintes). 80/80 testes, typecheck e build verdes.

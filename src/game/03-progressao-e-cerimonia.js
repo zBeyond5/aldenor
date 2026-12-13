@@ -536,16 +536,10 @@
         pMaxHp += (activeW ? activeW.hp || 0 : 0) - (equippedW ? equippedW.hp || 0 : 0);
         pMaxMp += (activeW ? activeW.mp || 0 : 0) - (equippedW ? equippedW.mp || 0 : 0);
       }
-      var setHp = o.setTier4Applied ? 10 : 0, setDef = o.setTier4Applied ? 1 : 0;
-      var atkBase = (pAtk - eq.atk) * cls.mult.atk;
-      return {
-        maxHp: (pMaxHp - eq.hp - setHp) * cls.mult.hp + eq.hp + setHp,
-        maxMp: (pMaxMp - eq.mp) * cls.mult.mp + eq.mp,
-        atk: atkBase + eq.atk,
-        def: (pDef - eq.def - setDef) * cls.mult.def + eq.def + setDef,
-        crit: cls.baseCrit,
-        magic: cls.magicPowerFactor ? atkBase * cls.magicPowerFactor + eq.atk : null
-      };
+      // Missão 05 Fase 3: atributos efetivos são do Core.
+      return AldenorCore.derivedStatsOf(cls.id,
+        { atk: pAtk, def: pDef, maxHp: pMaxHp, maxMp: pMaxMp }, eq,
+        !!o.setTier4Applied);
     }
     function effMaxHp() { return Math.max(1, Math.round(derivedStats().maxHp)); }
     function effMaxMp() { return Math.max(0, Math.round(derivedStats().maxMp)); }

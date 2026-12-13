@@ -325,6 +325,7 @@
        guarda inimiga, postura, veneno ativo, NG+ com fator de dano
        e intenções que não sejam ataque básico — o motor ainda não
        modela esses sistemas sem mudar o balanceamento. */
+    var coreEncounterSeq = 0;
     function coreDelegable(act, b) {
       if (["atk", "defend", "pot", "ess", "elixir", "flee", "brutal", "storm", "mag", "healspell", "stance"].indexOf(act) < 0) return false;
       if (!b || b.chapter === 2 || b.bossScript || b.desafio || b.aperto || b.lootPools) return false;
@@ -333,7 +334,7 @@
       // Intenções Cap I modeladas no Core (Missão 03 Fase 5).
       if (b.intent && ["attack", "heavy", "prepare", "defend", "poison"]
           .indexOf(b.intent.type) < 0) return false;
-      return typeof AldenorCore !== "undefined" && !!AldenorCore.applyBattleCommand;
+      return typeof AldenorCore !== "undefined" && !!AldenorCore.LocalGameAdapter;
     }
     function coreBattleAct(act) {
       var b = S.battle;
@@ -375,9 +376,26 @@
         : { atk: "attack", defend: "defend", pot: "potion",
             ess: "essence", elixir: "elixir", flee: "flee" }[act];
       var rng = AldenorCore.GameRng.deserialize(S.rng);
-      var result = AldenorCore.applyBattleCommand(state,
-        { id: "core-" + (b.turn || 1) + "-" + act, actorId: "kael",
-          type: "battle.action", payload: { action: action, target: 0, skill: act } }, rng);
+      /* Missão 05 Fase 2: cliente -> Command -> LocalGameAdapter ->
+         Core. Adapter persistente por encontro (cache de idempotência
+         não é recriado por ação); id único encontro+sequência+ação. */
+      if (!b._coreAdapter) {
+        b._coreEncounterId = "enc-" + (++coreEncounterSeq) + "-" + b.key;
+        b._coreSeq = 0;
+        b._coreAdapter = new AldenorCore.LocalGameAdapter({
+          applyCommand: function (cmd) {
+            return AldenorCore.applyBattleCommand(
+              b._corePending.state, cmd, b._corePending.rng);
+          },
+          getRevision: function () { return b.turn || 1; }
+        });
+      }
+      b._corePending = { state: state, rng: rng };
+      var result = b._coreAdapter.dispatch(
+        { id: b._coreEncounterId + ":" + (++b._coreSeq) + ":" + act,
+          actorId: "kael", type: "battle.action", revision: b.turn || 1,
+          payload: { action: action, target: 0, skill: act } });
+      if (result.duplicate) { renderPanel(); return; }
       if (!result.ok) {
         // Recusa do Core não consome turno nem RNG (transacional).
         var textos = {
