@@ -88,6 +88,8 @@
         if (combatRandom() < 0.6) {
           battleLog("Você fugiu da batalha…");
           S.battle = null; S.mode = "explore"; S.grace = 5; juiceExitBattle();
+        battleTransition("fuga", "VOCÊ ESCAPOU", "", 850);
+          battleTransition("fuga", "VOCÊ ESCAPOU", "", 850);
           S.msg = S.mapId === COSTA_MAP_ID
             ? "Você escapou e recuou pela areia. O inimigo continua no seu ponto."
             : (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID)
@@ -174,6 +176,7 @@
         var sigTargets = sk.id === "golpe_giratorio"
           ? allFoes(b).filter(function (f) { return f.hp > 0 && f.distance === 0; })
           : [sigFoe];
+        heroAttackAnim(30);
         sigTargets.forEach(function (f) {
           var rawSig = effAtk() * sk.power * heroRawFactor(b);
           if (sk.id === "tiro_potente" && f.counter && f.counter.id === "voador" &&
@@ -186,7 +189,6 @@
             elementNote(sigElement, f), "phys",
             { crit: false, action: "sword", element: sigElement, statusId: sigStatus }, f);
         });
-        b.pLunge = prefReduceMotion ? 0 : 30; b.pLungeT = 10;
         sfx("hit"); updateHUD();
         if (!checkBattleEnd()) enemyTurn();
         return;
@@ -202,7 +204,7 @@
         var dmgB = b.chapter === 2
           ? heroImpactDamage(foeB, (effAtk() + 9 + rollB) * heroRawFactor(b), null, false, BOSS_ABILITY_FACTOR)
           : heroDamage(effAtk() + 9 + rollB, foeB.enemy.def);
-        b.pLunge = prefReduceMotion ? 0 : 34; b.pLungeT = 10;
+        heroAttackAnim(34);
         hitEnemy(dmgB, "Corte Brutal! " + dmgB + " de dano no " + foeName(foeB) + "!", "phys", { crit: rollB === 3, action: "brutal", interrupted: b.interrupted }, foeB);
         sfx("hit"); updateHUD();
         if (!checkBattleEnd()) enemyTurn();
@@ -216,6 +218,7 @@
         var dmgS = b.chapter === 2
           ? heroImpactDamage(foeS, (magicAtk() + 13 + rollS) * heroRawFactor(b), null, true, BOSS_ABILITY_FACTOR)
           : heroDamage(magicAtk() + 13 + rollS, Math.floor(foeS.enemy.def / 2));
+        heroAttackAnim(14); // conjuração: recuo e carga antes do impacto
         b.stormT = prefReduceMotion ? 0 : 12; // raios desenhados no canvas
         hitEnemy(dmgS, "A Tempestade Arcana devasta o " + foeName(foeS) + ": " + dmgS + " de dano!", "magic", { crit: rollS === 5, action: "storm" }, foeS);
         sfx("magic"); updateHUD();
@@ -250,6 +253,7 @@
         var dmgM = b.chapter === 2
           ? heroImpactDamage(foeM, rawM * heroRawFactor(b), "fogo", true, BOSS_ABILITY_FACTOR)
           : heroDamage(rawM, Math.floor(foeM.enemy.def / 2));
+        heroAttackAnim(14);
         spawnProjectile("fire", battleHeroPos(), battleEnemyPos()); // Etapa 4a: projétil visual
         hitEnemy(dmgM, "Sua Bola de Fogo explode no " + foeName(foeM) + " causando " + dmgM + " de dano!" +
           (b.chapter === 2 ? elementNote("fogo", foeM) : ""), "magic",
@@ -292,7 +296,7 @@
         var elemC = metaC ? metaC.element : null;
         var dmgC = heroImpactDamage(foeC, brutoC, elemC, false);
         if (tipoAtivo === "espada" || tipoAtivo === "adaga" || tipoAtivo === "maca") {
-          b.pLunge = prefReduceMotion ? 0 : 26; b.pLungeT = 10;
+          heroAttackAnim(26);
         }
         var dealtC = hitEnemy(dmgC, "Você ataca com " + armaAtiva.name + " a distância " +
           foeC.distance + " (" + DISTANCE_LABELS[foeC.distance] + "): " + dmgC +
@@ -314,7 +318,7 @@
       // ataque normal com a arma equipada: bruto = ATK efetivo + 0 a 3
       var rollA = crnd(4); // mesmo rolo de sempre; máximo = selo visual de crítico
       var dmg = heroDamage(effAtk() + rollA, b.enemy.def);
-      b.pLunge = prefReduceMotion ? 0 : 26; b.pLungeT = 10;
+      heroAttackAnim(26);
       var armaEq = ceremonyDone() ? equippedItemForSlot("espada") : null;
       hitEnemy(dmg, armaEq
         ? "Você ataca com " + armaEq.name + ": " + dmg + " de dano no " + b.enemy.name + "!"
@@ -569,12 +573,12 @@
         if (b.chapter === 2 && ["rewards", "loot", "level.up"].indexOf(ev.type) < 0) {
           if (ev.type === "damage" && ev.actorId === "kael") {
             b.heroAttacked = true; b.flash = prefReduceFlash ? 0 : 6;
-            b.pLunge = prefReduceMotion ? 0 : 26; b.pLungeT = 10; sfx("hit");
+            heroAttackAnim(26); sfx("hit");
             feedback(null, battleEnemyPos(), {
               profile: d.crit ? "critico" : "basico", target: b, colors: classFx });
           } else if (ev.type === "damage") {
             b.pFlash = prefReduceFlash ? 0 : 6;
-            b.eLunge = prefReduceMotion ? 0 : -18; b.eLungeT = 11; sfx("hurt");
+            enemyAttackAnim(-18); sfx("hurt");
           } else if (ev.type === "heal" || ev.type === "consumable") sfx("heal");
           return;
         }
@@ -582,7 +586,7 @@
           b.heroAttacked = true; b.heroAttackedFoe = b;
           b.flash = prefReduceFlash ? 0 : 6; b.spark = 6;
           b.eSquashT = 8; b.eSquashMax = 8; b.slashT = 7;
-          b.pLunge = prefReduceMotion ? 0 : 26; b.pLungeT = 10;
+          heroAttackAnim(26);
           var armaEq = ceremonyDone() ? equippedItemForSlot("espada") : null;
           feedback(null, battleEnemyPos(), {
             profile: b.hp <= 0 ? "derrota" : d.crit ? "critico" : "basico",
@@ -601,7 +605,7 @@
           sfx("hit");
         } else if (ev.type === "damage") {
           b.pFlash = prefReduceFlash ? 0 : 6;
-          b.eLunge = prefReduceMotion ? 0 : -18; b.eLungeT = 11;
+          enemyAttackAnim(-18);
           b.pSquashT = 7; b.pSquashMax = 7;
           battleLog(b.enemy.name + " ataca: você perde " + d.dmg + " de HP." +
             (act === "defend" ? " (Defender: dano reduzido pela metade)" : ""));
@@ -679,6 +683,7 @@
       if (fled) {
         battleLog("Você fugiu da batalha…");
         S.battle = null; S.mode = "explore"; S.grace = 5; juiceExitBattle();
+        battleTransition("fuga", "VOCÊ ESCAPOU", "", 850);
         S.msg = S.mapId === COSTA_MAP_ID
           ? "Você escapou e recuou pela areia. O inimigo continua no seu ponto."
           : (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID)
@@ -692,19 +697,24 @@
       b.turn++; b.heroAttacked = false;
       if (dead) S.hp = 0;
       updateHUD();
-      b._released = false; b._releaseAt = Date.now() + 620;
+      b._released = false; b._releaseAt = Date.now() + 900;
       b._release = function () {
         if (b._released) return;
         b._released = true;
         if (b._releaseTimer) { clearTimeout(b._releaseTimer); b._releaseTimer = null; }
         if (S.battle !== b || S.mode !== "battle") return;
-        if (dead) { gameOver(); return; }
+        if (dead) {
+          battleTransition("derrota", "KAEL CAIU", "", 900);
+          setTimeout(function () { if (S.battle === b) gameOver(); },
+            prefReduceMotion ? 150 : 820);
+          return;
+        }
         decideIntent(b);
         (b.allies || []).forEach(function (f) { if (f.hp > 0) decideIntent(f); });
         b.swapped = false; b.busy = false;
         renderPanel();
       };
-      b._releaseTimer = setTimeout(b._release, 620);
+      b._releaseTimer = setTimeout(b._release, 900);
       renderPanel();
     }
     function hitEnemy(dmg, text, kind, opts, foe) {
@@ -839,7 +849,7 @@
           removeStatusEffect(b.heroStatus, "congelar_dormir");
           battleLog("Você acordou com o impacto.");
         }
-        b.eLunge = prefReduceMotion ? 0 : -18; b.eLungeT = 11;
+        enemyAttackAnim(-18);
         battleLog(prefixo + ": você perde " + d + " de HP." + (wasDefending && bruto !== null ? " (Defender: dano reduzido pela metade)" : ""));
         b.pSquashT = 7; b.pSquashMax = 7;
         feedback(null, battleHeroPos(), {
@@ -1079,20 +1089,25 @@
       /* Liberação idempotente do turno (timer, PULAR ANIMAÇÃO ou
          retorno da aba chamam uma vez só). */
       b._released = false;
-      b._releaseAt = Date.now() + 620;
+      b._releaseAt = Date.now() + 900;
       b._release = function () {
         if (b._released) return;
         b._released = true;
         if (b._releaseTimer) { clearTimeout(b._releaseTimer); b._releaseTimer = null; }
         if (S.battle !== b || S.mode !== "battle") return;
-        if (dead) { gameOver(); return; }
+        if (dead) {
+          battleTransition("derrota", "KAEL CAIU", "", 900);
+          setTimeout(function () { if (S.battle === b) gameOver(); },
+            prefReduceMotion ? 150 : 820);
+          return;
+        }
         decideIntent(b);
         (b.allies || []).forEach(function (f) { if (f.hp > 0) decideIntent(f); });
         b.swapped = false;
         b.busy = false;
         renderPanel();
       };
-      b._releaseTimer = setTimeout(b._release, 620);
+      b._releaseTimer = setTimeout(b._release, 900);
       renderPanel();
     }
     function checkBattleEnd() {
@@ -1249,6 +1264,10 @@
         juiceExitBattle();
         celebrateVictory();
       }
+      /* Respiro de saída: o nome da vitória surge sobre o mapa
+         que volta, sem segurar comandos nem recompensas. */
+      battleTransition("vitoria", "VITÓRIA",
+        "+" + xp + " XP · +" + gold + " DE OURO", 1250);
       var wasKey = key;
       S.battle = null; S.grace = 4;
       updateHUD();

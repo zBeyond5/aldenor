@@ -534,7 +534,7 @@
     /* Backdrop em cache por bioma+fase: o quadro copia a base e só
        redesenha chamas/brilhos/ondulação (overlay animado). */
     var BACKDROP_CACHE = {};
-    function drawBattleBackdropCached(biome) {
+    function battleBackdropCanvas(biome) {
       var key = biome + ":" + phase();
       var cv = BACKDROP_CACHE[key];
       if (!cv) {
@@ -543,6 +543,30 @@
         try { drawBattleBackdrop(biome, true); } finally { ctx = main; }
         BACKDROP_CACHE[key] = cv;
       }
+      return cv;
+    }
+    /* Retrato: a arena é uma cena 480×320 ampliada e centrada na
+       zona acima da folha de comandos; o fundo do bioma continua
+       acima e abaixo dela (faixas da borda do backdrop esticadas:
+       parede/céu em cima, chão/tapete embaixo) para não sobrar
+       vão vazio entre a cena e a folha. Coordenadas em px do
+       backing; só apresentação. */
+    function drawBattlePortraitFill(biome, x, w, sceneY, sceneH, regionBottom) {
+      var cv = battleBackdropCanvas(biome);
+      if (sceneY > 0) ctx.drawImage(cv, 0, 0, 480, 28, x, 0, w, sceneY);
+      var belowY = sceneY + sceneH;
+      if (regionBottom > belowY)
+        ctx.drawImage(cv, 0, 292, 480, 28, x, belowY, w, regionBottom - belowY);
+      // scrim de leitura: escurece o pé da arena até a folha
+      var scrimH = Math.min(90, regionBottom);
+      var grad = ctx.createLinearGradient(0, regionBottom - scrimH, 0, regionBottom);
+      grad.addColorStop(0, "rgba(10,12,14,0)");
+      grad.addColorStop(1, "rgba(10,12,14,0.5)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, regionBottom - scrimH, canvas.width, scrimH);
+    }
+    function drawBattleBackdropCached(biome) {
+      var cv = battleBackdropCanvas(biome);
       ctx.drawImage(cv, 0, 0);
       if (biome === "minas") {
         [78, 402].forEach(function (fx2) {
@@ -725,14 +749,14 @@
         ctx.beginPath(); ctx.ellipse(ecx, 262, 86, 30, 0, 0, Math.PI * 2); ctx.stroke();
       }
       // faísca do golpe
-      if (b.spark > 0) {
+      if (b.spark > 0 && (!b.pAnim || b.pAnim.t >= 10)) {
         ctx.fillStyle = "#C9A66B";
         var sx = ecx, sy = ey + eH / 2, d = (6 - b.spark) * 3;
         ctx.fillRect(sx - d, sy, 3, 3); ctx.fillRect(sx + d, sy, 3, 3);
         ctx.fillRect(sx, sy - d, 3, 3); ctx.fillRect(sx, sy + d, 3, 3);
       }
       // rastro do corte (Espada / Corte Brutal) — só apresentação
-      if (b.slashT > 0) {
+      if (b.slashT > 0 && (!b.pAnim || b.pAnim.t >= 10)) {
         ctx.save();
         ctx.translate(ecx, ey + eH / 2); ctx.rotate(-0.45);
         ctx.fillStyle = "rgba(233,217,182,.9)"; ctx.fillRect(-58, -2, 116, 4);
@@ -791,26 +815,160 @@
     /* HUD da arena, fora da transformação de impacto: selo de
        intenção (telegraph), barras de HP e selos de alvo ficam
        estáveis enquanto a arena treme. */
+    /* Nome e vida flutuando sobre a cabeça do oponente, SEM
+       container: só texto e barra fina, com contorno/sombra
+       escura para legibilidade sobre qualquer fundo. A patente
+       lê pela cor sutil — comum marfim, elite dourado, chefe
+       carmesim claro — e também pelo texto (· Elite no nome),
+       nunca só pela cor. Fonte visual única de nome e vida; a
+       folha de comandos não duplica. */
+    function foePlateColors(foe) {
+      if (foe.isBoss) return { name: "#F0B7BC", bar: "#C14B54" };
+      if (foe.elite) return { name: "#F2C063", bar: "#D9A441" };
+      return { name: "#E9D9B6", bar: "#A34A50" };
+    }
+    /* Texto flutuante legível: contorno escuro + sombra suave,
+       sem caixa atrás. */
+    function floatingText(txt, x, y, fill, maxW) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 3;
+      ctx.shadowOffsetY = 1;
+      ctx.lineJoin = "round"; ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(8,9,11,.9)";
+      ctx.strokeText(txt, x, y, maxW);
+      ctx.fillStyle = fill;
+      ctx.fillText(txt, x, y, maxW);
+      ctx.restore();
+    }
+    function drawFoePlate(foe, cx, headY, small) {
+      var col = foePlateColors(foe);
+      var name = foeName(foe).toUpperCase();
+      /* Vida exibida segura até o contato do golpe e só então
+         desce — a placa não antecipa o impacto. */
+      if (foe._dispHp === undefined) foe._dispHp = foe.maxHp;
+      if (fxNow() >= FX.heroImpactAt) {
+        var dispDiff = foe.hp - foe._dispHp;
+        foe._dispHp += Math.abs(dispDiff) < 0.6 ? dispDiff : dispDiff * 0.22;
+      }
+      var hpTxt = Math.max(0, Math.round(foe._dispHp)) + "/" + foe.maxHp;
+      ctx.font = "700 " + (small ? 10 : 11) + "px Cinzel, 'Times New Roman', serif";
+      var nameW = ctx.measureText(name).width;
+      ctx.font = "700 9px 'Alegreya Sans', sans-serif";
+      var hpW = ctx.measureText(hpTxt).width;
+      var pw = Math.min(196, Math.max(small ? 84 : 104, nameW + 6, hpW + 58));
+      var px = Math.max(4, Math.min(480 - pw - 4, cx - pw / 2));
+      var nameY = Math.max(12, headY - 14);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "700 " + (small ? 10 : 11) + "px Cinzel, 'Times New Roman', serif";
+      floatingText(name, px + pw / 2, nameY, col.name, pw);
+      /* Barra fina flutuante: trilho escuro translúcido com fio
+         de contorno, preenchimento na cor da patente. */
+      var barW = pw - hpW - 8, barX = px, barY = nameY + 8;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+      ctx.fillStyle = "rgba(8,9,11,.55)";
+      ctx.fillRect(barX, barY, barW, 4);
+      ctx.fillStyle = col.bar;
+      ctx.fillRect(barX, barY,
+        Math.max(0, barW * Math.min(1, Math.max(0, foe._dispHp) / foe.maxHp)), 4);
+      ctx.restore();
+      ctx.strokeStyle = "rgba(8,9,11,.75)"; ctx.lineWidth = 1;
+      ctx.strokeRect(barX - .5, barY - .5, barW + 1, 5);
+      ctx.font = "700 9px 'Alegreya Sans', sans-serif";
+      ctx.textAlign = "left";
+      floatingText(hpTxt, barX + barW + 6, barY + 2, "#E9D9B6");
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      return nameY - 8;
+    }
+    /* Intenção refeita: marca desenhada + rótulo curto flutuando,
+       sem caixa. Forma e cor sutis por tipo — o texto completo e
+       o dano estimado continuam na folha (nunca só o ícone). */
+    var INTENT_STYLE = {
+      attack:   { cor: "#E9D9B6", marca: "corte" },
+      heavy:    { cor: "#E09AA0", marca: "impacto" },
+      defend:   { cor: "#9FB4C7", marca: "escudo" },
+      poison:   { cor: "#9DBE8C", marca: "gota" },
+      prepare:  { cor: "#B7A6D9", marca: "faisca" },
+      avancar:  { cor: "#8FC7BC", marca: "seta" },
+      status:   { cor: "#B7A6D9", marca: "espiral" },
+      preparar: { cor: "#E0A458", marca: "faisca" },
+      invocar:  { cor: "#B7A6D9", marca: "portal" },
+      sustentar:{ cor: "#E07B39", marca: "chama" },
+      erguer:   { cor: "#E09AA0", marca: "impacto" },
+      martelo:  { cor: "#E09AA0", marca: "impacto" }
+    };
+    function drawIntentMark(marca, x, y, cor) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = 1.6;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+      ctx.beginPath();
+      if (marca === "corte") {           /* lâmina diagonal */
+        ctx.moveTo(-4, 4); ctx.lineTo(3, -4);
+        ctx.moveTo(-1, 5); ctx.lineTo(-4, 2);
+      } else if (marca === "impacto") {  /* chevrons de peso */
+        ctx.moveTo(-4, -3); ctx.lineTo(0, 1); ctx.lineTo(4, -3);
+        ctx.moveTo(-4, 1); ctx.lineTo(0, 5); ctx.lineTo(4, 1);
+      } else if (marca === "escudo") {
+        ctx.moveTo(0, -5); ctx.lineTo(4, -3); ctx.lineTo(4, 1);
+        ctx.quadraticCurveTo(4, 4, 0, 5);
+        ctx.quadraticCurveTo(-4, 4, -4, 1); ctx.lineTo(-4, -3);
+        ctx.closePath();
+      } else if (marca === "gota") {
+        ctx.moveTo(0, -5);
+        ctx.quadraticCurveTo(4, 0, 3, 2);
+        ctx.quadraticCurveTo(2, 5, 0, 5);
+        ctx.quadraticCurveTo(-2, 5, -3, 2);
+        ctx.quadraticCurveTo(-4, 0, 0, -5);
+      } else if (marca === "seta") {     /* avanço para o herói */
+        ctx.moveTo(4, 0); ctx.lineTo(-3, 0);
+        ctx.moveTo(0, -3); ctx.lineTo(-4, 0); ctx.lineTo(0, 3);
+      } else if (marca === "portal") {
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.moveTo(2, 0); ctx.arc(0, 0, 2, 0, Math.PI * 2);
+      } else if (marca === "chama") {
+        ctx.moveTo(0, -5);
+        ctx.quadraticCurveTo(4, -1, 3, 2);
+        ctx.quadraticCurveTo(2, 5, 0, 5);
+        ctx.quadraticCurveTo(-3, 5, -3, 1);
+        ctx.quadraticCurveTo(-3, -2, 0, -5);
+      } else if (marca === "espiral") {
+        ctx.arc(0, 0, 4, Math.PI * .2, Math.PI * 1.7);
+        ctx.arc(0, 0, 2, Math.PI * 1.7, Math.PI * .4, true);
+      } else {                           /* faisca: estrela de 4 pontas */
+        ctx.moveTo(0, -5); ctx.lineTo(1, -1); ctx.lineTo(5, 0);
+        ctx.lineTo(1, 1); ctx.lineTo(0, 5); ctx.lineTo(-1, 1);
+        ctx.lineTo(-5, 0); ctx.lineTo(-1, -1); ctx.closePath();
+      }
+      if (marca === "faisca" || marca === "chama" || marca === "gota") ctx.fill();
+      else ctx.stroke();
+      ctx.restore();
+    }
+    function drawIntentBadge(b, cx, y) {
+      var st = INTENT_STYLE[b.intent.type] || INTENT_STYLE.attack;
+      var label = INTENT_BADGE[b.intent.type];
+      ctx.font = "700 11px Cinzel, 'Times New Roman', serif";
+      var tw = ctx.measureText(label).width;
+      var total = 14 + tw;
+      var x = Math.max(6, Math.min(480 - total - 6, cx - total / 2));
+      drawIntentMark(st.marca, x + 5, y, st.cor);
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      floatingText(label, x + 14, y + .5, st.cor);
+      ctx.textBaseline = "alphabetic";
+    }
     function drawBattleHud(b) {
       b = b || S.battle; if (!b) return;
       var g = battleEnemyGeom(b);
-      // selo de intenção perto do inimigo (o texto completo e o dano
-      // estimado continuam no painel — nunca só o ícone)
-      if (b.intent && INTENT_BADGE[b.intent.type]) {
-        var label = INTENT_BADGE[b.intent.type];
-        ctx.font = "8px 'Press Start 2P', monospace";
-        var tw = ctx.measureText(label).width;
-        var bw2 = tw + 16, bx2 = Math.max(6, Math.min(480 - bw2 - 6, g.ecx - bw2 / 2));
-        var by2 = Math.max(24, g.ey - 26);
-        ctx.fillStyle = "rgba(16,24,32,0.88)";
-        ctx.fillRect(bx2, by2, bw2, 18);
-        ctx.strokeStyle = b.intent.type === "heavy" ? "#E09AA0" : "#C9A66B";
-        ctx.lineWidth = 2; ctx.strokeRect(bx2, by2, bw2, 18);
-        ctx.fillStyle = b.intent.type === "heavy" ? "#E09AA0" : "#E9D9B6";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(label, bx2 + bw2 / 2, by2 + 10);
-        ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-      }
+      /* Pilha sobre a cabeça do principal: placa (nome/vida) e,
+         abaixo dela, o selo de intenção — sem sobrepor o sprite
+         nem sair do quadro, mesmo no chefe maior. */
+      var hasBadge = b.intent && INTENT_BADGE[b.intent.type];
+      var plateHeadY = g.ey - (hasBadge ? 18 : 0);
+      if (b.hp > 0) drawFoePlate(b, g.ecx + (b.eLunge || 0), plateHeadY, false);
+      // intenção flutuando entre a placa e a cabeça (o texto
+      // completo e o dano estimado continuam no painel)
+      if (hasBadge) drawIntentBadge(b, g.ecx + (b.eLunge || 0), Math.max(30, g.ey - 9));
       (b.allies || []).forEach(function (ally) {
         if (ally.hp <= 0) return;
         var aspr = ally.enemy.sprite, aes = 5;
@@ -821,20 +979,11 @@
           ctx.strokeStyle = "#F2C063"; ctx.lineWidth = 2;
           ctx.strokeRect(acx - aw / 2 - 4, aey - 4, aw + 8, ah + 8);
         }
-        ctx.fillStyle = "#101820"; ctx.fillRect(acx - 32, aey - 14, 64, 7);
-        ctx.fillStyle = "#A34A50";
-        ctx.fillRect(acx - 30, aey - 12, Math.max(0, 60 * ally.hp / ally.maxHp), 3);
+        drawFoePlate(ally, acx, aey, true);
       });
       if (targetFoe(b) === b && (b.allies || []).length) {
         ctx.strokeStyle = "#F2C063"; ctx.lineWidth = 2;
         ctx.strokeRect(g.ex - 4, g.ey - 4, g.ew + 8, g.eH + 8);
       }
-      /* HP do inimigo principal (chefe/elite inclusive): fonte
-         única é o painel (nome + barra + número, hierarquia da
-         bíblia visual). A barra que ficava no topo do canvas
-         duplicava essa leitura e saiu na fatia 2 da 3.5; as
-         mini-barras dos aliados ficam, pois são informação
-         espacial sobre cada sprite e não têm equivalente único
-         no painel. */
     }
 

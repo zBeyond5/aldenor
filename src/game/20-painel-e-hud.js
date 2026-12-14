@@ -90,10 +90,16 @@
       if (S.mode === "explore") tryShowToasts();
     }
     var battleLogCollapsed = true;
+    var battleCmdOpen = null; // painel contextual aberto: skills|items|null
     var seenLootRef = null, lootRevealOpen = false;
     var prevRenderLvl = null, levelBannerLvl = 0;
     function renderPanel() {
       syncLayout();
+      // Índice do menu: a aba ativa nunca fica cortada fora da tela
+      requestAnimationFrame(function () {
+        var at = panel.querySelector(".tab-btn.active");
+        if (at && at.scrollIntoView) at.scrollIntoView({ inline: "center", block: "nearest" });
+      });
       updateObjectiveChip();
       if (S.toast) { pushToast(S.toast); S.toast = ""; } // conquista vira toast sobreposto
       if (S.mode === "dialog" && S.dialog) {
@@ -161,10 +167,10 @@
         var disPot = (b.busy || semPocoes || incapacitado) ? " disabled" : "";
         var disFlee = (b.busy || semFuga || incapacitado) ? " disabled" : "";
         var disCmd = (b.busy || incapacitado) ? " disabled" : "";
-        var ch2Btns = "";
+        var ch2Btns = ""; var incapBtn = "";
         if (ch2) {
           if (incapacitado)
-            ch2Btns += '<button class="act-btn gold" data-act="incapacitado"' +
+            incapBtn += '<button class="act-btn gold" data-act="incapacitado"' +
               (b.busy ? " disabled" : "") +
               ' type="button">INCAPACITADO — PERDER A AÇÃO</button>';
           if (sigSk)
@@ -201,28 +207,34 @@
               ' · ' + distanceText(f) + '</button>';
           }).join("") + '</div>';
         }
+        /* Nome e vida do oponente vivem na cena, sobre a cabeça
+           dele (drawBattleHud); na folha fica só a leitura para
+           tecnologia assistiva, sem duplicação visual. */
         panel.innerHTML =
-          '<div class="enemy-line"><span class="enemy-name"></span>' +
-          '<span class="enemy-hp"><span class="track"><span class="fill hp" style="width:' +
-          Math.max(0, Math.round(100 * b.hp / b.maxHp)) + '%"></span></span></span>' +
+          '<div class="enemy-line sr-only"><span class="enemy-name"></span>' +
           '<span class="enemy-hp-num">HP ' + Math.max(0, b.hp) + '/' + b.maxHp + '</span></div>' +
           '<div class="intent-line">' + icoSvg("alerta", "ico-gold") + '<span class="intent-txt"></span></div>' +
           '<div class="status-line"></div>' +
-          '<div class="log-head"><span class="battle-group-label">Registro</span>' +
-          '<button class="act-btn alt log-toggle" data-act="log-toggle" type="button">' +
-          (battleLogCollapsed ? "EXPANDIR " + icoSvg("chev-baixo") : "RECOLHER " + icoSvg("chev-cima")) + '</button></div>' +
           '<div class="log battle-log' + (battleLogCollapsed ? " collapsed" : "") + '"></div>' +
           targetBtns +
           (reasonParts.length
             ? '<div class="status-line battle-reasons"></div>' : '') +
-          '<div class="actions battle-actions">' +
-          '<button class="act-btn gold" data-act="atk"' +
-          (b.busy || atkErr || incapacitado ? " disabled" : "") +
-          ' type="button">' + icoSvg("espada") + atkLabel + '</button>' +
-          ch2Btns +
-          '<button class="act-btn" data-act="defend"' + disCmd + ' type="button">' + icoSvg("escudo") + 'DEFENDER</button>' +
+          '<div class="cmd-deck">' +
+          (incapBtn ? '<div class="cmd-primary cmd-solo">' + incapBtn + '</div>' :
+            '<div class="cmd-primary">' +
+            '<button class="act-btn gold" data-act="atk"' +
+            (b.busy || atkErr || incapacitado ? " disabled" : "") +
+            ' type="button">' + icoSvg("espada") + atkLabel + '</button>' +
+            '<button class="act-btn" data-act="defend"' + disCmd + ' type="button">' + icoSvg("escudo") + 'DEFENDER</button>' +
+            '</div>') +
+          '<div class="cmd-toggles">' +
+          '<button class="act-btn cmd-toggle" data-act="cmd-skills" type="button" aria-expanded="' + (battleCmdOpen === "skills") + '">' + icoSvg("faisca") + 'HABILIDADES</button>' +
+          '<button class="act-btn cmd-toggle" data-act="cmd-items" type="button" aria-expanded="' + (battleCmdOpen === "items") + '">' + icoSvg("mochila") + 'ITENS</button>' +
+          '</div>' +
+          '<div class="cmd-sub" data-cmd="skills"' + (battleCmdOpen === "skills" ? "" : " hidden") + '>' +
           '<button class="act-btn" data-act="mag"' + disCmd + ' type="button">' + icoSvg("faisca") + 'BOLA DE FOGO · 4 MP</button>' +
-          skillBtns +
+          skillBtns + ch2Btns + '</div>' +
+          '<div class="cmd-sub" data-cmd="items"' + (battleCmdOpen === "items" ? "" : " hidden") + '>' +
           '<button class="act-btn alt" data-act="pot"' + disPot + ' type="button">Poção ×' + S.potions + '</button>' +
           '<button class="act-btn alt" data-act="ess"' + disPot + ' type="button">Essência ×' + S.ess + '</button>' +
           '<button class="act-btn alt" data-act="elixir"' + disPot + ' type="button">Elixir ×' + S.elixirs + '</button>' +
@@ -232,10 +244,12 @@
             ? '<button class="act-btn alt" data-act="rum"' + disPot + ' type="button">Rum ×' + bagCount("infusao_da_mare") + '</button>' : '') +
           (bagCount("balsamo_da_mina") > 0
             ? '<button class="act-btn alt" data-act="balsamo"' + disPot + ' type="button">Bálsamo ×' + bagCount("balsamo_da_mina") + '</button>' : '') +
+          '</div>' +
+          '<div class="cmd-secondary">' +
+          '<button class="act-btn alt" data-act="log-toggle" type="button" aria-expanded="' + (!battleLogCollapsed) + '">REGISTRO</button>' +
           '<button class="act-btn alt" data-act="flee"' + disFlee + ' type="button">FUGIR</button>' +
-          // pular animação NUNCA fica desabilitado — só limpa a apresentação
           '<button class="act-btn alt" data-act="skip-anim" type="button">PULAR ANIMAÇÃO</button>' +
-          '</div>';
+          '</div></div>';
         panel.querySelector(".enemy-name").textContent = ch2
           ? foesPanel.filter(function (f) { return f.hp > 0; }).map(function (f) {
               return foeName(f) + " · " + distanceText(f) +

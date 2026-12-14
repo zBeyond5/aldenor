@@ -34,7 +34,7 @@
           '<button class="act-btn gold back-btn" data-act="menu-close" type="button">' + icoSvg("fechar") + 'VOLTAR</button></div>' +
           '<nav class="tabs" aria-label="Seções do menu">' + tabs + '</nav>';
       }
-      var back = '<div class="actions dialog-actions"><button class="act-btn" data-act="menu-close" type="button">VOLTAR</button></div>';
+      var back = ''; // um só VOLTAR: o do cabeçalho fixo
       if (S.mode === "menu") {
         function statCard(k, v) {
           return '<div class="stat-card"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
@@ -310,6 +310,11 @@
         var nextTier = null;
         for (var ti = 0; ti < tiers.length; ti++) if (setN < tiers[ti].n) { nextTier = tiers[ti]; break; }
         var bh2 = menuHead("MOCHILA");
+        bh2 += '<div class="char-head bag-head"><div class="portrait-frame">' +
+          '<canvas width="66" height="66" aria-hidden="true"></canvas></div>' +
+          '<div><div class="char-title"></div>' +
+          '<div class="char-sub">Nível ' + S.lvl + (ceremonyDone() ? ' · ' + classById(S.player.class).name : '') +
+          ' · Conjunto Amanhecer ' + setN + '/8</div></div></div>';
         bh2 += '<div class="stat-grid">' +
           '<div class="stat-card"><span class="k">' + icoSvg("moeda", "ico-gold") + 'Ouro</span><span class="v">' + S.gold + '</span></div>' +
           '<div class="stat-card"><span class="k">Poções</span><span class="v">' + S.potions + '</span></div>' +
@@ -397,6 +402,8 @@
           '<button class="act-btn alt" data-act="use-ess" type="button"' + (S.ess <= 0 || S.mp >= effMaxMp() ? " disabled" : "") + '>USAR ESSÊNCIA</button>' +
           '<button class="act-btn alt" data-act="use-elixir" type="button"' + (S.elixirs <= 0 ? " disabled" : "") + '>USAR ELIXIR</button>' +
           '</div>' + back;
+        panel.querySelector(".bag-head .char-title").textContent = S.name.toUpperCase();
+        paintPortrait(panel.querySelector(".bag-head canvas"), S.name);
         var lootList = panel.querySelector("#lootList");
         S.inventory.forEach(function (it) {
           var sd = slotDef(it.slot);

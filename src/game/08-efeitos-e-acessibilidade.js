@@ -40,6 +40,11 @@
       shakeX: 0, shakeY: 0, shakeStart: 0, shakeEnd: 0, shakeGain0: 0,
       particles: [], numbers: [], projectiles: [], lastFrameMs: 0,
       emitBudget: 40, emitSeq: 0, closing: null, pendingCelebration: null,
+      /* 3.5 gamefeel: transição de entrada/saída da batalha e
+         gramática do golpe (antecipação → impacto → recuperação).
+         Só apresentação: nenhum valor de combate depende disto. */
+      transition: null, heroImpactAt: 0, enemyImpactAt: 0,
+      lastHeroAnimAt: 0, impactSeq: 0,
       squash: new Map(), flash: new Map()
     };
     /* Pool pré-alocado de 240 slots: nenhuma alocação por emissão.
@@ -107,6 +112,9 @@
         if (typeof S !== "undefined" && S && S.battle) {
           S.battle.pLunge = 0; S.battle.eLunge = 0;
           S.battle.pLungeT = 0; S.battle.eLungeT = 0;
+          S.battle.pAnim = null; S.battle.eAnim = null;
+          FX.transition = null; FX.heroImpactAt = 0; FX.enemyImpactAt = 0;
+          FX.impactSeq++;
         }
         if (typeof updateCamera === "function") updateCamera(16); // câmera sem deslize
       }
@@ -269,8 +277,24 @@
        chave) recebe squash/flash locais. Trauma e hit-stop só
        existem no espaço de batalha — celebrações e exploração
        nunca tremem nem pausam. */
+    var IMPACT_PROFILES = { basico: 1, critico: 1, habilidade: 1, inimigo: 1, derrota: 1 };
     function feedback(tier, pos, opts) {
       opts = opts || {};
+      /* Impacto sincronizado com o fim da antecipação: o golpe já
+         foi resolvido pelo combate; partículas/flash/squash/som só
+         aparecem quando a pose de execução chega ao alvo. */
+      if (!opts._impactNow && opts.profile && IMPACT_PROFILES[opts.profile]) {
+        var impactAt = opts.target === "hero" ? FX.enemyImpactAt : FX.heroImpactAt;
+        var waitMs = impactAt - fxNow();
+        if (waitMs > 16) {
+          var seqF = FX.impactSeq, tierF = tier, posF = pos, optsF = opts;
+          setTimeout(function () {
+            if (seqF !== FX.impactSeq) return; // skip/aba oculta descarta
+            optsF._impactNow = true; feedback(tierF, posF, optsF);
+          }, waitMs);
+          return null;
+        }
+      }
       if (typeof document !== "undefined" && document.hidden) return null;
       var prof = opts.profile ? JUICE_PROFILES[opts.profile] : null;
       var t = prof || FEEDBACK_TIERS[tier] || FEEDBACK_TIERS.pequeno;
@@ -378,6 +402,20 @@
       dmgHero: 1, heal: 1, mana: 1, poison: 1 };
     function floatText(x, y, text, kind, space, opts) {
       kind = kind || "dmg"; opts = opts || {};
+      if (!opts._impactNow && typeof S !== "undefined" && S && S.battle) {
+        var fImpactAt = kind === "dmgHero" ? FX.enemyImpactAt
+          : (kind === "dmg" || kind === "crit" || kind === "dmgMagic" ||
+             kind === "critMagic" || kind === "info") ? FX.heroImpactAt : 0;
+        var fWait = fImpactAt - fxNow();
+        if (fWait > 16) {
+          var seqT = FX.impactSeq;
+          setTimeout(function () {
+            if (seqT !== FX.impactSeq) return;
+            opts._impactNow = true; floatText(x, y, text, kind, space, opts);
+          }, fWait);
+          return;
+        }
+      }
       if (typeof document !== "undefined" && document.hidden) return;
       if (NUMBER_KINDS[kind] && !juiceLayerOn("numeros")) return;
       var n;
@@ -574,10 +612,155 @@
       FX.numbers.length = 0; FX.projectiles.length = 0;
       FX.squash.clear(); FX.flash.clear();
       FX.closing = null; FX.pendingCelebration = null;
+      FX.transition = null; FX.heroImpactAt = 0; FX.enemyImpactAt = 0;
+      FX.impactSeq++; // impactos agendados são descartados
+      if (typeof S !== "undefined" && S && S.battle) {
+        S.battle.pAnim = null; S.battle.eAnim = null;
+        if (S.battle._enterLock) {
+          S.battle._enterLock = false;
+          if (S.battle._enterTimer) {
+            clearTimeout(S.battle._enterTimer); S.battle._enterTimer = null;
+          }
+          /* busy da trava de entrada cai aqui; se um turno já
+             assumiu (busy com _release), quem libera é ele. */
+          if (!S.battle._release) S.battle.busy = false;
+        }
+      }
+    }
+    /* --- Gramática do golpe: antecipação → execução → impacto →
+       reação → recuperação. O atacante recua e carrega (~170 ms),
+       avança rápido e o impacto (flash/partículas/número/som) só
+       dispara no contato; depois volta à posição com respiro. O
+       inimigo só começa depois da recuperação do herói, para os
+       turnos se lerem em sequência, não sobrepostos. Timings em
+       ticks do passo fixo (60 Hz); impacto agendado em ms. */
+    var WINDUP_MS = 170, ENEMY_DELAY_MS = 380;
+    function heroAttackAnim(amp) {
+      var b = S && S.battle; if (!b) return;
+      if (prefReduceMotion) { b.pLunge = 0; FX.heroImpactAt = 0; return; }
+      b.pAnim = { t: 0, amp: amp || 26 };
+      FX.lastHeroAnimAt = fxNow();
+      FX.heroImpactAt = FX.lastHeroAnimAt + WINDUP_MS + 70;
+    }
+    function enemyAttackAnim(amp) {
+      var b = S && S.battle; if (!b) return;
+      if (prefReduceMotion) { b.eLunge = 0; FX.enemyImpactAt = 0; return; }
+      var now = fxNow();
+      var delay = Math.max(0, ENEMY_DELAY_MS - (now - FX.lastHeroAnimAt));
+      if (now - FX.lastHeroAnimAt > 2000) delay = 0; // sem golpe do herói neste turno
+      b.eAnim = { t: -Math.round(delay / (1000 / 60)), amp: amp || -18 };
+      FX.enemyImpactAt = now + delay + WINDUP_MS + 70;
+    }
+    /* Curva da pose: recuo (antecipação) → avanço (execução) →
+       retorno (recuperação), com easing em cada trecho. */
+    function attackPoseOffset(anim, recoil) {
+      if (!anim || anim.t < 0) return 0;
+      var t = anim.t, amp = anim.amp;
+      function easeOut(x) { return 1 - (1 - x) * (1 - x); }
+      function easeIn(x) { return x * x; }
+      if (t < 10) return recoil * easeOut(t / 10);              // antecipação
+      if (t < 15) return recoil + (amp - recoil) * easeIn((t - 10) / 5); // execução
+      if (t < 34) return amp * (1 - easeOut((t - 15) / 19));    // recuperação
+      return 0;
+    }
+    function stepAttackAnims(b) {
+      if (!b) return;
+      if (b.pAnim) {
+        b.pAnim.t++;
+        b.pLunge = attackPoseOffset(b.pAnim, -8); // recuo curto: herói vive perto da borda em retrato
+        if (b.pAnim.t >= 34) { b.pAnim = null; b.pLunge = 0; }
+      }
+      if (b.eAnim) {
+        b.eAnim.t++;
+        b.eLunge = attackPoseOffset(b.eAnim, 12);
+        if (b.eAnim.t >= 34) { b.eAnim = null; b.eLunge = 0; }
+      }
+    }
+    /* --- Transição de batalha: véu de carvão com faixas de bronze
+       (letterbox) e o nome do encontro surgindo em Cinzel, sem
+       clarão. Entrada cobre a troca de cena; saída dá respiro
+       (vitória/fuga/derrota) antes do mapa reassumir. Reduzir
+       Movimento: só fade curto, sem faixas nem deslocamento.
+       Skip e aba oculta descartam na hora. */
+    function battleTransition(kind, title, sub, dur) {
+      if (typeof document !== "undefined" && document.hidden) return;
+      FX.transition = { kind: kind, title: title || "", sub: sub || "",
+        start: fxNow(), dur: prefReduceMotion ? Math.min(220, dur) : dur };
+    }
+    function drawBattleTransition() {
+      var tr = FX.transition; if (!tr) return;
+      var now = fxNow(), p = (now - tr.start) / tr.dur;
+      if (p >= 1) { FX.transition = null; return; }
+      var W = canvas.width, H = canvas.height;
+      function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+      function easeOut(x) { x = clamp01(x); return 1 - (1 - x) * (1 - x); }
+      var veil, band, titleA;
+      if (tr.kind === "enter") {
+        veil = 0.94 * (1 - easeOut(p));
+        band = (1 - easeOut(p)) * H * 0.16;
+        titleA = Math.min(easeOut(p / 0.35), 1 - easeOut((p - 0.62) / 0.38));
+      } else if (tr.kind === "derrota") {
+        veil = 0.92 * easeOut(p);
+        band = easeOut(p) * H * 0.16;
+        titleA = easeOut(p / 0.4);
+      } else { /* vitoria / fuga: respiro que sobe e dissipa */
+        veil = 0.62 * Math.sin(Math.PI * clamp01(p));
+        band = Math.sin(Math.PI * clamp01(p)) * H * 0.10;
+        titleA = Math.min(easeOut(p / 0.3), 1 - easeOut((p - 0.6) / 0.4));
+      }
+      if (prefReduceMotion) { band = 0; veil = Math.min(veil, 0.85); }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "rgba(10,11,14," + veil.toFixed(3) + ")";
+      ctx.fillRect(0, 0, W, H);
+      if (band > 1) {
+        ctx.fillStyle = "#0A0B0E";
+        ctx.fillRect(0, 0, W, band); ctx.fillRect(0, H - band, W, band);
+        ctx.fillStyle = "rgba(201,166,107," + (0.85 * titleA).toFixed(3) + ")";
+        ctx.fillRect(0, band - 2, W, 2); ctx.fillRect(0, H - band, W, 2);
+      }
+      if (tr.title && titleA > 0.01) {
+        var rise = prefReduceMotion ? 0 : (1 - easeOut(p / 0.4)) * H * 0.02;
+        var cy = H * 0.42 + rise;
+        ctx.globalAlpha = clamp01(titleA);
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        var size = Math.max(20, Math.min(44, W * 0.062));
+        ctx.font = "700 " + size + "px Cinzel, 'Times New Roman', serif";
+        ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+        ctx.fillStyle = tr.kind === "derrota" ? "#E09AA0" : "#E9D9B6";
+        ctx.fillText(tr.title, W / 2, cy, W * 0.92);
+        var ruleW = Math.min(W * 0.34, ctx.measureText(tr.title).width * 0.8 + 40);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#C9A66B";
+        ctx.fillRect(W / 2 - ruleW / 2, cy + size * 0.72, ruleW, 2);
+        ctx.fillRect(W / 2 - 3, cy + size * 0.72 - 2, 6, 6); // losango central
+        if (tr.sub) {
+          ctx.font = "600 " + Math.max(11, size * 0.36) + "px Cinzel, 'Times New Roman', serif";
+          ctx.fillStyle = "#C9A66B";
+          ctx.fillText(tr.sub, W / 2, cy + size * 1.25, W * 0.92);
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
     }
     function juiceEnterBattle() {
       fxClearTransient();
       if (typeof battleCamSnap === "function") battleCamSnap();
+      var b = S && S.battle;
+      if (!b) return;
+      var nome = (typeof foeName === "function" ? foeName(b) : b.enemy.name) || "";
+      var dur = b.isBoss ? 1200 : 950;
+      battleTransition("enter", nome.toUpperCase(),
+        b.isBoss ? "— CHEFE —" : b.elite ? "— ELITE —" : "", dur);
+      /* Trava de entrada: comandos e Aperto só começam quando o
+         véu já abriu; skip libera na hora (ver skipPresentation). */
+      b.busy = true; b._enterLock = true;
+      var unlockMs = prefReduceMotion ? 120 : dur - 220;
+      b._enterTimer = setTimeout(function () {
+        if (S.battle !== b || !b._enterLock) return;
+        b._enterLock = false; b.busy = false;
+        if (typeof renderPanel === "function") renderPanel();
+      }, unlockMs);
     }
     function juiceExitBattle() {
       FX.trauma = 0; FX.shakeX = 0; FX.shakeY = 0; FX.shakeEnd = 0;
@@ -593,7 +776,13 @@
       if (typeof S !== "undefined" && S && S.battle) {
         var b = S.battle;
         b.pLunge = 0; b.eLunge = 0; b.pLungeT = 0; b.eLungeT = 0;
+        b.pAnim = null; b.eAnim = null;
         b.slashT = 0; b.stormT = 0; b.eSquashT = 0; b.pSquashT = 0;
+        if (b._enterLock) {
+          b._enterLock = false; b.busy = false;
+          if (b._enterTimer) { clearTimeout(b._enterTimer); b._enterTimer = null; }
+          if (typeof renderPanel === "function") renderPanel();
+        }
         if (b.busy && b._release) b._release();
       }
     }
@@ -632,6 +821,8 @@
             budget: FX.emitBudget, cap: fxParticleCap(), emitCap: fxEmitCap() };
         },
         telegraph: juiceTelegraph, pitch: juicePitch,
+        transition: function () { return FX.transition; },
+        battleTransition: battleTransition,
         enterBattle: juiceEnterBattle, exitBattle: juiceExitBattle
       };
     } catch (e) {}

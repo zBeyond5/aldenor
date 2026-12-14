@@ -159,6 +159,18 @@
       } catch (e) { /* passo sem ruído continua tendo o baque */ }
     }
     function sfx(name) {
+      /* Som do golpe só no contato, depois da antecipação. */
+      if ((name === "hit" || name === "hurt") &&
+          typeof FX !== "undefined" && FX) {
+        var sfxAt = name === "hit" ? FX.heroImpactAt : FX.enemyImpactAt;
+        var sfxWait = sfxAt - ((window.performance && window.performance.now)
+          ? window.performance.now() : Date.now());
+        if (sfxWait > 16) {
+          var sfxSeq = FX.impactSeq;
+          setTimeout(function () { if (sfxSeq === FX.impactSeq) sfx(name); }, sfxWait);
+          return;
+        }
+      }
       /* Fase 3: som de golpe e de passo têm controles próprios e
          variação de tom 0,9–1,1 (RNG exclusivo de apresentação).
          Sons tonais de vitória, baú e nível mantêm o tom nativo. */

@@ -81,3 +81,12 @@ seguem o sistema de marcas do mapa, não o de ícones de interface.
 
 Criaturas/chefes, mundo/iluminação e gamefeel/áudio são as próximas
 fatias da 3.5. Validação final é o olho do proprietário no aparelho.
+
+## Reconstrução UI/UX (revisão crítica)
+Gate: alt. A comando flutuante (Octopath/Sea of Stars) × alt. B códice
+(Blasphemous), capturas reais em `~/workspace/aldenor-35/ui-alt/`.
+Venceu A; da B, só o fio duplo de bronze nas folhas de menu.
+Linguagem: carvão/bronze envelhecido/marfim, cantos retos, sem cartões.
+Combate: Espada/Defender imediatos, Habilidades/Itens contextuais,
+Registro/Fugir/Pular secundários, folha rente ao fundo (arena dominante).
+Toasts deduplicados; um só VOLTAR; inventário com herói equipado.

@@ -177,9 +177,18 @@
        Só apresentação — nenhuma regra lê isto. */
     var portraitMq = null;
     try { portraitMq = window.matchMedia("(max-width: 759px) and (orientation: portrait)"); } catch (e) {}
+    var lastToastKey = "", lastToastAt = 0;
+    function toastDup(text) {
+      // Sem notificações duplicadas: mesma mensagem (ou outro
+      // "bem-vindo de volta" do mesmo carregamento) em 6s é uma só.
+      var key = /bem-vindo de volta/i.test(text) ? "welcome" : text;
+      var now = Date.now();
+      if (key === lastToastKey && now - lastToastAt < 6000) return true;
+      lastToastKey = key; lastToastAt = now; return false;
+    }
     function pushToast(text, kind) {
       var box = document.getElementById("toasts");
-      if (!box || !text) return;
+      if (!box || !text || toastDup(text)) return;
       if (isPortrait()) { portraitToast(text, kind); return; }
       while (box.children.length >= 3) box.removeChild(box.firstChild);
       var el = document.createElement("div");

@@ -246,7 +246,7 @@ test('Malachar pela UI: fase 2, interrupção do pesado, vitória e persistênci
     if (/enfurecido/i.test(text)) sawPhase2 = true;
     if (!interrupted && /golpe pesado/i.test(text)) {
       const heroBefore = await heroHP();
-      await page.evaluate(() => { const p = document.getElementById('panel'); p.scrollTop = p.scrollHeight; });
+      await page.locator('button[data-act="cmd-skills"]').click(); // painel contextual de habilidades
       await page.locator('button[data-act="brutal"]').click();
       // Espera a resolução do turno: botão reabilita ou batalha acaba.
       await expect.poll(async () =>
