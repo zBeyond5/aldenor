@@ -35,8 +35,10 @@ export class CampaignRoom {
     if (!player) return Response.json({ ok: false, error: "identidade inválida" }, { status: 401 });
     if (url.pathname.endsWith("/command")) {
       if (data.actorId !== player.id) return Response.json({ ok: false, error: "ator forjado" }, { status: 403 });
-      const r = room.applyCommand(state, data);
-      if (r.ok && !r.duplicate) this.persist(state);
+      // Transação: clone -> persistir -> confirmar (Missão 03 Fase 0)
+      const clone = structuredClone(state);
+      const r = room.applyCommand(clone, data);
+      if (r.ok && !r.duplicate) { this.persist(clone); state = clone; }
       return Response.json({ ...r, snapshot: room.snapshot(state) }, { status: r.ok ? 200 : 409 });
     }
     return Response.json({ ok: true, playerId: player.id, snapshot: room.snapshot(state) });

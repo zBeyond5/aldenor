@@ -8,9 +8,11 @@
     "build": "node build.js",
     "test": "node --test",
     "test:smoke": "playwright test",
-    "pretest:smoke": "node build.js"
+    "pretest:smoke": "node build.js",
+    "typecheck:core": "tsc -p tsconfig.core.json"
   },
   "devDependencies": {
-    "@playwright/test": "1.55.1"
+    "@playwright/test": "1.55.1",
+    "typescript": "5.7.2"
   }
 }

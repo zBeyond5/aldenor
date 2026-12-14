@@ -77,8 +77,8 @@
       }
       if (S.grace > 0) { S.grace--; return; }
       if (S.mapId === "cripta") {
-        if (t === "c" && Math.random() < 0.15) {
-          var rk = Math.random();
+        if (t === "c" && gameRng("encounters") < 0.15) {
+          var rk = gameRng("encounters");
           var keyC = rk < 0.38 ? "bat" : rk < 0.72 ? "spider" : "golem";
           startBattle(keyC, false);
         }
@@ -86,8 +86,8 @@
       }
       if (t === "f") {
         var rate = isNight() ? 0.24 : 0.16;
-        if (Math.random() < rate) {
-          var r = Math.random();
+        if (gameRng("encounters") < rate) {
+          var r = gameRng("encounters");
           var key;
           if (isNight()) key = r < 0.3 ? "slime" : r < 0.55 ? "goblin" : r < 0.8 ? "wolf" : (S.lvl >= 2 ? "skeleton" : "wolf");
           else key = r < 0.45 ? "slime" : r < 0.82 ? "goblin" : (S.lvl >= 2 ? "skeleton" : "goblin");

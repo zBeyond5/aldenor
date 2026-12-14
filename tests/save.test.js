@@ -25,7 +25,7 @@ test('save v4 preserva o estado persistido e campos extras em round-trip', () =>
   });
   codec.extraSaveFields = { campoFuturo: { versao: 9 }, gold: 999 };
 
-  const expected = Object.fromEntries(codec.SAVE_KEYS.map(key => [key, codec.S[key]]));
+  const expected = Object.fromEntries(codec.SAVE_KEYS.filter(key => codec.S[key] !== undefined).map(key => [key, codec.S[key]]));
   expected.campoFuturo = { versao: 9 };
   const code = codec.encodeSaveV4();
   const envelope = readEnvelope(code);

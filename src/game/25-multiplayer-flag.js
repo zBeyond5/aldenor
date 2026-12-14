@@ -48,7 +48,7 @@
       var PHASE_LABEL = {
         lobby: "aguardando a dupla ficar pronta",
         active: "ativo",
-        encounter: "encontro (fase PLAN)",
+        encounter: "em batalha cooperativa",
         paused: "pausado (parceiro desconectado)"
       };
 
@@ -293,7 +293,7 @@
           return;
         }
         if (phase() === "encounter") {
-          setStatus("encontro ativo (PLAN): exploração aguarda o servidor");
+          setStatus("em batalha cooperativa: escolha sua ação no painel coop");
           return;
         }
         if (coop.pendingMove) { coop.queuedMove = { dx: dx, dy: dy }; return; }
@@ -529,6 +529,11 @@
         ui.name = el("input", null, INPUT);
         ui.name.placeholder = "Seu nome";
         ui.name.maxLength = 24;
+        ui.classSel = el("select", null, INPUT);
+        [["cavaleiro","Cavaleiro"],["patrulheiro","Patrulheiro"],["mago","Mago"],
+         ["ladino","Ladino"],["clerigo","Clérigo"]].forEach(function (c) {
+          var o = el("option", c[1]); o.value = c[0]; ui.classSel.appendChild(o);
+        });
         ui.create = el("button", "Criar campanha", BTN);
         ui.campaignIn = el("input", null, INPUT);
         ui.campaignIn.placeholder = "ID da campanha";
@@ -536,6 +541,7 @@
         ui.inviteIn.placeholder = "Código de convite";
         ui.join = el("button", "Entrar com convite", BTN);
         ui.form.appendChild(ui.name);
+        ui.form.appendChild(ui.classSel);
         ui.form.appendChild(ui.create);
         ui.form.appendChild(el("div", "— ou entre na campanha do parceiro —",
           "text-align:center;opacity:.75"));
@@ -562,6 +568,7 @@
         ui.encounterLine = el("div", null,
           "display:none;background:rgba(122,90,168,.25);border:1px solid #7A5AA8;" +
           "border-radius:6px;padding:5px 7px");
+        ui.battleBox = el("div", null, "display:none;gap:5px");
         ui.dialogueLine = el("div", null, "display:none;font-style:italic;opacity:.92");
         ui.travelLine = el("div", null, "display:none;gap:4px");
         ui.travelText = el("div");
@@ -589,6 +596,7 @@
         ui.session.appendChild(ui.partnerLine);
         ui.session.appendChild(ui.hpBarWrap);
         ui.session.appendChild(ui.encounterLine);
+        ui.session.appendChild(ui.battleBox);
         ui.session.appendChild(ui.dialogueLine);
         ui.session.appendChild(ui.travelLine);
         ui.session.appendChild(row);
@@ -621,7 +629,7 @@
         });
         ui.create.addEventListener("click", function () {
           setStatus("criando campanha…");
-          call("/campaigns", { body: { name: heroName(), appearance: S.appearance } })
+          call("/campaigns", { body: { name: heroName(), classId: ui.classSel.value, appearance: S.appearance } })
             .then(function (r) {
               if (!r.ok) return setStatus(r.error || "falha ao criar campanha");
               adoptSession(r);
@@ -634,7 +642,7 @@
           if (!cid || !inv) return setStatus("informe ID da campanha e convite");
           setStatus("entrando…");
           call("/campaigns/" + encodeURIComponent(cid) + "/join", {
-            body: { invite: inv, name: heroName(), appearance: S.appearance }
+            body: { invite: inv, name: heroName(), classId: ui.classSel.value, appearance: S.appearance }
           }).then(function (r) {
             if (!r.ok) return setStatus(r.error || "convite recusado");
             r.campaignId = cid;
@@ -793,21 +801,28 @@
           ui.partnerLine.textContent = "Parceiro: aguardando o segundo jogador…";
           ui.hpBar.style.width = "0";
         }
+        var inBattle = !!(world.encounter && world.encounter.battle);
+        ui.ready.style.display = inBattle ? "none" : "";
+        ui.ping.style.display = inBattle ? "none" : "";
+        ui.travelSel.style.display = inBattle ? "none" : "";
+        ui.travelReq.style.display = inBattle ? "none" : "";
         ui.ready.disabled = !!(mine && mine.ready);
         ui.ready.textContent = mine && mine.ready ? "Pronto ✓" : "Pronto";
         ui.ready.style.opacity = ui.ready.disabled ? ".55" : "1";
         /* fronteira de encontro: fase PLAN (combate coop ainda não
            resolve no cliente; nenhum combate local é iniciado). */
         var enc = world.encounter;
-        if (enc) {
-          var encKey = enc.enemy || enc.key || enc.enemyKey || null;
-          var encName = enc.name || (encKey && ENEMIES[encKey] ? ENEMIES[encKey].name : encKey) || "inimigo";
-          var encPhase = enc.phase || enc.state || "PLAN";
+        if (enc && enc.battle) {
+          ui.encounterLine.style.display = "none";
+          renderBattle(enc);
+        } else if (enc) {
           ui.encounterLine.style.display = "";
-          ui.encounterLine.textContent = "Encontro: " + encName + " — fase " +
-            String(encPhase).toUpperCase() + " (combate cooperativo em breve; " +
-            "a exploração aguarda o servidor)";
-        } else ui.encounterLine.style.display = "none";
+          ui.encounterLine.textContent = "Encontro em andamento…";
+          ui.battleBox.style.display = "none";
+        } else {
+          ui.encounterLine.style.display = "none";
+          ui.battleBox.style.display = "none";
+        }
         var dlg = world.dialogue;
         if (dlg) {
           /* servidor atual: {npcId,name,startedBy} sem texto ainda;
@@ -837,6 +852,112 @@
           }
         } else ui.travelLine.style.display = "none";
       }
+
+
+      /* ---------- batalha cooperativa (Missão 03) ----------
+         Arena na linguagem bronze/marfim: dois heróis, intenção+
+         alvo, escolha do parceiro, pronto/preparando, sincronia.
+         Cliente só envia battle.choose; servidor resolve. */
+      var battleTargetId = null;
+      function battleChoice(action, extra) {
+        var enc = coop.snapshot && coop.snapshot.world.encounter;
+        if (!enc || !enc.battle) return;
+        var payload = { battleId: enc.id, roundId: enc.battle.round,
+          action: action, confirm: true };
+        if (extra) for (var k in extra) payload[k] = extra[k];
+        if (["attack", "recuar", "duo"].indexOf(action) >= 0)
+          payload.targetId = battleTargetId;
+        command("battle.choose", payload).then(function (r) {
+          if (!r.ok && r.error) setStatus(r.error);
+        }).catch(function () { setStatus("servidor local indisponível"); });
+      }
+      function renderBattle(enc) {
+        var b = enc.battle, mine = b.players[coop.playerId];
+        var partner = null;
+        for (var id in b.players) if (id !== coop.playerId) partner = b.players[id];
+        if (!mine) { ui.battleBox.style.display = "none"; return; }
+        ui.battleBox.style.display = "grid";
+        ui.battleBox.innerHTML = "";
+        var foesAlive = b.foes.filter(function (f) { return f.hp > 0; });
+        if (!battleTargetId || !foesAlive.some(function (f) { return f.id === battleTargetId; }))
+          battleTargetId = foesAlive.length ? foesAlive[0].id : null;
+        ui.battleBox.appendChild(el("div",
+          "⚔ Rodada " + b.round + " · " + b.phase +
+          " · Sincronia " + b.synchrony + "/5" +
+          (b.phase === "PLAN"
+            ? (mine.choice && mine.choice.confirmed ? " · você: pronto"
+              : " · você: preparando") +
+              (partner && partner.choice && partner.choice.confirmed
+                ? " · parceiro: pronto (" + partner.choice.action + ")"
+                : " · parceiro: preparando")
+            : ""),
+          "font-weight:bold"));
+        b.foes.forEach(function (f) {
+          var row = el("button",
+            (f.id === battleTargetId ? "▸ " : "") + f.name +
+            (f.elite ? " · Elite" : "") + " — HP " + f.hp + "/" + f.maxHp +
+            (f.intent ? " · " + f.intent.label : ""),
+            BTN + ";text-align:left;opacity:" + (f.hp > 0 ? "1" : ".45"));
+          row.disabled = f.hp <= 0;
+          row.addEventListener("click", function () {
+            battleTargetId = f.id; renderCoopUi();
+          });
+          ui.battleBox.appendChild(row);
+        });
+        [mine, partner].forEach(function (pl) {
+          if (!pl) return;
+          ui.battleBox.appendChild(el("div",
+            (pl.id === coop.playerId ? "Você" : "Parceiro") + ": " + pl.name +
+            " (" + pl.classId + ") HP " + pl.hp + "/" + pl.maxHp +
+            " · MP " + pl.mp + "/" + pl.maxMp +
+            (pl.hp <= 0 ? " · CAÍDO" : "") +
+            " · Poções " + pl.potions + " · Essências " + pl.essences + " · Elixires " + pl.elixirs));
+        });
+        var canAct = b.phase === "PLAN" && !(mine.choice && mine.choice.confirmed) &&
+          phase() === "encounter";
+        var actions = mine.hp <= 0 ? [["wait", "Aguardar resgate"]]
+          : [["attack", "Atacar"], ["defend", "Defender"], ["protect", "Proteger aliado"],
+             ["skill", "Habilidade"], ["sig", "Assinatura"], ["potion", "Poção"],
+             ["essence", "Essência"], ["elixir", "Elixir"], ["recuar", "Recuar"],
+             ["duo", "Golpe em Dupla (3)"], ["rescue", "Resgatar"], ["flee", "Fugir (dupla)"]];
+        var grid = el("div", null, "display:grid;grid-template-columns:1fr 1fr;gap:5px");
+        actions.forEach(function (a) {
+          var btn = el("button", a[1], BTN);
+          btn.disabled = !canAct;
+          btn.style.opacity = canAct ? "1" : ".5";
+          btn.addEventListener("click", function () {
+            if (a[0] === "skill") {
+              var sk = mine.classId === "mago" ? "mag"
+                : mine.classId === "clerigo" ? "healspell" : "brutal";
+              var extra = { skill: sk };
+              if (sk === "healspell") extra.allyId = partner && partner.hp < partner.maxHp
+                ? partner.id : mine.id;
+              else extra.targetId = battleTargetId;
+              battleChoice("skill", extra);
+            } else if (a[0] === "rescue") battleChoice("rescue", { item: "potion" });
+            else battleChoice(a[0]);
+          });
+          grid.appendChild(btn);
+        });
+        ui.battleBox.appendChild(grid);
+        var logLines = (b.log || []).slice(-4);
+        if (logLines.length)
+          ui.battleBox.appendChild(el("div", logLines.join("\n"),
+            "white-space:pre-line;opacity:.9;font-size:11px"));
+      }
+
+      /* Isolamento solo/coop: com sessão coop, o autosave solo não
+         grava (estado do servidor nunca vaza para o save v4). */
+      var soloScheduleAutosave = scheduleAutosave;
+      scheduleAutosave = function () {
+        if (joined()) return;
+        return soloScheduleAutosave();
+      };
+      var soloFlushAutosave = flushAutosave;
+      flushAutosave = function () {
+        if (joined()) return;
+        return soloFlushAutosave();
+      };
 
       /* ---------- exposição p/ hooks (13/19) e depuração ---------- */
       window.__ALDENOR_COOP__ = {

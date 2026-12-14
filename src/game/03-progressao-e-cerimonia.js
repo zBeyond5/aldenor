@@ -12,18 +12,15 @@
        quem avança, só no commit do reinício, é ngPlus.tier.
        ============================================================ */
     var NGPLUS_MAX_TIER = 3;
+    // Missão 04: NG+ é do Core (core/ngplus.js); legado só apresenta.
     function ngPlusTier(st) {
-      var o = st || S;
-      var t = o && o.ngPlus && typeof o.ngPlus === "object" && !Array.isArray(o.ngPlus)
-        ? o.ngPlus.tier : undefined;
-      return (typeof t === "number" && Math.floor(t) === t && t >= 0 && t <= NGPLUS_MAX_TIER)
-        ? t : 0;
+      return AldenorCore.ngPlusTierOf(st || S);
     }
     function ngPlusHpFactor(tier) {
-      return 1 + 0.4 * (tier === undefined ? ngPlusTier() : tier);
+      return AldenorCore.ngPlusHpFactorOf(tier === undefined ? ngPlusTier() : tier);
     }
     function ngPlusDmgFactor(tier) {
-      return 1 + 0.25 * (tier === undefined ? ngPlusTier() : tier);
+      return AldenorCore.ngPlusDmgFactorOf(tier === undefined ? ngPlusTier() : tier);
     }
     /* Defaults da extensão ngPlus sem apagar chaves desconhecidas;
        tier inválido já foi recusado na validação do save recebido. */
@@ -65,27 +62,19 @@
       if (doisDeTresPending())
         out.push("Bálsamo da Mina guardado com Eldrin — resgate falando com ele em Pedraverde antes de reiniciar.");
       ensureBagState();
-      if (S.pendingLoot)
-        out.push(catalogName(S.pendingLoot) +
+      if (S.pendingLoot || (S.pendingLootQueue && S.pendingLootQueue.length))
+        out.push(catalogName(S.pendingLoot || S.pendingLootQueue[0]) +
           " guardado para resgate com Maren, Tomas ou Brann — resgate antes de reiniciar.");
       return out;
     }
     function ngPlusEligibility() {
-      var tier = ngPlusTier();
-      if (!doisDeTresDone())
-        return { ok: false, tier: tier, destino: tier,
-          error: "Conclua o Capítulo II (Dois de três) neste ciclo para iniciar o Novo Jogo+." };
-      if (tier >= NGPLUS_MAX_TIER)
-        return { ok: false, tier: tier, destino: tier, maximo: true,
-          error: "Tier máximo alcançado." };
-      if (!S || S.battle || S.dialog || S.mode === "battle" || S.mode === "dialog" ||
-          S.mode === "end" || S.mode === "title")
-        return { ok: false, tier: tier, destino: tier + 1,
-          error: "O Novo Jogo+ começa fora de batalha e diálogo, pelo menu de campanha." };
-      var blockers = ngPlusPendingBlockers();
-      return { ok: blockers.length === 0, tier: tier, destino: tier + 1,
-        blockers: blockers,
-        error: blockers.length ? blockers[0] : null };
+      return AldenorCore.ngPlusEligibilityOf({
+        state: S, doisDeTresDone: doisDeTresDone(),
+        blockers: (S && !S.battle && !S.dialog && S.mode !== "battle" &&
+          S.mode !== "dialog" && S.mode !== "end" && S.mode !== "title" &&
+          doisDeTresDone() && ngPlusTier() < NGPLUS_MAX_TIER)
+          ? ngPlusPendingBlockers() : []
+      });
     }
     /* Candidato do reinício, montado em memória a partir do
        snapshot atual e dos inicializadores de Nova aventura:
@@ -97,22 +86,12 @@
       "shroomsGot", "seen", "dialogSeen", "knownNpcs", "visitedMaps",
       "dialogHistory", "capitulo2", "capitulo2Concluido"];
     function buildNgPlusCandidate() {
-      var candidate = snapshot();
+      var current = snapshot();
       var keepS = S, keepExtra = extraSaveFields;
       newGame();
       var fresh = snapshot();
       S = keepS; extraSaveFields = keepExtra;
-      NGPLUS_RESET_KEYS.forEach(function (k) { candidate[k] = fresh[k]; });
-      /* Quests do ciclo recomeçam; só a posse dos Fragmentos fica.
-         Itens-chave temporários (Chave da Mina, pertences de
-         família, mapa de Brann) são marcas do ciclo e somem. */
-      candidate.quests = fresh.quests;
-      ["fragmento_da_mare", "fragmento_da_brasa"].forEach(function (id) {
-        if (fragmentPossession(id, keepS)) candidate.quests[id] = "done";
-      });
-      ensureNgPlusState(candidate);
-      candidate.ngPlus.tier = ngPlusTier(keepS) + 1;
-      return candidate;
+      return AldenorCore.buildNgPlusCandidateOf(current, fresh);
     }
     /* Commit transacional: revalida tudo, prepara o candidato,
        valida payload e codec, grava o autosave v4 e só então
@@ -557,16 +536,10 @@
         pMaxHp += (activeW ? activeW.hp || 0 : 0) - (equippedW ? equippedW.hp || 0 : 0);
         pMaxMp += (activeW ? activeW.mp || 0 : 0) - (equippedW ? equippedW.mp || 0 : 0);
       }
-      var setHp = o.setTier4Applied ? 10 : 0, setDef = o.setTier4Applied ? 1 : 0;
-      var atkBase = (pAtk - eq.atk) * cls.mult.atk;
-      return {
-        maxHp: (pMaxHp - eq.hp - setHp) * cls.mult.hp + eq.hp + setHp,
-        maxMp: (pMaxMp - eq.mp) * cls.mult.mp + eq.mp,
-        atk: atkBase + eq.atk,
-        def: (pDef - eq.def - setDef) * cls.mult.def + eq.def + setDef,
-        crit: cls.baseCrit,
-        magic: cls.magicPowerFactor ? atkBase * cls.magicPowerFactor + eq.atk : null
-      };
+      // Missão 05 Fase 3: atributos efetivos são do Core.
+      return AldenorCore.derivedStatsOf(cls.id,
+        { atk: pAtk, def: pDef, maxHp: pMaxHp, maxMp: pMaxMp }, eq,
+        !!o.setTier4Applied);
     }
     function effMaxHp() { return Math.max(1, Math.round(derivedStats().maxHp)); }
     function effMaxMp() { return Math.max(0, Math.round(derivedStats().maxMp)); }

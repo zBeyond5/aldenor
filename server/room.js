@@ -10,6 +10,9 @@
 // (node-server.js lê o arquivo em runtime). Sem dados injetados, os
 // comandos de exploração são rejeitados — nunca inventam mapa.
 import { GameRng } from "../core/rng.js";
+import { createCoopBattle, chooseCoopAction, coopReadyToResolve,
+  resolveCoopRound, settleCoopBattle, COOP_ACTIONS, coopHeroStats } from "../core/coop-combat.js";
+import { CLASSES } from "../core/classes.js";
 
 export const PROTOCOL_VERSION = 1;
 export const MOVE_RATE_MS = 120; // cadência mínima entre passos aceitos
@@ -220,6 +223,20 @@ export function normalizeState(state) {
     if (!p.appearance) p.appearance = { tunic: TUNICS[p.slot] || TUNICS[0] };
     if (!p.presence) p.presence = "explore";
     if (!("lastMoveAt" in p)) p.lastMoveAt = null;
+    // Missão 03: estado individual completo (classe/atributos/consumíveis)
+    if (!CLASSES.some((c) => c.id === p.classId)) p.classId = "cavaleiro";
+    p.level = p.level || 1; p.xp = p.xp || 0;
+    p.atk = p.atk ?? 7; p.def = p.def ?? 2;
+    p.baseMaxHp = p.baseMaxHp ?? p.maxHp ?? 32;
+    p.baseMaxMp = p.baseMaxMp ?? p.maxMp ?? 10;
+    p.potions = p.potions ?? 2; p.essences = p.essences ?? 1; p.elixirs = p.elixirs ?? 0;
+    p.inventory = p.inventory || []; p.bag = p.bag || {};
+    p.pity = p.pity && p.pity.sinceRare !== undefined ? p.pity
+      : { sinceRare: 0, sinceEpic: 0, sinceLegendary: 0 };
+    p.obtained = p.obtained || {}; p.nextItemId = p.nextItemId || 1;
+    p.fragments = p.fragments || 0; p.talentPts = p.talentPts || 0;
+    if (!("pendingLoot" in p)) p.pendingLoot = null;
+    p.pendingLootQueue = p.pendingLootQueue || [];
   });
   if (w.encounter && state.phase === "active") state.phase = "encounter";
   return state;
@@ -229,7 +246,7 @@ const err = (error) => ({ ok: false, error });
 const playerCount = (s) => Object.keys(s.players).length;
 const bySlot = (s) => Object.values(s.players).sort((a, b) => a.slot - b.slot);
 
-export function addPlayer(state, { playerId, name, tokenHash, recoveryHash }) {
+export function addPlayer(state, { playerId, name, tokenHash, recoveryHash, classId, appearance }) {
   if (playerCount(state) >= 2) return err("campanha cheia (dupla privada)");
   if (state.players[playerId]) return err("jogador já existe");
   const slot = playerCount(state);
@@ -237,9 +254,18 @@ export function addPlayer(state, { playerId, name, tokenHash, recoveryHash }) {
   state.players[playerId] = {
     id: playerId, slot, name: String(name || "Herói").slice(0, 24), ready: false, connected: true,
     tokenHash, recoveryHash, pos: { x: spawn.x, y: spawn.y }, dir: spawn.dir,
-    appearance: { tunic: TUNICS[slot] }, presence: "explore", lastMoveAt: null,
-    level: 1, hp: 32, maxHp: 32, mp: 10, maxMp: 10, gold: 0, inventory: [], pity: {},
+    appearance: appearance && typeof appearance === "object" ? appearance : { tunic: TUNICS[slot] },
+    presence: "explore", lastMoveAt: null,
+    classId: CLASSES.some((c) => c.id === classId) ? classId : "cavaleiro",
+    level: 1, xp: 0, atk: 7, def: 2, baseMaxHp: 32, baseMaxMp: 10,
+    hp: 32, maxHp: 32, mp: 10, maxMp: 10, gold: 20, inventory: [], bag: {},
+    potions: 2, essences: 1, elixirs: 0, talentPts: 0, fragments: 0,
+    pity: { sinceRare: 0, sinceEpic: 0, sinceLegendary: 0 },
+    obtained: {}, nextItemId: 1, pendingLoot: null, pendingLootQueue: [],
   };
+  const st = coopHeroStats(state.players[playerId]);
+  state.players[playerId].maxHp = st.maxHp; state.players[playerId].hp = st.maxHp;
+  state.players[playerId].maxMp = st.maxMp; state.players[playerId].mp = st.maxMp;
   state.revision++;
   return { ok: true, revision: state.revision };
 }
@@ -309,6 +335,17 @@ const SCHEMAS = {
   "explore.ping": (pl) => exactKeys(pl, ["x", "y"]) && Number.isInteger(pl.x) && Number.isInteger(pl.y),
   "presence.set": (pl) => exactKeys(pl, ["presence"]) &&
     (pl.presence === "menu" || pl.presence === "explore"),
+  // Missão 03: escolha de PLAN (battleId/roundId travam o contexto)
+  "battle.choose": (pl) => !!pl && typeof pl === "object" && !Array.isArray(pl) &&
+    Object.keys(pl).every((k) => ["battleId", "roundId", "action", "targetId",
+      "allyId", "skill", "item", "confirm"].includes(k)) &&
+    typeof pl.battleId === "string" && Number.isInteger(pl.roundId) &&
+    COOP_ACTIONS.includes(pl.action) &&
+    (pl.targetId === undefined || typeof pl.targetId === "string") &&
+    (pl.allyId === undefined || typeof pl.allyId === "string") &&
+    (pl.skill === undefined || typeof pl.skill === "string") &&
+    (pl.item === undefined || typeof pl.item === "string") &&
+    (pl.confirm === undefined || typeof pl.confirm === "boolean"),
 };
 // Comandos que exigem o mundo jogável (não lobby/pausa/encontro):
 const EXPLORE_COMMANDS = new Set(["explore.move", "travel.request", "travel.confirm", "npc.interact"]);
@@ -340,12 +377,20 @@ export function applyCommand(state, cmd, now = Date.now()) {
   const player = typeof cmd.actorId === "string" ? state.players[cmd.actorId] : null;
   if (!player) return err("ator desconhecido");
   if (!SCHEMAS[cmd.type] || !SCHEMAS[cmd.type](cmd.payload)) return err("schema inválido");
-  if (!Number.isInteger(cmd.revision) || cmd.revision !== state.revision)
+  // battle.choose simultâneo: revisão global defasada não bloqueia se
+  // battleId/roundId ainda são o contexto atual (revalidação segura;
+  // ID/recibo preservados na retransmissão).
+  const battleCtxOk = cmd.type === "battle.choose" && state.world.encounter?.battle &&
+    cmd.payload.battleId === state.world.encounter.id &&
+    cmd.payload.roundId === state.world.encounter.battle.round &&
+    state.world.encounter.battle.phase === "PLAN";
+  if (!Number.isInteger(cmd.revision) ||
+      (cmd.revision !== state.revision && !battleCtxOk))
     return err("revisão obsoleta: " + state.revision);
   if (!player.connected) return err("jogador desconectado");
   if (EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active")
     return err(state.phase === "encounter"
-      ? "encontro ativo (resolução 2P pendente)" : "sessão não ativa (" + state.phase + ")");
+      ? "encontro ativo: exploração aguarda o fim da batalha" : "sessão não ativa (" + state.phase + ")");
   if (!EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active" && state.phase !== "encounter")
     return err("sessão não ativa (" + state.phase + ")");
   if (NEEDS_WORLD.has(cmd.type) && !WORLD) return err("dados de mundo não carregados no servidor");
@@ -357,7 +402,29 @@ export function applyCommand(state, cmd, now = Date.now()) {
   const events = [];
   const nextRevision = state.revision + 1;
 
-  if (cmd.type === "presence.set") {
+  if (cmd.type === "battle.choose") {
+    const enc = world.encounter;
+    if (state.phase !== "encounter" || !enc?.battle) return err("sem batalha ativa");
+    if (pl.battleId !== enc.id) return err("battleId divergente");
+    if (pl.roundId !== enc.battle.round) return err("roundId divergente");
+    const chosen = chooseCoopAction(enc.battle, player.id, pl);
+    if (!chosen.ok) return err(chosen.error);
+    events.push({ type: "battle.choice", playerId: player.id,
+      action: pl.action, confirmed: !!pl.confirm, round: enc.battle.round });
+    if (coopReadyToResolve(enc.battle)) {
+      const rng = GameRng.deserialize(state.rng);
+      const resolved = resolveCoopRound(enc.battle, rng);
+      if (!resolved.ok) return err(resolved.error);
+      events.push(...resolved.events);
+      if (["won", "lost", "fled"].includes(enc.battle.phase)) {
+        const settlement = settleCoopBattle(enc.battle, bySlot(state), world, rng);
+        events.push({ type: "battle.settled", outcome: enc.battle.phase,
+          perPlayer: settlement.perPlayer });
+        finishEncounter(state, enc.battle.phase, events);
+      }
+      state.rng = rng.serialize();
+    }
+  } else if (cmd.type === "presence.set") {
     player.presence = pl.presence;
     events.push({ type: "presence.changed", playerId: player.id, presence: pl.presence });
   } else if (cmd.type === "explore.ping") {
@@ -425,11 +492,15 @@ export function applyCommand(state, cmd, now = Date.now()) {
         const enemy = world.region === "cripta"
           ? (r < 0.38 ? "bat" : r < 0.72 ? "spider" : "golem")
           : (r < 0.45 ? "slime" : r < 0.82 ? "goblin" : (player.level >= 2 ? "skeleton" : "goblin"));
+        const encId = "enc-" + nextRevision;
         world.encounter = {
-          id: "enc-" + nextRevision, enemy, region: world.region,
+          id: encId, enemy, region: world.region,
           tile: { x: nx, y: ny }, triggeredBy: player.id,
           participants: bySlot(state).map((p) => p.id),
-          phase: "PLAN", resolver2P: false, startedRevision: nextRevision,
+          phase: "PLAN", resolver2P: true, startedRevision: nextRevision,
+          battle: createCoopBattle({ id: encId, chapter: world.chapter || 1,
+            region: world.region, foes: [{ key: enemy }],
+            players: bySlot(state), rng }),
         };
         world.travel = null; // encontro cancela travessia pendente
         state.phase = "encounter";
@@ -445,8 +516,53 @@ export function applyCommand(state, cmd, now = Date.now()) {
   return result;
 }
 
+/** Encerra o encontro: vitória/fuga voltam à exploração no tile;
+ *  derrota acorda a dupla em Pedraverde com 25% do HP (sem perder
+ *  progresso). Posições seguras e coerentes para os dois. */
+function finishEncounter(state, outcome, events) {
+  const world = state.world;
+  world.encounter = null;
+  world.grace = GRACE_STEPS;
+  if (outcome === "lost") {
+    world.region = "vila";
+    for (const p of bySlot(state)) {
+      const s = SPAWNS.vila[p.slot];
+      p.pos = { x: s.x, y: s.y }; p.dir = s.dir; p.lastMoveAt = null;
+      p.hp = Math.max(1, Math.round((p.maxHp || 32) * 0.25));
+    }
+    events.push({ type: "party.returned", region: "vila" });
+  }
+  state.phase = Object.values(state.players).some((p) => !p.connected)
+    ? "paused" : "active";
+}
+
+/**
+ * Fixture declarada (testes/dev, não exposta via HTTP): inicia
+ * encontro controlado — chefes/compostos ainda inalcançáveis pela
+ * campanha. Não é progressão real.
+ */
+export function startFixtureEncounter(state, { foes, chapter, region } = {}) {
+  if (state.world.encounter) return err("encontro já ativo");
+  if (!Array.isArray(foes) || !foes.length) return err("fixture sem inimigos");
+  const rng = GameRng.deserialize(state.rng);
+  const encId = "enc-fixture-" + (state.revision + 1);
+  state.world.encounter = {
+    id: encId, enemy: foes[0].key, region: region || state.world.region,
+    tile: null, triggeredBy: null, fixture: true,
+    participants: bySlot(state).map((p) => p.id),
+    phase: "PLAN", resolver2P: true, startedRevision: state.revision + 1,
+    battle: createCoopBattle({ id: encId, chapter: chapter || state.world.chapter || 1,
+      region: region || state.world.region, foes, players: bySlot(state), rng, fixture: true }),
+  };
+  state.rng = rng.serialize();
+  state.phase = "encounter";
+  state.revision++;
+  return { ok: true, encounterId: encId, revision: state.revision };
+}
+
 export function snapshot(state) {
-  const { receipts, ...rest } = state;
+  // RNG e recibos nunca saem do servidor (autoridade Fase 0).
+  const { receipts, rng, ...rest } = state;
   const players = {};
   for (const [id, p] of Object.entries(state.players)) {
     const { tokenHash, recoveryHash, ...pub } = p;

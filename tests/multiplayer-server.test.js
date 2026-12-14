@@ -132,7 +132,7 @@ test("room: spawns, presença, rate limit, inválidos sem mutação/RNG, NPC, pi
   assert.equal(s.world.encounter.id, "enc-" + s.revision);
   assert.deepEqual(s.world.encounter.participants, ["a", "b"]);
   assert.equal(s.world.encounter.phase, "PLAN");
-  assert.equal(s.world.encounter.resolver2P, false); // fronteira Missão 03
+  assert.equal(s.world.encounter.resolver2P, true); // fronteira Missão 03
   assert.equal(cmd("a", "explore.move", { dx: 0, dy: -1 }).ok, false); // um encontro ativo
   assert.equal(cmd("b", "explore.ping", { x: 15, y: 3 }).ok, true); // ping segue permitido
   // Pausa/reconexão preserva o mesmo encontro
@@ -263,7 +263,7 @@ test("coop HTTP: dois clientes caminham, NPC, ping, travessia, encontro, pausa, 
   assert.equal(hit.snapshot.phase, "encounter");
   const encounterId = hit.snapshot.world.encounter.id;
   assert.equal(hit.snapshot.world.encounter.enemy, "bat");
-  assert.equal(hit.snapshot.world.encounter.resolver2P, false);
+  assert.equal(hit.snapshot.world.encounter.resolver2P, true);
   await b.refresh(); // mesmo encontro, mesmo id, para os dois clientes
   assert.equal(b.snapshot.world.encounter.id, encounterId);
   assert.deepEqual(b.snapshot.world.encounter.participants.sort(), [a.playerId, b.playerId].sort());

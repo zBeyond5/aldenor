@@ -97,6 +97,8 @@
       if (id === "fragmento_da_brasa") return "Fragmento da Brasa";
       if (id === "pocao_maior") return "Poção Maior";
       if (id === "chave_da_mina") return "Chave da Mina";
+      if (typeof id === "string" && id.indexOf("amanhecer:") === 0)
+        return slotDef(id.split(":")[1]).label + " do Amanhecer";
       var c = catalogItem(id);
       return c ? c.name : id;
     }
@@ -120,7 +122,7 @@
       /* Fase 5: consumível de restauração acima do teto fica
          pendente para resgate, sem consumir a origem. */
       if (isRestorativeCatalogId(id) && !restorativeFits(1)) {
-        S.pendingLoot = id;
+        (S.pendingLoot ? (S.pendingLootQueue = S.pendingLootQueue || []).push(id) : S.pendingLoot = id);
         return { ok: false, pending: true,
           line: "Sua bolsa de restauração está cheia (" + restorativeCount() + "/" +
             RESTORATIVE_CAP + "): " + catalogName(id) +
@@ -132,7 +134,8 @@
       if (!c) return { ok: false, line: "" };
       if (c.slot) {
         if (S.inventory.length >= 500) {
-          S.pendingLoot = id;
+          if (S.pendingLoot) (S.pendingLootQueue = S.pendingLootQueue || []).push(id);
+          else S.pendingLoot = id;
           return { ok: false, pending: true,
             line: "Sua mochila está cheia: " + c.name + " ficou guardado para resgate — fale com Maren, Tomas ou Brann depois de abrir espaço." };
         }
@@ -148,13 +151,27 @@
     }
     function claimPendingLoot() {
       ensureLootState(); ensureBagState();
+      if (!S.pendingLoot && S.pendingLootQueue && S.pendingLootQueue.length)
+        S.pendingLoot = S.pendingLootQueue.shift();
       if (!S.pendingLoot) return null;
+      if (S.pendingLoot.indexOf("amanhecer:") === 0) {
+        if (S.inventory.length >= 500) return null;
+        var parts = S.pendingLoot.split(":");
+        var dit = makeItem(parts[1], Number(parts[2]), S.lvl);
+        S.pendingLoot = null;
+        S.inventory.push(dit); S.lastLoot = { item: dit };
+        if (S.pendingLootQueue && S.pendingLootQueue.length)
+          S.pendingLoot = S.pendingLootQueue.shift();
+        return "✦ Você resgatou: " + dit.name + " — " + RARITIES[dit.rarity].name + ".";
+      }
       if (isRestorativeCatalogId(S.pendingLoot)) {
         if (!restorativeFits(1)) return null; // resgate quando abrir espaço na bolsa
       } else if (S.inventory.length >= 500) return null;
       var id = S.pendingLoot;
       S.pendingLoot = null;
       var g = grantCatalogItem(id);
+      if (g.ok && !S.pendingLoot && S.pendingLootQueue && S.pendingLootQueue.length)
+        S.pendingLoot = S.pendingLootQueue.shift();
       return g.ok ? g.line : null;
     }
     /* Loot da Costa: normal 40% de um item; Rainha sempre um
@@ -163,26 +180,29 @@
       ensureLootState(); ensureBagState();
       S.lastLoot = null;
       if (dropsDisabled()) return null;
-      /* Fase 5: normal 40%, chefe e elite 100%, um equipamento por
-         sucesso, raridade nas faixas 55/25/12/6/2. */
-      if (!isBoss && !isElite && Math.random() >= 0.40) return null;
-      var rarity = rollRarityIdx();
-      var pool = pools && pools[enemyId] && pools[enemyId][String(rarity)];
-      if (pool && pool.length) {
-        var pick = pool[Math.floor(Math.random() * pool.length)];
-        return grantCatalogItem(pick);
-      }
-      var obt = S.obtained[String(rarity)];
-      var avail = DAWN_SLOTS.filter(function (sd) { return obt.indexOf(sd.id) < 0; });
-      if (!avail.length) {
+      // Missão 05: decisão do loot Tier 2 é do Core; concessão e
+      // apresentação seguem no cliente.
+      var d = AldenorCore.rollTier2LootOf(
+        { obtained: S.obtained }, enemyId, isBoss, pools, isElite,
+        { next: function () { return gameRng("loot"); } },
+        DAWN_SLOTS.map(function (sd) { return sd.id; }));
+      if (!d) return null;
+      if (d.kind === "catalog") return grantCatalogItem(d.pick);
+      if (d.kind === "fragment") {
         S.fragments++;
-        var fragInfo = { fragment: true, rarity: rarity, total: S.fragments };
+        var fragInfo = { fragment: true, rarity: d.rarity, total: S.fragments };
         S.lastLoot = fragInfo;
         return { ok: true, line: lootLines(fragInfo)[0] };
       }
-      var sd = avail[Math.floor(Math.random() * avail.length)];
-      var it = makeItem(sd.id, rarity, S.lvl);
-      obt.push(sd.id);
+      var it = makeItem(d.slot, d.rarity, S.lvl);
+      S.obtained[String(d.rarity)].push(d.slot);
+      if (S.inventory.length >= 500) {
+        var pendId = "amanhecer:" + d.slot + ":" + d.rarity;
+        if (S.pendingLoot) (S.pendingLootQueue = S.pendingLootQueue || []).push(pendId);
+        else S.pendingLoot = pendId;
+        return { ok: false, pending: true,
+          line: "Sua mochila está cheia: " + it.name + " ficou guardado para resgate — fale com Maren, Tomas ou Brann depois de abrir espaço." };
+      }
       S.inventory.push(it);
       S.lastLoot = { item: it };
       return { ok: true, item: it, line: lootLines(S.lastLoot)[0] };

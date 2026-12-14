@@ -13,14 +13,14 @@
     var saveSlots = [null, null, null];
     var saveConfirmSlot = -1, loadConfirmSlot = -1; // Fase 3: confirmação inline
     var lastValidSnapshot = null; // último snapshot válido da sessão (backup restaurável)
-    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","desafio","ngPlus"];
+    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","pendingLootQueue","desafio","ngPlus","rng"];
     /* Campos desconhecidos de um save importado são preservados e
        reexportados como vieram; as chaves conhecidas sempre vencem. */
     var extraSaveFields = {};
     function snapshot() {
       var o = {};
       Object.keys(extraSaveFields).forEach(function (k) { o[k] = extraSaveFields[k]; });
-      SAVE_KEYS.forEach(function (k) { o[k] = S[k]; });
+      SAVE_KEYS.forEach(function (k) { if (S[k] !== undefined) o[k] = S[k]; });
       return JSON.parse(JSON.stringify(o));
     }
     function cleanName(v) {
@@ -136,6 +136,10 @@
       if (p.pendingLoot !== undefined && p.pendingLoot !== null &&
           (typeof p.pendingLoot !== "string" || p.pendingLoot.length > 60))
         return bad("Save recusado: o campo “pendingLoot” está inválido.");
+      if (p.pendingLootQueue !== undefined &&
+          (!Array.isArray(p.pendingLootQueue) || p.pendingLootQueue.length > 100 ||
+           p.pendingLootQueue.some(function (x) { return typeof x !== "string" || x.length > 60; })))
+        return bad("Save recusado: o campo “pendingLootQueue” está inválido.");
       /* --- Capítulo II Fase 0: campos novos (opcionais no v3/v2;
          quando presentes, validados como vieram) --- */
       if (p.player !== undefined) {
@@ -420,6 +424,7 @@
     }
     function applySave(o) {
       if (!o || typeof o !== "object" || typeof o.lvl !== "number") throw new Error("save inválido");
+      newGame(); // Missão 06.1 (B3): defaults primeiro, sem herdar a sessão
       SAVE_KEYS.forEach(function (k) { if (o[k] !== undefined) S[k] = o[k]; });
       extraSaveFields = {};
       Object.keys(o).forEach(function (k) {
@@ -448,7 +453,14 @@
         }
         else { it.name = slotDef(it.slot).label + " do Amanhecer"; delete it.catalogId; delete it.grade; }
       });
-      if (S.pendingLoot && !catalogItem(S.pendingLoot)) S.pendingLoot = null;
+      var pendOk = function (id) { return !!catalogItem(id) ||
+        id === "elixir_mp" || id === "pocao_maior" ||
+        (typeof id === "string" && id.indexOf("amanhecer:") === 0); };
+      if (S.pendingLoot && !pendOk(S.pendingLoot)) S.pendingLoot = null;
+      if (Array.isArray(S.pendingLootQueue))
+        S.pendingLootQueue = S.pendingLootQueue.filter(pendOk);
+      if (!S.pendingLoot && S.pendingLootQueue && S.pendingLootQueue.length)
+        S.pendingLoot = S.pendingLootQueue.shift();
       /* Retomada fora de Pedraverde com a cerimônia concluída implica
          a saída: materializa a marca antes de ativar o estado. */
       if (ceremonyDone() && !inVillageArea()) registerVillageExit();
@@ -645,6 +657,7 @@
       try {
         // encodeSaveV4() relê o mesmo estado síncrono validado acima;
         // o envelope v4 + CRC32 é idêntico ao do código exportado.
+        rotateAutosaveBackup();
         window.localStorage.setItem(AUTOSAVE_KEY, encodeSaveV4());
       } catch (e) {
         // Falha de escrita: o save válido anterior continua guardado, o
@@ -721,7 +734,11 @@
       try { raw = window.localStorage.getItem(AUTOSAVE_KEY); } catch (e) { return { ok: false, unavailable: true, error: unav }; }
       if (!raw) return { ok: false, empty: true };
       var res = decodeSave(raw);
-      if (!res.ok) return { ok: false, error: "Save automático ignorado: " + res.error + " Nada foi apagado do seu progresso." };
+      if (!res.ok) {
+        var backup = readAutosaveBackup();
+        if (backup) return backup;
+        return { ok: false, error: "Save automático ignorado: " + res.error + " Nada foi apagado do seu progresso." };
+      }
       try {
         var env = JSON.parse(b64Decode(raw));
         if (!env || !env.meta || env.meta.game !== "aldenor")
@@ -739,7 +756,34 @@
       try {
         window.localStorage.removeItem(AUTOSAVE_KEY);
         window.localStorage.removeItem(AUTOSAVE_TIME_KEY);
+        AUTOSAVE_BACKUP_KEYS.forEach(function (k) { window.localStorage.removeItem(k); });
       } catch (e) { /* armazenamento bloqueado: nada a apagar */ }
+    }
+    /* CORE Fase 5: backups rotativos verificáveis. Antes de
+       sobrescrever o autosave, o conteúdo atual — se decodificar
+       válido — desce para o anel .bak1..bak3. Leitura com autosave
+       corrompido tenta os backups do mais novo ao mais antigo. */
+    var AUTOSAVE_BACKUP_KEYS = [AUTOSAVE_KEY + ".bak1", AUTOSAVE_KEY + ".bak2", AUTOSAVE_KEY + ".bak3"];
+    function rotateAutosaveBackup() {
+      try {
+        var current = window.localStorage.getItem(AUTOSAVE_KEY);
+        if (!current || !decodeSave(current).ok) return;
+        for (var i = AUTOSAVE_BACKUP_KEYS.length - 1; i > 0; i--) {
+          var prev = window.localStorage.getItem(AUTOSAVE_BACKUP_KEYS[i - 1]);
+          if (prev) window.localStorage.setItem(AUTOSAVE_BACKUP_KEYS[i], prev);
+        }
+        window.localStorage.setItem(AUTOSAVE_BACKUP_KEYS[0], current);
+      } catch (e) { /* backup é proteção extra; nunca bloqueia o save */ }
+    }
+    function readAutosaveBackup() {
+      for (var i = 0; i < AUTOSAVE_BACKUP_KEYS.length; i++) {
+        var raw = null;
+        try { raw = window.localStorage.getItem(AUTOSAVE_BACKUP_KEYS[i]); } catch (e) { return null; }
+        if (!raw) continue;
+        var res = decodeSave(raw);
+        if (res.ok) return { ok: true, payload: res.payload, recovered: true, backup: i + 1 };
+      }
+      return null;
     }
     var HUD_ELS = null, HUD_LAST = {};
     function hudSet(key, el, value) {

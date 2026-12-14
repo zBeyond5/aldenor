@@ -1,4 +1,4 @@
-# Aldenor Coop — servidor local (Missões 01–02)
+# Aldenor Coop — servidor local (Missões 01–03)
 
 Fundação autoritativa local, sem deploy/gasto. Wrangler/Miniflare não
 estavam disponíveis offline: o contrato roda num servidor Node real
@@ -111,3 +111,41 @@ com aprovação do proprietário. Atenção: `worker.js` ainda não injeta
 os dados de mundo (precisa empacotar a fonte do mapa ou os dados
 parseados no bundle); sem injeção, comandos de exploração são
 rejeitados com erro explícito em vez de inventar mapa.
+
+## Missão 03 — combate cooperativo autoritativo
+Motor de rodada em `core/coop-combat.js` (PLAN → LOCK → RESOLVE, dois
+heróis por ID, distância por relação, intenção com alvo anunciado),
+reutilizando dano/classes/status/loot/recompensas do Core sem executar
+o resolvedor solo duas vezes. Comando `battle.choose
+{battleId, roundId, action, targetId?, allyId?, skill?, item?, confirm}`:
+escolha alterável até confirmar, sem consumir recurso no PLAN; revisão
+global defasada é revalidada pelo contexto da rodada (escolhas
+simultâneas não se bloqueiam); ao travar os dois, o servidor resolve
+(proteção/defesa → distância → suporte/resgate → ataques por prioridade
+de classe com desempate alternado → uma fase inimiga → ticks) e liquida
+uma única vez (XP/ouro/loot/pity/pendingLoot/level-up individuais,
+flags/Fragmentos coletivos). Mecânicas P0: Proteger aliado (redireciona
+com mitigação ×0,65, circular anula), Sincronia 0–5 + Golpe em Dupla
+(custa 3, exige os dois no mesmo alvo), Resgate com poção/elixir
+(1×/jogador/batalha), fuga conjunta (uma resolução; proposta sozinha
+vira defesa). Parâmetros coop separados do solo (`COOP_PARAMS`:
+HP inimigo ×1,6, chefe ×1,5).
+Autoridade (Fase 0): snapshot público sem RNG/recibos; toda mutação
+roda sobre clone e só confirma após persistir (falha = nada muda,
+retransmissão com o mesmo ID recebe o recibo); conexão SSE antiga não
+pausa a sessão atual (geração por jogador); autosave solo suspenso com
+sessão coop ativa. Fixtures de chefe (`room.startFixtureEncounter`,
+só testes/dev, nunca HTTP) cobrem Rei/Malachar/Harpia/Forjador
+(invocação e transição inclusas) — declaradas como fixture, não
+progressão. Prova: `node --test tests/coop-combat.test.js` (inclui
+simulações das 15 combinações de classe contra a Harpia Rainha,
+fixture nível 6) e `node server/e2e-coop.mjs` (dois BrowserContexts,
+capturas em `~/workspace/aldenor-40/missao03-*.png`).
+
+## Handoff Missão 04 — campanha cooperativa completa
+Progressão de campanha coop (missões/diálogos com efeitos, cerimônia de
+classes, rotas Costa/Minas e encontros fixos, loja individual, baús e
+portais coletivos), calibragem de balanceamento com playtest real
+(patrulheiro+patrulheiro é a dupla mais lenta nas simulações), relógio
+de fase no servidor, preflight Cloudflare (conta/cotas/CORS/WebSocket
+hibernation, dados de mundo no bundle do Worker) com aprovação.

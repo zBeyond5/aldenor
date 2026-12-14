@@ -21,11 +21,21 @@ export class RemoteGameAdapter {
     Object.assign(this, r); this.campaignId = campaignId; return r;
   }
   ready() { return this.call(`/campaigns/${this.campaignId}/ready`, { token: this.token }); }
-  command(type, payload) {
+  command(type, payload, id) {
+    // ID estável opcional: retransmissão crítica reusa o mesmo ID e
+    // recebe o recibo original, sem reaplicar (Missão 03 Fase 0).
     return this.call(`/campaigns/${this.campaignId}/command`, {
       token: this.token,
-      body: { id: "cmd-" + Math.random().toString(36).slice(2) + Date.now(), actorId: this.playerId, type, payload, revision: this.snapshot.revision },
+      body: { id: id || "cmd-" + Math.random().toString(36).slice(2) + Date.now(),
+        actorId: this.playerId, type, payload, revision: this.snapshot.revision },
     });
+  }
+  /** Escolha de PLAN da batalha coop atual. */
+  battleChoose(action, extra = {}, id) {
+    const enc = this.snapshot.world.encounter;
+    return this.command("battle.choose", {
+      battleId: enc.id, roundId: enc.battle.round, action, confirm: true, ...extra,
+    }, id);
   }
   async refresh() {
     const r = await this.call(`/campaigns/${this.campaignId}/snapshot`, { method: "GET", token: this.token });
