@@ -391,6 +391,8 @@
       g.fillStyle = "#FFF6DE"; g.strokeStyle = "#17212B"; g.lineWidth = 1.2;
       g.beginPath(); g.moveTo(6, 0); g.lineTo(-4, -4); g.lineTo(-2, 0); g.lineTo(-4, 4); g.closePath();
       g.fill(); g.stroke(); g.restore();
+      // coop ?coop=1: marcador do parceiro + ping (no-op sem flag)
+      if (window.__ALDENOR_COOP__) window.__ALDENOR_COOP__.drawMinimapMarker(g, T);
       var region = REGION_NAMES[regionAtHero()] || "PEDRAVERDE";
       var rel = document.getElementById("minimapRegion");
       if (rel && rel.textContent !== region) rel.textContent = region;

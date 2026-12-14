@@ -4,13 +4,17 @@
 import { createServer } from "node:http";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as room from "./room.js";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const secret = () => randomBytes(24).toString("hex");
+// Mapas reais do jogo solo, parseados em runtime (sem cópia divergente).
+const DEFAULT_MAP_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "game", "00-mapas-e-sprites.js");
 
-export function startServer({ port = 8787, dataDir = join(process.cwd(), "server", "data") } = {}) {
+export function startServer({ port = 8787, dataDir = join(process.cwd(), "server", "data"), seed, mapPath = DEFAULT_MAP_PATH } = {}) {
+  room.setWorldData(room.parseWorldData(readFileSync(mapPath, "utf8")));
   mkdirSync(dataDir, { recursive: true });
   const campaigns = new Map(); // id -> state
   const listeners = new Map(); // id -> Set<res>
@@ -18,7 +22,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
   function load(id) {
     if (campaigns.has(id)) return campaigns.get(id);
     if (!existsSync(file(id))) return null;
-    const s = JSON.parse(readFileSync(file(id), "utf8"));
+    const s = room.normalizeState(JSON.parse(readFileSync(file(id), "utf8")));
     campaigns.set(id, s); return s;
   }
   function persist(state) {
@@ -40,7 +44,8 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
 
     if (req.method === "POST" && url.pathname === "/campaigns") {
       const id = randomUUID();
-      const state = room.newCampaign(id, randomBytes(4).readUInt32LE());
+      // seed injetável só p/ testes determinísticos; produção = aleatório.
+      const state = room.newCampaign(id, seed === undefined ? randomBytes(4).readUInt32LE() : seed >>> 0);
       const playerId = "p-" + randomUUID().slice(0, 8);
       const token = secret(), recovery = secret(), invite = secret();
       room.addPlayer(state, { playerId, name: data.name, tokenHash: hash(token), recoveryHash: hash(recovery) });
@@ -97,7 +102,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
     if (req.method === "POST" && action === "command") {
       if (data.actorId !== player.id) return send(res, 403, { ok: false, error: "ator forjado" });
       const before = JSON.stringify(state);
-      const r = room.applyCommand(state, data);
+      const r = room.applyCommand(state, data, Date.now());
       if (r.ok && !r.duplicate) { persist(state); broadcast(state.id, { type: "events", revision: r.revision, events: r.events, snapshot: room.snapshot(state) }); }
       else if (!r.ok && JSON.stringify(state) !== before) return send(res, 500, { ok: false, error: "mutação em rejeição" });
       return send(res, r.ok ? 200 : 409, { ...r, snapshot: room.snapshot(state) });

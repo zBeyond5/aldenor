@@ -1,9 +1,190 @@
 // Lógica autoritativa da campanha cooperativa (pura, sem DOM/transporte).
 // Usada pelo servidor Node local e pelo Durable Object (worker.js).
+//
+// Missão 02 — exploração cooperativa sobre os mapas reais do jogo solo.
+// Os dados de mundo NÃO são copiados para cá: parseWorldData() extrai as
+// declarações literais de src/game/00-mapas-e-sprites.js (MAP..MAP5,
+// HOUSES, NPCS, CHEST, CRYPT_DOOR, MUSHROOMS, COSTA_NPCS, MINAS_NPCS,
+// pontos fixos etc.) com um parser de literais próprio (sem eval), e o
+// hospedeiro injeta o resultado via setWorldData() na inicialização
+// (node-server.js lê o arquivo em runtime). Sem dados injetados, os
+// comandos de exploração são rejeitados — nunca inventam mapa.
 import { GameRng } from "../core/rng.js";
 
 export const PROTOCOL_VERSION = 1;
-const GRID = 32; // fatia discreta de Pedraverde (movimento validado)
+export const MOVE_RATE_MS = 120; // cadência mínima entre passos aceitos
+
+/* ---------- Parser de literais do arquivo de mapas ---------- */
+// Subconjunto de JS usado nas declarações de dados: arrays, objetos com
+// chaves identificadoras, strings, números, booleanos, null e referências
+// a constantes já parseadas (ex.: map: MINAS_MAP_ID em MINAS_POINTS).
+function parseLiteral(src, pos, env) {
+  let i = pos;
+  const skip = () => {
+    for (;;) {
+      while (i < src.length && /\s/.test(src[i])) i++;
+      if (src.startsWith("//", i)) { while (i < src.length && src[i] !== "\n") i++; }
+      else if (src.startsWith("/*", i)) { const e = src.indexOf("*/", i); if (e < 0) throw new Error("comentário não fechado"); i = e + 2; }
+      else return;
+    }
+  };
+  function value() {
+    skip();
+    const c = src[i];
+    if (c === "[") {
+      i++; const arr = [];
+      for (;;) { skip(); if (src[i] === "]") { i++; return arr; }
+        arr.push(value()); skip(); if (src[i] === ",") i++; }
+    }
+    if (c === "{") {
+      i++; const obj = {};
+      for (;;) { skip(); if (src[i] === "}") { i++; return obj; }
+        let key;
+        if (src[i] === '"' || src[i] === "'") key = value();
+        else { const m = /^[A-Za-z_$][\w$]*/.exec(src.slice(i)); if (!m) throw new Error("chave inválida em " + i); key = m[0]; i += m[0].length; }
+        skip(); if (src[i] !== ":") throw new Error("esperado ':' em " + i); i++;
+        obj[key] = value(); skip(); if (src[i] === ",") i++; }
+    }
+    if (c === '"' || c === "'") {
+      const quote = c; let j = i + 1;
+      while (j < src.length && src[j] !== quote) { if (src[j] === "\\") j++; j++; }
+      if (j >= src.length) throw new Error("string não fechada em " + i);
+      const raw = src.slice(i, j + 1); i = j + 1;
+      return quote === '"' ? JSON.parse(raw) : raw.slice(1, -1).replace(/\\'/g, "'");
+    }
+    const num = /^-?\d+(\.\d+)?/.exec(src.slice(i));
+    if (num && /[\d-]/.test(c)) { i += num[0].length; return Number(num[0]); }
+    const id = /^[A-Za-z_$][\w$]*/.exec(src.slice(i));
+    if (id) {
+      i += id[0].length;
+      if (id[0] === "true") return true;
+      if (id[0] === "false") return false;
+      if (id[0] === "null") return null;
+      if (id[0] in env) return env[id[0]];
+      throw new Error("identificador desconhecido nos dados de mapa: " + id[0]);
+    }
+    throw new Error("literal inesperado em " + i + ": " + src.slice(i, i + 20));
+  }
+  return value();
+}
+
+function extractVar(src, name, env) {
+  const m = new RegExp("\\bvar\\s+" + name + "\\s*=").exec(src);
+  if (!m) throw new Error("declaração não encontrada no arquivo de mapas: " + name);
+  return parseLiteral(src, m.index + m[0].length, env);
+}
+
+/** Extrai e valida os dados reais de mundo do texto de 00-mapas-e-sprites.js. */
+export function parseWorldData(src) {
+  if (typeof src !== "string" || !src) throw new Error("fonte de mapas vazia");
+  const colsM = /\bCOLS\s*=\s*(\d+)/.exec(src), rowsM = /\bROWS\s*=\s*(\d+)/.exec(src);
+  if (!colsM || !rowsM) throw new Error("COLS/ROWS não encontrados no arquivo de mapas");
+  const cols = Number(colsM[1]), rows = Number(rowsM[1]);
+  const env = {};
+  for (const name of ["COSTA_MAP_ID", "MINAS_MAP_ID", "CORACAO_MAP_ID"]) env[name] = extractVar(src, name, env);
+  const data = { cols, rows };
+  for (const name of ["MAP", "MAP2", "MAP3", "MAP4", "MAP5", "HOUSES", "NPCS", "CHEST",
+    "CRYPT_DOOR", "KING_POS", "CRYPT_CHEST", "MUSHROOMS", "COSTA_NPCS", "COSTA_POINTS",
+    "MINAS_NPCS", "MINAS_POINTS"]) data[name] = extractVar(src, name, env);
+  for (const name of ["MAP", "MAP2", "MAP3", "MAP4", "MAP5"]) {
+    const map = data[name];
+    if (!Array.isArray(map) || map.length !== rows ||
+        map.some((r) => typeof r !== "string" || r.length > cols))
+      throw new Error(name + " não é uma grade " + cols + "x" + rows);
+    // Normalização declarada: a linha 12 do MAP5 tem 28 chars no arquivo
+    // solo; o servidor completa com parede sólida ("T") em vez de tratar
+    // o vazio como andável. Nenhuma outra linha diverge de 30.
+    data[name] = map.map((r) => r.padEnd(cols, "T"));
+  }
+  for (const name of ["NPCS", "COSTA_NPCS", "MINAS_NPCS"])
+    for (const n of data[name])
+      if (!n || typeof n.id !== "string" || !Number.isInteger(n.x) || !Number.isInteger(n.y))
+        throw new Error("NPC inválido em " + name);
+  // Saída da Cripta: tile X do MAP2 (gatilho exitCrypt do solo).
+  let cryptExit = null;
+  data.MAP2.forEach((row, y) => { const x = row.indexOf("X"); if (x >= 0) cryptExit = { x, y }; });
+  if (!cryptExit) throw new Error("tile de saída X não encontrado no MAP2");
+  data.cryptExit = cryptExit;
+  data.regions = {
+    vila: { id: "vila", map: data.MAP, npcs: data.NPCS },
+    cripta: { id: "cripta", map: data.MAP2, npcs: [] },
+    [env.COSTA_MAP_ID]: { id: env.COSTA_MAP_ID, map: data.MAP3, npcs: data.COSTA_NPCS },
+    [env.MINAS_MAP_ID]: { id: env.MINAS_MAP_ID, map: data.MAP4, npcs: data.MINAS_NPCS },
+    [env.CORACAO_MAP_ID]: { id: env.CORACAO_MAP_ID, map: data.MAP5, npcs: [] },
+  };
+  data.costaId = env.COSTA_MAP_ID; data.minasId = env.MINAS_MAP_ID; data.coracaoId = env.CORACAO_MAP_ID;
+  return data;
+}
+
+let WORLD = null;
+export function setWorldData(data) {
+  if (!data || !data.regions || !data.regions.vila || !data.regions.cripta)
+    throw new Error("dados de mundo inválidos (use parseWorldData)");
+  WORLD = data;
+  return WORLD;
+}
+export const getWorldData = () => WORLD;
+
+/* ---------- Colisão (paridade com isBlocked do solo) ---------- */
+export function tileAt(regionId, x, y) {
+  const region = WORLD && WORLD.regions[regionId];
+  if (!region || x < 0 || y < 0 || x >= WORLD.cols || y >= WORLD.rows) return "T";
+  return region.map[y][x] || "T";
+}
+
+/**
+ * Réplica das regras de isBlocked (src/game/15-movimento-e-interacao.js)
+ * sobre os dados parseados. Diferenças declaradas: entidades de encontro
+ * fixo da Costa/Minas (costaEncounterAt/minasEncounterAt) vivem fora do
+ * arquivo de mapas e ainda não bloqueiam no servidor; companheiros nunca
+ * colidem entre si (decisão coop).
+ */
+export function isBlockedIn(regionId, x, y, flags = {}) {
+  const t = tileAt(regionId, x, y);
+  if (t === "T" || t === "W" || t === "C") return true;
+  if (!WORLD) return true;
+  if (regionId === WORLD.minasId || regionId === WORLD.coracaoId) {
+    if (t === "F" || t === "o" || t === "D") return true;
+    if (regionId === WORLD.minasId)
+      for (const n of WORLD.MINAS_NPCS) if (n.x === x && n.y === y) return true;
+    for (const pt of Object.values(WORLD.MINAS_POINTS))
+      if (pt.map === regionId && pt.x === x && pt.y === y) return true;
+    return false;
+  }
+  if (regionId === "cripta") {
+    if (!flags.kingDead && x === WORLD.KING_POS.x && y === WORLD.KING_POS.y) return true;
+    if (x === WORLD.CRYPT_CHEST.x && y === WORLD.CRYPT_CHEST.y) return true;
+    return false;
+  }
+  if (regionId === WORLD.costaId) {
+    for (const n of WORLD.COSTA_NPCS) if (n.x === x && n.y === y) return true;
+    for (const pt of Object.values(WORLD.COSTA_POINTS)) if (pt.x === x && pt.y === y) return true;
+    return false;
+  }
+  // Pedraverde (vila)
+  for (const h of WORLD.HOUSES)
+    if (x >= h.x && x <= h.x + 2 && y >= h.y && y <= h.y + 1) return true;
+  if (x === WORLD.CHEST.x && y === WORLD.CHEST.y) return true;
+  if (x === WORLD.CRYPT_DOOR.x && y === WORLD.CRYPT_DOOR.y) return true;
+  const taken = flags.mushTaken || [];
+  for (let i = 0; i < WORLD.MUSHROOMS.length; i++)
+    if (!taken[i] && WORLD.MUSHROOMS[i].x === x && WORLD.MUSHROOMS[i].y === y) return true;
+  for (const n of WORLD.NPCS) if (n.x === x && n.y === y) return true;
+  return false;
+}
+export const isBlocked = (state, x, y) => isBlockedIn(state.world.region, x, y, state.world.flags);
+
+/* ---------- Estado da campanha ---------- */
+// Spawns reais do solo: Pedraverde (5,17) dir down (06-estado), segundo
+// herói ao lado (6,17); Cripta (15,17) dir up (enterCrypt), segundo (16,17).
+// Retorno da Cripta pousa à esquerda do mausoléu (exitCrypt): CRYPT_DOOR-1,
+// segundo herói um tile a mais a oeste.
+const SPAWNS = {
+  vila: [{ x: 5, y: 17, dir: "down" }, { x: 6, y: 17, dir: "down" }],
+  cripta: [{ x: 15, y: 17, dir: "up" }, { x: 16, y: 17, dir: "up" }],
+};
+const TUNICS = ["#364B5B", "#69547C"]; // placeholder de aparência por slot
+const GRACE_STEPS = 5; // como enterCrypt/exitCrypt do solo
 
 function canonical(v) {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
@@ -15,21 +196,48 @@ export const fingerprintOf = (cmd) => canonical([cmd.actorId, cmd.type, cmd.payl
 export function newCampaign(id, seed) {
   return {
     coopVersion: 1, id, revision: 0, phase: "lobby",
-    world: { region: "pedraverde", flags: {}, fragments: [] },
+    world: {
+      region: "vila", flags: {}, fragments: [], chapter: 1,
+      travel: null, encounter: null, dialogue: null, ping: null, grace: GRACE_STEPS,
+    },
     players: {}, invite: null, receipts: {},
     rng: new GameRng(seed >>> 0).serialize(),
   };
 }
 
+/** Completa campos novos em estados persistidos por versões anteriores. */
+export function normalizeState(state) {
+  const w = state.world || (state.world = {});
+  if (w.region === "pedraverde" || !w.region) w.region = "vila";
+  w.flags = w.flags || {}; w.fragments = w.fragments || [];
+  if (!Number.isInteger(w.chapter)) w.chapter = 1;
+  for (const k of ["travel", "encounter", "dialogue", "ping"]) if (!(k in w)) w[k] = null;
+  if (!Number.isInteger(w.grace)) w.grace = GRACE_STEPS;
+  Object.values(state.players || {}).forEach((p, i) => {
+    if (!Number.isInteger(p.slot)) p.slot = i;
+    if (!p.pos) p.pos = { x: SPAWNS.vila[p.slot].x, y: SPAWNS.vila[p.slot].y };
+    if (!p.dir) p.dir = "down";
+    if (!p.appearance) p.appearance = { tunic: TUNICS[p.slot] || TUNICS[0] };
+    if (!p.presence) p.presence = "explore";
+    if (!("lastMoveAt" in p)) p.lastMoveAt = null;
+  });
+  if (w.encounter && state.phase === "active") state.phase = "encounter";
+  return state;
+}
+
 const err = (error) => ({ ok: false, error });
 const playerCount = (s) => Object.keys(s.players).length;
+const bySlot = (s) => Object.values(s.players).sort((a, b) => a.slot - b.slot);
 
 export function addPlayer(state, { playerId, name, tokenHash, recoveryHash }) {
   if (playerCount(state) >= 2) return err("campanha cheia (dupla privada)");
   if (state.players[playerId]) return err("jogador já existe");
+  const slot = playerCount(state);
+  const spawn = SPAWNS.vila[slot];
   state.players[playerId] = {
-    id: playerId, name: String(name || "Herói").slice(0, 24), ready: false, connected: true,
-    tokenHash, recoveryHash, pos: { x: 5 + playerCount(state), y: 5 },
+    id: playerId, slot, name: String(name || "Herói").slice(0, 24), ready: false, connected: true,
+    tokenHash, recoveryHash, pos: { x: spawn.x, y: spawn.y }, dir: spawn.dir,
+    appearance: { tunic: TUNICS[slot] }, presence: "explore", lastMoveAt: null,
     level: 1, hp: 32, maxHp: 32, mp: 10, maxMp: 10, gold: 0, inventory: [], pity: {},
   };
   state.revision++;
@@ -64,9 +272,15 @@ export function recover(state, recoveryHash, newTokenHash) {
 
 function refreshPhase(state) {
   const ps = Object.values(state.players);
-  if (state.phase === "lobby" && ps.length === 2 && ps.every((p) => p.ready)) state.phase = "active";
-  else if (state.phase === "active" && ps.some((p) => !p.connected)) state.phase = "paused";
-  else if (state.phase === "paused" && ps.every((p) => p.connected)) state.phase = "active";
+  if (state.phase === "lobby") {
+    if (ps.length === 2 && ps.every((p) => p.ready))
+      state.phase = state.world.encounter ? "encounter" : "active";
+    return;
+  }
+  // Desconexão pausa qualquer fase jogável; reconexão retoma onde estava
+  // (inclusive encontro ativo, que continua o mesmo).
+  state.phase = ps.some((p) => !p.connected) ? "paused"
+    : state.world.encounter ? "encounter" : "active";
 }
 
 export function setReady(state, playerId) {
@@ -82,38 +296,150 @@ export function setConnected(state, playerId, connected) {
   return { ok: true, phase: state.phase };
 }
 
+/* ---------- Comandos ---------- */
+const exactKeys = (pl, keys) => !!pl && typeof pl === "object" && !Array.isArray(pl) &&
+  Object.keys(pl).length === keys.length && keys.every((k) => k in pl);
 const SCHEMAS = {
-  "explore.move": (pl) => pl && Number.isInteger(pl.dx) && Number.isInteger(pl.dy) &&
-    Math.abs(pl.dx) + Math.abs(pl.dy) === 1,
+  "explore.move": (pl) => exactKeys(pl, ["dx", "dy"]) && Number.isInteger(pl.dx) &&
+    Number.isInteger(pl.dy) && Math.abs(pl.dx) + Math.abs(pl.dy) === 1,
+  "travel.request": (pl) => exactKeys(pl, ["to"]) && (pl.to === "vila" || pl.to === "cripta"),
+  "travel.confirm": (pl) => pl === undefined || exactKeys(pl, []),
+  "npc.interact": (pl) => exactKeys(pl, ["npcId"]) && typeof pl.npcId === "string" &&
+    pl.npcId.length >= 1 && pl.npcId.length <= 40,
+  "explore.ping": (pl) => exactKeys(pl, ["x", "y"]) && Number.isInteger(pl.x) && Number.isInteger(pl.y),
+  "presence.set": (pl) => exactKeys(pl, ["presence"]) &&
+    (pl.presence === "menu" || pl.presence === "explore"),
+};
+// Comandos que exigem o mundo jogável (não lobby/pausa/encontro):
+const EXPLORE_COMMANDS = new Set(["explore.move", "travel.request", "travel.confirm", "npc.interact"]);
+const NEEDS_WORLD = new Set(["explore.move", "travel.request", "travel.confirm", "npc.interact", "explore.ping"]);
+const NEEDS_PRESENCE_EXPLORE = new Set(["explore.move", "travel.request", "travel.confirm", "npc.interact"]);
+
+const manhattan = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+// Portal da região atual: mausoléu (vila) ou tile X de saída (cripta).
+const portalOf = (region) => region === "vila" ? WORLD.CRYPT_DOOR
+  : region === "cripta" ? WORLD.cryptExit : null;
+const nearPortal = (state, player) => {
+  const portal = portalOf(state.world.region);
+  return !!portal && manhattan(player.pos, portal) <= 1;
 };
 
-/** Aplica comando autoritativo. Rejeição não muta nem consome RNG. */
-export function applyCommand(state, cmd) {
-  if (!cmd || typeof cmd.id !== "string" || !cmd.id) return err("comando sem id");
+/**
+ * Aplica comando autoritativo. `now` é o relógio injetado pelo hospedeiro
+ * (ms); só o rate limit de movimento o usa. Rejeição não muta o estado
+ * nem consome RNG; duplicado devolve o recibo original.
+ */
+export function applyCommand(state, cmd, now = Date.now()) {
+  if (!cmd || typeof cmd.id !== "string" || !cmd.id || cmd.id.length > 128) return err("comando sem id válido");
   const fp = fingerprintOf(cmd);
   const prior = state.receipts[cmd.id];
   if (prior) {
     if (prior.fingerprint !== fp) return err("id reutilizado com payload diferente");
     return { ...prior.result, duplicate: true };
   }
-  const player = state.players[cmd.actorId];
+  const player = typeof cmd.actorId === "string" ? state.players[cmd.actorId] : null;
   if (!player) return err("ator desconhecido");
   if (!SCHEMAS[cmd.type] || !SCHEMAS[cmd.type](cmd.payload)) return err("schema inválido");
-  if (cmd.revision !== state.revision) return err("revisão obsoleta: " + state.revision);
-  if (state.phase !== "active") return err("sessão não ativa (" + state.phase + ")");
+  if (!Number.isInteger(cmd.revision) || cmd.revision !== state.revision)
+    return err("revisão obsoleta: " + state.revision);
   if (!player.connected) return err("jogador desconectado");
+  if (EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active")
+    return err(state.phase === "encounter"
+      ? "encontro ativo (resolução 2P pendente)" : "sessão não ativa (" + state.phase + ")");
+  if (!EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active" && state.phase !== "encounter")
+    return err("sessão não ativa (" + state.phase + ")");
+  if (NEEDS_WORLD.has(cmd.type) && !WORLD) return err("dados de mundo não carregados no servidor");
+  if (NEEDS_PRESENCE_EXPLORE.has(cmd.type) && player.presence !== "explore")
+    return err("jogador no menu (presence.set explore para agir)");
 
-  const rng = GameRng.deserialize(state.rng);
+  const pl = cmd.payload || {};
+  const world = state.world;
   const events = [];
-  if (cmd.type === "explore.move") {
-    const nx = player.pos.x + cmd.payload.dx, ny = player.pos.y + cmd.payload.dy;
-    if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) return err("fora da área");
+  const nextRevision = state.revision + 1;
+
+  if (cmd.type === "presence.set") {
+    player.presence = pl.presence;
+    events.push({ type: "presence.changed", playerId: player.id, presence: pl.presence });
+  } else if (cmd.type === "explore.ping") {
+    if (pl.x < 0 || pl.y < 0 || pl.x >= WORLD.cols || pl.y >= WORLD.rows)
+      return err("ping fora do mapa");
+    world.ping = { x: pl.x, y: pl.y, by: player.id, revision: nextRevision };
+    events.push({ type: "explore.pinged", ping: { ...world.ping } });
+  } else if (cmd.type === "npc.interact") {
+    const npc = (WORLD.regions[world.region]?.npcs || []).find((n) => n.id === pl.npcId);
+    if (!npc) return err("NPC inexistente nesta região");
+    if (manhattan(player.pos, npc) > 1) return err("longe demais do NPC");
+    // Diálogo coletivo acompanhado: um por vez, visível aos dois no
+    // snapshot; novo interagir (nova revisão) substitui o anterior.
+    // Texto/efeitos do grafo solo são missão futura.
+    world.dialogue = { npcId: npc.id, name: npc.name, region: world.region, startedBy: player.id, revision: nextRevision };
+    events.push({ type: "npc.dialogue", dialogue: { ...world.dialogue } });
+  } else if (cmd.type === "travel.request") {
+    if (world.travel) return err("travessia já aguardando confirmação");
+    if (pl.to === world.region) return err("já estão nesta região");
+    if (!portalOf(world.region)) return err("rota indisponível a partir de " + world.region);
+    if (!nearPortal(state, player)) return err("longe do portal (mausoléu/saída)");
+    world.travel = { from: world.region, to: pl.to, requestedBy: player.id, confirmations: [player.id], revision: nextRevision };
+    events.push({ type: "travel.requested", travel: { ...world.travel } });
+  } else if (cmd.type === "travel.confirm") {
+    const travel = world.travel;
+    if (!travel) return err("nenhuma travessia aguardando confirmação");
+    if (travel.confirmations.includes(player.id)) return err("já confirmou; aguardando o companheiro");
+    const requester = state.players[travel.requestedBy];
+    if (!requester || !nearPortal(state, requester))
+      return err("quem pediu saiu de perto do portal");
+    // Atômico: região, posições, direção e graça mudam juntos; diálogo e
+    // ping da região anterior não atravessam.
+    const from = world.region;
+    world.region = travel.to;
+    world.travel = null; world.dialogue = null; world.ping = null; world.grace = GRACE_STEPS;
+    const spawns = travel.to === "cripta" ? SPAWNS.cripta
+      : [{ x: WORLD.CRYPT_DOOR.x - 1, y: WORLD.CRYPT_DOOR.y, dir: "down" },
+         { x: WORLD.CRYPT_DOOR.x - 2, y: WORLD.CRYPT_DOOR.y, dir: "down" }];
+    for (const p of bySlot(state)) {
+      const s = spawns[p.slot];
+      p.pos = { x: s.x, y: s.y }; p.dir = s.dir; p.lastMoveAt = null;
+    }
+    events.push({ type: "travel.completed", from, to: travel.to, region: world.region,
+      positions: Object.fromEntries(bySlot(state).map((p) => [p.id, { ...p.pos, dir: p.dir }])) });
+  } else if (cmd.type === "explore.move") {
+    const nx = player.pos.x + pl.dx, ny = player.pos.y + pl.dy;
+    if (isBlocked(state, nx, ny)) return err("caminho bloqueado");
+    if (player.lastMoveAt !== null && now - player.lastMoveAt < MOVE_RATE_MS)
+      return err("movimento rápido demais (rate limit " + MOVE_RATE_MS + "ms)");
     player.pos = { x: nx, y: ny };
-    const roll = rng.next("encounters"); // RNG do servidor, só em comando aceito
-    events.push({ type: "player.moved", playerId: player.id, pos: { ...player.pos }, encounterRoll: roll });
+    player.dir = pl.dx < 0 ? "left" : pl.dx > 0 ? "right" : pl.dy < 0 ? "up" : "down";
+    player.lastMoveAt = now;
+    const tile = tileAt(world.region, nx, ny);
+    events.push({ type: "player.moved", playerId: player.id, pos: { ...player.pos }, dir: player.dir, tile });
+    // Encontro do servidor (paridade solo): graça consome o passo sem
+    // roll; grama f da vila 16% (taxa diurna — servidor ainda não tem
+    // relógio de fase), piso c da cripta 15%. RNG só em passo aceito
+    // sobre tile de encontro após a graça.
+    if (world.grace > 0) world.grace--;
+    else if ((world.region === "vila" && tile === "f") || (world.region === "cripta" && tile === "c")) {
+      const rng = GameRng.deserialize(state.rng);
+      const rate = world.region === "vila" ? 0.16 : 0.15;
+      if (rng.next("encounters") < rate) {
+        const r = rng.next("encounters");
+        const enemy = world.region === "cripta"
+          ? (r < 0.38 ? "bat" : r < 0.72 ? "spider" : "golem")
+          : (r < 0.45 ? "slime" : r < 0.82 ? "goblin" : (player.level >= 2 ? "skeleton" : "goblin"));
+        world.encounter = {
+          id: "enc-" + nextRevision, enemy, region: world.region,
+          tile: { x: nx, y: ny }, triggeredBy: player.id,
+          participants: bySlot(state).map((p) => p.id),
+          phase: "PLAN", resolver2P: false, startedRevision: nextRevision,
+        };
+        world.travel = null; // encontro cancela travessia pendente
+        state.phase = "encounter";
+        events.push({ type: "encounter.started", encounter: { ...world.encounter } });
+      }
+      state.rng = rng.serialize();
+    }
   }
-  state.rng = rng.serialize();
-  state.revision++;
+
+  state.revision = nextRevision;
   const result = { ok: true, commandId: cmd.id, revision: state.revision, events };
   state.receipts[cmd.id] = { fingerprint: fp, result };
   return result;

@@ -316,14 +316,28 @@
       drawWalkGround(now); // pegadas e grama reagindo, sob as entidades
       drawGuideTrail(); // traçado dourado: sobre o chão, sob personagens/objetos
       // entidades ordenadas pelo pé; herói entra na sua altura
+      // (coop ?coop=1: parceiro entra na mesma ordenação por
+      // profundidade; sem flag __ALDENOR_COOP__ não existe e o
+      // caminho solo é exatamente o de antes)
       var ents = staticEnts(S.mapId);
       var heroFoot = (S.py + 1) * TILE, heroDrawn = false;
+      var coopDraw = window.__ALDENOR_COOP__;
+      var partnerFoot = coopDraw ? coopDraw.partnerFootY() : null;
+      var partnerDrawn = partnerFoot === null;
       for (var i = 0; i < ents.length; i++) {
         var e = ents[i];
+        if (!partnerDrawn && partnerFoot <= heroFoot && e.footY > partnerFoot) {
+          coopDraw.drawPartner(now); partnerDrawn = true;
+        }
         if (!heroDrawn && e.footY > heroFoot) { drawHeroExplore(now); heroDrawn = true; }
+        if (!partnerDrawn && partnerFoot > heroFoot && e.footY > partnerFoot) {
+          coopDraw.drawPartner(now); partnerDrawn = true;
+        }
         if (rectVisible(e.bx, e.by, e.bw, e.bh, TILE)) drawEnt(e);
       }
+      if (!partnerDrawn && partnerFoot <= heroFoot) coopDraw.drawPartner(now);
       if (!heroDrawn) drawHeroExplore(now);
+      if (!partnerDrawn && partnerFoot > heroFoot) coopDraw.drawPartner(now);
       drawCanopyOverhead(); // dossel sobre o herói
       drawWalkDust(now);
       perfMark("ents");
@@ -335,6 +349,8 @@
       drawRegionGrade(); // 3.5: identidade regional por zona
       perfMark("light");
       drawAmbient("over");
+      // coop ?coop=1: ping + seta do parceiro fora da câmera
+      if (coopDraw) coopDraw.drawOverlay(now);
       perfMark("amb");
     }
 
