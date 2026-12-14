@@ -13,6 +13,9 @@ const a = new RemoteGameAdapter(base), b = new RemoteGameAdapter(base);
 const created = await a.create("Kael");
 const joined = await b.join(created.campaignId, created.invite, "Aliada");
 await a.ready(); await b.ready(); await a.refresh();
+// Missão 05: pronto não inicia — anfitrião dá session.start.
+const started = await a.start();
+if (!started.ok) throw new Error("session.start: " + started.error);
 const DIRS = { U: { dx: 0, dy: -1 }, R: { dx: 1, dy: 0 } };
 async function walk(c, dirs) {
   for (const d of dirs) { await sleep(135); const r = await c.command("explore.move", DIRS[d]);

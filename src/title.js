@@ -53,6 +53,41 @@
         return n || "Kael";
       }
 
+      /* ---------- Cooperativo (ALDENOR 4.0, Missão 05) ----------
+         O menu principal ganha "Cooperativo — Companheiros do
+         Amanhecer" sem depender de ?coop=1 (a flag continua
+         aceita). Botão e folha são injetados aqui porque o
+         template não muda; o conteúdo da folha (criar/entrar/
+         continuar/recuperar e o lobby da dupla) é renderizado
+         pelo cliente coop (25-multiplayer-flag.js) em #atCoopBody,
+         na mesma identidade bronze/marfim das outras folhas. */
+      (function injectCoopMenu() {
+        var nav = root.querySelector("nav.menu");
+        if (!nav || nav.querySelector('[data-open="coop"]')) return;
+        var btn = document.createElement("button");
+        btn.className = "menu-btn menu-btn-coop";
+        btn.type = "button";
+        btn.dataset.open = "coop";
+        btn.innerHTML = "Cooperativo<small>Companheiros do Amanhecer</small>";
+        nav.insertBefore(btn, nav.querySelector('[data-open="settings"]'));
+        var sheet = document.createElement("section");
+        sheet.className = "sheet sheet-coop";
+        sheet.id = "atSheet-coop";
+        sheet.setAttribute("role", "dialog");
+        sheet.setAttribute("aria-modal", "true");
+        sheet.setAttribute("aria-labelledby", "atCoopTitle");
+        sheet.hidden = true;
+        sheet.innerHTML =
+          '<h2 id="atCoopTitle">Cooperativo</h2>' +
+          '<div class="sheet-rule"></div>' +
+          '<p class="coop-subtitle">Companheiros do Amanhecer — a campanha ' +
+          "a dois, com o mesmo mundo para os dois heróis.</p>" +
+          '<div id="atCoopBody"></div>' +
+          '<div class="btn-row"><button class="at-act-btn ghost" type="button" ' +
+          "data-close>Voltar</button></div>";
+        root.insertBefore(sheet, document.getElementById("atFadeVeil"));
+      })();
+
       /* ---------- Save: decodificação e validação (formatos do jogo) ---------- */
       var CRC32_TABLE = (function () {
         var t = [];
@@ -1173,12 +1208,19 @@
           setTimeout(function () { btn.classList.remove("pending"); }, 420);
           var name = btn.dataset.open;
           if (name === "continue") renderContinue();
+          if (name === "coop") emit("coop", {}); // cliente coop relê campanhas conhecidas
           showSheet(name);
         });
       });
-      /* cursor inicial: Continuar se há save, senão Nova aventura */
+      /* cursor inicial: Continuar se há save, senão Nova aventura.
+         Link de convite (?convite=…) ou a flag legada ?coop=1 abrem
+         direto a folha do Cooperativo, com o código já preenchido
+         pelo cliente coop. */
+      var coopDeepLink = /[?&](convite|coop)=/.test(window.location.search);
       setMenuActive(root.querySelector(
-        '[data-open="' + (readAutosave().ok ? "continue" : "new") + '"]'));
+        '[data-open="' + (coopDeepLink ? "coop"
+          : readAutosave().ok ? "continue" : "new") + '"]'));
+      if (coopDeepLink) setTimeout(function () { showSheet("coop"); }, 420);
       window.addEventListener("resize", function () {
         moveMenuCursor(root.querySelector(".menu-btn.at-active"));
       });

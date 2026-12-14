@@ -1,13 +1,21 @@
-# Aldenor Coop — servidor local (Missões 01–04)
+# Aldenor Coop — servidor local (Missões 01–05)
 
 Campanha cooperativa autoritativa completa, sem deploy/gasto. O
 contrato roda num servidor Node real (HTTP + SSE, persistência atômica
-em `server/data/*.json`). O adaptador Cloudflare (`worker.js` +
-`wrangler.toml`, Durable Object SQLite) está estruturado sobre a mesma
-lógica pura (`room.js` + `campaign.js`), mas **não testado** e ainda
-não injeta os dados extraídos do solo no bundle — sem injeção, comandos
-de campanha são rejeitados com erro explícito em vez de inventar
-mapa/catálogo. Validar no preflight antes de qualquer deploy.
+em `server/data/*.json`). Missão 05 (fatia servidor): convite único
+parseável `ALD1.<campanha>.<segredo>` (expiração, uso único,
+rate-limit, renovação pelo anfitrião, sem recovery no link), início
+explícito `session.start` só do anfitrião com 2 conectados+prontos
+(pronto não inicia; mudança de personagem/config invalida a
+prontidão), sair/voltar sem apagar identidade (inclusive retomada em
+batalha) e dados canônicos gerados no build
+(`node server/gen-world-data.mjs` → `server/data/world-data.js`) para
+o Worker importar sem filesystem. O adaptador Cloudflare
+(`worker.js` + `wrangler.toml`, Durable Object SQLite, WebSocket
+Hibernation) está estruturalmente completo sobre a mesma lógica pura,
+mas **não validado em runtime** — wrangler ausente (BLOCKED_ENV).
+Ambientes, preflight, deploy/rollback e versionamento do protocolo
+(v2) em `docs/DEPLOY.md`.
 
 ## Iniciar
 ```bash
@@ -153,10 +161,14 @@ snapshot como projeção, autosave solo suspenso com sessão ativa.
   won/lost/fled/timeout explicitamente.
 - `tests/multiplayer-server.test.js` — mapas/colisão, unidade e dois
   clientes HTTP (travessia, encontro, pausa SSE, reinício).
+- `tests/coop-missao05-server.test.js` — convite único/rate-limit/
+  renovação, início explícito, continuidade em batalha, retenção de
+  recibos, identidade dos dados gerados, HTTP e Worker estrutural.
 
 ## Limitações
-- Worker/Cloudflare não testado e sem injeção de dados no bundle
-  (preflight futuro, com aprovação).
+- Worker/Cloudflare não validado em runtime (wrangler ausente,
+  BLOCKED_ENV); dados já injetados via bundle gerado e identidade com
+  o Node provada em teste — falta o preflight real de `docs/DEPLOY.md`.
 - Balanceamento coop calibrado por simulação/playthrough, sem
   playtest humano da dupla; patrulheiro+patrulheiro é a dupla mais
   lenta nas simulações.

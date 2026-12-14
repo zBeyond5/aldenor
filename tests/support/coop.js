@@ -22,7 +22,7 @@ export function newCoopCampaign(seed = 7) {
   const s = room.newCampaign("t", seed);
   room.addPlayer(s, { playerId: "a", name: "A", tokenHash: "ha", recoveryHash: "ra" });
   room.addPlayer(s, { playerId: "b", name: "B", tokenHash: "hb", recoveryHash: "rb" });
-  room.setReady(s, "a"); room.setReady(s, "b");
+  room.setReady(s, "a"); room.setReady(s, "b"); room.startSession(s, "a");
   return s;
 }
 

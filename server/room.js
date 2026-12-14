@@ -25,8 +25,44 @@ import {
   grantLootDecision, mark,
 } from "./campaign.js";
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2; // v2 (Missão 05): convite único + session.*
 export const MOVE_RATE_MS = 120; // cadência mínima entre passos aceitos
+export const INVITE_TTL_MS = 15 * 60 * 1000;
+export const INVITE_MAX_ATTEMPTS = 5;      // tentativas erradas por janela
+export const INVITE_WINDOW_MS = 10 * 60 * 1000;
+export const INVITE_LOCK_MS = 10 * 60 * 1000;
+export const RECOVERY_MAX_ATTEMPTS = 5;
+export const RECOVERY_WINDOW_MS = 10 * 60 * 1000;
+export const RECOVERY_LOCK_MS = 10 * 60 * 1000;
+// Retenção segura de recibos: mantém a UNIÃO de (últimos 7 dias) e
+// (últimos 500 comandos). Fora da janela, um retry cai na checagem de
+// revisão/batalha obsoleta e é recusado sem reaplicar (ver DEPLOY.md).
+export const RECEIPT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const RECEIPT_MIN_KEEP = 500;
+
+/* ---------- Convite único (Missão 05) ----------
+ * Formato parseável: ALD1.<campaignId>.<segredo>
+ * O código carrega SÓ campanha + segredo do convite (uso único, com
+ * expiração). Nunca carrega token de sessão nem credencial de
+ * recuperação — quem tem o link entra como o segundo jogador uma vez;
+ * não recupera identidade de ninguém. O servidor guarda só o hash. */
+export const INVITE_PREFIX = "ALD1";
+const INVITE_SECRET_RE = /^[A-Za-z0-9_-]{32,128}$/;
+const CAMPAIGN_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
+export function formatInviteCode(campaignId, secret) {
+  if (!CAMPAIGN_ID_RE.test(String(campaignId || "")) ||
+      !INVITE_SECRET_RE.test(String(secret || "")))
+    throw new Error("convite: campaignId/segredo fora do formato");
+  return INVITE_PREFIX + "." + campaignId + "." + secret;
+}
+export function parseInviteCode(code) {
+  if (typeof code !== "string" || code.length > 256) return null;
+  const parts = code.trim().split(".");
+  if (parts.length !== 3 || parts[0] !== INVITE_PREFIX) return null;
+  if (!CAMPAIGN_ID_RE.test(parts[1]) || !INVITE_SECRET_RE.test(parts[2]))
+    return null;
+  return { campaignId: parts[1], secret: parts[2] };
+}
 
 /** Extrai e valida os dados reais de mundo do texto de 00-mapas-e-sprites.js. */
 export function parseWorldData(src) {
@@ -165,11 +201,59 @@ function canonical(v) {
 }
 export const fingerprintOf = (cmd) => canonical([cmd.actorId, cmd.type, cmd.payload || null]);
 
+/* Aparência é só visual (índices de src/appearance.js + tunic legado);
+ * o servidor aceita apenas chaves/valores conhecidos — nada de objeto
+ * arbitrário persistido nem de campo que altere regra. */
+const APPEARANCE_INDEX_KEYS = ["skin", "hairStyle", "hairColor", "eyeColor",
+  "outfit", "outfitColor", "accessory"];
+export function sanitizeAppearance(appearance, slot = 0) {
+  const out = { tunic: TUNICS[slot] || TUNICS[0] };
+  if (!appearance || typeof appearance !== "object" || Array.isArray(appearance))
+    return out;
+  for (const k of APPEARANCE_INDEX_KEYS)
+    if (Number.isInteger(appearance[k]) && appearance[k] >= 0 && appearance[k] <= 15)
+      out[k] = appearance[k];
+  if (typeof appearance.tunic === "string" &&
+      /^#[0-9A-Fa-f]{6}$/.test(appearance.tunic)) out.tunic = appearance.tunic;
+  return out;
+}
+export function isValidAppearance(appearance) {
+  if (!appearance || typeof appearance !== "object" || Array.isArray(appearance))
+    return false;
+  const keys = Object.keys(appearance);
+  if (!keys.length || keys.length > APPEARANCE_INDEX_KEYS.length + 1) return false;
+  return keys.every((k) => k === "tunic"
+    ? typeof appearance.tunic === "string" && /^#[0-9A-Fa-f]{6}$/.test(appearance.tunic)
+    : APPEARANCE_INDEX_KEYS.includes(k) && Number.isInteger(appearance[k]) &&
+      appearance[k] >= 0 && appearance[k] <= 15);
+}
+/** Personagem/config que a prontidão congela (nome + aparência). */
+export const configFingerprint = (player) =>
+  canonical({ name: player.name, appearance: player.appearance });
+export const isHost = (state, playerId) =>
+  !!playerId && (state.hostId === playerId ||
+    Object.values(state.players).find((p) => p.slot === 0)?.id === playerId);
+/** Prune de recibos pela janela documentada (união idade × contagem). */
+export function pruneReceipts(state, now = Date.now()) {
+  const entries = Object.entries(state.receipts || {});
+  if (entries.length <= RECEIPT_MIN_KEEP) return 0;
+  const byAge = entries.filter(([, r]) =>
+    Number.isFinite(r.createdAt) && now - r.createdAt <= RECEIPT_RETENTION_MS);
+  const keep = new Set(byAge.map(([id]) => id));
+  entries.slice(-RECEIPT_MIN_KEEP).forEach(([id]) => keep.add(id));
+  let removed = 0;
+  for (const [id] of entries)
+    if (!keep.has(id)) { delete state.receipts[id]; removed++; }
+  return removed;
+}
+
 export function newCampaign(id, seed) {
   return {
     coopVersion: 1, id, revision: 0, phase: "lobby",
+    hostId: null, sessionStarted: false, startedAt: null,
     world: defaultWorld(),
     players: {}, invite: null, receipts: {}, checkpoint: null,
+    recoveryGuard: { attempts: 0, windowStartedAt: null, lockedUntil: null },
     rng: new GameRng(seed >>> 0).serialize(),
   };
 }
@@ -188,6 +272,27 @@ export function normalizeState(state) {
     if (!("ready" in p)) p.ready = false;
   });
   if (!("checkpoint" in state)) state.checkpoint = null;
+  // Migração Missão 05: campanha antiga já fora do lobby conta como
+  // iniciada (continuidade); lobby antigo exige session.start do
+  // anfitrião (slot 0). Identidade/presença nunca são apagadas aqui.
+  const ordered = Object.values(state.players || {}).sort((a, b) => a.slot - b.slot);
+  if (!state.hostId) state.hostId = ordered[0]?.id || null;
+  if (typeof state.sessionStarted !== "boolean")
+    state.sessionStarted = state.phase !== "lobby" || !!state.world?.encounter;
+  if (!("startedAt" in state)) state.startedAt = null;
+  if (state.invite && typeof state.invite === "object") {
+    if (!Number.isInteger(state.invite.attempts)) state.invite.attempts = 0;
+    if (!("windowStartedAt" in state.invite)) state.invite.windowStartedAt = null;
+    if (!("lockedUntil" in state.invite)) state.invite.lockedUntil = null;
+    if (!Number.isInteger(state.invite.generation)) state.invite.generation = 1;
+  }
+  if (!state.recoveryGuard || typeof state.recoveryGuard !== "object")
+    state.recoveryGuard = { attempts: 0, windowStartedAt: null, lockedUntil: null };
+  for (const p of ordered) {
+    if (!("readyConfig" in p)) p.readyConfig = p.ready ? configFingerprint(p) : null;
+    if (!("readyAt" in p)) p.readyAt = null;
+    if (!Number.isInteger(p.connectionGeneration)) p.connectionGeneration = 0;
+  }
   normalizeCampaign(state);
   return state;
 }
@@ -209,59 +314,167 @@ export function addPlayer(state, { playerId, name, tokenHash, recoveryHash, appe
   const spawn = SPAWNS.vila[slot];
   state.players[playerId] = {
     id: playerId, slot, name: String(name || "Herói").slice(0, 24),
-    ready: false, connected: true, tokenHash, recoveryHash,
+    ready: false, readyAt: null, readyConfig: null,
+    connected: true, connectionGeneration: 0, tokenHash, recoveryHash,
     pos: { x: spawn.x, y: spawn.y }, dir: spawn.dir,
-    appearance: appearance && typeof appearance === "object" ? appearance : { tunic: TUNICS[slot] },
+    appearance: sanitizeAppearance(appearance, slot),
     presence: "explore", lastMoveAt: null,
     ...defaultPlayerFields(),
   };
+  if (slot === 0) state.hostId = playerId;
+  else {
+    // A dupla mudou: prontidão dada sem parceiro não vale para iniciar.
+    const host = state.players[state.hostId];
+    if (host && !state.sessionStarted) {
+      host.ready = false; host.readyAt = null; host.readyConfig = null;
+    }
+  }
   refreshPlayer(state.players[playerId], { preserveCurrent: true });
   state.revision++;
   return { ok: true, revision: state.revision };
 }
 
 export function setInvite(state, inviteHash, expiresAt) {
-  state.invite = { hash: inviteHash, expiresAt, used: false };
-  return { ok: true };
+  const generation = (state.invite?.generation || 0) + 1;
+  state.invite = { hash: inviteHash, expiresAt, used: false,
+    attempts: 0, windowStartedAt: null, lockedUntil: null, generation };
+  return { ok: true, generation, expiresAt };
+}
+/**
+ * Renovação pelo anfitrião: invalida o convite anterior (hash novo,
+ * geração+1, tentativas zeradas). Só antes de a dupla fechar/iniciar —
+ * depois disso convite não tem função e renovar só criaria superfície.
+ */
+export function renewInvite(state, actorId, inviteHash, expiresAt, now = Date.now()) {
+  if (!isHost(state, actorId)) return err("só o anfitrião renova o convite");
+  if (state.sessionStarted) return err("sessão já iniciada; convite encerrado");
+  if (playerCount(state) >= 2) return err("dupla já formada; convite encerrado");
+  if (!Number.isFinite(expiresAt) || expiresAt <= now)
+    return err("expiração do convite inválida");
+  const r = setInvite(state, inviteHash, expiresAt);
+  state.revision++;
+  return { ...r, revision: state.revision };
+}
+function guardFailure(guard, now, max, windowMs, lockMs) {
+  if (!guard.windowStartedAt || now - guard.windowStartedAt > windowMs) {
+    guard.windowStartedAt = now; guard.attempts = 0;
+  }
+  guard.attempts = (guard.attempts || 0) + 1;
+  if (guard.attempts >= max) guard.lockedUntil = now + lockMs;
+  // persistAttempt: o hospedeiro persiste o contador mesmo recusando —
+  // sem isso, reiniciar/repetir apagaria o rate-limit.
+  return { persistAttempt: true, attempts: guard.attempts,
+    lockedUntil: guard.lockedUntil || null };
 }
 export function joinWithInvite(state, inviteHash, now, player) {
   const inv = state.invite;
-  if (!inv || inv.used) return err("convite inválido ou já usado");
+  if (!inv) return err("convite inválido ou já usado");
+  if (inv.lockedUntil && now < inv.lockedUntil)
+    return { ...err("convite bloqueado por tentativas; aguarde ou peça renovação ao anfitrião"),
+      lockedUntil: inv.lockedUntil };
+  if (inv.used) return err("convite inválido ou já usado");
   if (now > inv.expiresAt) return err("convite expirado");
-  if (inv.hash !== inviteHash) return err("convite inválido");
+  if (inv.hash !== inviteHash)
+    return { ...err("convite inválido"),
+      ...guardFailure(inv, now, INVITE_MAX_ATTEMPTS, INVITE_WINDOW_MS, INVITE_LOCK_MS) };
   const r = addPlayer(state, player);
-  if (r.ok) inv.used = true;
+  if (r.ok) { inv.used = true; inv.attempts = 0; inv.lockedUntil = null; }
   return r;
 }
 export function authenticate(state, tokenHash) {
+  if (!tokenHash) return null;
   return Object.values(state.players).find((p) => p.tokenHash === tokenHash) || null;
 }
-export function recover(state, recoveryHash, newTokenHash) {
+/**
+ * Recuperação de identidade: rotaciona o token, mantém jogador,
+ * posição, presença, inventário e batalha. Rate-limit próprio; a
+ * credencial de recuperação NUNCA viaja no convite/link.
+ */
+export function recover(state, recoveryHash, newTokenHash, now = Date.now()) {
+  if (!state.recoveryGuard)
+    state.recoveryGuard = { attempts: 0, windowStartedAt: null, lockedUntil: null };
+  const guard = state.recoveryGuard;
+  if (guard.lockedUntil && now < guard.lockedUntil)
+    return { ...err("recuperação bloqueada por tentativas; aguarde"),
+      lockedUntil: guard.lockedUntil };
   const p = Object.values(state.players).find((x) => x.recoveryHash === recoveryHash);
-  if (!p) return err("credencial de recuperação inválida");
+  if (!p)
+    return { ...err("credencial de recuperação inválida"),
+      ...guardFailure(guard, now, RECOVERY_MAX_ATTEMPTS,
+        RECOVERY_WINDOW_MS, RECOVERY_LOCK_MS) };
+  guard.attempts = 0; guard.lockedUntil = null;
   p.tokenHash = newTokenHash; p.connected = true;
+  p.connectionGeneration = (p.connectionGeneration || 0) + 1;
   refreshPhase(state);
-  return { ok: true, playerId: p.id };
+  return { ok: true, playerId: p.id, phase: state.phase };
 }
 function refreshPhase(state) {
   const ps = Object.values(state.players);
-  if (state.phase === "lobby") {
-    if (ps.length === 2 && ps.every((p) => p.ready))
-      state.phase = state.world.encounter ? "encounter" : "active";
+  // Missão 05: prontidão NÃO inicia. Sem session.start do anfitrião a
+  // fase é lobby, mesmo com os dois prontos/conectados. Encontro de
+  // fixture declarada é a única exceção (não é fluxo de campanha).
+  if (!state.sessionStarted && !state.world.encounter) {
+    state.phase = "lobby";
     return;
   }
   state.phase = ps.some((p) => !p.connected) ? "paused"
     : state.world.encounter ? "encounter" : "active";
 }
-export function setReady(state, playerId) {
+/**
+ * Prontidão congela personagem/config (readyConfig). Mudança posterior
+ * via session.configure — ou desconexão no lobby — invalida.
+ */
+export function setReady(state, playerId, ready = true, now = Date.now()) {
   const p = state.players[playerId];
   if (!p) return err("jogador desconhecido");
-  p.ready = true; state.revision++; refreshPhase(state);
-  return { ok: true, revision: state.revision, phase: state.phase };
+  if (state.sessionStarted) return err("sessão já iniciada");
+  if (ready && !p.connected) return err("jogador desconectado");
+  p.ready = !!ready;
+  p.readyAt = ready ? now : null;
+  p.readyConfig = ready ? configFingerprint(p) : null;
+  state.revision++; refreshPhase(state);
+  return { ok: true, revision: state.revision, phase: state.phase, ready: p.ready };
+}
+/**
+ * Validação atômica do início (chamada dentro da transação/clone do
+ * hospedeiro): 2 jogadores, ambos conectados e prontos com a config
+ * atual, mundo em estado válido e sem pendências de lobby.
+ */
+export function validateSessionStart(state, actorId) {
+  if (!isHost(state, actorId)) return err("só o anfitrião inicia a sessão");
+  if (state.sessionStarted) return err("sessão já iniciada");
+  if (state.phase !== "lobby") return err("sessão não está no lobby (" + state.phase + ")");
+  const ps = bySlot(state);
+  if (ps.length !== 2) return err("início exige exatamente 2 jogadores");
+  if (ps.some((p) => !p.connected)) return err("início exige os 2 conectados");
+  if (ps.some((p) => !p.ready)) return err("início exige os 2 prontos");
+  if (ps.some((p) => p.readyConfig !== configFingerprint(p)))
+    return err("personagem/config mudou após o pronto; confirme a prontidão");
+  const w = state.world;
+  if (!w || typeof w.region !== "string" || !w.region)
+    return err("estado do mundo inválido");
+  if (WORLD && !WORLD.regions[w.region]) return err("região inválida: " + w.region);
+  if (w.encounter || w.travel || w.ngPlusPending)
+    return err("estado pendente impede o início (encontro/travessia/NG+)");
+  if (ps.some((p) => !Number.isInteger(p.pos?.x) || !Number.isInteger(p.pos?.y) ||
+      (WORLD && (p.pos.x < 0 || p.pos.y < 0 || p.pos.x >= WORLD.cols || p.pos.y >= WORLD.rows))))
+    return err("posição de jogador inválida");
+  if (ps.some((p) => !(p.hp > 0))) return err("jogador sem HP válido para iniciar");
+  return { ok: true };
+}
+export function startSession(state, actorId, now = Date.now()) {
+  const v = validateSessionStart(state, actorId);
+  if (!v.ok) return v;
+  state.sessionStarted = true;
+  state.startedAt = now;
+  state.phase = state.world.encounter ? "encounter" : "active";
+  return { ok: true, phase: state.phase, startedAt: now };
 }
 /**
  * Conexão/desconexão pausa a sessão e o relógio do Aperto: o tempo
  * desconectado não conta no PLAN (regra declarada do Aperto).
+ * Sair/voltar NUNCA apaga identidade, posição, presença (explore/menu)
+ * nem inventário; no lobby, desconectar invalida a prontidão.
  */
 export function setConnected(state, playerId, connected, now = Date.now()) {
   const p = state.players[playerId];
@@ -276,8 +489,21 @@ export function setConnected(state, playerId, connected, now = Date.now()) {
         Object.values(state.players).every((x) => x.id === playerId || x.connected))
       battle.aperto.planStartedAt = now;
   }
-  p.connected = connected; refreshPhase(state);
-  return { ok: true, phase: state.phase };
+  p.connected = connected;
+  if (connected) p.connectionGeneration = (p.connectionGeneration || 0) + 1;
+  if (!connected && !state.sessionStarted) {
+    p.ready = false; p.readyAt = null; p.readyConfig = null;
+  }
+  refreshPhase(state);
+  return { ok: true, phase: state.phase,
+    connectionGeneration: p.connectionGeneration };
+}
+/** Saída explícita: desconecta sem apagar identidade (voltar = token/recovery). */
+export function leaveSession(state, playerId, now = Date.now()) {
+  const r = setConnected(state, playerId, false, now);
+  if (!r.ok) return r;
+  state.revision++;
+  return { ...r, revision: state.revision };
 }
 
 /* ---------- Comandos ---------- */
@@ -287,6 +513,13 @@ const optKeys = (pl, keys) => !!pl && typeof pl === "object" && !Array.isArray(p
   Object.keys(pl).every((k) => keys.includes(k));
 const str = (v, max = 60) => typeof v === "string" && v.length >= 1 && v.length <= max;
 const SCHEMAS = {
+  "session.start": (pl) => pl === undefined || exactKeys(pl, []),
+  "session.ready": (pl) => exactKeys(pl, ["ready"]) && typeof pl.ready === "boolean",
+  "session.configure": (pl) => optKeys(pl, ["name", "appearance"]) &&
+    (pl.name !== undefined || pl.appearance !== undefined) &&
+    (pl.name === undefined || (str(pl.name, 24) && pl.name.trim().length >= 1)) &&
+    (pl.appearance === undefined || isValidAppearance(pl.appearance)),
+  "session.leave": (pl) => pl === undefined || exactKeys(pl, []),
   "explore.move": (pl) => exactKeys(pl, ["dx", "dy"]) && Number.isInteger(pl.dx) &&
     Number.isInteger(pl.dy) && Math.abs(pl.dx) + Math.abs(pl.dy) === 1,
   "travel.request": (pl) => exactKeys(pl, ["to"]) &&
@@ -336,6 +569,10 @@ const EXPLORE_COMMANDS = new Set(["explore.move", "travel.request", "travel.conf
   "loot.claim", "ceremony.choose", "campaign.aperto", "ngplus.request",
   "ngplus.restore", "ngplus.confirm"]);
 const NEEDS_WORLD = new Set([...EXPLORE_COMMANDS, "explore.ping", "battle.choose", "battle.swap"]);
+// Comandos de sessão (Missão 05): válidos no lobby; leave/presence
+// também em pausa (sair/voltar sem apagar identidade).
+const SESSION_COMMANDS = new Set(["session.start", "session.ready",
+  "session.configure", "session.leave"]);
 const NEEDS_PRESENCE_EXPLORE = new Set(["explore.move", "travel.request",
   "travel.confirm", "npc.interact", "explore.interact", "shop.buy", "shop.sell",
   "inventory.borinUpgrade", "loot.claim", "ceremony.choose"]);
@@ -395,11 +632,19 @@ export function applyCommand(state, cmd, now = Date.now()) {
       (cmd.revision !== state.revision && !battleCtxOk))
     return err("revisão obsoleta: " + state.revision);
   if (!player.connected) return err("jogador desconectado");
-  if (EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active")
+  if (cmd.type === "session.start" || cmd.type === "session.ready" ||
+      cmd.type === "session.configure") {
+    if (state.sessionStarted || state.phase !== "lobby")
+      return err("comando de lobby após o início da sessão");
+  } else if (cmd.type === "session.leave" || cmd.type === "presence.set") {
+    // Sair/presença em qualquer fase (lobby, ativa, encontro, pausa).
+  } else if (EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active")
     return err(state.phase === "encounter"
       ? "encontro ativo: campanha aguarda o fim da batalha"
-      : "sessão não ativa (" + state.phase + ")");
-  if (!EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active" && state.phase !== "encounter")
+      : state.phase === "lobby"
+        ? "sessão não iniciada: aguardando session.start do anfitrião"
+        : "sessão não ativa (" + state.phase + ")");
+  else if (!EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active" && state.phase !== "encounter")
     return err("sessão não ativa (" + state.phase + ")");
   if (NEEDS_WORLD.has(cmd.type) && (!WORLD || !getSoloData()))
     return err("dados de mundo/campanha não carregados no servidor");
@@ -416,10 +661,46 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (rngUsed) state.rng = rng.serialize();
     state.revision = nextRevision;
     const result = { ok: true, commandId: cmd.id, revision: state.revision, events };
-    state.receipts[cmd.id] = { fingerprint: fp, result };
+    state.receipts[cmd.id] = { fingerprint: fp, result, createdAt: now };
+    pruneReceipts(state, now);
     return result;
   };
 
+  if (SESSION_COMMANDS.has(cmd.type)) {
+    if (cmd.type === "session.configure") {
+      if (pl.name !== undefined) player.name = pl.name.trim().slice(0, 24);
+      if (pl.appearance !== undefined)
+        player.appearance = sanitizeAppearance(
+          { ...player.appearance, ...pl.appearance }, player.slot);
+      // Mudança de personagem/config invalida a prontidão (a própria).
+      const wasReady = player.ready;
+      player.ready = false; player.readyAt = null; player.readyConfig = null;
+      events.push({ type: "session.configured", playerId: player.id,
+        name: player.name, appearance: { ...player.appearance },
+        readyInvalidated: wasReady });
+      return finish();
+    }
+    if (cmd.type === "session.ready") {
+      player.ready = pl.ready;
+      player.readyAt = pl.ready ? now : null;
+      player.readyConfig = pl.ready ? configFingerprint(player) : null;
+      events.push({ type: "session.ready", playerId: player.id, ready: pl.ready,
+        phase: state.phase }); // pronto NÃO inicia (Missão 05)
+      return finish();
+    }
+    if (cmd.type === "session.start") {
+      const r = startSession(state, player.id, now);
+      if (!r.ok) return err(r.error);
+      events.push({ type: "session.started", by: player.id,
+        startedAt: r.startedAt, phase: state.phase });
+      return finish();
+    }
+    // session.leave: desconecta preservando identidade/presença/batalha.
+    const r = setConnected(state, player.id, false, now);
+    if (!r.ok) return err(r.error);
+    events.push({ type: "session.left", playerId: player.id, phase: state.phase });
+    return finish();
+  }
   if (cmd.type === "battle.choose" || cmd.type === "battle.swap") {
     const enc = world.encounter;
     if (state.phase !== "encounter" || !enc?.battle) return err("sem batalha ativa");
@@ -733,6 +1014,7 @@ function finishEncounter(state, outcome, events) {
  */
 export function startFixtureEncounter(state, { foes, chapter, region } = {}) {
   if (state.world.encounter) return err("encontro já ativo");
+  state.sessionStarted = true; // fixture declarada, não fluxo de lobby
   if (!Array.isArray(foes) || !foes.length) return err("fixture sem inimigos");
   const rng = GameRng.deserialize(state.rng);
   const events = [];
@@ -747,10 +1029,10 @@ export function startFixtureEncounter(state, { foes, chapter, region } = {}) {
 
 export function snapshot(state) {
   // RNG, recibos, hashes e checkpoint completo nunca saem do servidor.
-  const { receipts, rng, checkpoint, ...rest } = state;
+  const { receipts, rng, checkpoint, recoveryGuard, ...rest } = state;
   const players = {};
   for (const [id, p] of Object.entries(state.players)) {
-    const { tokenHash, recoveryHash, ...pub } = p;
+    const { tokenHash, recoveryHash, readyConfig, ...pub } = p;
     players[id] = pub;
   }
   const world = { ...state.world, dayPhase: phaseOf(state) };
@@ -765,6 +1047,9 @@ export function snapshot(state) {
       ngPlusBlockers: ngPlusBlockers(state),
     } : null,
     invite: state.invite
-      ? { used: state.invite.used, expiresAt: state.invite.expiresAt } : null };
+      ? { used: state.invite.used, expiresAt: state.invite.expiresAt,
+          generation: state.invite.generation || 1,
+          locked: !!(state.invite.lockedUntil && Date.now() < state.invite.lockedUntil) }
+      : null };
 }
 export { mark };

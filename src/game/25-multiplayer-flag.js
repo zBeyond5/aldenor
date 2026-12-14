@@ -1,36 +1,44 @@
     /* ============================================================
-       ALDENOR 4.0 — cliente coop atrás de feature flag
-       (?coop=1 ou localStorage aldenor.coop=1). Sem flag, este
-       arquivo retorna antes de definir qualquer coisa: solo
-       intacto (hooks em 13/19 viram no-op sem __ALDENOR_COOP__).
+       ALDENOR 4.0 — cliente cooperativo (Missão 05)
+       "Cooperativo — Companheiros do Amanhecer" no menu inicial,
+       sem depender de ?coop=1 (a flag continua aceita e abre a
+       folha direto). Sem sessão coop, este arquivo só registra
+       hooks inertes: solo, saves e offline intactos — toda
+       interceptação abaixo exige sessão ativa e o autosave solo
+       nunca grava estado do servidor (isolamento solo/coop: o S
+       solo é guardado ao entrar e restaurado ao sair).
 
-       Servidor autoritativo local (http://127.0.0.1:8787):
-       POST /campaigns, /campaigns/:id/join|ready|command|recover,
-       GET  /campaigns/:id/snapshot, GET /campaigns/:id/events
-       (SSE com header x-token — EventSource não manda header,
-       então o stream é lido via fetch + ReadableStream).
-       Comandos: movimento/travessia/diálogo/interação, loja,
-       inventário, talentos, cerimônia, Aperto, NG+ e batalha
-       (battle.choose/battle.swap) — servidor autoritativo.
-       Snapshot: players[id]={name,pos,dir,hp,maxHp,connected,
-       presence,appearance}, world={region,encounter,dialogue,
-       ping,travel}, phase, revision.
+       Contrato do servidor (fatia Missão 05):
+       - POST /campaigns {name,appearance} -> {campaignId,playerId,
+         token,recovery,invite,inviteExpiresAt,hostId,snapshot}
+         invite = código único parseável ALD1.<campanha>.<segredo>
+         (sem token nem recuperação no código/link);
+       - POST /join {invite,name,appearance} (código único);
+       - POST /campaigns/:id/invite/renew (anfitrião; invalida o
+         código anterior), /ready {ready}, /leave (sair sem apagar
+         identidade), /recover {recovery}, GET snapshot/events(SSE);
+       - comandos session.start (só anfitrião, 2 conectados+prontos;
+         servidor valida), session.ready, session.configure
+         (nome/aparência; invalida a prontidão), session.leave,
+         além dos comandos de exploração/campanha/batalha das
+         Missões 02–04. Prontidão NÃO inicia: sem session.start a
+         fase é lobby mesmo com os dois prontos.
+       - snapshot: hostId, sessionStarted, invite{used,expiresAt,
+         generation,locked}, players[id]={name,slot,ready,connected,
+         presence,appearance,classId,classChosen,level,pos,...},
+         world{region,encounter{dialogue,travel,ping}, phase.
 
-       Regras do cliente:
-       - servidor manda: posição local só muda a partir do
-         snapshot (reconciliação), nunca antes da confirmação;
-       - tryMove/interact são interceptados por reatribuição
-         neste arquivo (15 não é tocado) só com sessão ativa;
-       - câmera continua individual (nada aqui lê/escreve CAM,
-         exceto snapCamera em teleporte/troca de região);
-       - parceiro entra na ordenação por profundidade do
-         drawExplore (hook mínimo em 13) e no minimapa (19).
+       Continuidade no dispositivo: campanhas conhecidas em
+       localStorage próprio (aldenor.coop.campaigns.v1) — nunca no
+       save solo. Sair mantém a identidade; esquecer a credencial
+       é ação separada e confirmada; a recuperação (código único
+       campanha+credencial) só aparece sob demanda.
        ============================================================ */
     (function () {
-      var on = /[?&]coop=1/.test(location.search) || localStorage.getItem("aldenor.coop") === "1";
-      if (!on) return;
-      var base = (localStorage.getItem("aldenor.coop.server") || "http://127.0.0.1:8787").replace(/\/$/, "");
-      var SESSION_KEY = "aldenor.coop.session";
+      var base = (localStorage.getItem("aldenor.coop.server") ||
+        "http://127.0.0.1:8787").replace(/\/$/, "");
+      var KNOWN_KEY = "aldenor.coop.campaigns.v1";
+      var LEGACY_SESSION_KEY = "aldenor.coop.session";
 
       var REGION_TO_MAP = {
         pedraverde: "vila", vila: "vila", cripta: "cripta",
@@ -45,45 +53,64 @@
         coracao: "Coração da Mina", coracao_da_mina: "Coração da Mina",
         fortaleza: "Fortaleza (Malachar)"
       };
-      /* rotas reais da campanha (pedido no portal + confirmação) */
       var TRAVEL_OPTIONS = ["vila", "cripta", "costa", "minas", "coracao", "fortaleza"];
       var PHASE_LABEL = {
-        lobby: "aguardando a dupla ficar pronta",
-        active: "ativo",
+        lobby: "lobby — aguardando a dupla",
+        active: "aventura em andamento",
         encounter: "em batalha cooperativa",
-        paused: "pausado (parceiro desconectado)"
+        paused: "pausado (companheiro desconectado)"
+      };
+      var CLASS_LABEL = {
+        cavaleiro: "Cavaleiro", patrulheiro: "Patrulheiro", mago: "Mago",
+        ladino: "Ladino", clerigo: "Clérigo"
       };
 
       /* ---------- estado da sessão ---------- */
       var coop = {
         campaignId: null, playerId: null, token: null, recovery: null,
-        invite: null, snapshot: null, revision: -1,
+        invite: null, inviteExpiresAt: null,
+        snapshot: null, revision: -1,
         pendingMove: false, queuedMove: null, cmdSeq: 0,
-        partner: null,        // projeção do parceiro (snapshot)
-        partnerVis: null,     // interpolação visual do parceiro
-        localPing: null,      // fallback visual se o snapshot não trouxer ping
+        partner: null, partnerVis: null, localPing: null,
         sseAbort: null, sseRetryMs: 1500, leaving: false,
-        pingSeen: null, lastMoveSentAt: 0, presenceSent: null
+        pingSeen: null, lastMoveSentAt: 0, presenceSent: null,
+        inGame: false, soloBackup: null, drawerOpen: false,
+        status: { msg: "", kind: "" }, busy: false,
+        nameDraft: "", inviteDraft: "", recoveryDraft: "",
+        revealRecovery: false, forgetArm: null, knownReveal: null,
+        battleTargetId: null, battleSel: null, battleTab: "main",
+        battleLogOpen: false, present: null, lastEventsRev: -1,
+        lastPanelKey: "", arenaKey: ""
       };
 
       function phase() { return coop.snapshot ? coop.snapshot.phase : null; }
       function joined() { return !!(coop.campaignId && coop.playerId && coop.token); }
-      /* "Coop ativo": sessão em andamento (ativo ou pausado). No lobby
-         o herói ainda se move localmente; ao ativar, o snapshot
-         reconcilia posição/região (servidor manda). */
+      function sessionStarted() {
+        return !!(coop.snapshot && (coop.snapshot.sessionStarted ||
+          phase() === "active" || phase() === "paused" || phase() === "encounter"));
+      }
       function coopActive() {
         var p = phase();
         return joined() && (p === "active" || p === "paused" || p === "encounter");
+      }
+      function playersSorted(snap) {
+        if (!snap || !snap.players) return [];
+        return Object.keys(snap.players).map(function (id) { return snap.players[id]; })
+          .sort(function (a, b) { return (a.slot || 0) - (b.slot || 0); });
       }
       function me() {
         return coop.snapshot && coop.snapshot.players
           ? coop.snapshot.players[coop.playerId] || null : null;
       }
       function partnerOf(snap) {
-        if (!snap || !snap.players) return null;
-        for (var id in snap.players)
-          if (id !== coop.playerId) return snap.players[id];
+        var ps = playersSorted(snap);
+        for (var i = 0; i < ps.length; i++)
+          if (ps[i].id !== coop.playerId) return ps[i];
         return null;
+      }
+      function isHost(p) {
+        if (!p || !coop.snapshot) return false;
+        return coop.snapshot.hostId ? coop.snapshot.hostId === p.id : (p.slot || 0) === 0;
       }
       function dirOf(dx, dy) {
         return dx < 0 ? "left" : dx > 0 ? "right" : dy < 0 ? "up" : "down";
@@ -91,12 +118,125 @@
       function validDir(d) {
         return d === "up" || d === "down" || d === "left" || d === "right";
       }
+      function esc(v) {
+        return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function classLabel(p) {
+        if (!p) return "";
+        return p.classChosen ? (CLASS_LABEL[p.classId] || p.classId || "—")
+          : "Sem classe — cerimônia de Eldrin após Malachar";
+      }
+
+      /* ---------- convite único / recuperação (parseáveis) ---------- */
+      function parseInviteCode(code) {
+        if (typeof code !== "string") return null;
+        var m = code.trim().match(/^ALD1\.([A-Za-z0-9-]{1,64})\.([A-Za-z0-9_-]{32,128})$/);
+        return m ? { campaignId: m[1], secret: m[2], code: code.trim() } : null;
+      }
+      function inviteFromText(text) {
+        if (!text) return "";
+        var t = String(text).trim();
+        var q = t.match(/[?&]convite=([^&\s]+)/);
+        if (q) { try { return decodeURIComponent(q[1]); } catch (e) { return q[1]; } }
+        var m = t.match(/ALD1\.[A-Za-z0-9-]{1,64}\.[A-Za-z0-9_-]{32,128}/);
+        return m ? m[0] : t;
+      }
+      function inviteLink(code) {
+        var url = location.origin + location.pathname;
+        return url + "?convite=" + encodeURIComponent(code);
+      }
+      /* Recuperação copiável: ALDR1.<campanha>.<credencial>. Nunca
+         viaja no link de convite; só é mostrada sob demanda. */
+      function recoveryCode(campaignId, recovery) {
+        return "ALDR1." + campaignId + "." + recovery;
+      }
+      function parseRecoveryCode(text) {
+        var t = inviteFromText(text);
+        var m = String(t).match(/^ALDR1\.([A-Za-z0-9-]{1,64})\.([A-Za-z0-9_-]{16,128})$/);
+        return m ? { campaignId: m[1], recovery: m[2] } : null;
+      }
+      function copyText(text, doneMsg) {
+        function done() { setStatus(doneMsg || "copiado", "ok"); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () {
+            fallbackCopy(text); done();
+          });
+        } else { fallbackCopy(text); done(); }
+      }
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        ta.remove();
+      }
+
+      /* ---------- campanhas conhecidas neste dispositivo ---------- */
+      function loadKnown() {
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem(KNOWN_KEY) || "[]"); } catch (e) {}
+        if (!Array.isArray(list)) list = [];
+        /* migração da sessão única das Missões 02–04 */
+        try {
+          var legacy = JSON.parse(localStorage.getItem(LEGACY_SESSION_KEY) || "null");
+          if (legacy && legacy.campaignId && legacy.recovery &&
+              !list.some(function (k) { return k.campaignId === legacy.campaignId; })) {
+            list.push({ campaignId: legacy.campaignId, playerId: legacy.playerId || null,
+              recovery: legacy.recovery, updatedAt: Date.now() });
+            saveKnown(list);
+          }
+        } catch (e) {}
+        return list.filter(function (k) { return k && k.campaignId && k.recovery; });
+      }
+      function saveKnown(list) {
+        try { localStorage.setItem(KNOWN_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+      }
+      function rememberKnown(patch) {
+        if (!coop.campaignId || !coop.recovery) return;
+        var list = loadKnown();
+        var entry = null;
+        list.forEach(function (k) { if (k.campaignId === coop.campaignId) entry = k; });
+        if (!entry) { entry = { campaignId: coop.campaignId }; list.unshift(entry); }
+        entry.playerId = coop.playerId;
+        entry.recovery = coop.recovery;
+        entry.updatedAt = Date.now();
+        if (patch) for (var k in patch) entry[k] = patch[k];
+        var mine = me(), partner = coop.partner;
+        if (mine) {
+          entry.name = mine.name; entry.level = mine.level;
+          entry.classId = mine.classId; entry.classChosen = !!mine.classChosen;
+        }
+        if (partner) entry.partnerName = partner.name;
+        if (coop.snapshot) {
+          entry.phase = coop.snapshot.phase;
+          entry.region = coop.snapshot.world && coop.snapshot.world.region;
+          entry.started = sessionStarted();
+        }
+        /* convite pendente do anfitrião sobrevive a sair/voltar ao
+           lobby; some quando a dupla fecha ou a sessão inicia */
+        if (coop.invite && !partner && !sessionStarted()) {
+          entry.invite = coop.invite;
+          entry.inviteExpiresAt = coop.inviteExpiresAt;
+        } else { delete entry.invite; delete entry.inviteExpiresAt; }
+        list.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+        saveKnown(list);
+      }
+      function forgetKnown(campaignId) {
+        saveKnown(loadKnown().filter(function (k) { return k.campaignId !== campaignId; }));
+        try {
+          var legacy = JSON.parse(localStorage.getItem(LEGACY_SESSION_KEY) || "null");
+          if (legacy && legacy.campaignId === campaignId)
+            localStorage.removeItem(LEGACY_SESSION_KEY);
+        } catch (e) {}
+      }
 
       /* ---------- transporte ---------- */
       function call(path, opts) {
         opts = opts || {};
         var headers = { "content-type": "application/json" };
-        if (coop.token) headers["x-token"] = coop.token;
+        if (coop.token && !opts.noToken) headers["x-token"] = coop.token;
         return fetch(base + path, {
           method: opts.method || "POST",
           headers: headers,
@@ -117,8 +257,20 @@
             payload: payload || {}, revision: coop.revision
           }
         }).then(function (r) {
-          if (r.snapshot) applySnapshot(r.snapshot);
+          handleEvents(r.events, r.snapshot, r.revision);
           if (!r.ok && r.error && /revis/i.test(r.error)) refreshSnapshot();
+          return r;
+        });
+      }
+      /* Comandos de sessão exigem revisão exata: se o companheiro
+         mexeu no lobby entre o snapshot e o clique, busca a revisão
+         nova e tenta uma única vez (sem duplicar efeito). */
+      function sessionCommand(type, payload) {
+        return command(type, payload).then(function (r) {
+          if (!r.ok && r.error && /revis/i.test(r.error))
+            return refreshSnapshot().then(function () {
+              return command(type, payload);
+            });
           return r;
         });
       }
@@ -128,7 +280,6 @@
           .then(function (r) { if (r.snapshot) applySnapshot(r.snapshot); return r; })
           .catch(function () { return null; });
       }
-
       /* SSE com x-token via fetch streaming + reconexão com backoff. */
       function connectEvents() {
         if (!joined() || coop.leaving) return;
@@ -142,7 +293,6 @@
         }).then(function (r) {
           if (!r.ok || !r.body || !r.body.getReader) throw new Error("events " + r.status);
           coop.sseRetryMs = 1500;
-          setStatus("conectado ao servidor local");
           var reader = r.body.getReader();
           var decoder = new TextDecoder();
           var buf = "";
@@ -161,12 +311,10 @@
           return pump();
         }).catch(function () {
           if (coop.leaving || !joined()) return;
-          setStatus("conexão perdida — reconectando…");
+          setStatus("Conexão perdida — reconectando…", "err");
           var wait = coop.sseRetryMs;
           coop.sseRetryMs = Math.min(8000, coop.sseRetryMs * 2);
-          setTimeout(function () {
-            refreshSnapshot().then(connectEvents);
-          }, wait);
+          setTimeout(function () { refreshSnapshot().then(connectEvents); }, wait);
         });
       }
       function handleSseBlock(block) {
@@ -175,15 +323,57 @@
           if (lines[i].indexOf("data:") !== 0) continue;
           try {
             var msg = JSON.parse(lines[i].slice(5).trim());
-            if (msg && msg.snapshot) applySnapshot(msg.snapshot);
+            if (msg && msg.snapshot) handleEvents(msg.events, msg.snapshot, msg.revision);
           } catch (e) { /* bloco parcial/heartbeat: ignora */ }
         }
+      }
+      /* Eventos do servidor alimentam a apresentação (LOCK→RESOLVE,
+         assinaturas de proteção/dupla/resgate/vitória). Resposta do
+         comando e SSE entregam os mesmos eventos: dedupe por revisão. */
+      var RESOLVE_EVENTS = {
+        damage: 1, duo: 1, protect: 1, rescue: 1, heal: 1, "foe.defeated": 1,
+        "player.down": 1, "status.tick": 1, "status.applied": 1,
+        "flee.failed": 1, summon: 1, "boss.phase": 1, "round.plan": 1,
+        "battle.won": 1, "battle.lost": 1, "battle.fled": 1, "battle.settled": 1
+      };
+      function handleEvents(events, snap, revision) {
+        var rev = typeof revision === "number" ? revision
+          : snap && typeof snap.revision === "number" ? snap.revision : null;
+        var fresh = Array.isArray(events) && events.length &&
+          (rev === null || rev > coop.lastEventsRev);
+        if (fresh && rev !== null) coop.lastEventsRev = rev;
+        if (fresh && snap && currentBattle() && !coop.present &&
+            events.some(function (e) { return RESOLVE_EVENTS[e.type]; }) &&
+            (typeof snap.revision !== "number" || snap.revision > coop.revision)) {
+          startPresentation(events, snap);
+          return;
+        }
+        if (coop.present && snap &&
+            typeof snap.revision === "number" && snap.revision > coop.revision) {
+          coop.present.pendingSnap = snap; // aplica ao fim da apresentação
+          return;
+        }
+        if (snap) applySnapshot(snap);
+        if (fresh) onServerEvents(events);
+      }
+      function onServerEvents(events) {
+        events.forEach(function (e) {
+          if (e.type === "session.started")
+            setStatus("A aventura começou — boa jornada, Companheiros do Amanhecer.", "ok");
+          if (e.type === "session.configured" && e.playerId === coop.playerId && e.readyInvalidated)
+            setStatus("Personagem alterado: prontidão desfeita, confirme de novo.", "");
+        });
       }
 
       /* ---------- snapshot → mundo local (servidor manda) ---------- */
       function applySnapshot(snap) {
         if (!snap || typeof snap !== "object") return;
         if (typeof snap.revision === "number" && snap.revision < coop.revision) return;
+        if (coop.present) {
+          if (typeof snap.revision !== "number" || snap.revision > coop.revision)
+            coop.present.pendingSnap = snap;
+          return;
+        }
         coop.snapshot = snap;
         if (typeof snap.revision === "number") coop.revision = snap.revision;
         try {
@@ -192,9 +382,12 @@
           coop.partner = partnerOf(snap);
           updatePartnerVis(coop.partner);
           if (coopActive() && mine) syncLocalPlayer(mine, world);
+          rememberKnown();
+          if (sessionStarted() && joined() && !coop.inGame) enterGame();
+          syncBattleState();
           renderCoopUi();
         } catch (e) {
-          setStatus("erro ao aplicar snapshot: " + (e && e.message || e));
+          setStatus("Erro ao aplicar estado: " + (e && e.message || e), "err");
         }
       }
       function syncLocalPlayer(mine, world) {
@@ -203,12 +396,21 @@
         if (typeof mine.mp === "number") S.mp = mine.mp;
         if (typeof mine.maxMp === "number" && mine.maxMp > 0) S.maxMp = mine.maxMp;
         if (typeof mine.gold === "number") S.gold = mine.gold;
-        if (typeof mine.level === "number") S.level = mine.level;
+        if (typeof mine.level === "number") S.lvl = mine.level;
         if (typeof mine.xp === "number") S.xp = mine.xp;
         if (typeof mine.potions === "number") S.potions = mine.potions;
-        if (typeof mine.essences === "number") S.essences = mine.essences;
+        if (typeof mine.essences === "number") S.ess = mine.essences;
         if (typeof mine.elixirs === "number") S.elixirs = mine.elixirs;
-        if (mine.classChosen && mine.classId) S.classId = mine.classId;
+        if (mine.name) S.name = mine.name;
+        if (mine.appearance) S.appearance = window.AldenorAppearance.sanitize(mine.appearance);
+        if (mine.classChosen && mine.classId && S.player) S.player.class = mine.classId;
+        if (mine.talents) S.talents = JSON.parse(JSON.stringify(mine.talents));
+        if (typeof mine.talentPts === "number") S.talentPts = mine.talentPts;
+        if (mine.bag) S.bag = JSON.parse(JSON.stringify(mine.bag));
+        if (mine.inventory) S.inventory = JSON.parse(JSON.stringify(mine.inventory));
+        if (mine.equipped) S.equipped = JSON.parse(JSON.stringify(mine.equipped));
+        if (typeof mine.fragments === "number") S.fragments = mine.fragments;
+        S.sword = !!mine.sword; S.armor = !!mine.armor; S.amulet = !!mine.amulet;
         var mapId = world.region ? REGION_TO_MAP[world.region] : null;
         var regionChanged = !!(mapId && mapId !== S.mapId);
         if (regionChanged) S.mapId = mapId;
@@ -218,95 +420,157 @@
             var fromX = S.px, fromY = S.py;
             S.px = mine.pos.x; S.py = mine.pos.y;
             if (Math.abs(dx) + Math.abs(dy) === 1 && !regionChanged && S.mode === "explore") {
-              /* passo confirmado: mesmo deslize/peso do solo, sem
-                 afterStep local (encontro/gate são do servidor). */
               S.stepAlt = !S.stepAlt; S.steps++;
               walkOnStep(fromX, fromY, S.px, S.py, dx, dy);
               sfx("step");
-            } else {
-              snapCamera(); // teleporte/travessia: câmera individual encaixa
+            } else if (coop.inGame) {
+              snapCamera();
             }
           }
         }
         if (validDir(mine.dir)) S.dir = mine.dir;
+        if (coop.inGame) { updateHUD(); syncActionButton(); }
+      }
+
+      /* ---------- entrar/sair do jogo (isolamento solo/coop) ---------- */
+      function enterGame() {
+        if (coop.inGame) return;
+        /* guarda o estado solo para restaurar ao sair: nada do coop
+           vaza para o save v4 nem para a jornada individual */
+        if (!coop.soloBackup) {
+          try { coop.soloBackup = JSON.parse(JSON.stringify(S)); } catch (e) {}
+        }
+        coop.inGame = true;
+        if (window.AldenorTitle) window.AldenorTitle.setActive(false);
+        document.getElementById("gameUI").hidden = false;
+        resizeCanvas(true);
+        snapCamera();
+        if (S.mode === "title") S.mode = "explore";
+        var mine = me();
+        if (mine && coop.snapshot) syncLocalPlayer(mine, coop.snapshot.world || {});
+        syncBattleState();
+        renderPanel();
         updateHUD();
-        syncActionButton();
-        if (regionChanged) renderPanel();
       }
-      function updatePartnerVis(p) {
-        if (!p || !p.pos || typeof p.pos.x !== "number" || typeof p.pos.y !== "number") {
-          coop.partnerVis = null;
-          return;
+      function backToTitle() {
+        coop.inGame = false;
+        coop.drawerOpen = false;
+        document.getElementById("gameUI").hidden = true;
+        if (coop.soloBackup) {
+          S = coop.soloBackup;
+          coop.soloBackup = null;
         }
-        var now = performance.now();
-        var cur = partnerPosAt(now);
-        var dist = cur ? Math.abs(p.pos.x - cur.x) + Math.abs(p.pos.y - cur.y) : 99;
-        var dir = validDir(p.dir) ? p.dir
-          : cur && dist > 0 ? dirOf(Math.sign(p.pos.x - cur.x), Math.sign(p.pos.y - cur.y))
-          : (coop.partnerVis ? coop.partnerVis.dir : "down");
-        if (!cur || dist > 2 || prefReduceMotion) {
-          coop.partnerVis = {
-            fx: p.pos.x, fy: p.pos.y, tx: p.pos.x, ty: p.pos.y,
-            start: now, dur: 0, dir: dir
-          };
-        } else if (dist > 0) {
-          coop.partnerVis = {
-            fx: cur.x, fy: cur.y, tx: p.pos.x, ty: p.pos.y,
-            start: now, dur: 168 * Math.max(1, dist), dir: dir
-          };
-        } else if (coop.partnerVis) {
-          coop.partnerVis.dir = dir;
-        }
+        S.mode = "title";
+        S.battle = null;
+        if (window.AldenorTitle) window.AldenorTitle.setActive(true);
+        renderCoopUi();
       }
-      function partnerPosAt(now) {
-        var v = coop.partnerVis;
-        if (!v) return null;
-        if (!v.dur || now >= v.start + v.dur) return { x: v.tx, y: v.ty, moving: false };
-        var t = Math.max(0, (now - v.start) / v.dur);
-        var e = 0.75 * t + 0.25 * t * t * (3 - 2 * t); // mesmo easing do deslize solo
-        return {
-          x: v.fx + (v.tx - v.fx) * e,
-          y: v.fy + (v.ty - v.fy) * e,
-          moving: true
+      function adoptSession(r, opts) {
+        opts = opts || {};
+        coop.leaving = false;
+        coop.campaignId = r.campaignId || coop.campaignId;
+        coop.playerId = r.playerId;
+        coop.token = r.token;
+        if (r.recovery) coop.recovery = r.recovery;
+        if (r.invite) coop.invite = r.invite;
+        if (r.inviteExpiresAt) coop.inviteExpiresAt = r.inviteExpiresAt;
+        coop.revision = -1;
+        coop.lastEventsRev = -1;
+        coop.battleSel = null;
+        coop.battleTargetId = null;
+        /* convite usado sai da URL: recarregar não reoferece o código */
+        try {
+          var url = new URL(location.href);
+          if (url.searchParams.has("convite") || url.searchParams.has("invite")) {
+            url.searchParams.delete("convite");
+            url.searchParams.delete("invite");
+            history.replaceState(null, "", url.toString());
+          }
+        } catch (e) {}
+        if (r.snapshot) applySnapshot(r.snapshot);
+        rememberKnown();
+        renderCoopUi();
+        connectEvents();
+        coop.presenceSent = null;
+      }
+      /* Sair sem apagar identidade: avisa o servidor (session.leave
+         via /leave), fecha o stream e volta ao título. A campanha
+         continua em "continuar" neste dispositivo. */
+      function leaveSession(opts) {
+        opts = opts || {};
+        var wasJoined = joined();
+        coop.leaving = true;
+        if (coop.present && coop.present.timer) clearTimeout(coop.present.timer);
+        coop.present = null;
+        var done = function () {
+          if (coop.sseAbort) { try { coop.sseAbort.abort(); } catch (e) {} }
+          coop.campaignId = coop.playerId = coop.token = coop.recovery = null;
+          coop.invite = null; coop.inviteExpiresAt = null;
+          coop.snapshot = null; coop.revision = -1; coop.lastEventsRev = -1;
+          coop.partner = null; coop.partnerVis = null; coop.localPing = null;
+          coop.pendingMove = false; coop.queuedMove = null;
+          coop.battleSel = null; coop.battleTargetId = null;
+          coop.revealRecovery = false; coop.forgetArm = null;
+          if (coop.inGame) backToTitle();
+          renderCoopUi();
+          if (!opts.quiet)
+            setStatus("Você saiu. A campanha continua guardada neste dispositivo para continuar depois.", "ok");
         };
+        if (wasJoined && !opts.skipServer) {
+          call("/campaigns/" + coop.campaignId + "/leave", { body: {} })
+            .then(done, done);
+        } else done();
       }
-      function partnerVisible() {
-        if (!coopActive() || !coop.partner || !coop.partnerVis) return false;
-        var pr = coop.partner.region;
-        if (pr && REGION_TO_MAP[pr] && REGION_TO_MAP[pr] !== S.mapId) return false;
-        return true;
+      function forgetIdentity(campaignId) {
+        var active = coop.campaignId === campaignId && joined();
+        forgetKnown(campaignId);
+        coop.forgetArm = null;
+        coop.knownReveal = null;
+        if (active) leaveSession({ quiet: true });
+        setStatus("Credencial esquecida neste dispositivo. Sem o código de recuperação, esta identidade não volta aqui.", "ok");
+        renderCoopUi();
       }
-      function currentPing() {
-        var w = coop.snapshot && coop.snapshot.world;
-        var p = w && w.ping;
-        if (p && typeof p.x === "number" && typeof p.y === "number") {
-          /* servidor marca ping por revisão, sem relógio: expira
-             8 s depois de visto pela primeira vez neste cliente */
-          var rev = typeof p.revision === "number" ? p.revision : coop.revision;
-          if (!coop.pingSeen || coop.pingSeen.rev !== rev)
-            coop.pingSeen = { rev: rev, at: Date.now() };
-          if (Date.now() - coop.pingSeen.at < 8000) return { x: p.x, y: p.y };
+      function setStatus(msg, kind) {
+        coop.status = { msg: msg || "", kind: kind || "" };
+        renderStatus();
+      }
+      function renderStatus() {
+        document.querySelectorAll(".coop-status").forEach(function (n) {
+          n.textContent = coop.status.msg;
+          n.className = "coop-status" + (coop.status.kind ? " " + coop.status.kind : "");
+        });
+      }
+      function heroNameDraft() {
+        var n = (coop.nameDraft || "").trim();
+        if (!n) {
+          var creator = document.getElementById("atHeroName");
+          n = creator && creator.value.trim() ? creator.value.trim() : "Kael";
         }
-        if (coop.localPing && Date.now() - coop.localPing.at < 8000) return coop.localPing;
-        return null;
+        return n.slice(0, 24);
+      }
+      function heroAppearance() {
+        if (window.AldenorTitle && window.AldenorTitle.getAppearance)
+          return window.AldenorTitle.getAppearance();
+        return window.AldenorAppearance.sanitize(S && S.appearance);
+      }
+      function serverDown() {
+        setStatus("Servidor cooperativo indisponível em " + base +
+          ". Confira o endereço em “Servidor” abaixo.", "err");
       }
 
       /* ---------- interceptação de movimento/interação ----------
          Reatribuição dos bindings do mesmo script: 15 fica intacto
-         e, sem flag, nada disto existe. Sem confirmação do
-         servidor, o herói não anda (só vira para a direção). */
+         e, sem sessão coop, tudo cai no caminho solo. Sem
+         confirmação do servidor, o herói não anda (só vira). */
       var soloTryMove = tryMove;
       tryMove = function (dx, dy) {
         if (!coopActive() || S.mode !== "explore") return soloTryMove(dx, dy);
         S.dir = dirOf(dx, dy);
         if (phase() === "paused") {
-          setStatus("pausado: aguardando o parceiro reconectar");
+          setStatus("Pausado: aguardando o companheiro reconectar.", "");
           return;
         }
-        if (phase() === "encounter") {
-          setStatus("em batalha cooperativa: escolha sua ação no painel coop");
-          return;
-        }
+        if (phase() === "encounter") return;
         if (coop.pendingMove) { coop.queuedMove = { dx: dx, dy: dy }; return; }
         sendMove(dx, dy);
       };
@@ -317,18 +581,15 @@
           coop.pendingMove = false;
           if (!r.ok && r.error && /revis/i.test(r.error) && !retried &&
               coopActive() && phase() === "active") {
-            /* parceiro moveu entre o snapshot e o comando: busca a
-               revisão nova e tenta o mesmo passo uma única vez */
             refreshSnapshot().then(function () {
               if (coopActive() && phase() === "active" && S.mode === "explore" && !coop.pendingMove)
                 sendMove(dx, dy, true);
             });
             return;
           }
-          if (!r.ok && r.error && !/revis/i.test(r.error)) setStatus(r.error);
+          if (!r.ok && r.error && !/revis/i.test(r.error)) setStatus(r.error, "err");
           var q = coop.queuedMove; coop.queuedMove = null;
           if (q && coopActive() && phase() === "active" && S.mode === "explore") {
-            /* servidor aceita 1 passo/120 ms: espaça o passo enfileirado */
             var wait = Math.max(0, 130 - (Date.now() - coop.lastMoveSentAt));
             if (wait) setTimeout(function () {
               if (coopActive() && phase() === "active" && !coop.pendingMove) sendMove(q.dx, q.dy);
@@ -337,29 +598,31 @@
           }
         }).catch(function () {
           coop.pendingMove = false; coop.queuedMove = null;
-          setStatus("servidor local indisponível");
+          setStatus("Servidor cooperativo indisponível.", "err");
         });
       }
-
       var soloInteract = interact;
       interact = function () {
         if (!coopActive() || S.mode !== "explore") return soloInteract();
+        if (phase() !== "active") {
+          setStatus(phase() === "paused"
+            ? "Pausado: aguardando o companheiro reconectar."
+            : "Aguarde o fim da batalha.", "");
+          return;
+        }
         var npc = npcNearHero();
         if (npc) {
           command("npc.interact", { npcId: npc.id }).then(function (r) {
-            if (!r.ok && r.error) setStatus(r.error);
-          }).catch(function () { setStatus("servidor local indisponível"); });
+            if (!r.ok && r.error) setStatus(r.error, "err");
+          }).catch(serverDown);
           return;
         }
         var target = targetNearHero();
-        if (!target) { setStatus("nada para interagir aqui"); return; }
+        if (!target) { setStatus("Nada para interagir aqui.", ""); return; }
         command("explore.interact", target).then(function (r) {
-          if (!r.ok && r.error) setStatus(r.error);
-        }).catch(function () { setStatus("servidor local indisponível"); });
+          if (!r.ok && r.error) setStatus(r.error, "err");
+        }).catch(serverDown);
       };
-      /* Alvo adjacente a partir dos dados solo (mesmas tabelas do
-         servidor): baús, cogumelos, pontos, portões e encontros
-         fixos. O servidor revalida posição e condição. */
       function targetNearHero() {
         var f = frontTile();
         var near = function (x, y) {
@@ -434,8 +697,32 @@
         }
         return adj;
       }
+      /* Presença: menu/aba oculta = "menu" (exploração recusada);
+         diálogo coop e batalha contam como presença ativa, senão a
+         escolha de diálogo seria recusada pelo servidor. */
+      function sendPresence(presence) {
+        if (!joined() || coop.presenceSent === presence) return;
+        var p = phase();
+        if (p !== "active" && p !== "encounter") return;
+        coop.presenceSent = presence;
+        command("presence.set", { presence: presence }).then(function (r) {
+          if (!r.ok) coop.presenceSent = null;
+        }).catch(function () { coop.presenceSent = null; });
+      }
+      function desiredPresence() {
+        if (document.hidden) return "menu";
+        if (S.mode === "battle" || S.mode === "dialog") return "explore";
+        return (S.mode === "menu" || S.mode === "shop" || S.mode === "title" ||
+          MENU_MODES[S.mode]) ? "menu" : "explore";
+      }
+      setInterval(function () {
+        if (joined()) sendPresence(desiredPresence());
+      }, 1000);
+      document.addEventListener("visibilitychange", function () {
+        sendPresence(desiredPresence());
+      });
 
-      /* ---------- desenho do parceiro (hook em 13) ---------- */
+      /* ---------- desenho do companheiro (exploração) ---------- */
       var partnerSpriteCache = {};
       function shadeHex(hex, f, add) {
         var n = parseInt(hex.slice(1), 16);
@@ -443,13 +730,13 @@
         return "#" + ((1 << 24) + (tone((n >> 16) & 255) << 16) +
           (tone((n >> 8) & 255) << 8) + tone(n & 255)).toString(16).slice(1);
       }
-      function partnerSprite(frameName, map, orient, appearance) {
+      function appearanceSprite(frameName, map, orient, appearance) {
         var AP = window.AldenorAppearance;
         var app = AP.sanitize(appearance || null);
-        /* servidor atual manda appearance={tunic:"#hex"} (placeholder
-           por slot); aparência completa do solo também é aceita */
         var tunic = appearance && typeof appearance.tunic === "string" &&
-          /^#[0-9a-f]{6}$/i.test(appearance.tunic) ? appearance.tunic : null;
+          /^#[0-9a-f]{6}$/i.test(appearance.tunic) &&
+          !(appearance && typeof appearance.outfitColor === "number")
+          ? appearance.tunic : null;
         var k = AP.key(app) + ":" + (tunic || "-") + ":" + frameName;
         var hit = partnerSpriteCache[k];
         if (!hit) {
@@ -464,6 +751,53 @@
           partnerSpriteCache[k] = hit;
         }
         return hit;
+      }
+      function updatePartnerVis(p) {
+        if (!p || !p.pos || typeof p.pos.x !== "number" || typeof p.pos.y !== "number") {
+          coop.partnerVis = null;
+          return;
+        }
+        var now = performance.now();
+        var cur = partnerPosAt(now);
+        var dist = cur ? Math.abs(p.pos.x - cur.x) + Math.abs(p.pos.y - cur.y) : 99;
+        var dir = validDir(p.dir) ? p.dir
+          : cur && dist > 0 ? dirOf(Math.sign(p.pos.x - cur.x), Math.sign(p.pos.y - cur.y))
+          : (coop.partnerVis ? coop.partnerVis.dir : "down");
+        if (!cur || dist > 2 || prefReduceMotion) {
+          coop.partnerVis = { fx: p.pos.x, fy: p.pos.y, tx: p.pos.x, ty: p.pos.y,
+            start: now, dur: 0, dir: dir };
+        } else if (dist > 0) {
+          coop.partnerVis = { fx: cur.x, fy: cur.y, tx: p.pos.x, ty: p.pos.y,
+            start: now, dur: 168 * Math.max(1, dist), dir: dir };
+        } else if (coop.partnerVis) {
+          coop.partnerVis.dir = dir;
+        }
+      }
+      function partnerPosAt(now) {
+        var v = coop.partnerVis;
+        if (!v) return null;
+        if (!v.dur || now >= v.start + v.dur) return { x: v.tx, y: v.ty, moving: false };
+        var t = Math.max(0, (now - v.start) / v.dur);
+        var e = 0.75 * t + 0.25 * t * t * (3 - 2 * t);
+        return { x: v.fx + (v.tx - v.fx) * e, y: v.fy + (v.ty - v.fy) * e, moving: true };
+      }
+      function partnerVisible() {
+        if (!coopActive() || !coop.partner || !coop.partnerVis) return false;
+        var pr = coop.partner.region;
+        if (pr && REGION_TO_MAP[pr] && REGION_TO_MAP[pr] !== S.mapId) return false;
+        return true;
+      }
+      function currentPing() {
+        var w = coop.snapshot && coop.snapshot.world;
+        var p = w && w.ping;
+        if (p && typeof p.x === "number" && typeof p.y === "number") {
+          var rev = typeof p.revision === "number" ? p.revision : coop.revision;
+          if (!coop.pingSeen || coop.pingSeen.rev !== rev)
+            coop.pingSeen = { rev: rev, at: Date.now() };
+          if (Date.now() - coop.pingSeen.at < 8000) return { x: p.x, y: p.y };
+        }
+        if (coop.localPing && Date.now() - coop.localPing.at < 8000) return coop.localPing;
+        return null;
       }
       function partnerFootY() {
         if (!partnerVisible()) return null;
@@ -490,24 +824,20 @@
           ctx.save();
           if (p.connected === false) ctx.globalAlpha = 0.45;
           drawGroundShadow(cx, footY, 11);
-          var hs = partnerSprite(frameNames[fi], frames[fi], orient, p.appearance);
+          var hs = appearanceSprite(frameNames[fi], frames[fi], orient, p.appearance);
           var spr = spriteCanvas(hs.map, hs.pal, 1, dir === "left");
           ctx.drawImage(spr, cx - 9, footY - 17 + bobP, 18, 18);
-          /* nome discreto sobre a cabeça, com contorno p/ leitura */
-          var label = String(p.name || "Parceiro").slice(0, 16);
+          var label = String(p.name || "Companheiro").slice(0, 16);
           ctx.font = "bold 6.5px Georgia, serif";
           ctx.textAlign = "center";
           ctx.lineWidth = 1.8;
           ctx.strokeStyle = "rgba(16,12,8,0.8)";
           ctx.strokeText(label, cx, footY - 19 + bobP);
-          ctx.fillStyle = p.connected === false ? "#B9AE97" : "#DFF3EE";
+          ctx.fillStyle = p.connected === false ? "#B9AE97" : "#F3E7CB";
           ctx.fillText(label, cx, footY - 19 + bobP);
           ctx.restore();
         } catch (e) { /* desenho coop nunca quebra o quadro solo */ }
       }
-      /* Sobre a luz (hook em 13): marcador de ping + seta do
-         parceiro fora da câmera, em coordenadas de mundo
-         recortadas à vista atual (CAM.rx/ry/viewW/viewH). */
       function drawOverlay(now) {
         try {
           if (!coopActive() || S.mode === "battle") return;
@@ -516,12 +846,12 @@
             var px = ping.x * TILE + 8, py = ping.y * TILE + 8;
             var pulse = prefReduceMotion ? 0 : Math.sin(now / 160) * 1.2;
             ctx.save();
-            ctx.strokeStyle = "rgba(127,212,193,0.9)"; ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "rgba(232,196,118,0.95)"; ctx.lineWidth = 1.2;
             ctx.beginPath();
             ctx.moveTo(px, py - 5.5 - pulse); ctx.lineTo(px + 4 + pulse, py);
             ctx.lineTo(px, py + 5.5 + pulse); ctx.lineTo(px - 4 - pulse, py);
             ctx.closePath(); ctx.stroke();
-            ctx.fillStyle = "#7FD4C1";
+            ctx.fillStyle = "#E8C476";
             ctx.beginPath(); ctx.arc(px, py, 1.6, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
           }
@@ -539,29 +869,28 @@
             ang = Math.atan2(ty - (vy0 + CAM.viewH / 2), tx - (vx0 + CAM.viewW / 2));
           ctx.save();
           ctx.translate(ax, ay); ctx.rotate(ang);
-          ctx.fillStyle = "#2E7D8A"; ctx.strokeStyle = "#DFF3EE"; ctx.lineWidth = 1.1;
+          ctx.fillStyle = "#966F2C"; ctx.strokeStyle = "#FFE9B0"; ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(7, 0); ctx.lineTo(-4, -4.5); ctx.lineTo(-1.5, 0); ctx.lineTo(-4, 4.5);
           ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.restore();
-          var label = String(coop.partner.name || "Parceiro").slice(0, 12);
+          var label = String(coop.partner.name || "Companheiro").slice(0, 12);
           ctx.save();
           ctx.font = "bold 6.5px Georgia, serif"; ctx.textAlign = "center";
           ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(16,12,8,0.85)";
           var ly = ay < vy0 + CAM.viewH / 2 ? ay + 13 : ay - 9;
           ctx.strokeText(label, ax, ly);
-          ctx.fillStyle = "#DFF3EE"; ctx.fillText(label, ax, ly);
+          ctx.fillStyle = "#F3E7CB"; ctx.fillText(label, ax, ly);
           ctx.restore();
         } catch (e) { /* idem */ }
       }
-      /* Marcador no minimapa (hook em 19): parceiro + ping. */
       function drawMinimapMarker(g, T) {
         try {
           if (!coopActive()) return;
           var ping = currentPing();
           if (ping) {
             var qx = ping.x * T + 5, qy = ping.y * T + 5;
-            g.strokeStyle = "#2E7D8A"; g.lineWidth = 1.6;
+            g.strokeStyle = "#966F2C"; g.lineWidth = 1.6;
             g.beginPath();
             g.moveTo(qx, qy - 6); g.lineTo(qx + 4.5, qy); g.lineTo(qx, qy + 6); g.lineTo(qx - 4.5, qy);
             g.closePath(); g.stroke();
@@ -570,7 +899,7 @@
           var pos = partnerPosAt(performance.now());
           if (!pos) return;
           var cx = pos.x * T + 5, cy = pos.y * T + 5;
-          g.fillStyle = coop.partner.connected === false ? "#8A94A0" : "#2E7D8A";
+          g.fillStyle = coop.partner.connected === false ? "#8A94A0" : "#966F2C";
           g.strokeStyle = "#FFF6DE"; g.lineWidth = 1.6;
           g.beginPath(); g.arc(cx, cy, 5, 0, Math.PI * 2); g.fill(); g.stroke();
           g.fillStyle = "#FFF6DE";
@@ -578,588 +907,1574 @@
           g.fillText(String(coop.partner.name || "?").charAt(0).toUpperCase(), cx, cy + 2.5);
         } catch (e) { /* idem */ }
       }
+      function paintHeroCanvas(canvas, player) {
+        if (!canvas) return;
+        var g = canvas.getContext("2d");
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        g.imageSmoothingEnabled = false;
+        if (!player) {
+          g.fillStyle = "rgba(232,196,118,.55)";
+          g.font = "28px Georgia, serif"; g.textAlign = "center";
+          g.fillText("◆", canvas.width / 2, canvas.height / 2 + 10);
+          return;
+        }
+        var hs = appearanceSprite("down", KNIGHT_DOWN, "down", player.appearance);
+        var spr = spriteCanvas(hs.map, hs.pal, 4, false);
+        g.drawImage(spr, (canvas.width - spr.width) / 2,
+          canvas.height - spr.height - 4);
+      }
 
-      /* ---------- UI coop discreta ---------- */
-      var ui = {};
-      function el(tag, text, css) {
-        var n = document.createElement(tag);
-        if (text) n.textContent = text;
-        if (css) n.style.cssText = css;
-        return n;
-      }
-      var BTN = "background:#3A2E1E;color:#E8DCC0;border:1px solid #8A6D3B;" +
-        "border-radius:6px;padding:4px 8px;font:12px sans-serif;cursor:pointer";
-      var INPUT = "background:#171310;color:#E8DCC0;border:1px solid #5E4A2A;" +
-        "border-radius:6px;padding:4px 6px;font:12px sans-serif;width:100%;box-sizing:border-box";
-      function buildUi() {
-        var box = el("div", null,
-          "position:fixed;left:8px;top:112px;z-index:99;background:rgba(20,16,12,.93);" +
-          "color:#E8DCC0;border:1px solid #8A6D3B;border-radius:10px;padding:8px 10px;" +
-          "font:12px sans-serif;width:240px;max-width:calc(100vw - 16px);box-sizing:border-box");
-        box.id = "coop-box";
-        var head = el("div", null, "display:flex;justify-content:space-between;align-items:center;gap:8px");
-        head.appendChild(el("b", "Coop · experimental"));
-        ui.toggle = el("button", "–", BTN + ";padding:0 7px");
-        ui.toggle.title = "Recolher/expandir";
-        head.appendChild(ui.toggle);
-        box.appendChild(head);
-        ui.body = el("div");
-        box.appendChild(ui.body);
-
-        /* --- formulário (sem sessão) --- */
-        ui.form = el("div", null, "display:grid;gap:6px;margin-top:6px");
-        ui.name = el("input", null, INPUT);
-        ui.name.placeholder = "Seu nome";
-        ui.name.maxLength = 24;
-        /* Capítulo I sem classe avançada: a classe nasce na
-           cerimônia de Eldrin, após Malachar. */
-        ui.create = el("button", "Criar campanha (Capítulo I)", BTN);
-        ui.campaignIn = el("input", null, INPUT);
-        ui.campaignIn.placeholder = "ID da campanha";
-        ui.inviteIn = el("input", null, INPUT);
-        ui.inviteIn.placeholder = "Código de convite";
-        ui.join = el("button", "Entrar com convite", BTN);
-        ui.form.appendChild(ui.name);
-        ui.form.appendChild(ui.create);
-        ui.form.appendChild(el("div", "— ou entre na campanha do parceiro —",
-          "text-align:center;opacity:.75"));
-        ui.form.appendChild(ui.campaignIn);
-        ui.form.appendChild(ui.inviteIn);
-        ui.form.appendChild(ui.join);
-        ui.body.appendChild(ui.form);
-
-        /* --- sessão --- */
-        ui.session = el("div", null, "display:none;gap:6px;margin-top:6px");
-        ui.phaseLine = el("div");
-        ui.inviteLine = el("div", null, "display:none;gap:4px");
-        ui.inviteOut = el("input", null, INPUT);
-        ui.inviteOut.readOnly = true;
-        ui.copyInvite = el("button", "Copiar convite", BTN);
-        ui.inviteLine.appendChild(el("div", "Envie ao parceiro (ID + convite):"));
-        ui.inviteLine.appendChild(ui.inviteOut);
-        ui.inviteLine.appendChild(ui.copyInvite);
-        ui.partnerLine = el("div");
-        ui.hpBarWrap = el("div", null,
-          "height:6px;background:#2A2118;border:1px solid #5E4A2A;border-radius:3px;overflow:hidden");
-        ui.hpBar = el("div", null, "height:100%;width:0;background:#7FB069");
-        ui.hpBarWrap.appendChild(ui.hpBar);
-        ui.encounterLine = el("div", null,
-          "display:none;background:rgba(122,90,168,.25);border:1px solid #7A5AA8;" +
-          "border-radius:6px;padding:5px 7px");
-        ui.battleBox = el("div", null, "display:none;gap:5px");
-        ui.dialogueLine = el("div", null, "display:none;font-style:italic;opacity:.92");
-        ui.travelLine = el("div", null, "display:none;gap:4px");
-        ui.travelText = el("div");
-        ui.confirmTravel = el("button", "Confirmar travessia", BTN);
-        ui.travelLine.appendChild(ui.travelText);
-        ui.travelLine.appendChild(ui.confirmTravel);
-        var row = el("div", null, "display:flex;gap:6px;flex-wrap:wrap");
-        ui.ready = el("button", "Pronto", BTN);
-        ui.ping = el("button", "Ping aqui", BTN);
-        ui.leave = el("button", "Sair", BTN);
-        row.appendChild(ui.ready); row.appendChild(ui.ping); row.appendChild(ui.leave);
-        var travelRow = el("div", null, "display:flex;gap:6px");
-        ui.travelSel = el("select", null, INPUT + ";flex:1");
-        TRAVEL_OPTIONS.forEach(function (r) {
-          var o = el("option", REGION_LABEL[r]);
-          o.value = r;
-          ui.travelSel.appendChild(o);
-        });
-        ui.travelReq = el("button", "Viajar", BTN);
-        ui.travelReq.title = "Perto do portal da rota; parceiro confirma (Fortaleza inicia Malachar)";
-        travelRow.appendChild(ui.travelSel);
-        travelRow.appendChild(ui.travelReq);
-        ui.session.appendChild(ui.phaseLine);
-        ui.session.appendChild(ui.inviteLine);
-        ui.session.appendChild(ui.partnerLine);
-        ui.session.appendChild(ui.hpBarWrap);
-        ui.session.appendChild(ui.encounterLine);
-        ui.session.appendChild(ui.battleBox);
-        ui.session.appendChild(ui.dialogueLine);
-        ui.session.appendChild(ui.travelLine);
-        ui.session.appendChild(row);
-        ui.session.appendChild(travelRow);
-        ui.campaignBox = el("div", null, "display:none;gap:5px");
-        ui.session.appendChild(ui.campaignBox);
-        ui.body.appendChild(ui.session);
-
-        ui.status = el("div", "servidor: " + base, "margin-top:6px;opacity:.85;min-height:14px");
-        ui.body.appendChild(ui.status);
-        document.body.appendChild(box);
-        ui.box = box;
-        wireUi();
-        /* pré-preenche convite vindo da URL (?coop=1&campaign=…&invite=…) */
-        var q = new URLSearchParams(location.search);
-        if (q.get("campaign")) ui.campaignIn.value = q.get("campaign");
-        if (q.get("invite")) ui.inviteIn.value = q.get("invite");
-        if (S && S.name) ui.name.value = S.name;
-      }
-      function setStatus(msg) {
-        if (ui.status) ui.status.textContent = msg;
-      }
-      function heroName() {
-        var n = (ui.name && ui.name.value.trim()) || (S && S.name) || "Kael";
-        return n.slice(0, 24);
-      }
-      function wireUi() {
-        ui.toggle.addEventListener("click", function () {
-          var hidden = ui.body.style.display === "none";
-          ui.body.style.display = hidden ? "" : "none";
-          ui.toggle.textContent = hidden ? "–" : "+";
-        });
-        ui.create.addEventListener("click", function () {
-          setStatus("criando campanha…");
-          call("/campaigns", { body: { name: heroName(), appearance: S.appearance } })
-            .then(function (r) {
-              if (!r.ok) return setStatus(r.error || "falha ao criar campanha");
-              adoptSession(r);
-              setStatus("campanha criada — envie o convite ao parceiro");
-            })
-            .catch(function () { setStatus("servidor local indisponível em " + base); });
-        });
-        ui.join.addEventListener("click", function () {
-          var cid = ui.campaignIn.value.trim(), inv = ui.inviteIn.value.trim();
-          if (!cid || !inv) return setStatus("informe ID da campanha e convite");
-          setStatus("entrando…");
-          call("/campaigns/" + encodeURIComponent(cid) + "/join", {
-            body: { invite: inv, name: heroName(), appearance: S.appearance }
-          }).then(function (r) {
-            if (!r.ok) return setStatus(r.error || "convite recusado");
-            r.campaignId = cid;
-            adoptSession(r);
-            setStatus("você entrou — marque Pronto");
-          }).catch(function () { setStatus("servidor local indisponível em " + base); });
-        });
-        ui.copyInvite.addEventListener("click", function () {
-          ui.inviteOut.select();
-          var done = function () { setStatus("convite copiado"); };
-          if (navigator.clipboard && navigator.clipboard.writeText)
-            navigator.clipboard.writeText(ui.inviteOut.value).then(done, function () {
-              document.execCommand("copy"); done();
-            });
-          else { document.execCommand("copy"); done(); }
-        });
-        ui.ready.addEventListener("click", function () {
-          call("/campaigns/" + coop.campaignId + "/ready", { body: {} }).then(function (r) {
-            if (r.snapshot) applySnapshot(r.snapshot);
-            if (!r.ok && r.error) setStatus(r.error);
-          }).catch(function () { setStatus("servidor local indisponível"); });
-        });
-        ui.ping.addEventListener("click", function () {
-          command("explore.ping", { x: S.px, y: S.py }).then(function (r) {
-            if (r.ok) {
-              coop.localPing = { x: S.px, y: S.py, at: Date.now() };
-              setStatus("ping enviado");
-            } else if (r.error) setStatus(r.error);
-          }).catch(function () { setStatus("servidor local indisponível"); });
-        });
-        ui.travelReq.addEventListener("click", function () {
-          var to = ui.travelSel.value;
-          command("travel.request", { to: to }).then(function (r) {
-            setStatus(r.ok ? "travessia pedida: " + (REGION_LABEL[to] || to) +
-              " — aguardando confirmação" : (r.error || "travessia recusada"));
-          }).catch(function () { setStatus("servidor local indisponível"); });
-        });
-        ui.confirmTravel.addEventListener("click", function () {
-          command("travel.confirm", {}).then(function (r) {
-            setStatus(r.ok ? "travessia confirmada" : (r.error || "confirmação recusada"));
-          }).catch(function () { setStatus("servidor local indisponível"); });
-        });
-        ui.leave.addEventListener("click", leaveSession);
-      }
-      function adoptSession(r) {
-        coop.leaving = false;
-        coop.campaignId = r.campaignId || coop.campaignId;
-        coop.playerId = r.playerId;
-        coop.token = r.token;
-        if (r.recovery) coop.recovery = r.recovery;
-        if (r.invite) coop.invite = r.invite;
-        /* persiste só campanha + recuperação (token é efêmero:
-           na volta, /recover emite um novo). */
+      /* ---------- folha do título: criar/entrar/continuar/lobby ---------- */
+      function fmtWhen(ts) {
+        if (!ts) return "";
         try {
-          localStorage.setItem(SESSION_KEY, JSON.stringify({
-            campaignId: coop.campaignId, recovery: coop.recovery, playerId: coop.playerId
-          }));
-        } catch (e) {}
-        if (r.snapshot) applySnapshot(r.snapshot);
-        renderCoopUi();
-        connectEvents();
-        coop.presenceSent = null;
+          return new Date(ts).toLocaleString("pt-BR",
+            { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        } catch (e) { return ""; }
       }
-      function leaveSession() {
-        coop.leaving = true;
-        if (coop.sseAbort) { try { coop.sseAbort.abort(); } catch (e) {} }
-        coop.campaignId = coop.playerId = coop.token = coop.recovery = null;
-        coop.invite = null; coop.snapshot = null; coop.revision = -1;
-        coop.partner = null; coop.partnerVis = null; coop.localPing = null;
-        coop.pendingMove = false; coop.queuedMove = null;
-        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-        renderCoopUi();
-        setStatus("você saiu (sessão local encerrada; parceiro vê pausa)");
+      function heroCardHtml(p, emptyLabel) {
+        if (!p) {
+          return '<div class="coop-hero empty"><canvas width="72" height="72" ' +
+            'data-coop-sprite="empty" aria-hidden="true"></canvas>' +
+            '<div class="coop-hero-name">' + esc(emptyLabel || "Aguardando…") + "</div>" +
+            '<div class="coop-hero-meta">O segundo herói entra pelo convite.</div></div>';
+        }
+        var badges = "";
+        if (isHost(p)) badges += '<span class="coop-badge host">Anfitrião</span>';
+        if (p.id === coop.playerId) badges += '<span class="coop-badge">Você</span>';
+        badges += p.connected === false
+          ? '<span class="coop-badge off">Desconectado</span>'
+          : '<span class="coop-badge ready">Conectado</span>';
+        if (!sessionStarted())
+          badges += p.ready
+            ? '<span class="coop-badge ready">Pronto</span>'
+            : '<span class="coop-badge">Preparando</span>';
+        return '<div class="coop-hero"><canvas width="72" height="72" data-coop-sprite="' +
+          esc(p.id) + '" aria-hidden="true"></canvas>' +
+          '<div class="coop-hero-name">' + esc(p.name || "Herói") + "</div>" +
+          '<div class="coop-hero-meta">' + esc(classLabel(p)) +
+          "<br>Nível " + (p.level || 1) + "</div>" +
+          '<div class="coop-badges">' + badges + "</div></div>";
       }
-      function restoreSession() {
-        var raw = null;
-        try { raw = localStorage.getItem(SESSION_KEY); } catch (e) {}
-        if (!raw) return;
-        var saved;
-        try { saved = JSON.parse(raw); } catch (e) { return; }
-        if (!saved || !saved.campaignId || !saved.recovery) return;
-        setStatus("reconetando à campanha…");
-        coop.campaignId = saved.campaignId;
-        call("/campaigns/" + encodeURIComponent(saved.campaignId) + "/recover", {
-          body: { recovery: saved.recovery }
-        }).then(function (r) {
-          if (!r.ok) {
-            coop.campaignId = null;
-            try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-            return setStatus("sessão anterior não pôde ser retomada");
+      function renderTitle() {
+        var body = document.getElementById("atCoopBody");
+        if (!body) return;
+        if (joined() && !sessionStarted()) return renderLobby(body);
+        if (joined() && sessionStarted()) {
+          body.innerHTML = '<div class="coop-stack"><div class="coop-card">' +
+            "<h3>Aventura em andamento</h3>" +
+            '<p class="coop-note">' + esc(PHASE_LABEL[phase()] || phase() || "") +
+            (coop.partner ? " · com " + esc(coop.partner.name) : "") + "</p>" +
+            '<div class="coop-actions"><button class="coop-btn" type="button" ' +
+            'data-coop="enter">Entrar na aventura</button>' +
+            '<button class="coop-btn ghost" type="button" data-coop="leave">Sair</button></div>' +
+            '<p class="coop-status" role="status"></p></div></div>';
+          wireTitle(body);
+          renderStatus();
+          return;
+        }
+        var known = loadKnown();
+        var knownHtml = "";
+        if (known.length) {
+          knownHtml = '<div class="coop-card"><h3>Continuar campanha</h3>' +
+            '<p class="coop-note">Campanhas conhecidas neste dispositivo. ' +
+            "Continuar retoma onde a dupla parou — inclusive no meio de uma batalha.</p>" +
+            '<div class="coop-known">' + known.map(function (k) {
+              var meta = [k.partnerName ? "com " + k.partnerName : null,
+                k.region ? (REGION_LABEL[k.region] || k.region) : null,
+                k.level ? "Nível " + k.level : null,
+                k.phase === "encounter" ? "em batalha" : k.started ? "em andamento" : "no lobby",
+                k.updatedAt ? fmtWhen(k.updatedAt) : null]
+                .filter(Boolean).join(" · ");
+              var reveal = coop.knownReveal === k.campaignId;
+              var arm = coop.forgetArm === k.campaignId;
+              return '<div class="coop-known-row"><div class="coop-known-main">' +
+                '<div class="coop-known-name">' + esc(k.name || "Herói") + "</div>" +
+                '<div class="coop-known-meta">' + esc(meta) + "</div>" +
+                (reveal
+                  ? '<p class="coop-note">Guarde este código: ele recupera esta ' +
+                    "identidade em outro dispositivo. Não o compartilhe.</p>" +
+                    '<div class="coop-secret">' +
+                    esc(recoveryCode(k.campaignId, k.recovery)) + "</div>"
+                  : "") +
+                "</div>" +
+                '<div class="coop-actions" style="margin-top:0">' +
+                '<button class="coop-btn small" type="button" data-coop="continue" ' +
+                'data-id="' + esc(k.campaignId) + '">Continuar</button>' +
+                (reveal
+                  ? '<button class="coop-btn ghost small" type="button" data-coop="copy-recovery" ' +
+                    'data-id="' + esc(k.campaignId) + '">Copiar recuperação</button>' +
+                    '<button class="coop-btn ghost small" type="button" data-coop="hide-recovery">Ocultar</button>'
+                  : '<button class="coop-btn ghost small" type="button" data-coop="show-recovery" ' +
+                    'data-id="' + esc(k.campaignId) + '">Recuperação</button>') +
+                (arm
+                  ? '<button class="coop-btn danger small" type="button" data-coop="forget-confirm" ' +
+                    'data-id="' + esc(k.campaignId) + '">Esquecer mesmo</button>' +
+                    '<button class="coop-btn ghost small" type="button" data-coop="forget-cancel">Cancelar</button>'
+                  : '<button class="coop-btn ghost small" type="button" data-coop="forget" ' +
+                    'data-id="' + esc(k.campaignId) + '">Esquecer</button>') +
+                "</div></div>";
+            }).join("") + "</div></div>";
+        }
+        body.innerHTML =
+          '<div class="coop-stack">' +
+          '<p class="coop-status" role="status"></p>' +
+          '<div class="coop-card"><h3>Seu herói</h3>' +
+          '<div class="coop-field"><label for="coopName">Nome</label>' +
+          '<input class="coop-input" id="coopName" type="text" maxlength="24" ' +
+          'autocomplete="off" value="' + esc(coop.nameDraft || heroNameDraft()) + '"></div>' +
+          '<p class="coop-note">A aparência vem do criador de Nova aventura. ' +
+          "A classe nasce na cerimônia de Eldrin, após Malachar — como no solo.</p></div>" +
+          '<div class="coop-card"><h3>Criar campanha</h3>' +
+          '<p class="coop-note">Você é o anfitrião: recebe um convite único ' +
+          "(código e link) para o companheiro entrar.</p>" +
+          '<div class="coop-actions"><button class="coop-btn" type="button" ' +
+          'data-coop="create"' + (coop.busy ? " disabled" : "") +
+          ">Criar campanha a dois</button></div></div>" +
+          '<div class="coop-card"><h3>Entrar com convite</h3>' +
+          '<div class="coop-field"><label for="coopInvite">Código ou link do convite</label>' +
+          '<input class="coop-input mono" id="coopInvite" type="text" autocomplete="off" ' +
+          'spellcheck="false" placeholder="ALD1.…" value="' + esc(coop.inviteDraft) + '"></div>' +
+          '<div class="coop-actions"><button class="coop-btn" type="button" ' +
+          'data-coop="join"' + (coop.busy ? " disabled" : "") +
+          ">Entrar na campanha</button></div></div>" +
+          knownHtml +
+          '<div class="coop-card"><h3>Recuperar identidade</h3>' +
+          '<p class="coop-note">Em outro dispositivo, cole o código de recuperação ' +
+          "guardado da sua campanha.</p>" +
+          '<div class="coop-field"><label for="coopRecovery">Código de recuperação</label>' +
+          '<input class="coop-input mono" id="coopRecovery" type="text" autocomplete="off" ' +
+          'spellcheck="false" placeholder="ALDR1.…" value="' + esc(coop.recoveryDraft) + '"></div>' +
+          '<div class="coop-actions"><button class="coop-btn ghost" type="button" ' +
+          'data-coop="recover"' + (coop.busy ? " disabled" : "") +
+          ">Recuperar e continuar</button></div></div>" +
+          '<details class="coop-server"><summary>Servidor cooperativo</summary>' +
+          '<div class="coop-field"><label for="coopServer">Endereço do servidor</label>' +
+          '<input class="coop-input mono" id="coopServer" type="url" autocomplete="off" ' +
+          'spellcheck="false" value="' + esc(base) + '"></div>' +
+          '<div class="coop-actions"><button class="coop-btn ghost small" type="button" ' +
+          'data-coop="server">Salvar endereço</button></div></details>' +
+          "</div>";
+        wireTitle(body);
+        renderStatus();
+      }
+      function renderLobby(body) {
+        var ps = playersSorted(coop.snapshot);
+        var mine = me(), partner = coop.partner;
+        var host = isHost(mine);
+        var bothReady = ps.length === 2 && ps.every(function (p) {
+          return p.ready && p.connected !== false;
+        });
+        var inviteHtml = "";
+        if (!partner) {
+          if (coop.invite) {
+            var exp = coop.inviteExpiresAt
+              ? " Vale até " + fmtWhen(coop.inviteExpiresAt) + "." : "";
+            inviteHtml = '<div class="coop-card"><h3>Convite do companheiro</h3>' +
+              '<p class="coop-note">Envie o código ou o link. O convite é de uso ' +
+              "único e não carrega sua identidade." + esc(exp) + "</p>" +
+              '<div class="coop-field"><label for="coopInviteCode">Código</label>' +
+              '<input class="coop-input mono" id="coopInviteCode" readonly value="' +
+              esc(coop.invite) + '"></div>' +
+              '<div class="coop-field"><label for="coopInviteLink">Link</label>' +
+              '<input class="coop-input mono" id="coopInviteLink" readonly value="' +
+              esc(inviteLink(coop.invite)) + '"></div>' +
+              '<div class="coop-actions">' +
+              '<button class="coop-btn small" type="button" data-coop="copy-invite">Copiar código</button>' +
+              '<button class="coop-btn ghost small" type="button" data-coop="copy-link">Copiar link</button>' +
+              '<button class="coop-btn ghost small" type="button" data-coop="renew-invite">Renovar convite</button>' +
+              "</div></div>";
+          } else {
+            inviteHtml = '<div class="coop-card"><h3>Convite do companheiro</h3>' +
+              '<p class="coop-note">O código anterior não está neste dispositivo ' +
+              "(expirado ou criado em outro lugar). Renove para gerar um novo — " +
+              "o anterior deixa de valer.</p>" +
+              '<div class="coop-actions"><button class="coop-btn small" type="button" ' +
+              'data-coop="renew-invite">Gerar novo convite</button></div></div>';
           }
-          r.campaignId = saved.campaignId;
-          r.recovery = saved.recovery;
-          adoptSession(r);
-          setStatus("sessão retomada");
-        }).catch(function () {
-          coop.campaignId = null;
-          setStatus("servidor local indisponível em " + base);
+        }
+        var startReason = ps.length < 2
+          ? "Aguardando o segundo herói entrar pelo convite."
+          : ps.some(function (p) { return p.connected === false; })
+            ? "Os dois precisam estar conectados para iniciar."
+            : !bothReady
+              ? "Os dois precisam marcar Pronto. Alterar nome ou aparência desfaz a prontidão."
+              : host ? "A dupla está pronta. Inicie quando quiser."
+                : "A dupla está pronta — o anfitrião inicia a aventura.";
+        body.innerHTML =
+          '<div class="coop-stack">' +
+          '<p class="coop-status" role="status"></p>' +
+          '<div class="coop-duo">' + heroCardHtml(ps[0], "Anfitrião") +
+          heroCardHtml(ps[1], "Companheiro") + "</div>" +
+          inviteHtml +
+          '<div class="coop-card"><h3>Preparação</h3>' +
+          '<div class="coop-field"><label for="coopLobbyName">Seu nome</label>' +
+          '<input class="coop-input" id="coopLobbyName" type="text" maxlength="24" ' +
+          'autocomplete="off" value="' + esc(mine ? mine.name : "") + '"></div>' +
+          '<div class="coop-actions">' +
+          '<button class="coop-btn ghost small" type="button" data-coop="configure">Salvar nome/aparência</button>' +
+          (mine && mine.ready
+            ? '<button class="coop-btn ghost" type="button" data-coop="ready-off">Desfazer pronto</button>'
+            : '<button class="coop-btn" type="button" data-coop="ready-on">Estou pronto</button>') +
+          "</div>" +
+          '<p class="coop-note">' + esc(startReason) + "</p>" +
+          (host
+            ? '<div class="coop-actions"><button class="coop-btn" type="button" ' +
+              'data-coop="start"' + (bothReady && !coop.busy ? "" : " disabled") +
+              ">Iniciar aventura</button></div>"
+            : "") +
+          "</div>" +
+          recoveryCardHtml() +
+          '<div class="coop-actions">' +
+          '<button class="coop-btn ghost" type="button" data-coop="leave">Sair do lobby</button>' +
+          "</div></div>";
+        body.querySelectorAll("[data-coop-sprite]").forEach(function (cv) {
+          var p = ps.filter(function (x) { return x.id === cv.dataset.coopSprite; })[0];
+          paintHeroCanvas(cv, p || null);
+        });
+        wireTitle(body);
+        renderStatus();
+      }
+      function recoveryCardHtml() {
+        if (!coop.recovery || !coop.campaignId) return "";
+        if (!coop.revealRecovery) {
+          return '<div class="coop-card"><h3>Recuperação</h3>' +
+            '<p class="coop-note">Código para retomar esta identidade em outro ' +
+            "dispositivo. Fica oculto até você pedir.</p>" +
+            '<div class="coop-actions"><button class="coop-btn ghost small" type="button" ' +
+            'data-coop="reveal-recovery">Mostrar código de recuperação</button></div></div>';
+        }
+        return '<div class="coop-card"><h3>Recuperação</h3>' +
+          '<p class="coop-note">Guarde em lugar seguro e não compartilhe: quem tem ' +
+          "este código entra como você.</p>" +
+          '<div class="coop-secret">' +
+          esc(recoveryCode(coop.campaignId, coop.recovery)) + "</div>" +
+          '<div class="coop-actions">' +
+          '<button class="coop-btn small" type="button" data-coop="copy-my-recovery">Copiar</button>' +
+          '<button class="coop-btn ghost small" type="button" data-coop="hide-my-recovery">Ocultar</button>' +
+          "</div></div>";
+      }
+      function wireTitle(body) {
+        body.querySelectorAll("[data-coop]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            coopAction(btn.dataset.coop, btn.dataset.id);
+          });
+        });
+        var name = body.querySelector("#coopName");
+        if (name) name.addEventListener("input", function () { coop.nameDraft = name.value; });
+        var inv = body.querySelector("#coopInvite");
+        if (inv) inv.addEventListener("input", function () { coop.inviteDraft = inv.value; });
+        var rec = body.querySelector("#coopRecovery");
+        if (rec) rec.addEventListener("input", function () { coop.recoveryDraft = rec.value; });
+      }
+      function setBusy(v) {
+        coop.busy = v;
+        if (!coop.inGame) renderTitle();
+      }
+      function coopAction(act, id) {
+        if (act === "create") {
+          setBusy(true);
+          setStatus("Criando campanha…", "");
+          call("/campaigns", { noToken: true,
+            body: { name: heroNameDraft(), appearance: heroAppearance() } })
+            .then(function (r) {
+              setBusy(false);
+              if (!r.ok) return setStatus(r.error || "Falha ao criar campanha.", "err");
+              adoptSession(r);
+              setStatus("Campanha criada — envie o convite ao companheiro.", "ok");
+            }).catch(function () { setBusy(false); serverDown(); });
+        } else if (act === "join") {
+          var code = inviteFromText(coop.inviteDraft);
+          if (!parseInviteCode(code))
+            return setStatus("Convite inválido: cole o código ALD1.… ou o link completo.", "err");
+          setBusy(true);
+          setStatus("Entrando na campanha…", "");
+          call("/join", { noToken: true, body: { invite: code,
+            name: heroNameDraft(), appearance: heroAppearance() } })
+            .then(function (r) {
+              setBusy(false);
+              if (!r.ok) return setStatus(r.error || "Convite recusado.", "err");
+              coop.inviteDraft = "";
+              adoptSession(r);
+              setStatus("Você entrou — confira seu herói e marque Pronto.", "ok");
+            }).catch(function () { setBusy(false); serverDown(); });
+        } else if (act === "continue") {
+          var entry = loadKnown().filter(function (k) { return k.campaignId === id; })[0];
+          if (entry) recoverEntry(entry.campaignId, entry.recovery, entry.invite,
+            entry.inviteExpiresAt);
+        } else if (act === "recover") {
+          var parsed = parseRecoveryCode(coop.recoveryDraft);
+          if (!parsed)
+            return setStatus("Código de recuperação inválido: cole o código ALDR1.… completo.", "err");
+          recoverEntry(parsed.campaignId, parsed.recovery, null, null);
+        } else if (act === "show-recovery") {
+          coop.knownReveal = id; renderTitle();
+        } else if (act === "hide-recovery") {
+          coop.knownReveal = null; renderTitle();
+        } else if (act === "copy-recovery") {
+          var e2 = loadKnown().filter(function (k) { return k.campaignId === id; })[0];
+          if (e2) copyText(recoveryCode(e2.campaignId, e2.recovery),
+            "Código de recuperação copiado.");
+        } else if (act === "close-drawer") {
+          coop.drawerOpen = false; renderCoopUi();
+        } else if (act === "forget") {
+          coop.forgetArm = id; renderTitle();
+        } else if (act === "forget-cancel") {
+          coop.forgetArm = null; renderTitle();
+        } else if (act === "forget-confirm") {
+          forgetIdentity(id);
+        } else if (act === "server") {
+          var input = document.getElementById("coopServer");
+          var v = input ? input.value.trim().replace(/\/$/, "") : "";
+          if (!/^https?:\/\//.test(v))
+            return setStatus("Endereço inválido: use http:// ou https://.", "err");
+          base = v;
+          try { localStorage.setItem("aldenor.coop.server", base); } catch (e) {}
+          setStatus("Servidor salvo: " + base, "ok");
+        } else if (act === "copy-invite") {
+          copyText(coop.invite || "", "Código de convite copiado.");
+        } else if (act === "copy-link") {
+          copyText(inviteLink(coop.invite || ""), "Link de convite copiado.");
+        } else if (act === "renew-invite") {
+          setBusy(true);
+          call("/campaigns/" + coop.campaignId + "/invite/renew", { body: {} })
+            .then(function (r) {
+              setBusy(false);
+              if (!r.ok) return setStatus(r.error || "Não foi possível renovar.", "err");
+              coop.invite = r.invite;
+              coop.inviteExpiresAt = r.inviteExpiresAt;
+              if (r.snapshot) applySnapshot(r.snapshot);
+              rememberKnown();
+              setStatus("Convite renovado — o código anterior não vale mais.", "ok");
+              renderTitle();
+            }).catch(function () { setBusy(false); serverDown(); });
+        } else if (act === "configure") {
+          var nameInput = document.getElementById("coopLobbyName");
+          var newName = nameInput ? nameInput.value.trim().slice(0, 24) : "";
+          if (!newName) return setStatus("Informe um nome.", "err");
+          sessionCommand("session.configure",
+            { name: newName, appearance: heroAppearance() })
+            .then(function (r) {
+              if (!r.ok) return setStatus(r.error || "Alteração recusada.", "err");
+              setStatus("Personagem atualizado. Confirme a prontidão de novo.", "ok");
+            }).catch(serverDown);
+        } else if (act === "ready-on" || act === "ready-off") {
+          var ready = act === "ready-on";
+          sessionCommand("session.ready", { ready: ready }).then(function (r) {
+            if (!r.ok) return setStatus(r.error || "Prontidão recusada.", "err");
+            setStatus(ready ? "Pronto. Prontidão não inicia sozinha — o anfitrião inicia."
+              : "Prontidão desfeita.", "ok");
+          }).catch(serverDown);
+        } else if (act === "start") {
+          setBusy(true);
+          sessionCommand("session.start", {}).then(function (r) {
+            setBusy(false);
+            if (!r.ok) return setStatus(r.error || "Início recusado pelo servidor.", "err");
+            if (!coop.inGame) enterGame();
+          }).catch(function () { setBusy(false); serverDown(); });
+        } else if (act === "enter") {
+          enterGame();
+        } else if (act === "leave") {
+          leaveSession();
+        } else if (act === "reveal-recovery") {
+          coop.revealRecovery = true; coop.lastPanelKey = ""; renderCoopUi();
+        } else if (act === "hide-my-recovery") {
+          coop.revealRecovery = false; coop.lastPanelKey = ""; renderCoopUi();
+        } else if (act === "copy-my-recovery") {
+          copyText(recoveryCode(coop.campaignId, coop.recovery),
+            "Código de recuperação copiado.");
+        }
+      }
+      function recoverEntry(campaignId, recovery, invite, inviteExpiresAt) {
+        setBusy(true);
+        setStatus("Retomando campanha…", "");
+        coop.token = null;
+        call("/campaigns/" + encodeURIComponent(campaignId) + "/recover",
+          { noToken: true, body: { recovery: recovery } })
+          .then(function (r) {
+            setBusy(false);
+            if (!r.ok) {
+              return setStatus(r.error ||
+                "Não foi possível retomar: credencial recusada ou campanha inexistente.", "err");
+            }
+            r.campaignId = campaignId;
+            r.recovery = recovery;
+            if (invite) { r.invite = invite; r.inviteExpiresAt = inviteExpiresAt; }
+            coop.recoveryDraft = "";
+            adoptSession(r);
+            setStatus(sessionStarted()
+              ? "Campanha retomada onde a dupla parou."
+              : "Você voltou ao lobby da campanha.", "ok");
+          }).catch(function () { setBusy(false); serverDown(); });
+      }
+
+      /* ---------- em jogo: chip da dupla + gaveta ---------- */
+      var ui = { chip: null, drawer: null };
+      coop.cmdRegistry = [];
+      function buildInGameUi() {
+        if (ui.chip) return;
+        ui.chip = document.createElement("button");
+        ui.chip.type = "button";
+        ui.chip.className = "coop-chip";
+        ui.chip.hidden = true;
+        ui.chip.setAttribute("aria-expanded", "false");
+        ui.chip.addEventListener("click", function () {
+          coop.drawerOpen = !coop.drawerOpen;
+          renderCoopUi();
+        });
+        document.body.appendChild(ui.chip);
+        ui.drawer = document.createElement("section");
+        ui.drawer.className = "coop-drawer";
+        ui.drawer.hidden = true;
+        ui.drawer.setAttribute("aria-label", "Companheiros do Amanhecer");
+        document.body.appendChild(ui.drawer);
+        ui.drawer.addEventListener("click", function (e) {
+          var btn = e.target.closest ? e.target.closest("[data-coop],[data-cmd-idx]") : null;
+          if (!btn || btn.disabled) return;
+          if (btn.dataset.cmdIdx !== undefined && btn.dataset.cmdIdx !== "") {
+            var entry = coop.cmdRegistry[Number(btn.dataset.cmdIdx)];
+            if (entry) runCampaignCommand(entry);
+            return;
+          }
+          coopDrawerAction(btn.dataset.coop, btn);
         });
       }
-      /* presence do servidor: "explore" (pode agir) x "menu"
-         (em menu/aba oculta; comandos de exploração são recusados).
-         Só é aceita com a sessão ativa/em encontro. */
-      function sendPresence(presence) {
-        if (!joined() || coop.presenceSent === presence) return;
-        var p = phase();
-        if (p !== "active" && p !== "encounter") return;
-        coop.presenceSent = presence;
-        command("presence.set", { presence: presence }).then(function (r) {
-          if (!r.ok) coop.presenceSent = null;
-        }).catch(function () { coop.presenceSent = null; });
-      }
-      function desiredPresence() {
-        return (document.hidden || S.mode === "menu" || S.mode === "shop" ||
-          S.mode === "dialog" || S.mode === "title") ? "menu" : "explore";
-      }
-      setInterval(function () {
-        if (joined()) sendPresence(desiredPresence());
-      }, 1000);
-      document.addEventListener("visibilitychange", function () {
-        sendPresence(desiredPresence());
-      });
-
       function presenceLabel(p) {
         if (!p) return "";
         if (p.connected === false) return "desconectado";
         if (p.presence === "menu") return "no menu";
         return "explorando";
       }
-      function renderCoopUi() {
-        if (!ui.box) return;
-        var has = joined();
-        ui.form.style.display = has ? "none" : "grid";
-        ui.session.style.display = has ? "grid" : "none";
-        if (!has) return;
-        var snap = coop.snapshot || {};
-        var world = snap.world || {};
-        var mine = me(), p = coop.partner;
-        ui.phaseLine.textContent = "Fase: " + (PHASE_LABEL[snap.phase] || snap.phase || "—") +
-          (world.region ? " · " + (REGION_LABEL[world.region] || world.region) : "");
-        if (coop.invite && !p) {
-          ui.inviteLine.style.display = "grid";
-          ui.inviteOut.value = coop.campaignId + " " + coop.invite;
-        } else ui.inviteLine.style.display = "none";
-        if (p) {
-          ui.partnerLine.textContent = "Parceiro: " + (p.name || "—") +
-            " · HP " + (typeof p.hp === "number" ? p.hp : "?") + "/" +
-            (typeof p.maxHp === "number" ? p.maxHp : "?") +
-            " · " + presenceLabel(p) +
-            (snap.phase === "lobby" ? (p.ready ? " · pronto" : " · aguardando pronto") : "");
-          var frac = (typeof p.hp === "number" && p.maxHp > 0)
-            ? Math.max(0, Math.min(1, p.hp / p.maxHp)) : 0;
-          ui.hpBar.style.width = Math.round(frac * 100) + "%";
-          ui.hpBar.style.background = frac > 0.35 ? "#7FB069" : "#C75146";
-        } else {
-          ui.partnerLine.textContent = "Parceiro: aguardando o segundo jogador…";
-          ui.hpBar.style.width = "0";
-        }
-        var inBattle = !!(world.encounter && world.encounter.battle);
-        ui.ready.style.display = inBattle ? "none" : "";
-        ui.ping.style.display = inBattle ? "none" : "";
-        ui.travelSel.style.display = inBattle ? "none" : "";
-        ui.travelReq.style.display = inBattle ? "none" : "";
-        ui.ready.disabled = !!(mine && mine.ready);
-        ui.ready.textContent = mine && mine.ready ? "Pronto ✓" : "Pronto";
-        ui.ready.style.opacity = ui.ready.disabled ? ".55" : "1";
-        /* fronteira de encontro: fase PLAN (combate coop ainda não
-           resolve no cliente; nenhum combate local é iniciado). */
-        var enc = world.encounter;
-        if (enc && enc.battle) {
-          ui.encounterLine.style.display = "none";
-          renderBattle(enc);
-        } else if (enc) {
-          ui.encounterLine.style.display = "";
-          ui.encounterLine.textContent = "Encontro em andamento…";
-          ui.battleBox.style.display = "none";
-        } else {
-          ui.encounterLine.style.display = "none";
-          ui.battleBox.style.display = "none";
-        }
-        var dlg = world.dialogue;
-        ui.dialogueLine.innerHTML = "";
-        if (dlg) {
-          ui.dialogueLine.style.display = "grid";
-          ui.dialogueLine.style.gap = "4px";
-          (dlg.lines || []).forEach(function (ln) {
-            ui.dialogueLine.appendChild(el("div",
-              (ln.who ? ln.who + ": " : "") + (ln.text || ln)));
-          });
-          (dlg.choices || []).forEach(function (ch) {
-            var btn = el("button", ch.label || ch.id, BTN);
-            btn.addEventListener("click", function () {
-              command("npc.interact", { npcId: dlg.npcId, choice: ch.id })
-                .then(function (r) {
-                  if (!r.ok && r.error) setStatus(r.error);
-                }).catch(function () { setStatus("servidor local indisponível"); });
-            });
-            ui.dialogueLine.appendChild(btn);
-          });
-        } else ui.dialogueLine.style.display = "none";
-        renderCampaign(snap, mine);
-        var trav = world.travel;
-        if (trav) {
-          var to = trav.to || trav.region || trav.destination || "";
-          var by = trav.requestedBy || trav.by || trav.requesterId || null;
-          ui.travelLine.style.display = "grid";
-          if (by && by === coop.playerId) {
-            ui.travelText.textContent = "Travessia para " +
-              (REGION_LABEL[to] || to) + ": aguardando o parceiro confirmar.";
-            ui.confirmTravel.style.display = "none";
-          } else {
-            ui.travelText.textContent = "O parceiro quer viajar para " +
-              (REGION_LABEL[to] || to) + ".";
-            ui.confirmTravel.style.display = "";
-          }
-        } else ui.travelLine.style.display = "none";
+      function renderChipDrawer() {
+        buildInGameUi();
+        var show = coop.inGame && joined() && S.mode !== "battle";
+        ui.chip.hidden = !show;
+        if (!show) { ui.drawer.hidden = true; return; }
+        var p = coop.partner;
+        var trav = coop.snapshot && coop.snapshot.world && coop.snapshot.world.travel;
+        ui.chip.innerHTML = '<span class="coop-dot' +
+          (p && p.connected === false ? " off" : "") + '"></span><span>◆ ' +
+          esc(p ? p.name : "Companheiro") + '</span><span class="coop-chip-hp">' +
+          (p ? "HP " + p.hp + "/" + p.maxHp : "aguardando") +
+          (phase() === "paused" ? " · pausado" : "") +
+          (trav ? " · travessia" : "") + "</span>";
+        ui.chip.setAttribute("aria-expanded", coop.drawerOpen ? "true" : "false");
+        ui.drawer.hidden = !coop.drawerOpen;
+        if (coop.drawerOpen) renderDrawer();
       }
-
-
-
-      /* ---------- painel de campanha (Missão 04) ----------
-         Superfície mínima atrás da flag, sem HUD duplicado: loja,
-         inventário, consumíveis, talentos, resgate, Aperto e NG+
-         como comandos autoritativos a partir do snapshot. */
-      function cmdBtn(label, type, payload) {
-        var btn = el("button", label, BTN + ";text-align:left");
-        btn.addEventListener("click", function () {
-          command(type, payload).then(function (r) {
-            setStatus(r.ok ? label + " ✓" : (r.error || "recusado"));
-          }).catch(function () { setStatus("servidor local indisponível"); });
-        });
-        return btn;
+      function cmdBtnHtml(label, type, payload) {
+        var idx = coop.cmdRegistry.length;
+        coop.cmdRegistry.push({ label: label, type: type, payload: payload || {} });
+        return '<button class="coop-btn ghost" type="button" data-cmd-idx="' +
+          idx + '">' + esc(label) + "</button>";
       }
-      function renderCampaign(snap, mine) {
-        if (!ui.campaignBox) return;
+      function runCampaignCommand(entry) {
+        command(entry.type, entry.payload).then(function (r) {
+          setStatus(r.ok ? entry.label + " ✓" : (r.error || "Recusado pelo servidor."),
+            r.ok ? "ok" : "err");
+          renderCoopUi();
+        }).catch(serverDown);
+      }
+      function campaignListHtml(snap, mine) {
+        if (!mine || phase() !== "active") return "";
+        coop.cmdRegistry = [];
         var world = snap.world || {};
-        if (!mine || phase() !== "active") {
-          ui.campaignBox.style.display = "none";
-          return;
-        }
-        ui.campaignBox.style.display = "grid";
-        ui.campaignBox.innerHTML = "";
-        ui.campaignBox.appendChild(el("div",
-          "Você: Nv " + mine.level + " · " + mine.gold + " ouro · " +
-          (mine.classChosen ? mine.classId : "sem classe (cerimônia após Malachar)") +
-          (world.dayPhase ? " · " + world.dayPhase : "") +
-          (world.ngPlusTier ? " · NG+" + world.ngPlusTier : ""),
-          "font-weight:bold"));
         var camp = snap.campaign || {};
+        var html = "<h3>Campanha</h3><p class=\"coop-note\">Você: Nível " + mine.level +
+          " · " + mine.gold + " de ouro · " + esc(classLabel(mine)) +
+          (world.dayPhase ? " · " + esc(world.dayPhase) : "") +
+          (world.ngPlusTier ? " · NG+" + world.ngPlusTier : "") + "</p>" +
+          '<div class="coop-list">';
         var shops = camp.shops || {};
         [["borin", "Borin"], ["tomas", "Tomas"]].forEach(function (sh) {
           (shops[sh[0]] || []).forEach(function (o) {
-            ui.campaignBox.appendChild(cmdBtn(
-              "Comprar " + o.name + " (" + o.price + ") · " + sh[1],
-              "shop.buy", { shopId: sh[0], itemId: o.id }));
+            html += cmdBtnHtml("Comprar " + o.name + " (" + o.price + " de ouro) · " + sh[1],
+              "shop.buy", { shopId: sh[0], itemId: o.id });
           });
         });
         var bag = mine.bag || {};
         Object.keys(bag).forEach(function (id) {
           if (camp.sell && camp.sell[id])
-            ui.campaignBox.appendChild(cmdBtn(
-              "Vender " + id + " x" + bag[id] + " (" + camp.sell[id] + ") · Tomas",
-              "shop.sell", { shopId: "tomas", itemId: id }));
+            html += cmdBtnHtml("Vender " + id + " ×" + bag[id] + " (" + camp.sell[id] + ") · Tomas",
+              "shop.sell", { shopId: "tomas", itemId: id });
           if (["tonico_salino", "infusao_da_mare", "balsamo_da_mina"].indexOf(id) >= 0)
-            ui.campaignBox.appendChild(cmdBtn(
-              "Usar " + id + " x" + bag[id], "inventory.use", { itemId: id }));
+            html += cmdBtnHtml("Usar " + id + " ×" + bag[id],
+              "inventory.use", { itemId: id });
         });
-        [["pocao", "Poção x" + mine.potions], ["essencia", "Essência x" + mine.essences],
-         ["elixir", "Elixir x" + mine.elixirs]].forEach(function (u) {
-          ui.campaignBox.appendChild(cmdBtn("Usar " + u[1],
-            "inventory.use", { itemId: u[0] }));
+        [["pocao", "Poção ×" + mine.potions], ["essencia", "Essência ×" + mine.essences],
+         ["elixir", "Elixir ×" + mine.elixirs]].forEach(function (u) {
+          html += cmdBtnHtml("Usar " + u[1], "inventory.use", { itemId: u[0] });
         });
         (mine.inventory || []).forEach(function (it) {
           var equipped = mine.equipped && mine.equipped[it.slot] === it.id;
-          ui.campaignBox.appendChild(cmdBtn(
-            (equipped ? "Desequipar " : "Equipar ") + it.name +
+          html += cmdBtnHtml((equipped ? "Desequipar " : "Equipar ") + it.name +
             " (" + it.slot + ")", equipped ? "inventory.unequip" : "inventory.equip",
-            equipped ? { slot: it.slot } : { itemId: it.id }));
-          ui.campaignBox.appendChild(cmdBtn(
-            "Reforjar " + it.name + " (3 frag.)", "inventory.reroll", { itemId: it.id }));
-          ui.campaignBox.appendChild(cmdBtn(
-            "Raridade+ " + it.name + " (10 frag.)", "inventory.upgradeRarity", { itemId: it.id }));
-          ui.campaignBox.appendChild(cmdBtn(
-            "Reforço Borin " + it.name, "inventory.borinUpgrade", { itemId: it.id }));
+            equipped ? { slot: it.slot } : { itemId: it.id });
+          html += cmdBtnHtml("Reforjar " + it.name + " (3 fragmentos)",
+            "inventory.reroll", { itemId: it.id });
+          html += cmdBtnHtml("Raridade+ " + it.name + " (10 fragmentos)",
+            "inventory.upgradeRarity", { itemId: it.id });
+          html += cmdBtnHtml("Reforço do Borin: " + it.name,
+            "inventory.borinUpgrade", { itemId: it.id });
         });
         if (mine.talentPts > 0)
           (camp.talents || []).forEach(function (t) {
-            ui.campaignBox.appendChild(cmdBtn(
-              "Talento: " + t.name + " (" + (mine.talents[t.id] || 0) + "/3)",
-              "talent.spend", { talentId: t.id }));
+            html += cmdBtnHtml("Talento: " + t.name + " (" +
+              ((mine.talents || {})[t.id] || 0) + "/3)",
+              "talent.spend", { talentId: t.id });
           });
         if (mine.pendingLoot)
-          ui.campaignBox.appendChild(cmdBtn(
-            "Resgatar item guardado: " + mine.pendingLoot, "loot.claim", {}));
-        ui.campaignBox.appendChild(cmdBtn(
-          "Aperto (Cap. II, 42s): " + (mine.desafioAperto ? "ligado" : "desligado"),
-          "campaign.aperto", { enabled: !mine.desafioAperto }));
+          html += cmdBtnHtml("Resgatar item guardado: " + mine.pendingLoot,
+            "loot.claim", {});
+        html += cmdBtnHtml("Aperto (Cap. II, 42s): " +
+          (mine.desafioAperto ? "ligado" : "desligado"),
+          "campaign.aperto", { enabled: !mine.desafioAperto });
         var pending = world.ngPlusPending;
-        if (pending && pending.confirmations.indexOf(coop.playerId) < 0)
-          ui.campaignBox.appendChild(cmdBtn(
-            pending.action === "restore"
-              ? "Confirmar restauração do checkpoint"
-              : "Confirmar NG+ (dupla)", "ngplus.confirm", {}));
+        if (pending && (pending.confirmations || []).indexOf(coop.playerId) < 0)
+          html += cmdBtnHtml(pending.action === "restore"
+            ? "Confirmar restauração do checkpoint"
+            : "Confirmar NG+ (a dupla confirma)", "ngplus.confirm", {});
         else if (!pending) {
-          ui.campaignBox.appendChild(cmdBtn("Pedir NG+ (dupla confirma)",
-            "ngplus.request", {}));
+          html += cmdBtnHtml("Pedir NG+ (a dupla confirma)", "ngplus.request", {});
           if (snap.checkpoint && snap.checkpoint.available)
-            ui.campaignBox.appendChild(cmdBtn(
-              "Restaurar checkpoint pré-NG+ (dupla confirma)",
-              "ngplus.restore", {}));
+            html += cmdBtnHtml("Restaurar checkpoint pré-NG+ (a dupla confirma)",
+              "ngplus.restore", {});
         }
+        html += "</div>";
         if (camp.ngPlusBlockers && camp.ngPlusBlockers.length)
-          ui.campaignBox.appendChild(el("div",
-            "NG+: " + camp.ngPlusBlockers.join("; "), "opacity:.8;font-size:11px"));
+          html += '<p class="coop-note">NG+: ' +
+            esc(camp.ngPlusBlockers.join("; ")) + "</p>";
+        return html;
       }
-
-      /* ---------- batalha cooperativa (Missão 03) ----------
-         Arena na linguagem bronze/marfim: dois heróis, intenção+
-         alvo, escolha do parceiro, pronto/preparando, sincronia.
-         Cliente só envia battle.choose; servidor resolve. */
-      var battleTargetId = null;
-      function battleChoice(action, extra) {
-        var enc = coop.snapshot && coop.snapshot.world.encounter;
-        if (!enc || !enc.battle) return;
-        var payload = { battleId: enc.id, roundId: enc.battle.round,
-          action: action, confirm: true };
-        if (extra) for (var k in extra) payload[k] = extra[k];
-        if (["attack", "recuar", "duo"].indexOf(action) >= 0)
-          payload.targetId = battleTargetId;
-        command("battle.choose", payload).then(function (r) {
-          if (!r.ok && r.error) setStatus(r.error);
-        }).catch(function () { setStatus("servidor local indisponível"); });
-      }
-      function renderBattle(enc) {
-        var b = enc.battle, mine = b.players[coop.playerId];
-        var partner = null;
-        for (var id in b.players) if (id !== coop.playerId) partner = b.players[id];
-        if (!mine) { ui.battleBox.style.display = "none"; return; }
-        ui.battleBox.style.display = "grid";
-        ui.battleBox.innerHTML = "";
-        var foesAlive = b.foes.filter(function (f) { return f.hp > 0; });
-        if (!battleTargetId || !foesAlive.some(function (f) { return f.id === battleTargetId; }))
-          battleTargetId = foesAlive.length ? foesAlive[0].id : null;
-        ui.battleBox.appendChild(el("div",
-          "⚔ Rodada " + b.round + " · " + b.phase +
-          " · Sincronia " + b.synchrony + "/5" +
-          (b.phase === "PLAN"
-            ? (mine.choice && mine.choice.confirmed ? " · você: pronto"
-              : " · você: preparando") +
-              (partner && partner.choice && partner.choice.confirmed
-                ? " · parceiro: pronto (" + partner.choice.action + ")"
-                : " · parceiro: preparando")
-            : ""),
-          "font-weight:bold"));
-        b.foes.forEach(function (f) {
-          var row = el("button",
-            (f.id === battleTargetId ? "▸ " : "") + f.name +
-            (f.elite ? " · Elite" : "") + " — HP " + f.hp + "/" + f.maxHp +
-            (f.intent ? " · " + f.intent.label : ""),
-            BTN + ";text-align:left;opacity:" + (f.hp > 0 ? "1" : ".45"));
-          row.disabled = f.hp <= 0;
-          row.addEventListener("click", function () {
-            battleTargetId = f.id; renderCoopUi();
-          });
-          ui.battleBox.appendChild(row);
-        });
-        [mine, partner].forEach(function (pl) {
-          if (!pl) return;
-          ui.battleBox.appendChild(el("div",
-            (pl.id === coop.playerId ? "Você" : "Parceiro") + ": " + pl.name +
-            " (" + pl.classId + ") HP " + pl.hp + "/" + pl.maxHp +
-            " · MP " + pl.mp + "/" + pl.maxMp +
-            (pl.hp <= 0 ? " · CAÍDO" : "") +
-            " · Poções " + pl.potions + " · Essências " + pl.essences + " · Elixires " + pl.elixirs));
-        });
-        var canAct = b.phase === "PLAN" && !(mine.choice && mine.choice.confirmed) &&
-          phase() === "encounter";
-        var actions = mine.hp <= 0 ? [["wait", "Aguardar resgate"]]
-          : [["attack", "Atacar"], ["defend", "Defender"], ["protect", "Proteger aliado"],
-             ["skill", "Habilidade"], ["sig", "Assinatura"], ["potion", "Poção"],
-             ["essence", "Essência"], ["elixir", "Elixir"], ["recuar", "Recuar"],
-             ["duo", "Golpe em Dupla (3)"], ["rescue", "Resgatar"], ["flee", "Fugir (dupla)"]];
-        var grid = el("div", null, "display:grid;grid-template-columns:1fr 1fr;gap:5px");
-        actions.forEach(function (a) {
-          var btn = el("button", a[1], BTN);
-          btn.disabled = !canAct;
-          btn.style.opacity = canAct ? "1" : ".5";
-          btn.addEventListener("click", function () {
-            if (a[0] === "skill") {
-              var sk = mine.classId === "mago" ? "mag"
-                : mine.classId === "clerigo" ? "healspell" : "brutal";
-              var extra = { skill: sk };
-              if (sk === "healspell") extra.allyId = partner && partner.hp < partner.maxHp
-                ? partner.id : mine.id;
-              else extra.targetId = battleTargetId;
-              battleChoice("skill", extra);
-            } else if (a[0] === "rescue") battleChoice("rescue", { item: "potion" });
-            else battleChoice(a[0]);
-          });
-          grid.appendChild(btn);
-        });
-        ui.battleBox.appendChild(grid);
-        if (b.aperto && (b.aperto.optIn[coop.playerId] || b.chapter === 2))
-          ui.battleBox.appendChild(el("div",
-            "Aperto: " + Math.round(b.aperto.elapsedMs / 100) / 10 + "s / 42s" +
-            (b.aperto.optIn[coop.playerId] ? " (você optou)" : ""),
-            "opacity:.85;font-size:11px"));
-        var bagGrid = el("div", null, "display:grid;grid-template-columns:1fr 1fr;gap:5px");
-        Object.keys(mine.bag || {}).forEach(function (id) {
-          if (["tonico_salino", "infusao_da_mare", "balsamo_da_mina"].indexOf(id) < 0) return;
-          var btn = el("button", "Bolsa: " + id + " x" + mine.bag[id], BTN);
-          btn.disabled = !canAct;
-          btn.addEventListener("click", function () {
-            battleChoice("bag", { item: id });
-          });
-          bagGrid.appendChild(btn);
-        });
-        if (mine.classId === "patrulheiro" && mine.classChosen) {
-          var swap = el("button", "Trocar arco/adaga", BTN);
-          swap.disabled = !canAct || mine.swapped;
-          swap.addEventListener("click", function () {
-            command("battle.swap", { battleId: enc.id, roundId: b.round })
-              .then(function (r) {
-                if (!r.ok && r.error) setStatus(r.error);
-              }).catch(function () { setStatus("servidor local indisponível"); });
-          });
-          bagGrid.appendChild(swap);
+      function travelHtml(snap) {
+        var world = snap.world || {};
+        var trav = world.travel;
+        var html = "";
+        if (trav) {
+          var to = trav.to || trav.region || trav.destination || "";
+          var by = trav.requestedBy || trav.by || trav.requesterId || null;
+          html += '<p class="coop-note">' + (by && by === coop.playerId
+            ? "Travessia para " + esc(REGION_LABEL[to] || to) +
+              ": aguardando o companheiro confirmar."
+            : "O companheiro quer viajar para " + esc(REGION_LABEL[to] || to) + ".") +
+            "</p>";
+          if (!(by && by === coop.playerId))
+            html += '<div class="coop-actions"><button class="coop-btn" type="button" ' +
+              'data-coop="travel-confirm">Confirmar travessia</button></div>';
         }
-        if (bagGrid.children.length) ui.battleBox.appendChild(bagGrid);
-        var logLines = (b.log || []).slice(-4);
-        if (logLines.length)
-          ui.battleBox.appendChild(el("div", logLines.join("\n"),
-            "white-space:pre-line;opacity:.9;font-size:11px"));
+        if (phase() === "active") {
+          html += '<div class="coop-field"><label for="coopTravelSel">Viajar (perto do portal da rota)</label>' +
+            '<select class="coop-input" id="coopTravelSel">' +
+            TRAVEL_OPTIONS.map(function (r) {
+              return '<option value="' + r + '">' + esc(REGION_LABEL[r]) + "</option>";
+            }).join("") + "</select></div>" +
+            '<div class="coop-actions">' +
+            '<button class="coop-btn ghost" type="button" data-coop="travel-request">Pedir travessia</button>' +
+            '<button class="coop-btn ghost" type="button" data-coop="ping">Ping aqui ◆</button></div>';
+        }
+        return html;
+      }
+      function dialogueHtml(snap) {
+        var dlg = snap.world && snap.world.dialogue;
+        if (!dlg) return "";
+        var html = "<h3>" + esc(dlg.name || "Diálogo") + "</h3>";
+        (dlg.lines || []).forEach(function (ln) {
+          html += '<p class="coop-note"><b>' + esc(ln.who || "") + "</b> " +
+            esc(ln.text || ln) + "</p>";
+        });
+        if ((dlg.choices || []).length) {
+          html += '<div class="coop-actions">' + dlg.choices.map(function (ch) {
+            return '<button class="coop-btn" type="button" data-coop="dialogue-choice" ' +
+              'data-choice="' + esc(ch.id) + '">' + esc(ch.label || ch.id) + "</button>";
+          }).join("") + "</div>";
+        }
+        return html;
+      }
+      function renderDrawer() {
+        var snap = coop.snapshot || {};
+        var mine = me(), p = coop.partner;
+        var arm = coop.forgetArm === coop.campaignId;
+        ui.drawer.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          "<h3>Companheiros do Amanhecer</h3>" +
+          '<button class="coop-btn ghost small" type="button" data-coop="close-drawer">Fechar</button></div>' +
+          '<p class="coop-note">' + esc(PHASE_LABEL[phase()] || phase() || "") +
+          (snap.world && snap.world.region
+            ? " · " + esc(REGION_LABEL[snap.world.region] || snap.world.region) : "") +
+          "</p>" +
+          (p
+            ? '<p class="coop-note"><b>' + esc(p.name) + "</b> · " + esc(classLabel(p)) +
+              " · Nível " + (p.level || 1) + "<br>HP " + p.hp + "/" + p.maxHp +
+              " · MP " + p.mp + "/" + p.maxMp + " · " + esc(presenceLabel(p)) + "</p>"
+            : '<p class="coop-note">Aguardando o companheiro.</p>') +
+          '<p class="coop-status" role="status"></p>' +
+          dialogueHtml(snap) +
+          travelHtml(snap) +
+          campaignListHtml(snap, mine) +
+          recoveryCardHtml() +
+          '<div class="coop-actions">' +
+          '<button class="coop-btn ghost" type="button" data-coop="leave">Sair (guardar identidade)</button>' +
+          (arm
+            ? '<button class="coop-btn danger" type="button" data-coop="forget-confirm">Esquecer mesmo</button>' +
+              '<button class="coop-btn ghost" type="button" data-coop="forget-cancel">Cancelar</button>'
+            : '<button class="coop-btn ghost" type="button" data-coop="forget">Esquecer credencial</button>') +
+          "</div>";
+        renderStatus();
+      }
+      function coopDrawerAction(act, btnEl) {
+        if (act === "ping") {
+          command("explore.ping", { x: S.px, y: S.py }).then(function (r) {
+            if (r.ok) {
+              coop.localPing = { x: S.px, y: S.py, at: Date.now() };
+              setStatus("Ping enviado ao companheiro.", "ok");
+            } else if (r.error) setStatus(r.error, "err");
+          }).catch(serverDown);
+        } else if (act === "travel-request") {
+          var sel = document.getElementById("coopTravelSel");
+          var to = sel ? sel.value : "vila";
+          command("travel.request", { to: to }).then(function (r) {
+            setStatus(r.ok ? "Travessia pedida: " + (REGION_LABEL[to] || to) +
+              " — aguardando confirmação." : (r.error || "Travessia recusada."),
+              r.ok ? "ok" : "err");
+          }).catch(serverDown);
+        } else if (act === "travel-confirm") {
+          command("travel.confirm", {}).then(function (r) {
+            setStatus(r.ok ? "Travessia confirmada." : (r.error || "Confirmação recusada."),
+              r.ok ? "ok" : "err");
+          }).catch(serverDown);
+        } else if (act === "dialogue-choice") {
+          var btn = btnEl;
+          var dlg = coop.snapshot.world.dialogue;
+          command("npc.interact", { npcId: dlg.npcId,
+            choice: btn && btn.dataset ? btn.dataset.choice : undefined })
+            .then(function (r) {
+              if (!r.ok && r.error) setStatus(r.error, "err");
+            }).catch(serverDown);
+        } else if (act === "forget") {
+          coop.forgetArm = coop.campaignId; renderCoopUi();
+        } else if (act === "forget-cancel") {
+          coop.forgetArm = null; renderCoopUi();
+        } else if (act === "forget-confirm") {
+          forgetIdentity(coop.campaignId);
+        } else {
+          coopAction(act, coop.campaignId);
+        }
+      }
+      function renderCoopUi() {
+        if (!coop.inGame) renderTitle();
+        renderChipDrawer();
+        if (coop.inGame) {
+          var key = panelKey();
+          if (key !== coop.lastPanelKey) {
+            coop.lastPanelKey = key;
+            renderPanel();
+          }
+        }
+      }
+      function panelKey() {
+        var snap = coop.snapshot || {};
+        var world = snap.world || {};
+        if (S.mode === "battle" || currentBattle() || coop.present)
+          return "battle:" + coop.revision + ":" +
+            (coop.present ? "present" : "") + ":" + coop.battleTab + ":" +
+            (coop.battleSel ? coop.battleSel.action + (coop.battleSel.skill || "") : "");
+        if (world.dialogue) return "dialogue:" + coop.revision;
+        if (MENU_MODES[S.mode] || S.mode === "dialog" || S.mode === "shop")
+          return "menu:" + S.mode + ":" + coop.revision;
+        return "explore:" + phase() + ":" + coop.status.msg + ":" +
+          (world.travel ? "travel" + coop.revision : "") + ":" +
+          (coop.partner ? coop.partner.hp + "/" + coop.partner.connected : "");
       }
 
-      /* Isolamento solo/coop: com sessão coop, o autosave solo não
-         grava (estado do servidor nunca vaza para o save v4). */
+      /* ---------- painel: coop assume batalha/diálogo/menu/exploração ----------
+         Sem sessão, cai no renderPanel solo intacto. Com sessão, o
+         painel nunca oferece ações solo (save, bolsa local, loja
+         local): tudo é comando autoritativo do servidor. */
+      var soloRenderPanel = renderPanel;
+      renderPanel = function () {
+        if (!joined() || !coop.inGame) {
+          panel.classList.remove("coop-panel");
+          return soloRenderPanel();
+        }
+        panel.classList.add("coop-panel");
+        syncLayout();
+        if (currentBattle() || coop.present || S.mode === "battle") {
+          renderBattlePanel();
+          return;
+        }
+        var snap = coop.snapshot || {};
+        var world = snap.world || {};
+        if (world.dialogue) {
+          panel.innerHTML = '<div class="speaker">◆ ' +
+            esc(world.dialogue.name || "Diálogo") + "</div>" +
+            (world.dialogue.lines || []).map(function (ln) {
+              return '<div class="log"><b>' + esc(ln.who || "") + "</b> " +
+                esc(ln.text || ln) + "</div>";
+            }).join("") +
+            '<div class="actions dialog-actions">' +
+            (world.dialogue.choices || []).map(function (ch) {
+              return '<button class="act-btn gold" type="button" data-coop-panel="choice" ' +
+                'data-choice="' + esc(ch.id) + '">' + esc(ch.label || ch.id) + "</button>";
+            }).join("") + "</div>" +
+            '<p class="coop-status" role="status"></p>';
+          renderStatus();
+          return;
+        }
+        if (MENU_MODES[S.mode] || S.mode === "shop" || S.mode === "dialog") {
+          coop.cmdRegistry = [];
+          panel.innerHTML = '<div class="speaker">◆ COMPANHEIROS DO AMANHECER</div>' +
+            '<p class="coop-note">' + esc(PHASE_LABEL[phase()] || "") +
+            (coop.partner ? " · com " + esc(coop.partner.name) +
+              " (HP " + coop.partner.hp + "/" + coop.partner.maxHp + ", " +
+              esc(presenceLabel(coop.partner)) + ")" : "") + "</p>" +
+            '<p class="coop-status" role="status"></p>' +
+            travelHtml(snap) +
+            '<div class="coop-list">' +
+            campaignListHtml(snap, me()).replace(/^<h3>Campanha<\/h3>/, "") +
+            "</div>" +
+            recoveryCardHtml() +
+            '<div class="actions dialog-actions">' +
+            '<button class="act-btn gold" type="button" data-coop-panel="close-menu">VOLTAR AO MUNDO</button>' +
+            '<button class="act-btn alt" type="button" data-coop-panel="leave">SAIR (GUARDAR IDENTIDADE)</button>' +
+            "</div>";
+          renderStatus();
+          return;
+        }
+        /* exploração coop */
+        var mine = me();
+        panel.innerHTML =
+          '<div class="log">' + esc(coop.status.msg ||
+            (phase() === "paused"
+              ? "Pausado: aguardando o companheiro reconectar."
+              : "Explorando " + (REGION_LABEL[world.region] || world.region || "") +
+                (coop.partner ? " com " + coop.partner.name + "." : "."))) + "</div>" +
+          travelHtml(snap) +
+          '<div class="actions explore-actions">' +
+          '<button class="act-btn alt" type="button" data-coop-panel="use" data-item="pocao"' +
+          (!mine || mine.potions <= 0 || mine.hp >= mine.maxHp ? " disabled" : "") +
+          ">Poção ×" + (mine ? mine.potions : 0) + "</button>" +
+          '<button class="act-btn alt" type="button" data-coop-panel="use" data-item="essencia"' +
+          (!mine || mine.essences <= 0 || mine.mp >= mine.maxMp ? " disabled" : "") +
+          ">Essência ×" + (mine ? mine.essences : 0) + "</button>" +
+          '<button class="act-btn alt" type="button" data-coop-panel="ping">Ping ◆</button>' +
+          "</div>";
+      };
+      panel.addEventListener("click", function (e) {
+        if (!joined() || !coop.inGame) return;
+        var cmdBtn = e.target.closest ? e.target.closest("[data-cmd-idx]") : null;
+        if (cmdBtn && panel.contains(cmdBtn)) {
+          var entry = coop.cmdRegistry[Number(cmdBtn.dataset.cmdIdx)];
+          if (entry) runCampaignCommand(entry);
+          return;
+        }
+        var btn = e.target.closest ? e.target.closest("[data-coop-panel],[data-coop]") : null;
+        if (!btn || btn.disabled || !panel.contains(btn)) return;
+        var act = btn.dataset.coopPanel || btn.dataset.coop;
+        if (act === "choice") {
+          var dlg = coop.snapshot.world.dialogue;
+          command("npc.interact", { npcId: dlg.npcId, choice: btn.dataset.choice })
+            .then(function (r) {
+              if (!r.ok && r.error) setStatus(r.error, "err");
+            }).catch(serverDown);
+        } else if (act === "close-menu") {
+          S.mode = "explore";
+          coop.lastPanelKey = "";
+          renderPanel();
+        } else if (act === "use") {
+          command("inventory.use", { itemId: btn.dataset.item }).then(function (r) {
+            setStatus(r.ok ? "Consumível usado." : (r.error || "Recusado."),
+              r.ok ? "ok" : "err");
+          }).catch(serverDown);
+        } else if (act === "ping" || act === "travel-request" || act === "travel-confirm") {
+          coopDrawerAction(act);
+        } else {
+          coopAction(act, coop.campaignId);
+        }
+      });
+      var soloAdvanceDialog = advanceDialog;
+      advanceDialog = function () {
+        if (joined() && coop.inGame) return; // diálogo coop é por escolha no painel
+        return soloAdvanceDialog();
+      };
+      var soloSkipPresentation = skipPresentation;
+      skipPresentation = function () {
+        if (coop.present) { finishPresentation(); return; }
+        return soloSkipPresentation();
+      };
+
+      /* ---------- batalha cooperativa na arena Canvas real ----------
+         O snapshot do servidor vira um S.battle compatível com
+         drawBattle/drawBattleHud do solo (mesma arena, bioma,
+         placas e intenções): inimigo principal + aliados, herói
+         local na posição de sempre e o companheiro desenhado ao
+         lado por este arquivo. Nenhuma regra roda no cliente:
+         PLAN (escolher, pode trocar) → LOCK (confirmar) →
+         RESOLVE (eventos do servidor apresentados na arena). */
+      function currentBattle() {
+        if (coop.present) return coop.present.battle;
+        var enc = coop.snapshot && coop.snapshot.world && coop.snapshot.world.encounter;
+        return enc && enc.battle ? enc.battle : null;
+      }
+      function battleMine(b) { return b && b.players ? b.players[coop.playerId] : null; }
+      function battlePartner(b) {
+        if (!b || !b.players) return null;
+        for (var id in b.players) if (id !== coop.playerId) return b.players[id];
+        return null;
+      }
+      function foeSpriteOf(foe) {
+        if (ENEMIES[foe.key])
+          return { name: foe.name || ENEMIES[foe.key].name,
+            sprite: ENEMIES[foe.key].sprite, pal: ENEMIES[foe.key].pal,
+            def: foe.def || 0 };
+        var base = tier2ById(foe.key);
+        return { name: foe.name || (base && base.name) || foe.key,
+          sprite: TIER2_SPRITES[foe.key] ? TIER2_SPRITES[foe.key]() : GOBLIN,
+          pal: TIER2_PALS[foe.key] || null, def: foe.def || 0 };
+      }
+      function arenaFoe(foe, mine, prev) {
+        var intent = null;
+        if (foe.intent && foe.hp > 0) {
+          intent = {
+            type: foe.intent.type === "carga" ? "heavy" : foe.intent.type,
+            label: foe.intent.label, bruto: foe.intent.bruto,
+            targetId: foe.intent.targetId,
+            carga: foe.intent.charge ? {
+              nomeAtaque: foe.intent.charge.name,
+              restante: foe.intent.charge.remaining,
+              total: (foe.intent.charge.locks || []).length || 1
+            } : null
+          };
+        }
+        return {
+          _coopFoeId: foe.id, key: foe.key, enemy: foeSpriteOf(foe),
+          hp: foe.hp, maxHp: foe.maxHp, atk: foe.atk, elite: !!foe.elite,
+          isBoss: !!foe.boss, chapter: foe.chapter || 1,
+          distance: mine && mine.distances ? (mine.distances[foe.id] || 0) : 0,
+          intent: intent, efeitos: foe.efeitos || {},
+          efeitosOrdem: foe.efeitosOrdem || [],
+          _dispHp: prev && prev._dispHp !== undefined ? prev._dispHp : foe.hp,
+          eSquashT: 0, eSquashMax: 8
+        };
+      }
+      function syncBattleState() {
+        var b = currentBattle();
+        var world = coop.snapshot && coop.snapshot.world;
+        if (!b) {
+          if (S.battle && S.battle._coop) {
+            S.battle = null;
+            if (S.mode === "battle") S.mode = "explore";
+            coop.battleSel = null;
+            coop.lastPanelKey = "";
+          }
+          if (coop.inGame && world) {
+            if (world.dialogue && S.mode === "explore") S.mode = "dialog";
+            else if (!world.dialogue && S.mode === "dialog") S.mode = "explore";
+          }
+          return;
+        }
+        var mine = battleMine(b);
+        if (!mine) return;
+        var alive = b.foes.filter(function (f) { return f.hp > 0; });
+        if (!coop.battleTargetId ||
+            !alive.some(function (f) { return f.id === coop.battleTargetId; }))
+          coop.battleTargetId = alive.length ? alive[0].id : null;
+        var prevArena = S.battle && S.battle._coop ? S.battle : null;
+        var prevById = {};
+        if (prevArena) {
+          prevById[prevArena._coopFoeId] = prevArena;
+          (prevArena.allies || []).forEach(function (a) { prevById[a._coopFoeId] = a; });
+        }
+        var mainFoe = b.foes[0];
+        if (mainFoe.hp <= 0 && alive.length) mainFoe = alive[0];
+        var arena = arenaFoe(mainFoe, mine, prevById[mainFoe.id]);
+        arena._coop = true;
+        arena.coopBattle = b;
+        arena.allies = b.foes.filter(function (f) { return f !== mainFoe; })
+          .map(function (f) { return arenaFoe(f, mine, prevById[f.id]); });
+        var ordered = [arena].concat(arena.allies);
+        arena.targetIdx = Math.max(0, ordered.findIndex(function (f) {
+          return f._coopFoeId === coop.battleTargetId;
+        }));
+        arena.busy = !!coop.present;
+        arena.turn = b.round;
+        arena.heroStatus = mine.heroStatus || { efeitos: {}, efeitosOrdem: [] };
+        arena.stance = mine.stance || 0;
+        arena.heroDefending = !!(mine.defending ||
+          (mine.choice && (mine.choice.action === "defend" ||
+            mine.choice.action === "protect")));
+        arena.flash = 0; arena.pFlash = 0; arena.spark = 0;
+        arena.pLunge = prevArena ? prevArena.pLunge || 0 : 0;
+        arena.eLunge = 0; arena.pLungeT = prevArena ? prevArena.pLungeT || 0 : 0;
+        arena.eLungeT = 0; arena.eSquashT = 0; arena.eSquashMax = 8;
+        arena.pSquashT = 0; arena.pSquashMax = 7;
+        arena.slashT = 0; arena.stormT = 0; arena.healT = 0; arena.shieldT = 0;
+        arena.log = b.log || [];
+        arena.activeWeaponId = mine.activeWeaponId;
+        S.battle = arena;
+        if (coop.inGame) {
+          S.mode = "battle";
+          S.hp = mine.hp; S.maxHp = mine.maxHp;
+          S.mp = mine.mp; S.maxMp = mine.maxMp;
+          updateHUD();
+        }
+      }
+      function startPresentation(events, snap) {
+        var prevBattle = currentBattle();
+        if (!prevBattle) { applySnapshot(snap); return; }
+        var outcome = null;
+        events.forEach(function (e) {
+          if (e.type === "battle.won") outcome = "won";
+          if (e.type === "battle.lost") outcome = "lost";
+          if (e.type === "battle.fled") outcome = "fled";
+          if (e.type === "battle.settled" && e.outcome) outcome = e.outcome;
+        });
+        var sigCount = events.filter(function (e) {
+          return ["duo", "protect", "rescue", "damage", "heal"].indexOf(e.type) >= 0;
+        }).length;
+        var dur = prefReduceMotion ? 600
+          : Math.min(2800, 1100 + sigCount * 350 + (outcome ? 700 : 0));
+        coop.present = {
+          events: events, battle: prevBattle, pendingSnap: snap,
+          outcome: outcome, startedAt: performance.now(), dur: dur, timer: null
+        };
+        coop.battleSel = null;
+        syncBattleState();
+        coop.lastPanelKey = "";
+        renderCoopUi();
+        coop.present.timer = setTimeout(finishPresentation, dur);
+      }
+      function finishPresentation() {
+        if (!coop.present) return;
+        var present = coop.present;
+        if (present.timer) clearTimeout(present.timer);
+        coop.present = null;
+        if (present.outcome === "won")
+          setStatus("Vitória da dupla! Recompensas individuais creditadas pelo servidor.", "ok");
+        else if (present.outcome === "lost")
+          setStatus("A dupla caiu. O servidor definiu o retorno.", "err");
+        else if (present.outcome === "fled")
+          setStatus("A dupla fugiu do encontro.", "");
+        if (present.pendingSnap) applySnapshot(present.pendingSnap);
+        coop.lastPanelKey = "";
+        renderCoopUi();
+      }
+      function presentProgress() {
+        if (!coop.present) return 1;
+        return Math.min(1, (performance.now() - coop.present.startedAt) /
+          Math.max(1, coop.present.dur));
+      }
+      function activeSignature() {
+        if (!coop.present) return null;
+        var sigs = coop.present.events.filter(function (e) {
+          return ["duo", "protect", "rescue", "damage", "heal", "player.down",
+            "foe.defeated"].indexOf(e.type) >= 0;
+        });
+        if (!sigs.length) return null;
+        var idx = Math.min(sigs.length - 1,
+          Math.floor(presentProgress() * sigs.length));
+        return sigs[idx];
+      }
+
+      /* ----- desenho coop sobre a arena (companheiro + assinaturas) ----- */
+      var soloDrawBattle = drawBattle;
+      drawBattle = function (b) {
+        soloDrawBattle(b);
+        if (b && b._coop) {
+          try { drawCoopArena(b); } catch (e) { /* arena coop nunca quebra o quadro */ }
+        }
+      };
+      var soloDrawBattleHud = drawBattleHud;
+      drawBattleHud = function (b) {
+        soloDrawBattleHud(b);
+        if (b && b._coop) {
+          try { drawCoopHud(b); } catch (e) { /* idem */ }
+        }
+      };
+      function partnerArenaPose(b, partner) {
+        var sig = activeSignature();
+        if (partner.hp <= 0) return { map: KNIGHT_FALLEN, name: "fallen", lunge: 0 };
+        if (sig && sig.type === "duo") return { map: KNIGHT_ATK, name: "atk", lunge: 34 };
+        if (sig && sig.actorId === partner.id &&
+            (sig.type === "damage" || sig.type === "rescue"))
+          return { map: sig.type === "rescue" ? KNIGHT_CAST : KNIGHT_ATK,
+            name: sig.type === "rescue" ? "cast" : "atk", lunge: 26 };
+        if (sig && sig.type === "protect" && sig.actorId === partner.id)
+          return { map: KNIGHT_DEF, name: "def", lunge: -10 };
+        var choice = partner.choice;
+        if (choice && (choice.action === "defend" || choice.action === "protect"))
+          return { map: KNIGHT_DEF, name: "def", lunge: 0 };
+        if (choice && (choice.action === "skill" || choice.action === "sig" ||
+            choice.action === "rescue"))
+          return { map: KNIGHT_CAST, name: "cast", lunge: 0 };
+        if (choice && (choice.action === "attack" || choice.action === "duo"))
+          return { map: KNIGHT_ATK, name: "atk", lunge: 0 };
+        return { map: KNIGHT_SIDE, name: "side", lunge: 0 };
+      }
+      function drawCoopArena(b) {
+        var battle = b.coopBattle;
+        var mine = battleMine(battle), partner = battlePartner(battle);
+        if (!mine || !partner) return;
+        var sig = activeSignature();
+        var partnerCamp = coop.partner;
+        var pose = partnerArenaPose(battle, partner);
+        var bob = (!prefReduceMotion && pose.name === "side" &&
+          Math.floor(tick / 14) % 2 === 0) ? -2 : 0;
+        var pcx = 148 + pose.lunge, pFoot = 298;
+        drawGroundShadow(pcx, pFoot + 2, 52);
+        var hs = appearanceSprite("arena-" + pose.name, pose.map,
+          pose.name === "fallen" ? "fallen" : "side",
+          partnerCamp ? partnerCamp.appearance : null);
+        drawSprite(hs.map, hs.pal, pcx - 32, pFoot - 64 + bob, 4, false);
+        /* assinaturas visuais a partir dos eventos do servidor */
+        var t = performance.now() / 1000;
+        function shieldArc(cx, foot, color) {
+          ctx.save();
+          ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+          ctx.globalAlpha = prefReduceMotion ? 0.85 : 0.65 + 0.3 * Math.sin(t * 5);
+          ctx.beginPath();
+          ctx.arc(cx, foot - 34, 42, Math.PI * 0.95, Math.PI * 2.05);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, foot - 34, 36, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.stroke();
+          ctx.restore();
+        }
+        var protectChoice = [mine, partner].filter(function (p) {
+          return p.choice && p.choice.action === "protect" && p.hp > 0;
+        })[0];
+        if (sig && sig.type === "protect") {
+          var protectedIsPartner = sig.data && sig.data.target === partner.id;
+          shieldArc(protectedIsPartner ? pcx : 72, 298, "#9FB4C7");
+          shieldArc(sig.actorId === partner.id ? pcx : 72, 298, "#E8C476");
+        } else if (protectChoice) {
+          shieldArc(protectChoice.id === partner.id ? 72 : pcx, 298,
+            "rgba(159,180,199,.8)");
+        }
+        var duoBoth = mine.choice && partner.choice &&
+          mine.choice.action === "duo" && partner.choice.action === "duo" &&
+          mine.choice.targetId === partner.choice.targetId;
+        if ((sig && sig.type === "duo") || duoBoth) {
+          ctx.save();
+          ctx.strokeStyle = "#F2C063"; ctx.lineWidth = 3;
+          ctx.globalAlpha = prefReduceMotion ? 0.9 : 0.7 + 0.3 * Math.sin(t * 7);
+          ctx.beginPath();
+          ctx.moveTo(96, 238); ctx.lineTo(196, 286);
+          ctx.moveTo(196, 238); ctx.lineTo(96, 286);
+          ctx.stroke();
+          ctx.fillStyle = "#FFE9B0";
+          ctx.beginPath(); ctx.arc(146, 262, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        if (sig && sig.type === "rescue") {
+          var rescuedCx = sig.data && sig.data.target === partner.id ? pcx : 72;
+          ctx.save();
+          var grad = ctx.createLinearGradient(0, 150, 0, 300);
+          grad.addColorStop(0, "rgba(255,233,176,0)");
+          grad.addColorStop(1, "rgba(255,233,176,.55)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(rescuedCx - 16, 150, 32, 150);
+          ctx.fillStyle = "#FFE9B0";
+          for (var i = 0; i < 6; i++) {
+            var yy = 300 - ((t * 46 + i * 26) % 130);
+            ctx.fillRect(rescuedCx - 12 + (i * 5) % 24, yy, 3, 3);
+          }
+          ctx.restore();
+        }
+        if (sig && sig.type === "damage" && sig.data) {
+          var dmgTargetPartner = sig.data.target === partner.id;
+          var dmgTargetMine = sig.data.target === mine.id;
+          var dx2 = dmgTargetPartner ? pcx : dmgTargetMine ? 72 : 240;
+          var dy2 = dmgTargetPartner || dmgTargetMine ? 210 : 120;
+          ctx.save();
+          if (!dmgTargetPartner && !dmgTargetMine) {
+            ctx.strokeStyle = "rgba(233,217,182,.95)"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(196, 108); ctx.lineTo(284, 168); ctx.stroke();
+            ctx.strokeStyle = "rgba(201,166,107,.85)"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(204, 168); ctx.lineTo(276, 108); ctx.stroke();
+          }
+          ctx.font = "900 22px Cinzel, serif"; ctx.textAlign = "center";
+          ctx.lineWidth = 4; ctx.strokeStyle = "rgba(8,9,11,.9)";
+          var dmgTxt = "-" + sig.data.dmg + (sig.data.crit ? "!" : "");
+          ctx.strokeText(dmgTxt, dx2, dy2);
+          ctx.fillStyle = sig.data.protected ? "#9FB4C7" : "#FFE9B0";
+          ctx.fillText(dmgTxt, dx2, dy2);
+          ctx.restore();
+        }
+        if (coop.present && coop.present.outcome === "won") {
+          ctx.save();
+          ctx.globalAlpha = 0.16 + 0.1 * presentProgress();
+          ctx.fillStyle = "#F2C063";
+          for (var r = 0; r < 7; r++) {
+            ctx.beginPath();
+            ctx.moveTo(240, 60);
+            ctx.lineTo(40 + r * 66, 320);
+            ctx.lineTo(74 + r * 66, 320);
+            ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+        }
+        if (coop.present && coop.present.outcome === "lost") {
+          ctx.save();
+          ctx.globalAlpha = 0.28 * presentProgress();
+          ctx.fillStyle = "#2A0E12";
+          ctx.fillRect(0, 0, 480, 320);
+          ctx.restore();
+        }
+      }
+      function heroPlate(cx, headY, player, isPartner) {
+        var name = String(player.name || "Herói").slice(0, 14).toUpperCase();
+        ctx.save();
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "700 10px Cinzel, 'Times New Roman', serif";
+        ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(8,9,11,.9)";
+        ctx.strokeText(name, cx, headY, 110);
+        ctx.fillStyle = player.hp <= 0 ? "#E09AA0" : isPartner ? "#F3E7CB" : "#FFE9B0";
+        ctx.fillText(name, cx, headY, 110);
+        var barW = 62, frac = Math.max(0, Math.min(1, player.hp / Math.max(1, player.maxHp)));
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(8,9,11,.55)";
+        ctx.fillRect(cx - barW / 2, headY + 7, barW, 4);
+        ctx.fillStyle = frac > 0.35 ? "#93A478" : "#C75146";
+        ctx.fillRect(cx - barW / 2, headY + 7, barW * frac, 4);
+        ctx.strokeStyle = "rgba(8,9,11,.75)"; ctx.lineWidth = 1;
+        ctx.strokeRect(cx - barW / 2 - .5, headY + 6.5, barW + 1, 5);
+        ctx.restore();
+      }
+      function drawCoopHud(b) {
+        var battle = b.coopBattle;
+        var mine = battleMine(battle), partner = battlePartner(battle);
+        if (!mine || !partner) return;
+        heroPlate(72, 206, mine, false);
+        heroPlate(148, 220, partner, true);
+        /* alvo da intenção inimiga: marcador sobre o herói mirado */
+        battle.foes.forEach(function (foe) {
+          if (foe.hp <= 0 || !foe.intent || !foe.intent.targetId) return;
+          var cx = foe.intent.targetId === partner.id ? 148 : 72;
+          var y = foe.intent.targetId === partner.id ? 204 : 190;
+          ctx.save();
+          ctx.fillStyle = "#E09AA0";
+          ctx.strokeStyle = "rgba(8,9,11,.85)"; ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx, y - 6); ctx.lineTo(cx + 5, y); ctx.lineTo(cx, y + 6);
+          ctx.lineTo(cx - 5, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+        /* anel do alvo selecionado (principal ou aliado) */
+        var g = battleEnemyGeom(b);
+        ctx.save();
+        ctx.strokeStyle = "#F2C063"; ctx.lineWidth = 2;
+        if (b._coopFoeId === coop.battleTargetId && b.hp > 0) {
+          ctx.strokeRect(g.ex - 4, g.ey - 4, g.ew + 8, g.eH + 8);
+        }
+        (b.allies || []).forEach(function (ally) {
+          if (ally.hp <= 0) return;
+          var aspr = ally.enemy.sprite, aes = 5;
+          var aw = aspr[0].length * aes, ah = aspr.length * aes;
+          var acx = 352 + ally.distance * 30;
+          var aey = 202 - (spriteAnchorY(aspr) + 1) * aes;
+          if (ally._coopFoeId === coop.battleTargetId)
+            ctx.strokeRect(acx - aw / 2 - 4, aey - 4, aw + 8, ah + 8);
+          if (ally.intent && ally.intent.label) {
+            ctx.font = "700 9px 'Alegreya Sans', sans-serif";
+            ctx.textAlign = "center";
+            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(8,9,11,.9)";
+            var label = ally.intent.label;
+            ctx.strokeText(label, acx, aey - 26, 150);
+            ctx.fillStyle = "#E9D9B6";
+            ctx.fillText(label, acx, aey - 26, 150);
+          }
+        });
+        ctx.restore();
+      }
+
+      /* ----- ações contextuais (custos/alcance/motivos) ----- */
+      var WEAPON_LABEL = { espada: "Espada", adaga: "Adaga", maca: "Maça",
+        arco: "Arco", cajado: "Cajado" };
+      var SKILL_DEFS = [
+        { skill: "mag", label: "Bola de Fogo", mp: 4, target: "foe" },
+        { skill: "brutal", label: "Corte Brutal", mp: 3, target: "foe",
+          gate: ["poder", 2], gateLabel: "talento Poder 2" },
+        { skill: "storm", label: "Tempestade Arcana", mp: 7, target: "foe",
+          gate: ["arcano", 2], gateLabel: "talento Arcano 2" },
+        { skill: "healspell", label: "Luz Restauradora", mp: 5, target: "ally",
+          gate: ["vital", 2], gateLabel: "talento Vital 2" },
+        { skill: "stance", label: "Postura de Ferro", mp: 2, target: "self",
+          gate: ["guarda", 1], gateLabel: "talento Guarda 1" }
+      ];
+      var SIG_DEFS = {
+        cavaleiro: { label: "Golpe Giratório", mp: 4, range: "engajados (0)" },
+        patrulheiro: { label: "Tiro Potente", mp: 4, range: "1–2" },
+        ladino: { label: "Golpe Furtivo", mp: 4, range: "engajado (0)" },
+        clerigo: { label: "Cura", mp: 5, range: "aliado" }
+      };
+      function statusLabels(holder) {
+        if (!holder || !holder.efeitos) return [];
+        return Object.keys(holder.efeitos).filter(function (id) {
+          return holder.efeitos[id] > 0;
+        }).map(function (id) {
+          return (STATUS_DEFS[id] ? STATUS_DEFS[id].label : id) +
+            " (" + holder.efeitos[id] + ")";
+        });
+      }
+      function actionDefs(b) {
+        var mine = battleMine(b), partner = battlePartner(b);
+        var target = b.foes.filter(function (f) { return f.id === coop.battleTargetId; })[0] ||
+          b.foes.filter(function (f) { return f.hp > 0; })[0] || null;
+        var dist = target && mine.distances ? (mine.distances[target.id] || 0) : 0;
+        var confirmed = !!(mine.choice && mine.choice.confirmed);
+        var baseReason = coop.present ? "resolvendo a rodada…"
+          : phase() === "paused" ? "pausado: companheiro desconectado"
+          : b.phase !== "PLAN" ? "fora da fase de planejamento"
+          : confirmed ? "escolha já confirmada (LOCK)" : null;
+        function def(id, label, group, payload, reason, meta) {
+          return { id: id, label: label, group: group, payload: payload,
+            reason: baseReason || reason || null, meta: meta || "" };
+        }
+        if (mine.hp <= 0) {
+          return [def("wait", "Aguardar resgate", "main", { action: "wait" }, null,
+            "caído: o companheiro pode resgatar")];
+        }
+        if (controlledByStatus(mine.heroStatus)) {
+          return [def("incapacitado", "Incapacitado — perder a ação", "main",
+            { action: "incapacitado" }, null, statusLabels(mine.heroStatus).join(", "))];
+        }
+        var wr = WEAPON_RANGES[mine.weaponType] || { range: [0, 0], mpCost: 0 };
+        var atkReason = !target ? "sem alvo vivo"
+          : !rangeAllows(wr.range, dist)
+            ? "alvo a distância " + dist + ", arma alcança " + wr.range[0] + "–" + wr.range[1]
+            : mine.mp < wr.mpCost ? "cajado exige " + wr.mpCost + " MP" : null;
+        var defs = [
+          def("attack", "Atacar · " + (WEAPON_LABEL[mine.weaponType] || mine.weaponType),
+            "main", { action: "attack", targetId: target && target.id }, atkReason,
+            "alcance " + wr.range[0] + "–" + wr.range[1] +
+            (wr.mpCost ? " · " + wr.mpCost + " MP" : "") + " · distância " + dist),
+          def("defend", "Defender", "main", { action: "defend" }, null,
+            "metade do dano nesta rodada"),
+          def("protect", "Proteger " + (partner ? partner.name : "companheiro"), "main",
+            { action: "protect", allyId: partner && partner.id },
+            !partner || partner.hp <= 0 ? "companheiro caído não pode ser protegido" : null,
+            "interpõe-se e reduz o dano dele"),
+          def("duo", "Golpe em Dupla", "main",
+            { action: "duo", targetId: target && target.id },
+            b.synchrony < 3 ? "sincronia " + b.synchrony + "/3 necessária"
+              : !target ? "sem alvo vivo" : null,
+            "3 de sincronia · os dois no mesmo alvo")
+        ];
+        SKILL_DEFS.forEach(function (sk) {
+          var reason = null;
+          if (sk.gate && ((mine.talents || {})[sk.gate[0]] || 0) < sk.gate[1])
+            reason = "exige " + sk.gateLabel;
+          else if (mine.mp < sk.mp) reason = "MP insuficiente (" + sk.mp + ")";
+          else if (sk.target === "foe" && !target) reason = "sem alvo vivo";
+          else if (sk.target === "ally" &&
+              mine.hp >= mine.maxHp && (!partner || partner.hp >= partner.maxHp ||
+                partner.hp <= 0))
+            reason = "ninguém ferido para curar";
+          var payload = { action: "skill", skill: sk.skill };
+          if (sk.target === "foe") payload.targetId = target && target.id;
+          if (sk.target === "ally")
+            payload.allyId = partner && partner.hp > 0 && partner.hp < partner.maxHp
+              ? partner.id : mine.id;
+          defs.push(def("skill-" + sk.skill, sk.label, "skills", payload, reason,
+            sk.mp + " MP"));
+        });
+        var sig = SIG_DEFS[mine.classId];
+        var sigReason = !mine.classChosen ? "assinatura só após a cerimônia de Eldrin"
+          : !sig ? "Mago usa Bola de Fogo como assinatura"
+          : mine.level < 4 ? "desbloqueia no nível 4"
+          : mine.mp < sig.mp ? "MP insuficiente (" + sig.mp + ")"
+          : mine.classId === "cavaleiro" &&
+              !b.foes.some(function (f) {
+                return f.hp > 0 && (mine.distances[f.id] || 0) === 0;
+              }) ? "só atinge inimigos engajados"
+          : mine.classId === "patrulheiro" && !(dist >= 1 && dist <= 2)
+            ? "alvo fora do alcance 1–2 (distância " + dist + ")"
+          : mine.classId === "ladino" && dist !== 0 ? "só engajado (distância " + dist + ")"
+          : mine.classId === "clerigo" && mine.hp >= mine.maxHp &&
+              (!partner || partner.hp >= partner.maxHp || partner.hp <= 0)
+            ? "ninguém ferido para curar" : null;
+        var sigPayload = { action: "sig" };
+        if (mine.classId === "clerigo")
+          sigPayload.allyId = partner && partner.hp > 0 && partner.hp < partner.maxHp
+            ? partner.id : mine.id;
+        else if (mine.classId !== "cavaleiro")
+          sigPayload.targetId = target && target.id;
+        defs.push(def("sig", "Assinatura" + (sig ? " · " + sig.label : ""), "skills",
+          sigPayload, sigReason, sig ? sig.mp + " MP · alcance " + sig.range : ""));
+        defs.push(def("recuar", "Recuar", "skills",
+          { action: "recuar", targetId: target && target.id },
+          !target ? "sem alvo vivo" : dist !== 0
+            ? "só recua de inimigo engajado (distância " + dist + ")" : null,
+          "afasta-se do alvo"));
+        if (mine.classId === "patrulheiro" && mine.classChosen) {
+          var reserve = (mine.weapons || []).some(function (w) {
+            return w.id !== mine.activeWeaponId &&
+              (w.weaponType === "arco" || w.weaponType === "adaga") &&
+              w.weaponType !== mine.weaponType;
+          });
+          defs.push({ id: "swap", label: "Trocar arco/adaga", group: "skills",
+            payload: null, meta: "grátis, 1× por rodada, antes de confirmar",
+            reason: baseReason || (mine.swapped ? "já trocou nesta rodada"
+              : !reserve ? "sem arma reserva para trocar" : null) });
+        }
+        defs.push(def("potion", "Poção ×" + mine.potions, "items",
+          { action: "potion" },
+          mine.potions <= 0 ? "sem poções" : mine.hp >= mine.maxHp ? "HP já cheio" : null,
+          "cura 16 HP"));
+        defs.push(def("essence", "Essência ×" + mine.essences, "items",
+          { action: "essence" },
+          mine.essences <= 0 ? "sem essências" : mine.mp >= mine.maxMp ? "MP já cheio" : null,
+          "restaura o MP"));
+        defs.push(def("elixir", "Elixir ×" + mine.elixirs, "items",
+          { action: "elixir" }, mine.elixirs <= 0 ? "sem elixires" : null,
+          "HP e MP cheios"));
+        [["tonico_salino", "Tônico Salino"], ["infusao_da_mare", "Infusão da Maré"],
+         ["balsamo_da_mina", "Bálsamo da Mina"]].forEach(function (bagItem) {
+          var qty = (mine.bag || {})[bagItem[0]] || 0;
+          if (!qty) return;
+          defs.push(def("bag-" + bagItem[0], bagItem[1] + " ×" + qty, "items",
+            { action: "bag", item: bagItem[0] }, null, "consumível da bolsa"));
+        });
+        if (partner && partner.hp <= 0) {
+          var rescueItem = mine.potions > 0 ? "potion"
+            : mine.elixirs > 0 ? "elixir" : null;
+          defs.push(def("rescue", "Resgatar " + partner.name, "items",
+            { action: "rescue", item: rescueItem || "potion" },
+            mine.rescuesUsed >= 1 ? "limite de resgate nesta batalha"
+              : !rescueItem ? "sem poção/elixir para resgatar" : null,
+            rescueItem === "elixir" ? "elixir: volta com 50% do HP"
+              : "poção: volta com 30% do HP"));
+        }
+        defs.push(def("flee", "Fugir (a dupla)", "items", { action: "flee" },
+          b.foes.some(function (f) { return f.boss && f.hp > 0; })
+            ? "não se foge de chefe" : null,
+          "os dois precisam escolher fugir"));
+        return defs;
+      }
+      function choiceLabel(choice, b) {
+        if (!choice) return "preparando";
+        var labels = { attack: "Atacar", defend: "Defender", protect: "Proteger",
+          duo: "Golpe em Dupla", recuar: "Recuar", flee: "Fugir", potion: "Poção",
+          essence: "Essência", elixir: "Elixir", bag: "Consumível",
+          rescue: "Resgatar", wait: "Aguardar resgate",
+          incapacitado: "Incapacitado", sig: "Assinatura" };
+        var label = choice.action === "skill"
+          ? (SKILL_DEFS.filter(function (s) { return s.skill === choice.skill; })[0] || {})
+              .label || "Habilidade"
+          : labels[choice.action] || choice.action;
+        if (choice.targetId && b) {
+          var foe = b.foes.filter(function (f) { return f.id === choice.targetId; })[0];
+          if (foe) label += " → " + foe.name;
+        }
+        return label;
+      }
+      function sendChoice(payload, confirm) {
+        var enc = coop.snapshot.world.encounter;
+        var b = currentBattle();
+        if (!enc || !b) return Promise.resolve(null);
+        var body = { battleId: enc.id, roundId: b.round, confirm: !!confirm };
+        for (var k in payload) body[k] = payload[k];
+        return command("battle.choose", body).then(function (r) {
+          if (!r.ok && r.error) {
+            setStatus(r.error, "err");
+            if (!confirm) coop.battleSel = null;
+            coop.lastPanelKey = "";
+            renderCoopUi();
+          }
+          return r;
+        }).catch(function () { serverDown(); return null; });
+      }
+      function selectAction(def) {
+        if (def.reason) { setStatus(def.label + ": " + def.reason, "err"); return; }
+        if (def.id === "swap") {
+          var enc = coop.snapshot.world.encounter;
+          var b = currentBattle();
+          command("battle.swap", { battleId: enc.id, roundId: b.round })
+            .then(function (r) {
+              if (!r.ok && r.error) setStatus(r.error, "err");
+            }).catch(serverDown);
+          return;
+        }
+        coop.battleSel = def.payload;
+        coop.lastPanelKey = "";
+        renderCoopUi();
+        sendChoice(def.payload, false);
+      }
+      function heroLineHtml(player, b, isMe) {
+        var choice = player.choice;
+        var state = player.hp <= 0 ? "CAÍDO"
+          : choice && choice.confirmed ? "pronto (LOCK) · " + choiceLabel(choice, b)
+          : choice ? "preparando · " + choiceLabel(choice, b)
+          : "preparando";
+        var statuses = statusLabels(player.heroStatus);
+        if (player.defending) statuses.push("Defendendo");
+        if (player.stance > 0) statuses.push("Postura +" + player.stance);
+        var hpFrac = Math.max(0, Math.min(1, player.hp / Math.max(1, player.maxHp)));
+        var mpFrac = Math.max(0, Math.min(1, player.mp / Math.max(1, player.maxMp)));
+        return '<div class="coop-hero-line"><div class="coop-hero-top"><span>' +
+          esc(player.name) + (isMe ? " ✓" : "") +
+          '</span><span title="HP / MP">' +
+          Math.max(0, player.hp) + "/" + player.maxHp + " · MP " + player.mp +
+          "/" + player.maxMp + '</span></div>' +
+          '<div class="coop-bar hp"><span style="width:' + Math.round(hpFrac * 100) +
+          '%"></span></div><div class="coop-bar mp"><span style="width:' +
+          Math.round(mpFrac * 100) + '%"></span></div>' +
+          '<div class="coop-choice">' + esc((isMe ? "você · " : "") + state) +
+          (statuses.length ? " · " + esc(statuses.join(", ")) : "") + "</div></div>";
+      }
+      function renderBattlePanel() {
+        var b = currentBattle();
+        if (!b) { panel.innerHTML = ""; return; }
+        var mine = battleMine(b), partner = battlePartner(b);
+        var present = coop.present;
+        var phaseName = present ? "RESOLVE"
+          : mine.choice && mine.choice.confirmed ? "LOCK" : "PLAN";
+        var syncPips = "";
+        for (var i = 0; i < 5; i++)
+          syncPips += '<span class="' + (i < b.synchrony ? "on" : "") + '">◆</span>';
+        var banner = "";
+        if (present && present.outcome === "won") banner = "Vitória";
+        else if (present && present.outcome === "lost") banner = "Derrota";
+        else if (present && present.outcome === "fled") banner = "Fuga";
+        else if (present) banner = "Resolução";
+        var intentLines = b.foes.filter(function (f) { return f.hp > 0 && f.intent; })
+          .map(function (f) {
+            var st = statusLabels(f);
+            return esc(f.name) + ": " + esc(f.intent.label || "vai agir") +
+              (f.intent.bruto ? " (~" + f.intent.bruto + " de dano bruto)" : "") +
+              " · distância " + (mine.distances[f.id] || 0) +
+              (st.length ? " · " + esc(st.join(", ")) : "");
+          }).join("<br>");
+        var defs = actionDefs(b);
+        var group = coop.battleTab;
+        var visible = defs.filter(function (d) { return d.group === group; });
+        var reasons = visible.filter(function (d) { return d.reason; })
+          .map(function (d) { return d.label + ": " + d.reason; });
+        var logLines = present
+          ? present.events.filter(function (e) { return e.type === "log"; })
+              .map(function (e) { return e.data && e.data.text; }).filter(Boolean)
+          : (b.log || []).slice(-4);
+        var selectedDef = coop.battleSel
+          ? defs.filter(function (d) {
+              return d.payload && d.payload.action === coop.battleSel.action &&
+                (d.payload.skill || null) === (coop.battleSel.skill || null) &&
+                (d.payload.item || null) === (coop.battleSel.item || null);
+            })[0]
+          : null;
+        var confirmed = !!(mine.choice && mine.choice.confirmed);
+        var confirmHtml;
+        if (present) {
+          confirmHtml = '<button class="act-btn gold coop-confirm" type="button" ' +
+            'data-coop-battle="skip">Pular apresentação</button>';
+        } else if (confirmed) {
+          confirmHtml = '<button class="act-btn coop-confirm" type="button" disabled>' +
+            "LOCK · aguardando " + esc(partner ? partner.name : "companheiro") + "</button>";
+        } else if (selectedDef) {
+          confirmHtml = '<button class="act-btn gold coop-confirm" type="button" ' +
+            'data-coop-battle="confirm">Confirmar · ' + esc(selectedDef.label) +
+            " (LOCK)</button>";
+        } else {
+          confirmHtml = '<button class="act-btn coop-confirm" type="button" disabled>' +
+            "Escolha uma ação (PLAN)</button>";
+        }
+        panel.innerHTML =
+          (banner ? '<div class="coop-banner">' + esc(banner) + "</div>" : "") +
+          '<div class="coop-battle-head"><span>Rodada ' + b.round + "</span>" +
+          '<span class="coop-phase ' + phaseName.toLowerCase() + '">' + phaseName + "</span>" +
+          '<button class="coop-log-btn" type="button" data-coop-battle="log">' +
+          (coop.battleLogOpen ? "Ocultar registro" : "Registro") + "</button>" +
+          '<span class="coop-sync" title="Sincronia ' + b.synchrony + '/5">' +
+          syncPips + "</span></div>" +
+          '<div class="coop-heroes">' + heroLineHtml(mine, b, true) +
+          (partner ? heroLineHtml(partner, b, false) : "") + "</div>" +
+          (intentLines ? '<div class="intent-line">' + intentLines + "</div>" : "") +
+          '<div class="coop-targets">' + b.foes.map(function (f) {
+            return '<button class="act-btn' +
+              (f.id === coop.battleTargetId ? " gold" : " alt") +
+              '" type="button" data-coop-battle="target" data-target="' + esc(f.id) + '"' +
+              (f.hp <= 0 || present ? " disabled" : "") + ">Alvo: " + esc(f.name) +
+              (f.elite ? " · Elite" : "") + " · HP " + Math.max(0, f.hp) + "/" + f.maxHp +
+              " · dist. " + (mine.distances[f.id] || 0) + "</button>";
+          }).join("") + "</div>" +
+          '<div class="cmd-deck"><div class="cmd-toggles coop-tabs">' +
+          [["main", "AÇÕES"], ["skills", "HABILIDADES"], ["items", "ITENS/DUPLA"]]
+            .map(function (tab) {
+              return '<button class="act-btn cmd-toggle" type="button" ' +
+                'data-coop-battle="tab" data-tab="' + tab[0] + '" aria-expanded="' +
+                (group === tab[0]) + '">' + tab[1] + "</button>";
+            }).join("") + "</div>" +
+          '<div class="cmd-sub">' + visible.map(function (d) {
+            var sel = selectedDef === d;
+            return '<button class="act-btn' + (sel ? " gold" : "") +
+              '" type="button" data-coop-battle="action" data-action-id="' + esc(d.id) + '"' +
+              (d.reason ? " disabled" : "") +
+              (d.reason ? ' title="' + esc(d.reason) + '"' : "") + ">" +
+              esc(d.label) + (d.meta ? '<small>' + esc(d.meta) + "</small>" : "") +
+              "</button>";
+          }).join("") + "</div></div>" +
+          (reasons.length && !present
+            ? '<div class="coop-reasons">' + esc(reasons.join(" · ")) + "</div>" : "") +
+          (b.aperto && (b.aperto.optIn[coop.playerId] || b.chapter === 2)
+            ? '<div class="status-line">Aperto: ' +
+              (Math.round(b.aperto.elapsedMs / 100) / 10) + "s / 42s</div>" : "") +
+          '<div class="log battle-log' + (coop.battleLogOpen ? "" : " collapsed") + '">' +
+          esc(logLines.join("\n")) + "</div>" +
+          confirmHtml +
+          '<p class="coop-status" role="status"></p>';
+        renderStatus();
+        panel.querySelectorAll("[data-coop-battle]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var act = btn.dataset.coopBattle;
+            if (act === "target") {
+              coop.battleTargetId = btn.dataset.target;
+              syncBattleState();
+              if (coop.battleSel && coop.battleSel.targetId) {
+                coop.battleSel = Object.assign({}, coop.battleSel,
+                  { targetId: coop.battleTargetId });
+                sendChoice(coop.battleSel, false);
+              }
+              coop.lastPanelKey = "";
+              renderCoopUi();
+            } else if (act === "tab") {
+              coop.battleTab = btn.dataset.tab;
+              coop.lastPanelKey = "";
+              renderCoopUi();
+            } else if (act === "action") {
+              var def = actionDefs(currentBattle()).filter(function (d) {
+                return d.id === btn.dataset.actionId;
+              })[0];
+              if (def) selectAction(def);
+            } else if (act === "confirm") {
+              if (coop.battleSel) sendChoice(coop.battleSel, true);
+            } else if (act === "skip") {
+              finishPresentation();
+            } else if (act === "log") {
+              coop.battleLogOpen = !coop.battleLogOpen;
+              coop.lastPanelKey = "";
+              renderCoopUi();
+            }
+          });
+        });
+      }
+      var soloBattleAct = battleAct;
+      battleAct = function (act) {
+        if (!joined() || !currentBattle()) return soloBattleAct(act);
+        if (coop.present) { if (act === "skip-anim") finishPresentation(); return; }
+        var map = { atk: "attack", mag: "skill-mag", pot: "potion", ess: "essence",
+          flee: "flee", brutal: "skill-brutal", storm: "skill-storm",
+          healspell: "skill-healspell", stance: "skill-stance", elixir: "elixir",
+          defend: "defend", recuar: "recuar", sig: "sig",
+          incapacitado: "incapacitado", "swap-weapon": "swap" };
+        var id = map[act];
+        if (!id) return;
+        var def = actionDefs(currentBattle()).filter(function (d) {
+          return d.id === id;
+        })[0];
+        if (def) selectAction(def);
+      };
+
+      /* Isolamento: com sessão coop, o autosave solo não grava. */
       var soloScheduleAutosave = scheduleAutosave;
       scheduleAutosave = function () {
         if (joined()) return;
@@ -1177,20 +2492,37 @@
         drawPartner: drawPartner,
         drawOverlay: drawOverlay,
         drawMinimapMarker: drawMinimapMarker,
+        applySnapshot: applySnapshot,
         state: function () {
           return {
             joined: joined(), active: coopActive(), phase: phase(),
             revision: coop.revision, campaignId: coop.campaignId,
-            playerId: coop.playerId,
+            playerId: coop.playerId, inGame: coop.inGame,
+            host: me() ? isHost(me()) : false,
+            battle: !!currentBattle(), presenting: !!coop.present,
             partner: coop.partner ? {
               name: coop.partner.name, pos: coop.partner.pos,
-              hp: coop.partner.hp, connected: coop.partner.connected
+              hp: coop.partner.hp, connected: coop.partner.connected,
+              ready: !!coop.partner.ready
             } : null
           };
         }
       };
 
+      /* ---------- início ---------- */
+      function initCoop() {
+        buildInGameUi();
+        var q = new URLSearchParams(location.search);
+        var convite = q.get("convite") || q.get("invite");
+        if (convite) coop.inviteDraft = inviteFromText(convite);
+        else if (q.get("campaign") && q.get("invite"))
+          coop.inviteDraft = q.get("invite");
+        renderTitle();
+        document.addEventListener("aldenor:title:coop", function () {
+          renderTitle();
+        });
+      }
       if (document.readyState === "loading")
-        document.addEventListener("DOMContentLoaded", function () { buildUi(); restoreSession(); });
-      else { buildUi(); restoreSession(); }
+        document.addEventListener("DOMContentLoaded", initCoop);
+      else initCoop();
     })();

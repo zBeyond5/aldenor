@@ -52,6 +52,8 @@ test("room: spawns, presença, rate limit, inválidos sem mutação/RNG, NPC, pi
     { region: s.world.region, chapter: s.world.chapter, travel: s.world.travel, encounter: s.world.encounter },
     { region: "vila", chapter: 1, travel: null, encounter: null });
   room.setReady(s, "a"); room.setReady(s, "b");
+  assert.equal(s.phase, "lobby"); // Missão 05: pronto não inicia
+  room.startSession(s, "a");
   assert.equal(s.phase, "active");
 
   let seq = 0, now = 1000;
@@ -169,7 +171,9 @@ test("coop HTTP: dois clientes caminham, NPC, ping, travessia, encontro, pausa, 
   assert.equal((await b.refresh()).status, 401);
   b.token = joined.token;
   await a.ready(); const rb = await b.ready();
-  assert.equal(rb.snapshot.phase, "active");
+  assert.equal(rb.snapshot.phase, "lobby");
+  const st = await a.start();
+  assert.equal(st.snapshot.phase, "active");
   await a.refresh();
   // Spawns reais de Pedraverde, presença e aparência placeholder por jogador
   assert.deepEqual(posOf(a.snapshot, a.playerId), { x: 5, y: 17 });

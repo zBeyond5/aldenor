@@ -20,7 +20,25 @@ export class RemoteGameAdapter {
     const r = await this.call(`/campaigns/${campaignId}/recover`, { body: { recovery } });
     Object.assign(this, r); this.campaignId = campaignId; return r;
   }
-  ready() { return this.call(`/campaigns/${this.campaignId}/ready`, { token: this.token }); }
+  /** Entrada pelo código único ALD1.<campanha>.<segredo> (sem recovery). */
+  async joinByCode(invite, name, appearance) {
+    const r = await this.call("/join", { body: { invite, name, appearance } });
+    Object.assign(this, r); return r;
+  }
+  /** Anfitrião renova o convite; o código anterior deixa de valer. */
+  async renewInvite() {
+    const r = await this.call(`/campaigns/${this.campaignId}/invite/renew`, { token: this.token });
+    if (r.invite) this.invite = r.invite;
+    return r;
+  }
+  ready(ready = true) {
+    return this.call(`/campaigns/${this.campaignId}/ready`, { token: this.token, body: { ready } });
+  }
+  /** Início explícito: só anfitrião, 2 conectados+prontos (session.start). */
+  async start() { await this.refresh(); return this.command("session.start", {}); }
+  configure(config) { return this.command("session.configure", config); }
+  /** Sair sem apagar identidade; voltar com token ou recover(). */
+  leave() { return this.call(`/campaigns/${this.campaignId}/leave`, { token: this.token }); }
   command(type, payload, id) {
     // ID estável opcional: retransmissão crítica reusa o mesmo ID e
     // recebe o recibo original, sem reaplicar (Missão 03 Fase 0).

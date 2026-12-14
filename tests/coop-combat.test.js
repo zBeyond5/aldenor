@@ -275,7 +275,7 @@ test("HTTP: encontro real, batalha coop, recompensas, persistência e falha sem 
   assert.equal("rng" in created.snapshot, false);
   const joined = await b.join(created.campaignId, created.invite, "Aliada");
   assert.equal(joined.ok, true);
-  await a.ready(); await b.ready(); await a.refresh();
+  await a.ready(); await b.ready(); await a.start(); await a.refresh();
   // Falha de persistência: comando não confirma e nada muda
   failNext = true;
   const revBefore = a.snapshot.revision;
@@ -340,7 +340,7 @@ test("HTTP: conexão SSE antiga não pausa a sessão atual", async () => {
   const a = new RemoteGameAdapter(base), b = new RemoteGameAdapter(base);
   const created = await a.create("Kael");
   const joined = await b.join(created.campaignId, created.invite, "Aliada");
-  await a.ready(); await b.ready();
+  await a.ready(); await b.ready(); await a.start();
   const open = (token) => {
     const ac = new AbortController();
     const p = fetch(`${base}/campaigns/${created.campaignId}/events`,

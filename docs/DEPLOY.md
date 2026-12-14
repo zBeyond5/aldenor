@@ -1,0 +1,171 @@
+# ALDENOR Coop — Deploy (Missão 05, fatia servidor)
+
+Estado honesto: o servidor Node local está validado por testes; o
+Worker Cloudflare está **estruturalmente completo, mas NÃO validado em
+runtime** — `wrangler`/`miniflare` não existem no ambiente atual
+(`which wrangler` vazio; só `npx` genérico, sem o pacote). Isso é
+**BLOCKED_ENV**, não aprovação. Nenhum deploy, conta ou gasto foi feito
+ou está autorizado por este documento: deploy exige decisão explícita
+do proprietário, ambiente por ambiente.
+
+## Arquitetura em uma página
+
+- Lógica autoritativa única: `server/room.js` + `server/campaign.js`
+  (+ `core/`), idêntica nos dois hospedeiros.
+- Node local: `server/node-server.js` (HTTP + SSE, JSON atômico por
+  campanha). Extrai mapas/catálogos de `src/game/*` na inicialização.
+- Cloudflare: `server/worker.js` (Worker fino + 1 Durable Object
+  SQLite por campanha, WebSocket Hibernation). Importa os dados
+  canônicos gerados no build — sem filesystem:
+  `server/gen-world-data.mjs` → `server/data/world-data.js`
+  (determinístico, digest SHA-256 embutido, `--check` prova identidade
+  com a extração do Node).
+- Convite único: `ALD1.<campaignId>.<segredo>` (15 min, uso único,
+  rate-limit de 5 tentativas/10 min com bloqueio de 10 min, renovável
+  pelo anfitrião invalidando o anterior). O código/link carrega só
+  campanha + segredo do convite — **nunca** token de sessão nem
+  credencial de recuperação.
+- Início explícito: comando `session.start`, só o anfitrião, exige
+  exatamente 2 conectados + prontos com personagem/config congelados
+  na prontidão (mudança via `session.configure` ou desconexão no
+  lobby invalida). Pronto **não** inicia automaticamente.
+- Continuidade: sair (`session.leave`/`POST .../leave`/fechar socket)
+  pausa sem apagar identidade, posição, presença ou batalha; voltar
+  com token ou `POST .../recover` (rotaciona o token, rate-limit
+  próprio) retoma o snapshot, inclusive PLAN de batalha em andamento.
+
+## Ambientes
+
+| Ambiente | Hospedeiro | Nome | Origens (`ALLOWED_ORIGINS`) | Dados |
+|---|---|---|---|---|
+| local | Node `127.0.0.1:8787` ou `wrangler dev` | — | localhost + `file://` (`null`) por padrão | `server/data/*.json` (Node) / DO local (wrangler) |
+| staging | Cloudflare Workers + DO SQLite | `aldenor-coop-staging` | origem do cliente de staging (preencher) | DOs de staging, descartáveis |
+| produção | Cloudflare Workers + DO SQLite | `aldenor-coop` | origem pública do cliente (preencher; vazio = navegador bloqueado) | DOs de produção, campanha por dupla |
+
+Configuração em `server/wrangler.toml` (`[env.staging]`,
+`[env.production]`, migrations SQLite por ambiente). Segredos de
+campanha (token/recovery/convite) são gerados por campanha e guardados
+só como hash — não há segredo de servidor para rotacionar nesta v1.
+Se um dia houver segredo de servidor, ele entra por
+`wrangler secret put`, nunca no TOML nem no repositório.
+
+## Endpoint público sem segredo
+
+`GET /health` (e `GET /`) responde sem autenticação apenas:
+`{ ok, service, protocolVersion, environment, worldDataDigest }`
+(Node omite `environment`/`worldDataDigest`). Nenhuma lista de
+campanhas, nenhum token, nenhum dado de jogador. Serve para smoke
+pós-deploy e para conferir que o bundle carrega os dados canônicos
+esperados (digest igual ao de `node server/gen-world-data.mjs --check`
+no commit deployado).
+
+## Rotas (protocolo v2)
+
+- `POST /campaigns` → cria, devolve token + recovery (só ao criador)
+  + convite único. `POST /join {invite, name, appearance?}` entra pelo
+  código; `POST /campaigns/:id/join` é a forma endereçada equivalente.
+- `POST /campaigns/:id/recover {recovery}` → novo token, mesmo jogador.
+- Autenticadas (`x-token`): `GET .../snapshot`, `POST .../ready`,
+  `POST .../invite/renew` (anfitrião), `POST .../leave`,
+  `POST .../command {id, actorId, type, payload, revision}`.
+- Tempo real: Node = SSE `GET .../events`; Worker = WebSocket
+  `GET .../events` com primeiro frame `hello {token}` (token nunca na
+  URL), depois `{type:"command"|"ready"|"leave"|"ping"}`.
+- Validação em todas as rotas: Origin permitida, corpo JSON objeto,
+  schema por rota/comando, teto de 64 KiB (HTTP e frame WS).
+
+## Versionamento do protocolo
+
+- `PROTOCOL_VERSION = 2` (Missão 05): convite único + comandos
+  `session.start/ready/configure/leave`. A v1 (pronto iniciava
+  automaticamente, convite = segredo solto) **não é compatível** no
+  fluxo de lobby; cliente v1 não inicia sessão v2.
+- Regra: mudança que quebra fluxo/contrato sobe a versão maior e o
+  `/health` a expõe; cliente confere a versão antes de criar/entrar e
+  recusa com mensagem clara em divergência. Comando novo opcional ou
+  campo novo em snapshot não sobe a versão.
+- Estado persistido tem `coopVersion: 1`; campanhas antigas são
+  migradas na leitura (`normalizeState`): fora do lobby conta como já
+  iniciada, lobby antigo exige `session.start` do anfitrião (slot 0).
+- Dados canônicos têm digest próprio; deploy com digest divergente do
+  commit é deploy errado, mesmo com protocolo igual.
+
+## Recibos e retenção
+
+Idempotência por `command.id` com fingerprint. Retenção segura:
+mantém a **união** dos recibos dos últimos 7 dias com os últimos 500
+comandos (`RECEIPT_RETENTION_MS`/`RECEIPT_MIN_KEEP` em `room.js`),
+podada a cada comando confirmado; no Worker, a tabela-espelho
+`receipts` é podada na mesma transação SQLite que grava estado+recibo.
+Fora da janela, um retry não reaplica: cai na checagem de revisão
+obsoleta (ou battle/round divergente) e é recusado. Cliente deve
+reusar o mesmo ID só para retransmissão imediata, nunca reciclar IDs.
+
+## Preflight real (BLOCKED_ENV hoje) — comandos reproduzíveis
+
+Pré-requisitos que faltam: instalar `wrangler` (devDependency ou
+global) e, para staging/produção, conta Cloudflare aprovada pelo
+proprietário. Com wrangler disponível, da raiz do repositório:
+
+```bash
+node server/gen-world-data.mjs --check        # dados = solo, byte a byte
+node --test tests/coop-missao05-server.test.js
+cd server
+wrangler dev --local --port 8787              # DO/SQLite/WS locais (Miniflare)
+# em outro terminal:
+curl -s http://127.0.0.1:8787/health          # protocolVersion 2 + digest
+wrangler deploy --dry-run --env staging       # bundle sem publicar
+```
+
+Validação mínima antes de declarar o Worker validado (registrar
+saída, não só "passou"): dois clientes contra `wrangler dev` cobrindo
+criar → convite → entrar → prontos sem iniciar → `session.start` do
+anfitrião → mover → batalha → desconectar no PLAN → recuperar →
+resolver; retry de comando com mesmo ID; convite reutilizado/expirado;
+Origin estranha recusada; hibernação real (socket ocioso, DO dorme,
+frame seguinte acorda com attachment intacto). Só então staging.
+
+## Plano de deploy (quando autorizado)
+
+1. Congelar commit; `gen-world-data.mjs --check` + suíte verde nele.
+2. Preencher `ALLOWED_ORIGINS` do ambiente com a origem exata do
+   cliente (sem `*`). Conferir `ENVIRONMENT`.
+3. `wrangler deploy --env staging`; smoke: `/health` (versão+digest),
+   fluxo completo da dupla em staging, logs sem erro.
+4. Janela combinada com o proprietário → `wrangler deploy --env
+   production`; smoke idêntico; cliente aponta para a URL pública só
+   depois do smoke verde (flag/config do cliente, nunca embutido sem
+   volta).
+5. Registrar commit, digest, versão do protocolo e horário do deploy
+   (relatório da missão / Notion), separando o que foi provado em
+   staging do que só produção prova.
+
+## Rollback
+
+- Código: `wrangler rollback --env <ambiente>` (ou redeploy do commit
+  anterior conhecido-bom). O cliente volta ao endpoint anterior/solo
+  pela flag — rollback de servidor sem rollback de cliente só é seguro
+  dentro do mesmo `protocolVersion`.
+- Dados: estado por campanha vive no DO SQLite e **não** é revertido
+  por rollback de código. Mudança de formato de estado exige migração
+  na leitura (`normalizeState`) compatível com a versão anterior por
+  pelo menos um deploy, para o rollback não orfanar campanhas.
+- Convites/tokens emitidos não são revogáveis em massa nesta v1:
+  convite expira em 15 min e é de uso único; token só rotaciona via
+  recovery do próprio jogador. Incidente de vazamento de link =
+  anfitrião renova o convite (invalida o anterior) antes do uso.
+- Critério de rollback imediato: `/health` com digest/versão errados,
+  erro 5xx no fluxo criar/entrar/iniciar, ou divergência de snapshot
+  entre os dois clientes em staging/produção.
+
+## Limitações declaradas
+
+- Worker não executado em runtime Cloudflare/Miniflare (BLOCKED_ENV);
+  o teste da Missão 05 exercita a lógica do DO com SQL simulado em
+  Node, o que não prova hibernação, limites nem comportamento do
+  SQLite real.
+- Rate-limit por IP é em memória (complementar); o guard persistido
+  por campanha (convite/recovery) é o autoritativo e sobrevive a
+  reinício/hibernação.
+- Sem contas, e-mail, matchmaking ou recuperação além do segredo por
+  jogador — perder token + recovery = perder a identidade da campanha.
