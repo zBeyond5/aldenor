@@ -9,14 +9,29 @@ import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync } from "
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as room from "./room.js";
+import { parseSoloData, setSoloData } from "./campaign.js";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const secret = () => randomBytes(24).toString("hex");
-// Mapas reais do jogo solo, parseados em runtime (sem cópia divergente).
-const DEFAULT_MAP_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "game", "00-mapas-e-sprites.js");
+// Mapas e catálogos reais do jogo solo, extraídos em runtime com
+// validação (sem cópia divergente): mapas, inimigos, missões, lojas,
+// diálogos, cerimônia, talentos.
+const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "game");
+const DEFAULT_MAP_PATH = join(GAME_DIR, "00-mapas-e-sprites.js");
+const SOLO_SOURCES = {
+  maps: "00-mapas-e-sprites.js", enemies: "01-animacoes-e-icones.js",
+  missions: "02-missoes-classes-e-combate.js",
+  ceremony: "03-progressao-e-cerimonia.js", costa: "04-costa-e-minas.js",
+  dialog: "05-grafo-e-dialogos.js", state: "06-estado-e-equipamentos.js",
+  costaDialog: "16-dialogos-da-costa-e-de-eldrin.js",
+  shop: "19-loja-objetivos-e-minimapa.js", menu: "21-menu.js",
+  actions: "23-acoes-e-controles.js",
+};
 
 export function startServer({ port = 8787, dataDir = join(process.cwd(), "server", "data"), seed, mapPath = DEFAULT_MAP_PATH, failPersist = null } = {}) {
   room.setWorldData(room.parseWorldData(readFileSync(mapPath, "utf8")));
+  setSoloData(parseSoloData(Object.fromEntries(Object.entries(SOLO_SOURCES)
+    .map(([k, f]) => [k, readFileSync(join(GAME_DIR, f), "utf8")]))));
   mkdirSync(dataDir, { recursive: true });
   const campaigns = new Map(); // id -> state (confirmado/persistido)
   const listeners = new Map(); // id -> Map<res, {playerId, generation}>
@@ -76,7 +91,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
         const state = room.newCampaign(id, seed === undefined ? randomBytes(4).readUInt32LE() : seed >>> 0);
         const playerId = "p-" + randomUUID().slice(0, 8);
         const token = secret(), recovery = secret(), invite = secret();
-        room.addPlayer(state, { playerId, name: data.name, classId: data.classId,
+        room.addPlayer(state, { playerId, name: data.name,
           appearance: data.appearance, tokenHash: hash(token), recoveryHash: hash(recovery) });
         room.setInvite(state, hash(invite), Date.now() + 15 * 60 * 1000);
         persist(state); campaigns.set(id, state);
@@ -92,7 +107,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
         const token = secret(), recovery = secret();
         const t = transact(state, (clone) => room.joinWithInvite(clone,
           hash(String(data.invite || "")), Date.now(),
-          { playerId, name: data.name, classId: data.classId, appearance: data.appearance,
+          { playerId, name: data.name, appearance: data.appearance,
             tokenHash: hash(token), recoveryHash: hash(recovery) }));
         if (!t.result.ok) return send(res, 403, t.result);
         state = t.state;

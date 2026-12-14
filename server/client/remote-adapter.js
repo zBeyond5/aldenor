@@ -37,6 +37,22 @@ export class RemoteGameAdapter {
       battleId: enc.id, roundId: enc.battle.round, action, confirm: true, ...extra,
     }, id);
   }
+  /** Comandos de campanha (Missão 04): intenções autoritativas. */
+  interactNpc(npcId, choice) { return this.command("npc.interact", { npcId, ...(choice ? { choice } : {}) }); }
+  interact(targetId, extra = {}) { return this.command("explore.interact", { targetId, ...extra }); }
+  travel(to) { return this.command("travel.request", { to }); }
+  confirmTravel() { return this.command("travel.confirm", {}); }
+  shopBuy(shopId, itemId) { return this.command("shop.buy", { shopId, itemId }); }
+  shopSell(shopId, itemId) { return this.command("shop.sell", { shopId, itemId }); }
+  equip(itemId) { return this.command("inventory.equip", { itemId }); }
+  unequip(slot) { return this.command("inventory.unequip", { slot }); }
+  useItem(itemId) { return this.command("inventory.use", { itemId }); }
+  claimLoot() { return this.command("loot.claim", {}); }
+  chooseClass(classId) { return this.command("ceremony.choose", { classId }); }
+  battleSwap() {
+    const enc = this.snapshot.world.encounter;
+    return this.command("battle.swap", { battleId: enc.id, roundId: enc.battle.round });
+  }
   async refresh() {
     const r = await this.call(`/campaigns/${this.campaignId}/snapshot`, { method: "GET", token: this.token });
     return r;

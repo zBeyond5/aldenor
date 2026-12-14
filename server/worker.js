@@ -1,5 +1,9 @@
 // Adaptador Cloudflare (estruturado, NÃO testado: wrangler/miniflare
 // indisponíveis offline nesta missão; nenhum deploy autorizado).
+// LIMITAÇÃO Missão 04: o Worker ainda não empacota/injeta os dados
+// extraídos do solo (setWorldData/setSoloData); sem injeção, room.js
+// rejeita comandos de campanha em vez de inventar mapa/catálogo.
+// O servidor Node local é o hospedeiro validado desta missão.
 // Reusa a mesma lógica pura de room.js; o DO persiste estado+recibos
 // numa linha SQLite por campanha (transação do storage do DO).
 import * as room from "./room.js";

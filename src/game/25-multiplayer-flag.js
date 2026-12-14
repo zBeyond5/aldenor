@@ -9,8 +9,9 @@
        GET  /campaigns/:id/snapshot, GET /campaigns/:id/events
        (SSE com header x-token — EventSource não manda header,
        então o stream é lido via fetch + ReadableStream).
-       Comandos: explore.move, travel.request, travel.confirm,
-       npc.interact, explore.ping, presence.set.
+       Comandos: movimento/travessia/diálogo/interação, loja,
+       inventário, talentos, cerimônia, Aperto, NG+ e batalha
+       (battle.choose/battle.swap) — servidor autoritativo.
        Snapshot: players[id]={name,pos,dir,hp,maxHp,connected,
        presence,appearance}, world={region,encounter,dialogue,
        ping,travel}, phase, revision.
@@ -41,10 +42,11 @@
         pedraverde: "Pedraverde", vila: "Pedraverde", cripta: "Cripta Sombria",
         costa: "Costa do Naufrágio", costa_do_naufragio: "Costa do Naufrágio",
         minas: "Minas de Brasa", minas_de_brasa: "Minas de Brasa",
-        coracao: "Coração da Mina", coracao_da_mina: "Coração da Mina"
+        coracao: "Coração da Mina", coracao_da_mina: "Coração da Mina",
+        fortaleza: "Fortaleza (Malachar)"
       };
-      /* servidor atual: travessia só vila <-> cripta, perto do portal */
-      var TRAVEL_OPTIONS = ["vila", "cripta"];
+      /* rotas reais da campanha (pedido no portal + confirmação) */
+      var TRAVEL_OPTIONS = ["vila", "cripta", "costa", "minas", "coracao", "fortaleza"];
       var PHASE_LABEL = {
         lobby: "aguardando a dupla ficar pronta",
         active: "ativo",
@@ -198,6 +200,15 @@
       function syncLocalPlayer(mine, world) {
         if (typeof mine.hp === "number") S.hp = mine.hp;
         if (typeof mine.maxHp === "number" && mine.maxHp > 0) S.maxHp = mine.maxHp;
+        if (typeof mine.mp === "number") S.mp = mine.mp;
+        if (typeof mine.maxMp === "number" && mine.maxMp > 0) S.maxMp = mine.maxMp;
+        if (typeof mine.gold === "number") S.gold = mine.gold;
+        if (typeof mine.level === "number") S.level = mine.level;
+        if (typeof mine.xp === "number") S.xp = mine.xp;
+        if (typeof mine.potions === "number") S.potions = mine.potions;
+        if (typeof mine.essences === "number") S.essences = mine.essences;
+        if (typeof mine.elixirs === "number") S.elixirs = mine.elixirs;
+        if (mine.classChosen && mine.classId) S.classId = mine.classId;
         var mapId = world.region ? REGION_TO_MAP[world.region] : null;
         var regionChanged = !!(mapId && mapId !== S.mapId);
         if (regionChanged) S.mapId = mapId;
@@ -334,11 +345,82 @@
       interact = function () {
         if (!coopActive() || S.mode !== "explore") return soloInteract();
         var npc = npcNearHero();
-        if (!npc) return soloInteract(); // baú/porta etc.: fronteira atual é só NPC
-        command("npc.interact", { npcId: npc.id }).then(function (r) {
+        if (npc) {
+          command("npc.interact", { npcId: npc.id }).then(function (r) {
+            if (!r.ok && r.error) setStatus(r.error);
+          }).catch(function () { setStatus("servidor local indisponível"); });
+          return;
+        }
+        var target = targetNearHero();
+        if (!target) { setStatus("nada para interagir aqui"); return; }
+        command("explore.interact", target).then(function (r) {
           if (!r.ok && r.error) setStatus(r.error);
         }).catch(function () { setStatus("servidor local indisponível"); });
       };
+      /* Alvo adjacente a partir dos dados solo (mesmas tabelas do
+         servidor): baús, cogumelos, pontos, portões e encontros
+         fixos. O servidor revalida posição e condição. */
+      function targetNearHero() {
+        var f = frontTile();
+        var near = function (x, y) {
+          return (x === f.x && y === f.y) ||
+            Math.abs(x - S.px) + Math.abs(y - S.py) === 1;
+        };
+        var out = [];
+        if (S.mapId === "vila") {
+          out.push({ targetId: "bau_vila", x: CHEST.x, y: CHEST.y });
+          MUSHROOMS.forEach(function (m, i) {
+            out.push({ targetId: "cogumelo", index: i, x: m.x, y: m.y });
+          });
+          HOUSES.forEach(function (h) {
+            for (var dx = 0; dx < 3; dx++) for (var dy = 0; dy < 2; dy++)
+              out.push({ targetId: h.shop ? "loja_borin" : "casa",
+                x: h.x + dx, y: h.y + dy });
+          });
+        } else if (S.mapId === "cripta") {
+          out.push({ targetId: "rei", x: KING_POS.x, y: KING_POS.y });
+          out.push({ targetId: "bau_cripta", x: CRYPT_CHEST.x, y: CRYPT_CHEST.y });
+        } else if (S.mapId === COSTA_MAP_ID) {
+          var rename = { placa: "placa_costa", escada: "escada_farol",
+            retorno_topo: "retorno_farol" };
+          for (var pid in COSTA_POINTS)
+            out.push({ targetId: rename[pid] || pid,
+              x: COSTA_POINTS[pid].x, y: COSTA_POINTS[pid].y });
+          for (var eid in COSTA_ENCOUNTERS)
+            out.push({ targetId: eid, x: COSTA_ENCOUNTERS[eid].x,
+              y: COSTA_ENCOUNTERS[eid].y });
+        } else if (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID) {
+          var rename2 = { placa_resgate: "placa_minas",
+            maca_acampamento: "maca", maca_06: "maca", maca_09: "maca" };
+          for (var pid2 in MINAS_POINTS)
+            if (MINAS_POINTS[pid2].map === S.mapId)
+              out.push({ targetId: rename2[pid2] || pid2,
+                x: MINAS_POINTS[pid2].x, y: MINAS_POINTS[pid2].y });
+          for (var eid2 in MINAS_ENCOUNTERS) {
+            var e = MINAS_ENCOUNTERS[eid2];
+            if (e.map !== S.mapId) continue;
+            out.push({ targetId: eid2, x: e.x, y: e.y });
+            e.foes.forEach(function (foe) {
+              if (typeof foe.x === "number")
+                out.push({ targetId: eid2, x: foe.x, y: foe.y });
+            });
+          }
+          if (S.mapId === MINAS_MAP_ID)
+            out.push({ targetId: "portao_galeria", x: 8, y: 6 });
+          else {
+            out.push({ targetId: "portao_interno", x: 6, y: 15 });
+            out.push({ targetId: "escada_canal", x: 28, y: 13 });
+            out.push({ targetId: "escada_enfermaria", x: 28, y: 11 });
+          }
+        }
+        var adj = null;
+        for (var i = 0; i < out.length; i++) {
+          if (out[i].x === f.x && out[i].y === f.y)
+            return { targetId: out[i].targetId, index: out[i].index };
+          if (!adj && near(out[i].x, out[i].y)) adj = out[i];
+        }
+        return adj ? { targetId: adj.targetId, index: adj.index } : null;
+      }
       function npcNearHero() {
         var list = S.mapId === COSTA_MAP_ID ? COSTA_NPCS
           : (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID) ? MINAS_NPCS
@@ -529,19 +611,15 @@
         ui.name = el("input", null, INPUT);
         ui.name.placeholder = "Seu nome";
         ui.name.maxLength = 24;
-        ui.classSel = el("select", null, INPUT);
-        [["cavaleiro","Cavaleiro"],["patrulheiro","Patrulheiro"],["mago","Mago"],
-         ["ladino","Ladino"],["clerigo","Clérigo"]].forEach(function (c) {
-          var o = el("option", c[1]); o.value = c[0]; ui.classSel.appendChild(o);
-        });
-        ui.create = el("button", "Criar campanha", BTN);
+        /* Capítulo I sem classe avançada: a classe nasce na
+           cerimônia de Eldrin, após Malachar. */
+        ui.create = el("button", "Criar campanha (Capítulo I)", BTN);
         ui.campaignIn = el("input", null, INPUT);
         ui.campaignIn.placeholder = "ID da campanha";
         ui.inviteIn = el("input", null, INPUT);
         ui.inviteIn.placeholder = "Código de convite";
         ui.join = el("button", "Entrar com convite", BTN);
         ui.form.appendChild(ui.name);
-        ui.form.appendChild(ui.classSel);
         ui.form.appendChild(ui.create);
         ui.form.appendChild(el("div", "— ou entre na campanha do parceiro —",
           "text-align:center;opacity:.75"));
@@ -588,7 +666,7 @@
           ui.travelSel.appendChild(o);
         });
         ui.travelReq = el("button", "Viajar", BTN);
-        ui.travelReq.title = "Perto do mausoléu (vila) ou da saída (cripta); parceiro confirma";
+        ui.travelReq.title = "Perto do portal da rota; parceiro confirma (Fortaleza inicia Malachar)";
         travelRow.appendChild(ui.travelSel);
         travelRow.appendChild(ui.travelReq);
         ui.session.appendChild(ui.phaseLine);
@@ -601,6 +679,8 @@
         ui.session.appendChild(ui.travelLine);
         ui.session.appendChild(row);
         ui.session.appendChild(travelRow);
+        ui.campaignBox = el("div", null, "display:none;gap:5px");
+        ui.session.appendChild(ui.campaignBox);
         ui.body.appendChild(ui.session);
 
         ui.status = el("div", "servidor: " + base, "margin-top:6px;opacity:.85;min-height:14px");
@@ -629,7 +709,7 @@
         });
         ui.create.addEventListener("click", function () {
           setStatus("criando campanha…");
-          call("/campaigns", { body: { name: heroName(), classId: ui.classSel.value, appearance: S.appearance } })
+          call("/campaigns", { body: { name: heroName(), appearance: S.appearance } })
             .then(function (r) {
               if (!r.ok) return setStatus(r.error || "falha ao criar campanha");
               adoptSession(r);
@@ -642,7 +722,7 @@
           if (!cid || !inv) return setStatus("informe ID da campanha e convite");
           setStatus("entrando…");
           call("/campaigns/" + encodeURIComponent(cid) + "/join", {
-            body: { invite: inv, name: heroName(), classId: ui.classSel.value, appearance: S.appearance }
+            body: { invite: inv, name: heroName(), appearance: S.appearance }
           }).then(function (r) {
             if (!r.ok) return setStatus(r.error || "convite recusado");
             r.campaignId = cid;
@@ -824,18 +904,26 @@
           ui.battleBox.style.display = "none";
         }
         var dlg = world.dialogue;
+        ui.dialogueLine.innerHTML = "";
         if (dlg) {
-          /* servidor atual: {npcId,name,startedBy} sem texto ainda;
-             se um dia vier text/lines, mostra a fala */
-          var line = dlg.text || dlg.line ||
-            (dlg.lines && dlg.lines.length ? dlg.lines[dlg.lines.length - 1] : null);
-          if (line && typeof line === "object") line = line.text || "";
-          var who = dlg.name || dlg.speaker || dlg.who || dlg.npcName || "NPC";
-          ui.dialogueLine.style.display = "";
-          ui.dialogueLine.textContent = line ? who + ": " + line
-            : "Conversando com " + who +
-              (dlg.startedBy === coop.playerId ? " (você iniciou)" : " (parceiro iniciou)");
+          ui.dialogueLine.style.display = "grid";
+          ui.dialogueLine.style.gap = "4px";
+          (dlg.lines || []).forEach(function (ln) {
+            ui.dialogueLine.appendChild(el("div",
+              (ln.who ? ln.who + ": " : "") + (ln.text || ln)));
+          });
+          (dlg.choices || []).forEach(function (ch) {
+            var btn = el("button", ch.label || ch.id, BTN);
+            btn.addEventListener("click", function () {
+              command("npc.interact", { npcId: dlg.npcId, choice: ch.id })
+                .then(function (r) {
+                  if (!r.ok && r.error) setStatus(r.error);
+                }).catch(function () { setStatus("servidor local indisponível"); });
+            });
+            ui.dialogueLine.appendChild(btn);
+          });
         } else ui.dialogueLine.style.display = "none";
+        renderCampaign(snap, mine);
         var trav = world.travel;
         if (trav) {
           var to = trav.to || trav.region || trav.destination || "";
@@ -853,6 +941,103 @@
         } else ui.travelLine.style.display = "none";
       }
 
+
+
+      /* ---------- painel de campanha (Missão 04) ----------
+         Superfície mínima atrás da flag, sem HUD duplicado: loja,
+         inventário, consumíveis, talentos, resgate, Aperto e NG+
+         como comandos autoritativos a partir do snapshot. */
+      function cmdBtn(label, type, payload) {
+        var btn = el("button", label, BTN + ";text-align:left");
+        btn.addEventListener("click", function () {
+          command(type, payload).then(function (r) {
+            setStatus(r.ok ? label + " ✓" : (r.error || "recusado"));
+          }).catch(function () { setStatus("servidor local indisponível"); });
+        });
+        return btn;
+      }
+      function renderCampaign(snap, mine) {
+        if (!ui.campaignBox) return;
+        var world = snap.world || {};
+        if (!mine || phase() !== "active") {
+          ui.campaignBox.style.display = "none";
+          return;
+        }
+        ui.campaignBox.style.display = "grid";
+        ui.campaignBox.innerHTML = "";
+        ui.campaignBox.appendChild(el("div",
+          "Você: Nv " + mine.level + " · " + mine.gold + " ouro · " +
+          (mine.classChosen ? mine.classId : "sem classe (cerimônia após Malachar)") +
+          (world.dayPhase ? " · " + world.dayPhase : "") +
+          (world.ngPlusTier ? " · NG+" + world.ngPlusTier : ""),
+          "font-weight:bold"));
+        var camp = snap.campaign || {};
+        var shops = camp.shops || {};
+        [["borin", "Borin"], ["tomas", "Tomas"]].forEach(function (sh) {
+          (shops[sh[0]] || []).forEach(function (o) {
+            ui.campaignBox.appendChild(cmdBtn(
+              "Comprar " + o.name + " (" + o.price + ") · " + sh[1],
+              "shop.buy", { shopId: sh[0], itemId: o.id }));
+          });
+        });
+        var bag = mine.bag || {};
+        Object.keys(bag).forEach(function (id) {
+          if (camp.sell && camp.sell[id])
+            ui.campaignBox.appendChild(cmdBtn(
+              "Vender " + id + " x" + bag[id] + " (" + camp.sell[id] + ") · Tomas",
+              "shop.sell", { shopId: "tomas", itemId: id }));
+          if (["tonico_salino", "infusao_da_mare", "balsamo_da_mina"].indexOf(id) >= 0)
+            ui.campaignBox.appendChild(cmdBtn(
+              "Usar " + id + " x" + bag[id], "inventory.use", { itemId: id }));
+        });
+        [["pocao", "Poção x" + mine.potions], ["essencia", "Essência x" + mine.essences],
+         ["elixir", "Elixir x" + mine.elixirs]].forEach(function (u) {
+          ui.campaignBox.appendChild(cmdBtn("Usar " + u[1],
+            "inventory.use", { itemId: u[0] }));
+        });
+        (mine.inventory || []).forEach(function (it) {
+          var equipped = mine.equipped && mine.equipped[it.slot] === it.id;
+          ui.campaignBox.appendChild(cmdBtn(
+            (equipped ? "Desequipar " : "Equipar ") + it.name +
+            " (" + it.slot + ")", equipped ? "inventory.unequip" : "inventory.equip",
+            equipped ? { slot: it.slot } : { itemId: it.id }));
+          ui.campaignBox.appendChild(cmdBtn(
+            "Reforjar " + it.name + " (3 frag.)", "inventory.reroll", { itemId: it.id }));
+          ui.campaignBox.appendChild(cmdBtn(
+            "Raridade+ " + it.name + " (10 frag.)", "inventory.upgradeRarity", { itemId: it.id }));
+          ui.campaignBox.appendChild(cmdBtn(
+            "Reforço Borin " + it.name, "inventory.borinUpgrade", { itemId: it.id }));
+        });
+        if (mine.talentPts > 0)
+          (camp.talents || []).forEach(function (t) {
+            ui.campaignBox.appendChild(cmdBtn(
+              "Talento: " + t.name + " (" + (mine.talents[t.id] || 0) + "/3)",
+              "talent.spend", { talentId: t.id }));
+          });
+        if (mine.pendingLoot)
+          ui.campaignBox.appendChild(cmdBtn(
+            "Resgatar item guardado: " + mine.pendingLoot, "loot.claim", {}));
+        ui.campaignBox.appendChild(cmdBtn(
+          "Aperto (Cap. II, 42s): " + (mine.desafioAperto ? "ligado" : "desligado"),
+          "campaign.aperto", { enabled: !mine.desafioAperto }));
+        var pending = world.ngPlusPending;
+        if (pending && pending.confirmations.indexOf(coop.playerId) < 0)
+          ui.campaignBox.appendChild(cmdBtn(
+            pending.action === "restore"
+              ? "Confirmar restauração do checkpoint"
+              : "Confirmar NG+ (dupla)", "ngplus.confirm", {}));
+        else if (!pending) {
+          ui.campaignBox.appendChild(cmdBtn("Pedir NG+ (dupla confirma)",
+            "ngplus.request", {}));
+          if (snap.checkpoint && snap.checkpoint.available)
+            ui.campaignBox.appendChild(cmdBtn(
+              "Restaurar checkpoint pré-NG+ (dupla confirma)",
+              "ngplus.restore", {}));
+        }
+        if (camp.ngPlusBlockers && camp.ngPlusBlockers.length)
+          ui.campaignBox.appendChild(el("div",
+            "NG+: " + camp.ngPlusBlockers.join("; "), "opacity:.8;font-size:11px"));
+      }
 
       /* ---------- batalha cooperativa (Missão 03) ----------
          Arena na linguagem bronze/marfim: dois heróis, intenção+
@@ -940,6 +1125,33 @@
           grid.appendChild(btn);
         });
         ui.battleBox.appendChild(grid);
+        if (b.aperto && (b.aperto.optIn[coop.playerId] || b.chapter === 2))
+          ui.battleBox.appendChild(el("div",
+            "Aperto: " + Math.round(b.aperto.elapsedMs / 100) / 10 + "s / 42s" +
+            (b.aperto.optIn[coop.playerId] ? " (você optou)" : ""),
+            "opacity:.85;font-size:11px"));
+        var bagGrid = el("div", null, "display:grid;grid-template-columns:1fr 1fr;gap:5px");
+        Object.keys(mine.bag || {}).forEach(function (id) {
+          if (["tonico_salino", "infusao_da_mare", "balsamo_da_mina"].indexOf(id) < 0) return;
+          var btn = el("button", "Bolsa: " + id + " x" + mine.bag[id], BTN);
+          btn.disabled = !canAct;
+          btn.addEventListener("click", function () {
+            battleChoice("bag", { item: id });
+          });
+          bagGrid.appendChild(btn);
+        });
+        if (mine.classId === "patrulheiro" && mine.classChosen) {
+          var swap = el("button", "Trocar arco/adaga", BTN);
+          swap.disabled = !canAct || mine.swapped;
+          swap.addEventListener("click", function () {
+            command("battle.swap", { battleId: enc.id, roundId: b.round })
+              .then(function (r) {
+                if (!r.ok && r.error) setStatus(r.error);
+              }).catch(function () { setStatus("servidor local indisponível"); });
+          });
+          bagGrid.appendChild(swap);
+        }
+        if (bagGrid.children.length) ui.battleBox.appendChild(bagGrid);
         var logLines = (b.log || []).slice(-4);
         if (logLines.length)
           ui.battleBox.appendChild(el("div", logLines.join("\n"),

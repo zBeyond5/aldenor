@@ -7,9 +7,8 @@ import { startServer } from "../server/node-server.js";
 import { RemoteGameAdapter } from "../server/client/remote-adapter.js";
 import * as room from "../server/room.js";
 
-// Dados reais parseados do arquivo do jogo solo (mesmo caminho do servidor).
-const world = room.setWorldData(room.parseWorldData(
-  readFileSync(new URL("../src/game/00-mapas-e-sprites.js", import.meta.url), "utf8")));
+// Dados reais extraídos do solo (mesmo caminho do servidor).
+import { world } from "./support/coop.js";
 
 test("mapas reais: parse sem cópia, grades 30x20 e colisão do solo", () => {
   assert.equal(world.cols, 30); assert.equal(world.rows, 20);

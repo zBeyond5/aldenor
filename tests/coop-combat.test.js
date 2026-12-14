@@ -10,23 +10,11 @@ import * as cc from "../core/coop-combat.js";
 import { GameRng } from "../core/rng.js";
 import { CLASSES } from "../core/classes.js";
 
-room.setWorldData(room.parseWorldData(
-  readFileSync(new URL("../src/game/00-mapas-e-sprites.js", import.meta.url), "utf8")));
+import { fixtureCampaign } from "./support/coop.js";
 
-function campaign(seed = 7, classes = ["cavaleiro", "clerigo"], level = 1) {
-  const s = room.newCampaign("t", seed);
-  room.addPlayer(s, { playerId: "a", name: "A", classId: classes[0], tokenHash: "ha", recoveryHash: "ra" });
-  room.addPlayer(s, { playerId: "b", name: "B", classId: classes[1], tokenHash: "hb", recoveryHash: "rb" });
-  for (const p of Object.values(s.players)) {
-    p.level = level;
-    p.atk = 7 + (level - 1) * 2; p.def = 2 + (level - 1);
-    p.baseMaxHp = 32 + (level - 1) * 6; p.baseMaxMp = 10 + (level - 1) * 3;
-    const st = cc.coopHeroStats(p);
-    p.maxHp = st.maxHp; p.hp = st.maxHp; p.maxMp = st.maxMp; p.mp = st.maxMp;
-  }
-  room.setReady(s, "a"); room.setReady(s, "b");
-  return s;
-}
+// Fixture declarada: classe/nível atribuídos diretamente (não é
+// progressão; campanha real começa sem classe avançada).
+const campaign = fixtureCampaign;
 let seq = 0;
 const cmd = (s, actorId, type, payload, revision) => room.applyCommand(s,
   { id: "m3-" + (++seq), actorId, type, payload, revision: revision ?? s.revision }, 100000 + seq * 200);
@@ -174,7 +162,8 @@ test("liquidação individual única: XP/ouro/loot por pessoa, sem repagar", () 
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(s.world.encounter, null); // vitória retorna à exploração
   assert.equal(s.phase, "active");
-  assert.equal(s.world.flags.kingDead, true); // flag coletiva
+  assert.equal(s.world.flags.kingDead, false); // fixture NÃO marca progressão
+  assert.equal(s.world.lastBattle.outcome, "won");
   assert.ok(s.players.a.gold > goldA && s.players.b.gold > goldB); // ouro individual
   assert.ok(s.players.a.xp > 0 || s.players.a.level > 3);
   assert.ok(s.players.b.xp > 0 || s.players.b.level > 3);
@@ -213,14 +202,15 @@ test("fixtures de chefes: Rei, Malachar, Harpia e Forjador (invocação/transiç
   choose(s, "a", "attack", { targetId: foeId(s) });
   choose(s, "b", "defend");
   assert.equal(s.world.encounter, null);
-  assert.ok(s.world.fragments.includes("brasa")); // troféu coletivo
+  assert.equal(s.world.fragments.includes("brasa"), false); // fixture não concede fragmento
+  assert.equal(s.world.lastBattle.outcome, "won");
 });
 
-test("simulações: 15 combinações de classe vencem a Harpia Rainha (fixture nível 6)", () => {
+test("simulações: 15 combinações classificam vitória/derrota/fuga/timeout (fixture nível 6)", () => {
   const ids = CLASSES.map((c) => c.id);
   const results = [];
   for (let i = 0; i < ids.length; i++) for (let j = i; j < ids.length; j++) {
-    let wins = 0, rounds = 0, runs = 12;
+    const tally = { won: 0, lost: 0, fled: 0, timeout: 0 }; let rounds = 0; const runs = 12;
     for (let seed = 1; seed <= runs; seed++) {
       const s = campaign(seed * 31 + i * 7 + j, [ids[i], ids[j]], 6);
       room.startFixtureEncounter(s, { foes: [{ key: "harpia_rainha" }], chapter: 2 });
@@ -247,10 +237,17 @@ test("simulações: 15 combinações de classe vencem a Harpia Rainha (fixture n
           }
         }
       }
-      if (!s.world.encounter && s.players.a.hp > 0) { wins++; rounds += guard; }
+      // Classificação explícita pelo desfecho registrado: derrota
+      // restaura HP e volta a Pedraverde — nunca conta como vitória.
+      const outcome = s.world.encounter ? "timeout" : s.world.lastBattle?.outcome;
+      assert.ok(["won", "lost", "fled", "timeout"].includes(outcome),
+        ids[i] + "+" + ids[j] + " desfecho " + outcome);
+      tally[outcome]++;
+      if (outcome === "won") rounds += guard;
     }
-    results.push(`${ids[i]}+${ids[j]}: ${wins}/${runs} vitórias, média ${wins ? (rounds / wins).toFixed(1) : "-"} rodadas`);
-    assert.ok(wins >= runs * 0.75, results[results.length - 1]);
+    results.push(`${ids[i]}+${ids[j]}: won=${tally.won} lost=${tally.lost} fled=${tally.fled} timeout=${tally.timeout}/${runs}, média ${tally.won ? (rounds / tally.won).toFixed(1) : "-"} rodadas`);
+    assert.equal(tally.won + tally.lost + tally.fled + tally.timeout, runs);
+    assert.ok(tally.won >= runs * 0.75, results[results.length - 1]);
   }
   console.log("SIMULAÇÕES HARPIA (fixture, nível 6)\n" + results.join("\n"));
 });

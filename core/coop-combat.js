@@ -32,38 +32,38 @@ export const COOP_PARAMS = {
 };
 
 /**
- * Catálogo de inimigos do coop: fichas idênticas às do solo
- * (ENEMIES Cap I em 01-animacoes-e-icones.js; ENEMIES_TIER2 em
- * 02-missoes-classes-e-combate.js). Fixtures de chefe usam as
- * mesmas fichas e são declaradas como fixture onde invocadas.
+ * Catálogo de inimigos do coop: NÃO é copiado para cá. O hospedeiro
+ * extrai ENEMIES (01) + ENEMIES_TIER2 (02) dos arquivos do solo com
+ * parser de literais validado (server/campaign.js parseSoloData) e
+ * injeta via setCoopEnemies(), como os mapas. Só os multiplicadores
+ * coop (COOP_PARAMS) são próprios. Sem injeção, criar batalha falha
+ * explicitamente em vez de inventar ficha.
  */
-export const COOP_ENEMIES = {
-  slime:    { name: "Slime Verde", hp: 14, atk: 4, def: 0, xp: 9, gold: 7, chapter: 1 },
-  goblin:   { name: "Goblin Saqueador", hp: 20, atk: 6, def: 1, xp: 15, gold: 13, chapter: 1 },
-  skeleton: { name: "Esqueleto Errante", hp: 26, atk: 8, def: 2, xp: 24, gold: 19, chapter: 1 },
-  wolf:     { name: "Lobo Cinzento", hp: 22, atk: 7, def: 1, xp: 18, gold: 10, chapter: 1 },
-  bat:      { name: "Morcego da Cripta", hp: 16, atk: 6, def: 0, xp: 14, gold: 9, chapter: 1 },
-  spider:   { name: "Aranha Tecelã", hp: 24, atk: 8, def: 1, xp: 21, gold: 14, chapter: 1 },
-  golem:    { name: "Golem de Pedra", hp: 40, atk: 9, def: 4, xp: 34, gold: 26, chapter: 1 },
-  king:     { name: "Rei Esqueleto", hp: 58, atk: 10, def: 2, xp: 75, gold: 90, chapter: 1, boss: true },
-  dragon:   { name: "Malachar, o Dragão Negro", hp: 92, atk: 12, def: 3, xp: 120, gold: 250, chapter: 1, boss: true },
-  harpia_da_costa:     { name: "Harpia da Costa", hp: 38, atk: 14, def: 1, xp: 21, gold: 14, chapter: 2, behavior: "a_distancia", status: "lentidao", counter: { id: "voador", rawMult: 1.5 }, distance: 2, archetype: "batedor_alado" },
-  brigao_do_naufragio: { name: "Brigão do Naufrágio", hp: 52, atk: 15, def: 2, xp: 23, gold: 20, chapter: 2, behavior: "corpo_a_corpo", status: "sangramento", distance: 0, archetype: "saqueador_da_costa" },
-  afogado:             { name: "Afogado", hp: 36, atk: 16, def: 0, xp: 36, gold: 29, chapter: 2, behavior: "conjurador", status: "queimadura", distance: 2, archetype: "conjurador_da_costa" },
-  caranguejo_blindado: { name: "Caranguejo Blindado", hp: 46, atk: 17, def: 4, xp: 51, gold: 39, chapter: 2, behavior: "corpo_a_corpo", status: "atordoamento", counter: { id: "blindado", rawMult: 0.75 }, distance: 0, archetype: "brutamontes_da_mina" },
-  golem_de_cinza:      { name: "Golem de Cinza", hp: 46, atk: 17, def: 4, xp: 51, gold: 39, chapter: 2, behavior: "corpo_a_corpo", status: "atordoamento", counter: { id: "blindado", rawMult: 0.75 }, distance: 0, archetype: "brutamontes_da_mina" },
-  salamandra_de_brasa: { name: "Salamandra de Brasa", hp: 52, atk: 15, def: 2, xp: 23, gold: 20, chapter: 2, behavior: "corpo_a_corpo", status: "sangramento", distance: 0, archetype: "saqueador_da_costa" },
-  cultista_da_forja:   { name: "Cultista da Forja", hp: 36, atk: 16, def: 0, xp: 36, gold: 29, chapter: 2, behavior: "conjurador", status: "queimadura", distance: 2, archetype: "conjurador_da_costa" },
-  harpia_rainha:       { name: "Harpia Rainha", hp: 95, atk: 13, def: 3, xp: 113, gold: 135, chapter: 2, boss: true, behavior: "corpo_a_corpo", status: "lentidao", distance: 0, archetype: "guardiao_da_mina" },
-  forjador_cego:       { name: "O Forjador Cego", hp: 145, atk: 18, def: 3, xp: 113, gold: 135, chapter: 2, boss: true, behavior: "corpo_a_corpo", status: "lentidao", distance: 0, archetype: "guardiao_da_mina", bossScript: true },
-};
+export let COOP_ENEMIES = {};
+const REQUIRED_FOES = ["slime", "goblin", "skeleton", "wolf", "bat", "spider",
+  "golem", "king", "dragon", "harpia_da_costa", "brigao_do_naufragio",
+  "arqueiro_renegado", "caranguejo_blindado", "afogado", "harpia_rainha",
+  "golem_de_cinza", "salamandra_de_brasa", "cultista_da_forja",
+  "morcego_de_fumaca", "capataz_possuido", "forjador_cego"];
+export function setCoopEnemies(catalog) {
+  if (!catalog || typeof catalog !== "object" || Array.isArray(catalog))
+    throw new Error("catálogo coop inválido (use parseSoloData)");
+  for (const key of REQUIRED_FOES) {
+    const f = catalog[key];
+    if (!f || typeof f.name !== "string" ||
+        !["hp", "atk", "def", "xp", "gold"].every((k) => Number.isFinite(f[k])))
+      throw new Error("ficha coop ausente/inválida extraída do solo: " + key);
+  }
+  COOP_ENEMIES = catalog;
+  return COOP_ENEMIES;
+}
 
 const CLASS_WEAPON = { cavaleiro: "espada", patrulheiro: "arco", mago: "cajado", ladino: "adaga", clerigo: "maca" };
 const CLASS_PRIORITY = { ladino: 30, patrulheiro: 25, mago: 20, clerigo: 15, cavaleiro: 10 };
 const SKILL_COSTS = { brutal: 3, storm: 7, mag: 4, healspell: 5, stance: 2, fireball: 4, heal: 5 };
 const SIG_BY_CLASS = { cavaleiro: "golpe_giratorio", patrulheiro: "tiro_potente", ladino: "golpe_furtivo", clerigo: "cura" };
 export const COOP_ACTIONS = ["attack", "defend", "protect", "potion", "essence", "elixir",
-  "rescue", "skill", "sig", "recuar", "flee", "duo", "incapacitado", "wait"];
+  "bag", "rescue", "skill", "sig", "recuar", "flee", "duo", "incapacitado", "wait"];
 
 /** Atributos efetivos do herói coop a partir do jogador da campanha. */
 export function coopHeroStats(p) {
@@ -73,6 +73,19 @@ export function coopHeroStats(p) {
     maxHp: p.baseMaxHp ?? (32 + (level - 1) * 6), maxMp: p.baseMaxMp ?? (10 + (level - 1) * 3),
   };
   const eq = p.equipmentStats || { atk: 0, def: 0, hp: 0, mp: 0 };
+  // Capítulo I sem cerimônia: sem multiplicador de classe (solo:
+  // derivedStats devolve o persistido intacto). classChosen===false
+  // é explícito; ausência = fixture declarada com classe.
+  if (p.classChosen === false) {
+    const set4 = (p.equippedPieces || 0) >= 4;
+    return {
+      maxHp: Math.max(1, Math.round(persisted.maxHp + eq.hp + (set4 ? 10 : 0))),
+      maxMp: Math.max(0, Math.round(persisted.maxMp + eq.mp)),
+      atk: persisted.atk + eq.atk,
+      def: persisted.def + eq.def + (set4 ? 1 : 0),
+      magicAtk: persisted.atk + eq.atk, crit: 0,
+    };
+  }
   const d = derivedStatsOf(p.classId || "cavaleiro", persisted, eq, (p.equippedPieces || 0) >= 4);
   return {
     maxHp: Math.max(1, Math.round(d.maxHp)), maxMp: Math.max(0, Math.round(d.maxMp)),
@@ -80,11 +93,11 @@ export function coopHeroStats(p) {
   };
 }
 
-function makeFoe(spec, battleId, index) {
+function makeFoe(spec, battleId, index, ngHpFactor = 1) {
   const base = COOP_ENEMIES[spec.key];
   if (!base) throw new Error("inimigo coop desconhecido: " + spec.key);
   const elite = !!spec.elite && !base.boss;
-  const hpFactor = (base.boss ? COOP_PARAMS.bossHpFactor : COOP_PARAMS.foeHpFactor) * (elite ? 1.5 : 1);
+  const hpFactor = (base.boss ? COOP_PARAMS.bossHpFactor : COOP_PARAMS.foeHpFactor) * (elite ? 1.5 : 1) * ngHpFactor;
   const maxHp = Math.max(1, Math.round(base.hp * hpFactor));
   return {
     id: battleId + ":foe:" + index, key: spec.key, name: base.name,
@@ -94,9 +107,13 @@ function makeFoe(spec, battleId, index) {
     status: base.status || null, counter: base.counter || null,
     archetype: base.archetype || null, bossScript: !!base.bossScript,
     patternStep: 0, chargeIdx: 0, guardTurns: 0, phase: 1,
+    // Limiar do Forjador escala com o HP efetivo (68/145 no solo).
+    bossThreshold: base.bossScript ? Math.round(68 * maxHp / base.hp) : null,
+    basicOnly: !!spec.basicOnly,
     dodgesLeft: spec.key === "bat" ? 2 : 0, dodgeChance: 0.35,
     efeitos: {}, efeitosOrdem: [], statusUsados: {},
     intent: null, distance0: spec.distance ?? base.distance ?? 0,
+    distanceByPlayer: spec.distanceByPlayer || null,
   };
 }
 
@@ -104,14 +121,37 @@ function makeFoe(spec, battleId, index) {
  * Cria a batalha coop. players = jogadores da campanha (2, por slot).
  * foes = [{key, elite?, distance?}]. rng = GameRng do servidor.
  */
-export function createCoopBattle({ id, chapter, region, foes, players, rng, fixture }) {
+export function createCoopBattle({ id, chapter, region, foes, players, rng, fixture,
+  encounterId, markPrefix, ngPlusTier, now, eliteRoll }) {
+  const tier = Number.isInteger(ngPlusTier) ? ngPlusTier : 0;
+  const ngHpFactor = 1 + 0.4 * tier;
+  // Elite do solo (Cap II): um sorteio por encontro elegível
+  // (nenhum chefe), u<0,125, promove o primeiro normal. Só em
+  // encontro real (eliteRoll); fixture declara elite no spec.
+  let specs = foes;
+  if (eliteRoll && (chapter || 1) === 2 &&
+      foes.every((f) => !(COOP_ENEMIES[f.key] || {}).boss) &&
+      rng.next("combat") < 0.125)
+    specs = foes.map((f, i) => i === 0 ? { ...f, elite: true } : f);
   const battle = {
     id, chapter: chapter || 1, region: region || null, fixture: !!fixture,
+    encounterId: encounterId || null, markPrefix: markPrefix || null,
+    ngPlusTier: tier, ngDmgFactor: 1 + 0.25 * tier,
     round: 1, phase: "PLAN", synchrony: 0, settled: false,
-    players: {}, foes: foes.map((f, i) => makeFoe(f, id, i)),
+    players: {}, foes: specs.map((f, i) => makeFoe(f, id, i, ngHpFactor)),
     defeatedFoes: [], instanceSeq: 0, bossPhase: 1, bossStep: "preparar",
+    // Aperto autoritativo compatível com PLAN: o relógio do
+    // servidor soma só o tempo de PLAN de cada rodada (abertura da
+    // rodada -> LOCK dos dois), pausando em desconexão; bônus
+    // individual de quem optou (desafioAperto) se o total <=42s.
+    aperto: { limitMs: 42000, elapsedMs: 0,
+      planStartedAt: typeof now === "number" ? now : null,
+      optIn: Object.fromEntries(players.map((p) => [p.id, !!p.desafioAperto])) },
     log: [],
   };
+  if (battle.foes.some((f) => f.elite))
+    battle.log.push("Um " + battle.foes.find((f) => f.elite).name +
+      " Elite surge: HP ×1,5, ATK +2, DEF +1 e drop garantido.");
   for (const p of players) {
     const st = coopHeroStats(p);
     battle.players[p.id] = {
@@ -122,14 +162,27 @@ export function createCoopBattle({ id, chapter, region, foes, players, rng, fixt
       weaponType: p.weaponType || CLASS_WEAPON[p.classId || "cavaleiro"],
       weaponCatalogId: p.weaponCatalogId || null,
       equippedPieces: p.equippedPieces || 0,
+      classChosen: p.classChosen !== false,
+      talents: { poder: 0, vital: 0, arcano: 0, guarda: 0, ...(p.talents || {}) },
+      bag: { ...(p.bag || {}) },
+      activeWeaponId: p.activeWeaponId ?? null,
+      weapons: (p.weapons || []).map((w) => ({ ...w })),
+      swapped: false,
+      heroSource: { classId: p.classId || "cavaleiro", classChosen: p.classChosen,
+        level: p.level || 1, atk: p.atk, def: p.def,
+        baseMaxHp: p.baseMaxHp, baseMaxMp: p.baseMaxMp,
+        equipmentStats: { ...(p.equipmentStats || { atk: 0, def: 0, hp: 0, mp: 0 }) },
+        equippedPieces: p.equippedPieces || 0 },
       potions: p.potions ?? 2, essences: p.essences ?? 1, elixirs: p.elixirs ?? 0,
       distances: {}, choice: null, defending: false, stance: 0,
       poison: null, heroStatus: { efeitos: {}, efeitosOrdem: [], statusUsados: {} },
       rescuesUsed: 0, down: (p.hp ?? st.maxHp) <= 0,
     };
-    for (const f of battle.foes) battle.players[p.id].distances[f.id] = f.distance0;
+    for (const f of battle.foes)
+      battle.players[p.id].distances[f.id] =
+        f.distanceByPlayer?.[p.id] ?? f.distance0;
   }
-  for (const f of battle.foes) delete f.distance0;
+  for (const f of battle.foes) { delete f.distance0; delete f.distanceByPlayer; }
   decideCoopIntents(battle, rng);
   return battle;
 }
@@ -167,7 +220,7 @@ export function decideCoopIntents(battle, rng) {
         { atk: f.atk, distance: dist, bossPhase: battle.bossPhase, bossStep: battle.bossStep }, rng);
     } else if (f.chapter === 2) {
       d = decideTier2IntentOf(
-        { atk: f.atk, behavior: f.behavior, distance: dist, basicOnly: !!f.summon,
+        { atk: f.atk, behavior: f.behavior, distance: dist, basicOnly: !!f.summon || !!f.basicOnly,
           patternStep: f.patternStep, chargeIdx: f.chargeIdx,
           enemy: { id: f.key, archetype: f.archetype, boss: f.boss, tier: 2, status: f.status } },
         battle.round, rng);
@@ -238,6 +291,15 @@ export function validateCoopChoice(battle, playerId, choice) {
   if (choice.action === "potion" && (p.potions <= 0 || p.hp >= p.maxHp)) return "poção indisponível";
   if (choice.action === "essence" && (p.essences <= 0 || p.mp >= p.maxMp)) return "essência indisponível";
   if (choice.action === "elixir" && p.elixirs <= 0) return "sem elixires";
+  if (choice.action === "bag") {
+    // Consumíveis regionais em batalha (solo 20: tônico/rum/bálsamo)
+    const eff = { tonico_salino: { mp: 6 }, infusao_da_mare: { hp: 10, mp: 2 },
+      balsamo_da_mina: { hp: 15, mp: 1 } }[choice.item];
+    if (!eff) return "consumível da bolsa inválido";
+    if (!((p.bag || {})[choice.item] > 0)) return "sem esse consumível na bolsa";
+    if ((!eff.hp || p.hp >= p.maxHp) && (!eff.mp || p.mp >= p.maxMp))
+      return "HP/MP já cheios para esse consumível";
+  }
   if (choice.action === "flee" && battle.foes.some((f) => f.boss && f.hp > 0))
     return "não se foge de chefe";
   if (choice.action === "duo" && battle.synchrony < COOP_PARAMS.duoCost)
@@ -245,6 +307,12 @@ export function validateCoopChoice(battle, playerId, choice) {
   if (choice.action === "skill") {
     const cost = SKILL_COSTS[choice.skill];
     if (cost === undefined) return "habilidade desconhecida";
+    // Portões de talento do solo (21-menu/20-painel); Bola de Fogo
+    // (mag/fireball) é livre como no menu legado.
+    const gate = { brutal: ["poder", 2], storm: ["arcano", 2],
+      healspell: ["vital", 2], heal: ["vital", 2], stance: ["guarda", 1] }[choice.skill];
+    if (gate && ((p.talents || {})[gate[0]] || 0) < gate[1])
+      return "habilidade exige talento " + gate[0] + " nível " + gate[1];
     if (p.mp < cost) return "MP insuficiente";
     if (["healspell", "heal"].includes(choice.skill)) {
       const t = choice.allyId ? battle.players[choice.allyId] : p;
@@ -252,6 +320,7 @@ export function validateCoopChoice(battle, playerId, choice) {
     }
   }
   if (choice.action === "sig") {
+    if (p.classChosen === false) return "assinatura só após a cerimônia de Eldrin";
     const sigId = SIG_BY_CLASS[p.classId];
     if (!sigId) return "assinatura indisponível (Mago usa Bola de Fogo)";
     const sig = SKILLS.find((s) => s.id === sigId);
@@ -289,6 +358,48 @@ export function coopReadyToResolve(battle) {
     Object.values(battle.players).every((p) => p.choice && p.choice.confirmed);
 }
 
+/**
+ * Troca de arma do Patrulheiro em PLAN (grátis, 1×/rodada, como no
+ * solo Cap II): arco <-> adaga entre as instâncias próprias.
+ * Não consome a escolha da rodada.
+ */
+export function swapCoopWeapon(battle, playerId) {
+  const p = battle.players[playerId];
+  if (!p) return { ok: false, error: "jogador fora da batalha" };
+  if (battle.phase !== "PLAN") return { ok: false, error: "batalha não está em PLAN" };
+  if (p.hp <= 0) return { ok: false, error: "caído não troca de arma" };
+  if (p.classId !== "patrulheiro" || p.classChosen === false)
+    return { ok: false, error: "a troca em batalha é exclusiva do Patrulheiro" };
+  if (p.swapped) return { ok: false, error: "já trocou de arma nesta rodada" };
+  if (p.choice && p.choice.confirmed)
+    return { ok: false, error: "escolha já confirmada; troque antes de confirmar" };
+  const wanted = p.weaponType === "arco" ? ["adaga"]
+    : p.weaponType === "adaga" ? ["arco"] : ["arco", "adaga"];
+  let cand = null;
+  for (const type of wanted) {
+    for (const w of p.weapons || []) {
+      if (w.weaponType !== type || w.id === p.activeWeaponId) continue;
+      if (!cand || (w.atk || 0) > (cand.atk || 0)) cand = w;
+    }
+    if (cand) break;
+  }
+  if (!cand) return { ok: false, error: "sem arma reserva para trocar" };
+  const old = (p.weapons || []).find((w) => w.id === p.activeWeaponId) || null;
+  const eq = p.heroSource.equipmentStats;
+  for (const k of ["atk", "def", "hp", "mp"])
+    eq[k] = (eq[k] || 0) + (cand[k] || 0) - (old ? old[k] || 0 : 0);
+  p.activeWeaponId = cand.id;
+  p.weaponType = cand.weaponType;
+  p.weaponCatalogId = cand.catalogId || null;
+  p.swapped = true;
+  const st = coopHeroStats(p.heroSource);
+  p.maxHp = st.maxHp; p.maxMp = st.maxMp; p.atk = st.atk; p.def = st.def;
+  p.magicAtk = st.magicAtk;
+  p.hp = Math.min(p.hp, p.maxHp); p.mp = Math.min(p.mp, p.maxMp);
+  battle.log.push(p.name + " troca para " + (cand.name || cand.weaponType) + ".");
+  return { ok: true, weaponType: p.weaponType, weaponId: cand.id };
+}
+
 function foeDefOf(f) {
   return Math.max(0, f.def - (hasStatusOf(f, "quebrar") ? 2 : 0));
 }
@@ -304,7 +415,12 @@ function heroDamageOf(p, raw, def) {
  * (desempate alterna por rodada — nunca sempre o anfitrião), uma
  * única fase inimiga, ticks de status, vitória/derrota/próxima.
  */
-export function resolveCoopRound(battle, rng) {
+export function resolveCoopRound(battle, rng, now) {
+  // Aperto: fecha o intervalo de PLAN desta rodada no relógio do
+  // servidor (now injetado); sem now (fixture), não acumula.
+  if (battle.aperto && typeof now === "number" &&
+      typeof battle.aperto.planStartedAt === "number")
+    battle.aperto.elapsedMs += Math.max(0, now - battle.aperto.planStartedAt);
   const events = [];
   const log = (text) => { battle.log.push(text); events.push({ type: "log", data: { text } }); };
   if (!coopReadyToResolve(battle)) return { ok: false, error: "rodada não travada", events };
@@ -317,7 +433,7 @@ export function resolveCoopRound(battle, rng) {
   const fleeing = players.filter((p) => p.choice.action === "flee" && p.hp > 0);
   if (fleeing.length === players.filter((p) => p.hp > 0).length && fleeing.length) {
     if (rng.chance("combat", COOP_PARAMS.fleeChance)) {
-      battle.phase = "fled";
+      battle.phase = "fled"; battle.outcome = "fled";
       log("A dupla escapou!");
       events.push({ type: "battle.fled" });
       return { ok: true, events };
@@ -438,6 +554,16 @@ export function resolveCoopRound(battle, rng) {
     } else if (c.action === "potion") { p.potions--; healAlly(p, 16, p.name + " bebe uma poção"); }
     else if (c.action === "essence") { p.essences--; p.mp = p.maxMp; log(p.name + " restaura o MP."); }
     else if (c.action === "elixir") { p.elixirs--; p.hp = p.maxHp; p.mp = p.maxMp; log(p.name + " usa um Elixir!"); }
+    else if (c.action === "bag") {
+      const eff = { tonico_salino: { mp: 6 }, infusao_da_mare: { hp: 10, mp: 2 },
+        balsamo_da_mina: { hp: 15, mp: 1 } }[c.item];
+      if (eff && (p.bag[c.item] || 0) > 0) {
+        p.bag[c.item]--; if (!p.bag[c.item]) delete p.bag[c.item];
+        if (eff.hp) healAlly(p, eff.hp, p.name + " usa um consumível da bolsa");
+        if (eff.mp) { p.mp = Math.min(p.maxMp, p.mp + eff.mp);
+          log(p.name + " recupera MP com o consumível da bolsa."); }
+      }
+    }
     else if (c.action === "skill" && ["healspell", "heal"].includes(c.skill)) {
       p.mp -= SKILL_COSTS[c.skill];
       healAlly(c.allyId ? battle.players[c.allyId] : p, 18, p.name + " conjura Luz Restauradora");
@@ -520,7 +646,7 @@ export function resolveCoopRound(battle, rng) {
       } else if (c.skill === "mag" || c.skill === "fireball") {
         const roll = rng.int("combat", 0, 3);
         const fireBonus = p.equippedPieces >= 8 ? 4 : 0;
-        hitFoe(p, foe, (p.magicAtk + 6 + fireBonus + roll) * weak,
+        hitFoe(p, foe, (p.magicAtk + 6 + ((p.talents || {}).arcano || 0) + fireBonus + roll) * weak,
           { crit: roll === 3, halfDef: true, ability: true, element: "fogo",
             statusId: "queimadura", label: p.name + " conjura Bola de Fogo", skill: c.skill });
       }
@@ -552,7 +678,8 @@ export function resolveCoopRound(battle, rng) {
 
   // Transição do Forjador (cancela a fase inimiga, como no solo)
   let transitioned = false;
-  if (scripted && battle.bossPhase === 1 && scripted.hp > 0 && scripted.hp <= 68) {
+  if (scripted && battle.bossPhase === 1 && scripted.hp > 0 &&
+      scripted.hp <= (scripted.bossThreshold ?? 68)) {
     transitioned = true;
     battle.bossPhase = 2; battle.bossStep = "erguer";
     const hadSummon = battle.foes.some((f) => f.summon && f.hp > 0);
@@ -589,7 +716,8 @@ export function resolveCoopRound(battle, rng) {
         }
         const def = Math.max(0, receiver.def + (receiver.stance || 0) -
           (hasStatusOf(receiver.heroStatus, "quebrar") ? 2 : 0));
-        let dmg = damage(bruto * (hasStatusOf(f, "enfraquecer") ? 0.75 : 1), def);
+        let dmg = damage(bruto * (battle.ngDmgFactor || 1) *
+          (hasStatusOf(f, "enfraquecer") ? 0.75 : 1), def);
         if (receiver.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); receiver.defending = false; }
         if (mitigated) dmg = Math.max(1, Math.floor(dmg * COOP_PARAMS.protectMitigation));
         receiver.hp = Math.max(0, receiver.hp - dmg);
@@ -619,7 +747,10 @@ export function resolveCoopRound(battle, rng) {
           battle.instanceSeq++;
           const summon = makeFoe({ key: "golem_de_cinza", summon: true, distance: 2 },
             battle.id, "summon" + battle.instanceSeq);
-          summon.hp = summon.maxHp = COOP_ENEMIES.golem_de_cinza.hp; // invocação sem escala coop
+          // Invocação sem escala coop de HP (como o solo), mas com o
+          // fator de HP do NG+ do ciclo.
+          summon.hp = summon.maxHp = Math.round(
+            COOP_ENEMIES.golem_de_cinza.hp * (1 + 0.4 * (battle.ngPlusTier || 0)));
           battle.foes.push(summon);
           for (const p of players) p.distances[summon.id] = 2;
           log("O molde se abre: um Golem de Cinza entra a distância 2!");
@@ -711,7 +842,8 @@ export function resolveCoopRound(battle, rng) {
   battle.synchrony = Math.min(COOP_PARAMS.synchronyMax, battle.synchrony + Math.min(2, syncGain));
   battle.round++;
   battle.phase = "PLAN";
-  for (const p of players) { p.choice = null; p.defending = false; }
+  if (battle.aperto) battle.aperto.planStartedAt = typeof now === "number" ? now : null;
+  for (const p of players) { p.choice = null; p.defending = false; p.swapped = false; }
   decideCoopIntents(battle, rng);
   events.push({ type: "round.plan", data: { round: battle.round, synchrony: battle.synchrony } });
   return { ok: true, events };
@@ -720,6 +852,12 @@ export function resolveCoopRound(battle, rng) {
 function finishRound(battle, events, syncGain, phase) {
   battle.synchrony = Math.min(COOP_PARAMS.synchronyMax, battle.synchrony + Math.min(2, syncGain));
   battle.phase = phase;
+  battle.outcome = phase;
+  // Elegíveis derrotados: todo não-invocado com HP 0 entra uma vez
+  // (auxiliar vivo do Forjador roteirizado NÃO entra nem paga).
+  for (const f of battle.foes)
+    if (f.hp <= 0 && !f.summon && !battle.defeatedFoes.some((x) => x.id === f.id))
+      battle.defeatedFoes.push(f);
   for (const p of Object.values(battle.players)) p.choice = null;
   events.push({ type: phase === "won" ? "battle.won" : "battle.lost" });
   return { ok: true, events };
@@ -730,11 +868,13 @@ function finishRound(battle, events, syncGain, phase) {
  * (mesma unidade do solo: drop por inimigo elegível), flags coletivas.
  * Idempotente via battle.settled. Muta os jogadores da campanha.
  */
-export function settleCoopBattle(battle, campaignPlayers, world, rng) {
+export function settleCoopBattle(battle, campaignPlayers, world, rng, opts = {}) {
   if (battle.settled) return { ok: true, duplicate: true, perPlayer: {} };
   battle.settled = true;
+  // Só elegíveis DERROTADOS pagam: invocações excluídas, auxiliar
+  // vivo do Forjador roteirizado excluído, auxiliar derrotado paga.
   const paid = [...new Map(
-    battle.foes.concat(battle.defeatedFoes).filter((f) => !f.summon)
+    (battle.defeatedFoes || []).filter((f) => !f.summon && f.hp <= 0)
       .map((f) => [f.id, f])).values()];
   const perPlayer = {};
   const won = battle.phase === "won";
@@ -744,17 +884,23 @@ export function settleCoopBattle(battle, campaignPlayers, world, rng) {
     // Sincroniza recursos mesmo em derrota/fuga.
     cp.hp = bp.hp; cp.mp = bp.mp;
     cp.potions = bp.potions; cp.essences = bp.essences; cp.elixirs = bp.elixirs;
+    cp.bag = { ...(bp.bag || {}) };
     if (!won) { perPlayer[cp.id] = { xp: 0, gold: 0, loot: [] }; continue; }
     let rewards, loot = [];
     if (battle.chapter === 2) {
+      const apertoBonus = battle.aperto && battle.aperto.optIn &&
+        battle.aperto.optIn[cp.id] &&
+        battle.aperto.elapsedMs <= battle.aperto.limitMs ? 1.25 : 1;
       rewards = tier2RewardsOf(
-        paid.map((f) => ({ xp: f.xp, gold: f.gold, elite: f.elite })), 1, cp.equippedPieces || 0);
-      const pools = { ...COSTA_LOOT_OF, ...MINAS_LOOT_OF };
+        paid.map((f) => ({ xp: f.xp, gold: f.gold, elite: f.elite })),
+        apertoBonus, cp.equippedPieces || 0);
+      const pools = opts.pools || { ...COSTA_LOOT_OF, ...MINAS_LOOT_OF };
       for (const f of paid) {
         if (pools[f.key]) {
           const d = rollTier2LootOf(cp, f.key, f.boss, pools, f.elite, rng,
             SLOT_DEFS.map((s) => s.id));
-          if (d) loot.push(grantTier2LootOf(cp, d));
+          if (d) loot.push(opts.grantLoot ? opts.grantLoot(cp, d)
+            : grantTier2LootOf(cp, d));
         } else {
           const l = rollLoot(cp, f.boss, rng);
           if (l) loot.push(l);
@@ -786,13 +932,29 @@ export function settleCoopBattle(battle, campaignPlayers, world, rng) {
     cp.maxHp = st.maxHp; cp.maxMp = st.maxMp;
     cp.hp = Math.min(st.maxHp, cp.hp + (xpHost.hp - Math.min(before.maxHp, bp.hp)));
     cp.mp = Math.min(st.maxMp, cp.mp + Math.max(0, xpHost.mp - Math.min(before.maxMp, bp.mp)));
-    perPlayer[cp.id] = { xp: rewards.xp, gold: rewards.gold, loot, levelEvents };
+    perPlayer[cp.id] = { xp: rewards.xp, gold: rewards.gold, loot, levelEvents,
+      apertoBonus: battle.chapter === 2 && battle.aperto?.optIn?.[cp.id] &&
+        battle.aperto.elapsedMs <= battle.aperto.limitMs ? 1.25 : 1 };
   }
-  if (won && world) {
+  // Progressão coletiva só de encontro real: fixture declarada
+  // paga recompensa de teste, mas não marca campanha.
+  if (won && world && !battle.fixture) {
     world.flags = world.flags || {};
+    world.qprog = world.qprog || { slimes: 0, goblins: 0, shrooms: 0 };
+    world.quests = world.quests || {};
+    for (const cp of campaignPlayers) {
+      cp.kills = cp.kills || 0; cp.killTypes = cp.killTypes || {};
+      for (const f of paid) {
+        cp.kills++; cp.killTypes[f.key] = (cp.killTypes[f.key] || 0) + 1;
+      }
+    }
+    for (const f of paid) {
+      if (f.key === "slime" && world.quests.slimes === "active") world.qprog.slimes++;
+      if (f.key === "goblin" && world.quests.goblins === "active") world.qprog.goblins++;
+    }
     for (const f of paid) {
       if (f.key === "king") world.flags.kingDead = true;
-      if (f.key === "dragon") world.flags.dragonDead = true;
+      if (f.key === "dragon") { world.flags.dragonDead = true; world.flags.bossDead = true; }
       if (f.key === "harpia_rainha" && !world.fragments?.includes("mare"))
         (world.fragments = world.fragments || []).push("mare");
       if (f.key === "forjador_cego" && !world.fragments?.includes("brasa"))
