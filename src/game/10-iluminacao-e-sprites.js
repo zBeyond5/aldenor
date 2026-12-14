@@ -569,7 +569,11 @@
       ctx.fillRect(x, y - 2, 1, 2);
     }
     function drawGroundShadow(cx, footY, w) {
-      ctx.fillStyle = "rgba(10,16,22,0.30)";
-      ctx.beginPath(); ctx.ellipse(cx, footY - 1, w / 2, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Sombra de contato proporcional: chefe grande assenta no chão,
+      // ator pequeno não ganha mancha. Núcleo mais escuro no centro.
+      ctx.fillStyle = "rgba(10,16,22,0.28)";
+      ctx.beginPath(); ctx.ellipse(cx, footY - 1, w / 2, Math.max(2.5, w * 0.07), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(10,16,22,0.22)";
+      ctx.beginPath(); ctx.ellipse(cx, footY - 1, w * 0.32, Math.max(1.8, w * 0.045), 0, 0, Math.PI * 2); ctx.fill();
     }
 

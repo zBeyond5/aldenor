@@ -18,21 +18,23 @@
       // Fase 2: menus com abas/categorias, título e VOLTAR que fecha
       // o menu em uma ação, direto para a exploração.
       var TABS = [
-        ["menu", "♞ Herói"], ["journal", "✎ Diário"], ["talents", "✦ Talentos"],
-        ["bag", "▣ Mochila"], ["bestiary", "♜ Bestiário"], ["achv", "★ Conquistas"],
-        ["save", "▤ Salvar"], ["settings", "⚙ Ajustes"], ["help", "? Ajuda"]
+        ["menu", "elmo", "Herói"], ["journal", "livro", "Diário"],
+        ["talents", "faisca", "Talentos"], ["bag", "mochila", "Mochila"],
+        ["bestiary", "torre", "Bestiário"], ["achv", "estrela", "Conquistas"],
+        ["save", "pergaminho", "Salvar"], ["settings", "ajustes", "Ajustes"],
+        ["help", "ajuda", "Ajuda"]
       ];
       function menuHead(title) {
         var tabs = TABS.map(function (t) {
           return '<button class="tab-btn' + (S.mode === t[0] ? " active" : "") +
             '" data-act="go-' + t[0] + '" type="button"' +
-            (S.mode === t[0] ? ' aria-current="page"' : "") + '>' + t[1] + '</button>';
+            (S.mode === t[0] ? ' aria-current="page"' : "") + '>' + icoSvg(t[1]) + t[2] + '</button>';
         }).join("");
         return '<div class="menu-head"><div class="speaker">' + title + '</div>' +
-          '<button class="act-btn gold back-btn" data-act="menu-close" type="button">✕ VOLTAR</button></div>' +
+          '<button class="act-btn gold back-btn" data-act="menu-close" type="button">' + icoSvg("fechar") + 'VOLTAR</button></div>' +
           '<nav class="tabs" aria-label="Seções do menu">' + tabs + '</nav>';
       }
-      var back = '<div class="actions dialog-actions"><button class="act-btn" data-act="menu-close" type="button">VOLTAR</button></div>';
+      var back = ''; // um só VOLTAR: o do cabeçalho fixo
       if (S.mode === "menu") {
         function statCard(k, v) {
           return '<div class="stat-card"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
@@ -53,8 +55,8 @@
           barRow("HP", "hp", S.hp, effMaxHp()) + barRow("MP", "mp", S.mp, effMaxMp()) +
           barRow("XP", "xp", S.xp, xpNeed()) + '</div>' +
           '<div class="stat-grid">' +
-          statCard("⚔ ATK", effAtkDisp()) + statCard("⛨ DEF", effDefDisp()) +
-          statCard("● Ouro", S.gold) + statCard("✦ Pts talento", S.talentPts) +
+          statCard(icoSvg("espada") + "ATK", effAtkDisp()) + statCard(icoSvg("escudo") + "DEF", effDefDisp()) +
+          statCard(icoSvg("moeda", "ico-gold") + "Ouro", S.gold) + statCard(icoSvg("faisca") + "Pts talento", S.talentPts) +
           statCard("Poções", S.potions) + statCard("Essências", S.ess) +
           statCard("Elixires", S.elixirs) + statCard("Fragmentos", S.fragments) +
           statCard("Monstros", S.kills) + statCard("Amanhecer", equippedCount() + "/8") +
@@ -190,7 +192,7 @@
               '</div><div>' + cq.desc + '</div></div>';
           });
           if (costaMark("fragmento_da_mare"))
-            h += '<div class="quest-item"><div class="qname">✦ FRAGMENTO DA MARÉ ' +
+            h += '<div class="quest-item"><div class="qname">' + icoSvg("faisca") + 'FRAGMENTO DA MARÉ ' +
               '<span class="chip done">Em posse</span></div><div>Recuperado da Harpia Rainha, no topo do Farol Partido.</div></div>';
           if (fragmentProgress("fragmento_da_mare")) {
             var minasQuests = [
@@ -217,7 +219,7 @@
             });
           }
           if (costaMark("fragmento_da_brasa"))
-            h += '<div class="quest-item"><div class="qname">✦ FRAGMENTO DA BRASA ' +
+            h += '<div class="quest-item"><div class="qname">' + icoSvg("faisca") + 'FRAGMENTO DA BRASA ' +
               '<span class="chip done">Em posse</span></div><div>Recuperado de O Forjador Cego, na forja cega do Coração da Mina.</div></div>';
         }
         if (doisDeTresActive())
@@ -275,7 +277,7 @@
         return;
       }
       if (S.mode === "talents") {
-        var th = menuHead("TALENTOS") + '<div class="objective">✦ <b>' + S.talentPts + '</b> pt' + (S.talentPts === 1 ? "" : "s") + ' disponível' + (S.talentPts === 1 ? "" : "is") + ' · máx. 3 por talento</div>';
+        var th = menuHead("TALENTOS") + '<div class="objective">' + icoSvg("faisca") + '<b>' + S.talentPts + '</b> pt' + (S.talentPts === 1 ? "" : "s") + ' disponível' + (S.talentPts === 1 ? "" : "is") + ' · máx. 3 por talento</div>';
         TALENTS.forEach(function (t) {
           var lvl = S.talents[t.id];
           var stateChip = lvl >= 3 ? '<span class="chip done">Máximo</span>'
@@ -308,8 +310,13 @@
         var nextTier = null;
         for (var ti = 0; ti < tiers.length; ti++) if (setN < tiers[ti].n) { nextTier = tiers[ti]; break; }
         var bh2 = menuHead("MOCHILA");
+        bh2 += '<div class="char-head bag-head"><div class="portrait-frame">' +
+          '<canvas width="66" height="66" aria-hidden="true"></canvas></div>' +
+          '<div><div class="char-title"></div>' +
+          '<div class="char-sub">Nível ' + S.lvl + (ceremonyDone() ? ' · ' + classById(S.player.class).name : '') +
+          ' · Conjunto Amanhecer ' + setN + '/8</div></div></div>';
         bh2 += '<div class="stat-grid">' +
-          '<div class="stat-card"><span class="k">● Ouro</span><span class="v">' + S.gold + '</span></div>' +
+          '<div class="stat-card"><span class="k">' + icoSvg("moeda", "ico-gold") + 'Ouro</span><span class="v">' + S.gold + '</span></div>' +
           '<div class="stat-card"><span class="k">Poções</span><span class="v">' + S.potions + '</span></div>' +
           '<div class="stat-card"><span class="k">Essências</span><span class="v">' + S.ess + '</span></div>' +
           '<div class="stat-card"><span class="k">Elixires</span><span class="v">' + S.elixirs + '</span></div>' +
@@ -371,9 +378,9 @@
           if (costaMark("pertences_de_familia") && S.quests.destrocos_de_familia === "active")
             bh2 += '<div class="list-row"><b>Pertences de família</b> · embrulhados em pano azul. Leve a Tomas.</div>';
           if (costaMark("fragmento_da_mare"))
-            bh2 += '<div class="list-row"><b>✦ Fragmento da Maré</b> · item-chave do Capítulo II.</div>';
+            bh2 += '<div class="list-row"><b>' + icoSvg("faisca") + 'Fragmento da Maré</b> · item-chave do Capítulo II.</div>';
           if (costaMark("fragmento_da_brasa"))
-            bh2 += '<div class="list-row"><b>✦ Fragmento da Brasa</b> · item-chave do Capítulo II.</div>';
+            bh2 += '<div class="list-row"><b>' + icoSvg("faisca") + 'Fragmento da Brasa</b> · item-chave do Capítulo II.</div>';
           if (costaMark("chave_da_mina"))
             bh2 += '<div class="list-row"><b>Chave da Mina</b> · abre o portão do Coração da Mina.</div>';
           if (costaMark("mapa_de_brann"))
@@ -395,6 +402,8 @@
           '<button class="act-btn alt" data-act="use-ess" type="button"' + (S.ess <= 0 || S.mp >= effMaxMp() ? " disabled" : "") + '>USAR ESSÊNCIA</button>' +
           '<button class="act-btn alt" data-act="use-elixir" type="button"' + (S.elixirs <= 0 ? " disabled" : "") + '>USAR ELIXIR</button>' +
           '</div>' + back;
+        panel.querySelector(".bag-head .char-title").textContent = S.name.toUpperCase();
+        paintPortrait(panel.querySelector(".bag-head canvas"), S.name);
         var lootList = panel.querySelector("#lootList");
         S.inventory.forEach(function (it) {
           var sd = slotDef(it.slot);
@@ -553,7 +562,7 @@
           '<li><b>◆ no minimapa</b> é o objetivo, e o <b>traçado dourado</b> no chão guia até ele (ou até a saída da região). Dá para desligar em Ajustes. Moradores conhecidos aparecem como ●; segredos, só depois de descobertos.</li>' +
           '<li>Fale com <b>Eldrin</b>, treine na <b>floresta</b> ao norte, compre com <b>Borin</b> e descanse com <b>Mira</b> (cura grátis).</li>' +
           '<li>Com <b>nível 4+</b> e poções, siga a estrada até a <b>Fortaleza Negra</b> e enfrente Malachar.</li>' +
-          '<li>Em batalha, leia a <b>intenção ⚠</b>: <b>Defender</b> corta o próximo dano pela metade; <b>Corte Brutal</b> interrompe golpe pesado.</li>' +
+          '<li>Em batalha, leia a <b>intenção do inimigo</b> (sinal de alerta): <b>Defender</b> corta o próximo dano pela metade; <b>Corte Brutal</b> interrompe golpe pesado.</li>' +
           '<li><b>Talentos</b>: 1 pt por nível. <b>Mochila</b>: peças do Amanhecer dão bônus com 2/4/6/8 equipadas; repetidas viram Fragmentos.</li>' +
           '<li>Missões com <b>Lia, Borin e Mira</b>. A leste, junto ao lago, a <b>Cripta Sombria</b> guarda um mini-chefe. À noite há lobos.</li>' +
           '<li>Após a cerimônia de Eldrin, a <b>estrada ao sul</b> leva à <b>Costa do Naufrágio</b>: Maren no Farol Partido, Tomas e Irmã Lúcia no acampamento. Em batalha, leia a <b>distância</b> e o alcance da arma.</li>' +

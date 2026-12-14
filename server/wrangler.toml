@@ -1,0 +1,11 @@
+name = "aldenor-coop"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[[durable_objects.bindings]]
+name = "CAMPAIGN"
+class_name = "CampaignRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CampaignRoom"]

@@ -1,0 +1,34 @@
+// RemoteGameAdapter mínimo: cliente só envia intenções e recebe
+// projeções/eventos do servidor autoritativo. Funciona em navegador e Node.
+export class RemoteGameAdapter {
+  constructor(baseUrl) { this.base = baseUrl.replace(/\/$/, ""); this.snapshot = null; }
+  async call(path, { method = "POST", body, token } = {}) {
+    const r = await fetch(this.base + path, {
+      method, headers: { "content-type": "application/json", ...(token ? { "x-token": token } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await r.json();
+    if (data.snapshot) this.snapshot = data.snapshot;
+    return { status: r.status, ...data };
+  }
+  async create(name) { const r = await this.call("/campaigns", { body: { name } }); Object.assign(this, r); return r; }
+  async join(campaignId, invite, name) {
+    const r = await this.call(`/campaigns/${campaignId}/join`, { body: { invite, name } });
+    Object.assign(this, r); this.campaignId = campaignId; return r;
+  }
+  async recover(campaignId, recovery) {
+    const r = await this.call(`/campaigns/${campaignId}/recover`, { body: { recovery } });
+    Object.assign(this, r); this.campaignId = campaignId; return r;
+  }
+  ready() { return this.call(`/campaigns/${this.campaignId}/ready`, { token: this.token }); }
+  command(type, payload) {
+    return this.call(`/campaigns/${this.campaignId}/command`, {
+      token: this.token,
+      body: { id: "cmd-" + Math.random().toString(36).slice(2) + Date.now(), actorId: this.playerId, type, payload, revision: this.snapshot.revision },
+    });
+  }
+  async refresh() {
+    const r = await this.call(`/campaigns/${this.campaignId}/snapshot`, { method: "GET", token: this.token });
+    return r;
+  }
+}
