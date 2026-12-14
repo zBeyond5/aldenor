@@ -169,3 +169,57 @@ frame seguinte acorda com attachment intacto). Só então staging.
   reinício/hibernação.
 - Sem contas, e-mail, matchmaking ou recuperação além do segredo por
   jogador — perder token + recovery = perder a identidade da campanha.
+
+## Missão 06 — transporte, Worker validado local, staging bloqueado por auth
+
+- **Transporte unificado no cliente real**: HTTP para comandos; eventos
+  SSE (Node) ou WebSocket (Worker) atrás de `connectEvents()` comum.
+  WS: `hello {token}` → `welcome`, token nunca na URL, reconexão
+  backoff+jitter (teto 15 s), geração descarta callbacks antigos,
+  código 1008 (identidade) não entra em loop, revisão nunca regride.
+- **Ambientes na build**: `ALDENOR_ENV=local|staging|production` +
+  `ALDENOR_COOP_ENDPOINT` embutidos por `build.js` com protocolo e
+  digest canônico. Build staging/produção sem endpoint HTTPS público
+  **falha o build** (sem localhost silencioso); campo manual de
+  servidor só existe em build local. Cliente confere `/health`
+  (protocolo/ambiente/digest) antes de criar/entrar/recuperar.
+  Campanhas conhecidas são escopadas por servidor+ambiente; registro
+  antigo sem servidor é tratado como local, nunca enviado a remoto.
+  Convite sai da URL após consumo (já existia).
+- **Worker validado em runtime local** (wrangler 4.173.1 devDependency,
+  Miniflare/workerd): `/health` 200 com digest idêntico ao Node,
+  contrato completo via WebSocket (criar→convite→entrar→prontidão
+  concorrente→início do anfitrião→retry idempotente→ator forjado
+  recusado→recuperação com rotação), Origin estranha recusada.
+  Dry-run staging OK (255,85 KiB / gzip 60,13 KiB).
+  Reproduzir: `npx wrangler dev --local --config server/wrangler.toml
+  --port 8796` e `node server/contract-check.mjs
+  http://127.0.0.1:8796 websocket` (Node: servidor local +
+  `... sse`). Hibernação real e persistência pós-reinício do DO
+  **não comprovadas** localmente nesta rodada.
+- **Staging real: BLOCKED_ENV por autenticação** — `wrangler whoami`:
+  "You are not authenticated". Sem conta aprovada pelo proprietário
+  não há deploy; conta temporária não foi usada (criar conta fora do
+  escopo). Com auth: preencher `ALLOWED_ORIGINS` staging com a origem
+  exata do frontend staging, `wrangler deploy --env staging`,
+  `/health` remoto, contrato contra a URL, build
+  `ALDENOR_ENV=staging ALDENOR_COOP_ENDPOINT=https://<worker>` e
+  frontend estático separado (Pages preview ou Cloudflare Pages)
+  sem tocar o Pages público/main.
+- **Métricas locais** (contrato, 14 chamadas): snapshot 4.602 bytes;
+  latência p50 Node/SSE 7,2 ms, Worker local/WS 72,5 ms (inclui
+  partida do DO local; não é latência de internet). Estimativa por
+  hora de jogo/dupla (premissas: ~1 comando/2 s em exploração ativa,
+  snapshot ~5–20 KB): ~1.800 comandos + eventos; 1 dupla ≈ 1.800
+  req/h, 10 ≈ 18 mil, 100 ≈ 180 mil — dentro das cotas gratuitas
+  vigentes de Workers/DO para uso de teste, mas **confirmar cotas
+  atuais na conta antes de produção**; recibos podados (7 dias/500).
+- **Rollback**: código via `wrangler rollback --env staging`;
+  estado SQLite não reverte — migração na leitura mantém
+  compatibilidade por ≥1 deploy. Frontend staging é descartável e
+  separado do Pages público.
+- **Playtest humano (pendente)**: dois celulares, Wi-Fi e dados
+  móveis: abrir URL staging → Cooperativo → criar → compartilhar
+  link → parceiro entra → prontos → anfitrião inicia → explorar →
+  batalha → sair/retomar → reconectar em batalha. Só o proprietário
+  + parceiro executam; automatizado não substitui.

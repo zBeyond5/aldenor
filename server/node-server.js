@@ -16,6 +16,10 @@ import * as room from "./room.js";
 import { parseSoloData, setSoloData } from "./campaign.js";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
+let WORLD_DIGEST = "";
+try { WORLD_DIGEST = (readFileSync(join(dirname(fileURLToPath(import.meta.url)),
+  "data", "world-data.js"), "utf8")
+  .match(/WORLD_DATA_DIGEST = "([a-f0-9]{64})"/) || [])[1] || ""; } catch {}
 const secret = () => randomBytes(24).toString("hex");
 // Mapas e catálogos reais do jogo solo, extraídos em runtime com
 // validação (sem cópia divergente): mapas, inimigos, missões, lojas,
@@ -124,7 +128,8 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
       // Endpoint público SEM segredo: saúde/versão, nenhuma campanha.
       if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/"))
         return reply(200, { ok: true, service: "aldenor-coop",
-          protocolVersion: room.PROTOCOL_VERSION });
+          protocolVersion: room.PROTOCOL_VERSION, environment: "local",
+          worldDataDigest: WORLD_DIGEST });
       let body = "", bytes = 0;
       for await (const chunk of req) {
         bytes += chunk.length;

@@ -37,14 +37,14 @@ async function clientPage(recovery, playerId) {
   }, [base, JSON.stringify({ campaignId: created.campaignId, recovery, playerId })]);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("pageerror", e.message));
-  await page.goto("file:///home/hatch/workspace/aldenor-github/dist/index.html?coop=1");
+  await page.goto(new URL("../dist/index.html?coop=1", import.meta.url).href);
   await page.waitForTimeout(2500);
   return { ctx, page };
 }
 const A = await clientPage(created.recovery, created.playerId);
 const B = await clientPage(joined.recovery, joined.playerId);
-await A.page.screenshot({ path: "/home/hatch/workspace/aldenor-40/missao03-cliente-a-plan.png" });
-await B.page.screenshot({ path: "/home/hatch/workspace/aldenor-40/missao03-cliente-b-plan.png" });
+await A.page.screenshot({ path: new URL("../missao03-cliente-a-plan.png", import.meta.url).pathname });
+await B.page.screenshot({ path: new URL("../missao03-cliente-b-plan.png", import.meta.url).pathname });
 const textA = await A.page.locator("#coop-box").innerText();
 console.log("UI A:\n" + textA);
 // A protege, B ataca pela UI real
@@ -52,8 +52,8 @@ await A.page.getByRole("button", { name: "Proteger aliado" }).click();
 await A.page.waitForTimeout(600);
 await B.page.getByRole("button", { name: "Atacar", exact: true }).click();
 await B.page.waitForTimeout(1200);
-await A.page.screenshot({ path: "/home/hatch/workspace/aldenor-40/missao03-cliente-a-rodada2.png" });
-await B.page.screenshot({ path: "/home/hatch/workspace/aldenor-40/missao03-cliente-b-rodada2.png" });
+await A.page.screenshot({ path: new URL("../missao03-cliente-a-rodada2.png", import.meta.url).pathname });
+await B.page.screenshot({ path: new URL("../missao03-cliente-b-rodada2.png", import.meta.url).pathname });
 console.log("UI A rodada2:\n" + await A.page.locator("#coop-box").innerText());
 await browser.close();
 await srv.close();

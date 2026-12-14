@@ -35,8 +35,13 @@
        campanha+credencial) só aparece sob demanda.
        ============================================================ */
     (function () {
-      var base = (localStorage.getItem("aldenor.coop.server") ||
-        "http://127.0.0.1:8787").replace(/\/$/, "");
+      /* Missão 06: ambiente/endpoint vêm da build (window.__ALDENOR_BUILD__);
+         localhost só é padrão em build local de desenvolvimento. */
+      var BUILD = window.__ALDENOR_BUILD__ || { environment: "local", endpoint: "",
+        protocolVersion: 2, worldDataDigest: "", transport: "sse" };
+      var base = (BUILD.environment !== "local" && BUILD.endpoint ? BUILD.endpoint
+        : localStorage.getItem("aldenor.coop.server") ||
+          BUILD.endpoint || "http://127.0.0.1:8787").replace(/\/$/, "");
       var KNOWN_KEY = "aldenor.coop.campaigns.v1";
       var LEGACY_SESSION_KEY = "aldenor.coop.session";
 
@@ -73,6 +78,7 @@
         pendingMove: false, queuedMove: null, cmdSeq: 0,
         partner: null, partnerVis: null, localPing: null,
         sseAbort: null, sseRetryMs: 1500, leaving: false,
+        transportGen: 0, ws: null,
         pingSeen: null, lastMoveSentAt: 0, presenceSent: null,
         inGame: false, soloBackup: null, drawerOpen: false,
         status: { msg: "", kind: "" }, busy: false,
@@ -188,7 +194,14 @@
             saveKnown(list);
           }
         } catch (e) {}
-        return list.filter(function (k) { return k && k.campaignId && k.recovery; });
+        return list.filter(function (k) {
+          if (!k || !k.campaignId || !k.recovery) return false;
+          /* credencial só vale no servidor/ambiente onde nasceu;
+             registro antigo sem servidor é local, nunca remoto */
+          var env = k.environment || "local";
+          var srv = k.server || "http://127.0.0.1:8787";
+          return env === BUILD.environment && srv === base;
+        });
       }
       function saveKnown(list) {
         try { localStorage.setItem(KNOWN_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
@@ -201,6 +214,8 @@
         if (!entry) { entry = { campaignId: coop.campaignId }; list.unshift(entry); }
         entry.playerId = coop.playerId;
         entry.recovery = coop.recovery;
+        entry.server = base;
+        entry.environment = BUILD.environment;
         entry.updatedAt = Date.now();
         if (patch) for (var k in patch) entry[k] = patch[k];
         var mine = me(), partner = coop.partner;
@@ -280,9 +295,66 @@
           .then(function (r) { if (r.snapshot) applySnapshot(r.snapshot); return r; })
           .catch(function () { return null; });
       }
-      /* SSE com x-token via fetch streaming + reconexão com backoff. */
+      /* Transporte unificado (Missão 06): HTTP p/ comandos; eventos
+         via SSE (Node local) ou WebSocket (Worker), mesma interface
+         handleEvents. Geração descarta callbacks de conexão antiga;
+         reconexão com backoff+jitter; revisão nunca regride
+         (applySnapshot/handleEvents já dedupam por revisão). */
+      function useWebSocket() {
+        return BUILD.transport === "websocket" || /^https:/.test(base);
+      }
+      function scheduleReconnect(gen) {
+        if (coop.leaving || !joined() || gen !== coop.transportGen) return;
+        setStatus("Conexão perdida — reconectando…", "err");
+        var wait = coop.sseRetryMs + Math.random() * 500;
+        coop.sseRetryMs = Math.min(15000, coop.sseRetryMs * 2);
+        setTimeout(function () {
+          if (gen === coop.transportGen) refreshSnapshot().then(connectEvents);
+        }, wait);
+      }
+      function connectWebSocket(gen) {
+        var url = base.replace(/^http/, "ws") +
+          "/campaigns/" + coop.campaignId + "/events";
+        var ws;
+        try { ws = new WebSocket(url); } catch (e) { scheduleReconnect(gen); return; }
+        coop.ws = ws;
+        var welcomed = false;
+        ws.onopen = function () {
+          if (gen !== coop.transportGen) { try { ws.close(); } catch (e) {} return; }
+          ws.send(JSON.stringify({ type: "hello", token: coop.token }));
+        };
+        ws.onmessage = function (ev) {
+          if (gen !== coop.transportGen) return;
+          var msg;
+          try { msg = JSON.parse(ev.data); } catch (e) { return; }
+          if (!welcomed) {
+            if (msg.type === "welcome") {
+              welcomed = true;
+              coop.sseRetryMs = 1500;
+              if (msg.snapshot) handleEvents(msg.events, msg.snapshot, msg.revision);
+            } else if (msg.type === "error") {
+              setStatus("Servidor recusou a conexão: " + (msg.error || "erro"), "err");
+            }
+            return;
+          }
+          if (msg.snapshot) handleEvents(msg.events, msg.snapshot, msg.revision);
+        };
+        ws.onclose = function (ev) {
+          if (gen !== coop.transportGen) return;
+          coop.ws = null;
+          if (ev && ev.code === 1008) {
+            setStatus("Identidade recusada pelo servidor — recupere a campanha para continuar.", "err");
+            return;
+          }
+          scheduleReconnect(gen);
+        };
+        ws.onerror = function () { try { ws.close(); } catch (e) {} };
+      }
       function connectEvents() {
         if (!joined() || coop.leaving) return;
+        var gen = ++coop.transportGen;
+        if (coop.ws) { try { coop.ws.close(); } catch (e) {} coop.ws = null; }
+        if (useWebSocket()) { connectWebSocket(gen); return; }
         if (coop.sseAbort) { try { coop.sseAbort.abort(); } catch (e) {} }
         var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         coop.sseAbort = ctrl;
@@ -301,6 +373,7 @@
               if (chunk.done) throw new Error("stream encerrado");
               buf += decoder.decode(chunk.value, { stream: true });
               var idx;
+              if (gen !== coop.transportGen) throw new Error("conexão antiga");
               while ((idx = buf.indexOf("\n\n")) >= 0) {
                 var block = buf.slice(0, idx); buf = buf.slice(idx + 2);
                 handleSseBlock(block);
@@ -309,13 +382,7 @@
             });
           }
           return pump();
-        }).catch(function () {
-          if (coop.leaving || !joined()) return;
-          setStatus("Conexão perdida — reconectando…", "err");
-          var wait = coop.sseRetryMs;
-          coop.sseRetryMs = Math.min(8000, coop.sseRetryMs * 2);
-          setTimeout(function () { refreshSnapshot().then(connectEvents); }, wait);
-        });
+        }).catch(function () { scheduleReconnect(gen); });
       }
       function handleSseBlock(block) {
         var lines = block.split("\n");
@@ -503,6 +570,8 @@
         if (coop.present && coop.present.timer) clearTimeout(coop.present.timer);
         coop.present = null;
         var done = function () {
+          coop.transportGen++;
+          if (coop.ws) { try { coop.ws.close(); } catch (e) {} coop.ws = null; }
           if (coop.sseAbort) { try { coop.sseAbort.abort(); } catch (e) {} }
           coop.campaignId = coop.playerId = coop.token = coop.recovery = null;
           coop.invite = null; coop.inviteExpiresAt = null;
@@ -552,6 +621,35 @@
         if (window.AldenorTitle && window.AldenorTitle.getAppearance)
           return window.AldenorTitle.getAppearance();
         return window.AldenorAppearance.sanitize(S && S.appearance);
+      }
+      var healthCache = null;
+      function checkHealth() {
+        if (healthCache && Date.now() - healthCache.at < 30000)
+          return Promise.resolve(healthCache.result);
+        return fetch(base + "/health").then(function (r) { return r.json(); })
+          .then(function (h) {
+            var result = { ok: true };
+            if (!h || h.ok !== true) result = { ok: false, error: "Servidor cooperativo não respondeu como esperado." };
+            else if (h.protocolVersion !== BUILD.protocolVersion)
+              result = { ok: false, error: "Versão incompatível do servidor cooperativo (protocolo " +
+                h.protocolVersion + ", esperado " + BUILD.protocolVersion + "). Atualize o jogo." };
+            else if (BUILD.environment !== "local" && h.environment &&
+                h.environment !== BUILD.environment)
+              result = { ok: false, error: "Este servidor é de outro ambiente (" + h.environment + ")." };
+            else if (BUILD.worldDataDigest && h.worldDataDigest &&
+                h.worldDataDigest !== BUILD.worldDataDigest)
+              result = { ok: false, error: "Dados do mundo divergentes entre jogo e servidor. Atualize o jogo." };
+            healthCache = { at: Date.now(), result: result };
+            return result;
+          }).catch(function () {
+            return { ok: false, error: "Servidor cooperativo indisponível. Tente de novo em instantes." };
+          });
+      }
+      function withHealth(fn) {
+        return checkHealth().then(function (h) {
+          if (!h.ok) { setBusy(false); setStatus(h.error, "err"); return null; }
+          return fn();
+        });
       }
       function serverDown() {
         setStatus("Servidor cooperativo indisponível em " + base +
@@ -1048,12 +1146,14 @@
           '<div class="coop-actions"><button class="coop-btn ghost" type="button" ' +
           'data-coop="recover"' + (coop.busy ? " disabled" : "") +
           ">Recuperar e continuar</button></div></div>" +
-          '<details class="coop-server"><summary>Servidor cooperativo</summary>' +
-          '<div class="coop-field"><label for="coopServer">Endereço do servidor</label>' +
-          '<input class="coop-input mono" id="coopServer" type="url" autocomplete="off" ' +
-          'spellcheck="false" value="' + esc(base) + '"></div>' +
-          '<div class="coop-actions"><button class="coop-btn ghost small" type="button" ' +
-          'data-coop="server">Salvar endereço</button></div></details>' +
+          (BUILD.environment === "local"
+            ? '<details class="coop-server"><summary>Servidor cooperativo</summary>' +
+              '<div class="coop-field"><label for="coopServer">Endereço do servidor</label>' +
+              '<input class="coop-input mono" id="coopServer" type="url" autocomplete="off" ' +
+              'spellcheck="false" value="' + esc(base) + '"></div>' +
+              '<div class="coop-actions"><button class="coop-btn ghost small" type="button" ' +
+              'data-coop="server">Salvar endereço</button></div></details>'
+            : "") +
           "</div>";
         wireTitle(body);
         renderStatus();
@@ -1175,21 +1275,21 @@
         if (act === "create") {
           setBusy(true);
           setStatus("Criando campanha…", "");
-          call("/campaigns", { noToken: true,
+          withHealth(function () { return call("/campaigns", { noToken: true,
             body: { name: heroNameDraft(), appearance: heroAppearance() } })
             .then(function (r) {
               setBusy(false);
               if (!r.ok) return setStatus(r.error || "Falha ao criar campanha.", "err");
               adoptSession(r);
               setStatus("Campanha criada — envie o convite ao companheiro.", "ok");
-            }).catch(function () { setBusy(false); serverDown(); });
+            }).catch(function () { setBusy(false); serverDown(); }); });
         } else if (act === "join") {
           var code = inviteFromText(coop.inviteDraft);
           if (!parseInviteCode(code))
             return setStatus("Convite inválido: cole o código ALD1.… ou o link completo.", "err");
           setBusy(true);
           setStatus("Entrando na campanha…", "");
-          call("/join", { noToken: true, body: { invite: code,
+          withHealth(function () { return call("/join", { noToken: true, body: { invite: code,
             name: heroNameDraft(), appearance: heroAppearance() } })
             .then(function (r) {
               setBusy(false);
@@ -1197,7 +1297,7 @@
               coop.inviteDraft = "";
               adoptSession(r);
               setStatus("Você entrou — confira seu herói e marque Pronto.", "ok");
-            }).catch(function () { setBusy(false); serverDown(); });
+            }).catch(function () { setBusy(false); serverDown(); }); });
         } else if (act === "continue") {
           var entry = loadKnown().filter(function (k) { return k.campaignId === id; })[0];
           if (entry) recoverEntry(entry.campaignId, entry.recovery, entry.invite,
@@ -1289,7 +1389,7 @@
         setBusy(true);
         setStatus("Retomando campanha…", "");
         coop.token = null;
-        call("/campaigns/" + encodeURIComponent(campaignId) + "/recover",
+        withHealth(function () { return call("/campaigns/" + encodeURIComponent(campaignId) + "/recover",
           { noToken: true, body: { recovery: recovery } })
           .then(function (r) {
             setBusy(false);
@@ -1305,7 +1405,7 @@
             setStatus(sessionStarted()
               ? "Campanha retomada onde a dupla parou."
               : "Você voltou ao lobby da campanha.", "ok");
-          }).catch(function () { setBusy(false); serverDown(); });
+          }).catch(function () { setBusy(false); serverDown(); }); });
       }
 
       /* ---------- em jogo: chip da dupla + gaveta ---------- */
