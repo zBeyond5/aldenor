@@ -223,3 +223,23 @@ frame seguinte acorda com attachment intacto). Só então staging.
   link → parceiro entra → prontos → anfitrião inicia → explorar →
   batalha → sair/retomar → reconectar em batalha. Só o proprietário
   + parceiro executam; automatizado não substitui.
+
+## Staging publicado (2026-12-14, destravamento Missão 06)
+
+- Worker: `https://aldenor-coop-staging.hlivescript.workers.dev`
+  (`--env staging`, DO SQLite separado, `ALLOWED_ORIGINS` =
+  `https://aldenor-staging.pages.dev`). `/health` remoto: protocolo 2,
+  environment staging, digest canônico conferido.
+- Frontend staging independente: `https://aldenor-staging.pages.dev`
+  (Cloudflare Pages, projeto `aldenor-staging`, build
+  `ALDENOR_ENV=staging` + endpoint acima). Pages principal/main
+  intocados.
+- Contrato contra a URL real: 13/13 via WebSocket. Dois contextos
+  Chromium com a build staging: criar → convite → entrar → prontos →
+  anfitrião inicia → ambos no jogo (objetivo Eldrin, HUD do parceiro).
+  Ressalva do ambiente de teste: o navegador local não alcança
+  `pages.dev` pelo proxy, então a build idêntica foi servida localmente
+  com Origin reescrita para a origem staging; o Worker e os dados são
+  os reais da internet. Playtest humano em dois celulares segue
+  pendente do proprietário + parceiro.
+- Produção continua não autorizada.

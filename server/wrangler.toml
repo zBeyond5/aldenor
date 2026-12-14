@@ -27,7 +27,7 @@ name = "aldenor-coop-staging"
 
 [env.staging.vars]
 ENVIRONMENT = "staging"
-ALLOWED_ORIGINS = ""
+ALLOWED_ORIGINS = "https://aldenor-staging.pages.dev"
 
 [[env.staging.durable_objects.bindings]]
 name = "CAMPAIGN"
