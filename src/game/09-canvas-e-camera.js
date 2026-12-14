@@ -63,6 +63,7 @@
       mode: "aproximado", zoom: WORLD_W / 180, cssW: 0, cssH: 0,
       cssScale: 2, heroCssH: 32, renderScale: BACKING_W / 180, battleScale: BACKING_W / BATTLE_W,
       portrait: false, desktop: false, backingW: BACKING_W, backingH: BACKING_H,
+      battlePanelTop: 0, // retrato: topo CSS da folha de batalha (arena acima dela)
       snapPending: true, lastMapId: null, lastPx: null, lastPy: null,
       /* Fase 3 (Juice): estado do filtro da câmera base — centro
          contínuo + look-ahead com transição de 500 ms. Separado da
@@ -312,13 +313,25 @@
       if (w > 10 && iw > 10 && w > iw) w = iw; // medição inflada não alarga a vista
       return w > 10 ? w : 0;
     }
-    var resizeMeasureAt = -1e9, resizeMeasuredW = 0;
+    var resizeMeasureAt = -1e9, resizeMeasuredW = 0, battlePanelMeasureAt = -1e9;
     function resizeCanvas(force) {
       var m = measurePortraitMetrics(); // já em cache por tamanho da janela
       var nowMs = performance.now();
       if (force || nowMs - resizeMeasureAt > 250) {
         resizeMeasuredW = measureStageCssWidth();
         resizeMeasureAt = nowMs;
+      }
+      /* Retrato em batalha: a arena ocupa a zona acima da folha de
+         comandos, cuja altura muda com submenus/registro. Medição
+         do topo da folha com throttle (5×/s), só apresentação. */
+      if (m.portrait && typeof S !== "undefined" && S && S.mode === "battle" &&
+          (force || nowMs - battlePanelMeasureAt > 200)) {
+        battlePanelMeasureAt = nowMs;
+        try {
+          var panelEl = document.getElementById("panel");
+          var panelTop = panelEl ? panelEl.getBoundingClientRect().top : 0;
+          if (panelTop > 10) CAM.battlePanelTop = panelTop;
+        } catch (e) {}
       }
       var measured = resizeMeasuredW;
       var cssW = measured || CAM.cssW || 0; // oculto/sem medição: última boa ou padrão

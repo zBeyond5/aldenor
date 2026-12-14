@@ -153,6 +153,7 @@
            junto com a pose, sem timer de parede escapando da pausa. */
         if (S.battle.pLungeT > 0 && --S.battle.pLungeT <= 0) S.battle.pLunge = 0;
         if (S.battle.eLungeT > 0 && --S.battle.eLungeT <= 0) S.battle.eLunge = 0;
+        stepAttackAnims(S.battle); // antecipação → execução → recuperação
       }
       updateProjectiles(); // coreografia; partículas/números vão no relógio de apresentação
       updateAmbient(); // Fase 3: partículas ambientais (só apresentação)
@@ -235,15 +236,18 @@
       setAudioScene(currentAudioScene()); // música adaptativa por cena (Etapa 4b)
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = "#17212B"; ctx.fillRect(0, 0, canvas.width, canvas.height); // margem neutra
-      // Retrato: batalha e zoom GERAL são cenas 3:2 logo abaixo do HUD;
-      // a exploração aproximada preenche o viewport inteiro.
+      // Retrato: o zoom GERAL é uma cena 3:2 logo abaixo do HUD e a
+      // exploração aproximada preenche o viewport inteiro. A batalha
+      // em retrato tem composição própria (abaixo): cena ampliada e
+      // centrada na zona acima da folha, fundo do bioma contínuo.
       var arenaBattle = S.battle || (FX.closing && FX.closing.battle) || null;
-      var sceneRect = (CAM.portrait && (arenaBattle || CAM.mode === "geral")) ? sceneRectCss() : null;
+      var portraitBattle = CAM.portrait && arenaBattle && CAM.cssW > 10 && CAM.cssH > 10;
+      var sceneRect = (CAM.portrait && !arenaBattle && CAM.mode === "geral") ? sceneRectCss() : null;
       var destY = 0, destH = canvas.height;
       if (sceneRect && CAM.cssH > 0) {
         destY = Math.round(sceneRect.y * canvas.height / CAM.cssH);
         destH = Math.round(sceneRect.h * canvas.height / CAM.cssH);
-        // abaixo da arena, o fundo continua em degradê escuro até a folha
+        // abaixo da cena GERAL, o fundo continua em degradê escuro
         var gradKey = destY + ":" + destH + ":" + canvas.height;
         if (belowGradCache.key !== gradKey) {
           belowGradCache.key = gradKey;
@@ -263,9 +267,30 @@
            telegraphs e números são desenhados fora dela, na
            câmera base. No encerramento da derrota terminal a arena
            fica mais um instante para o impacto ser visto. */
-        var bk = Math.min(canvas.width / BATTLE_W, destH / BATTLE_H);
-        var bX = (canvas.width - BATTLE_W * bk) / 2;
-        var bY = destY + (destH - BATTLE_H * bk) / 2;
+        var bk, bX, bY;
+        if (portraitBattle) {
+          /* Arena dominante em retrato: a cena 480×320 é ampliada
+             até o limite em que herói (conteúdo a partir de x=40) e
+             aliado (até x=392) continuam inteiros na tela, centrada
+             na zona livre acima da folha de comandos (topo medido
+             em resizeCanvas). O fundo do bioma preenche o restante
+             da zona — sem vão entre cena e folha. */
+          var k = canvas.width / CAM.cssW; // backing por px CSS
+          var regionH = CAM.battlePanelTop > 10 ? CAM.battlePanelTop : CAM.cssH * 0.62;
+          var s = Math.min(CAM.cssW / 361, 1.12, regionH / BATTLE_H);
+          var sceneY = Math.min(
+            Math.max(48, (regionH - BATTLE_H * s) / 2),
+            Math.max(0, regionH - BATTLE_H * s));
+          bk = s * k;
+          bX = (6 - 40 * s) * k;
+          bY = sceneY * k;
+          drawBattlePortraitFill(battleBiome(), bX, BATTLE_W * bk,
+            bY, BATTLE_H * bk, regionH * k);
+        } else {
+          bk = Math.min(canvas.width / BATTLE_W, destH / BATTLE_H);
+          bX = (canvas.width - BATTLE_W * bk) / 2;
+          bY = destY + (destH - BATTLE_H * bk) / 2;
+        }
         var baseDX = BCAM.cx - BATTLE_W / 2, baseDY = BCAM.cy - BATTLE_H / 2;
         ctx.setTransform(bk, 0, 0, bk,
           Math.round(bX + (FX.shakeX - baseDX) * bk),
@@ -314,6 +339,7 @@
           0, destY, canvas.width, destH);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      drawBattleTransition(); // véu de entrada/saída sobre a cena
       if (tick % 6 === 0) { perfBegin(); drawMinimap(); perfMark("minimap"); } // minimapa a 10 Hz, custo baixo
       if (PERF.on) perfFrame(dtMs, performance.now() - perfT0);
       requestAnimationFrame(loop);

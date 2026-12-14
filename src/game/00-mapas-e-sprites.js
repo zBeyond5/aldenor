@@ -40,7 +40,7 @@
       H:"#d9e0ea", P:"#8D4145", S:"#f2c894", K:"#17212B", B:"#364B5B",
       D:"#364B5B", F:"#2a2118", A:"#8a5a2b", U:"#69547C", G:"#93A478",
       W:"#E9D9B6", R:"#e33f2e", Y:"#E9D9B6", O:"#557653", N:"#7a4a21",
-      V:"#7C8B99", C:"#C9A66B", L:"#A9BCC7"
+      V:"#7C8B99", C:"#C9A66B", L:"#A9BCC7", Q:"#4A3A63", X:"#8A7A5C"
     };
 
     /* Fase 2 (slice Pedraverde): Kael, Eldrin e Borin redesenhados
@@ -210,25 +210,25 @@
       "...WWWW..WWWW..."
     ];
     var DRAGON = [
-      ".QQ........................QQ...",
-      ".QQQQ..HH..........HH....QQQQ...",
-      "..QQQQQ.HHH......HHH...QQQQQ....",
-      "...QQQQQ.HHHHHHHHHHHH.QQQQQ.....",
-      "....QQQQ.DDDDDDDDDDDD.QQQQ......",
-      ".....QQQ.DDDDDDDDDDDD.QQQ.......",
-      "......QQ.DDRRDDDDRRDD.QQ........",
-      ".........DDKDDDDDDKDD...........",
+      "QQ............................QQ",
+      "QQQQ........................QQQQ",
+      ".QQQQQ....................QQQQQ.",
+      "..QQQQQ.HH............HH.QQQQQ..",
+      "...QQQQHHH............HHHQQQQ...",
+      "....QQQHHDDDDDDDDDDDDDDHHQQQ....",
+      ".....QQDDDDDDDDDDDDDDDDDDQQ.....",
+      "......QDDDDDDDDDDDDDDDDDDQ......",
+      ".......DDDRRDDDDDDRRDDDDD.......",
+      "........DDKDDDDDDDDKDDD.........",
+      "........DDDDDDDDDDDDDD..........",
       ".........DWWDDDDDDWWD...........",
       "..........DDDDDDDDDD............",
       ".........DDDCCCCCCDDD...........",
-      "........DDDDCCDDCCDDDD..........",
-      ".......DDDDDCCCCCCDDDDD.........",
-      ".......DDDD.CCDDCC.DDDD..ZZ.....",
-      "......DDDDD.CCCCCC.DDDDD.ZZZ....",
-      "......DDDD..CCCCCC..DDDD.ZZZ....",
-      ".........DDDCCCCCCDDD....ZZ.....",
-      ".........DDDDDDDDDDDD....Z......",
-      "........DDDDD..DDDDD............",
+      "........DDDDCCCCCCDDDD.....ZZ...",
+      ".......DDDDDDCCCCDDDDDD...ZZZZ..",
+      ".......DDDDDCCCCCCDDDDD..ZZZZ...",
+      ".......DDDDDDCCCCDDDDDD...ZZ....",
+      "........DDDCCCCCCDDD............",
       ".......HHHHH....HHHHH..........."
     ];
     var DRAGON_PAL = { D:"#2E3D4D", H:"#E9D9B6", R:"#ff5340", K:"#101820", W:"#E9D9B6", B:"#C9A66B", F:"#E9D9B6", Q:"#4A3A63", C:"#C9A66B", Z:"#5E2A2E", E:"#E07B39" };
@@ -447,22 +447,22 @@
       "................"
     ];
     var RAINHA = [
-      ".....C.CC.C.....",
-      ".....CCCCCC.....",
-      "....NNNNNNNN....",
-      "....NSSSSSSN....",
-      "....SKSSSSKS....",
-      "CC...SSSSSS...CC",
-      "CCC.TTTTTTTT.CCC",
-      "CCCTTTTTTTTTTCCC",
-      ".CCTTTTTTTTTTCC.",
-      "..CTTTTTTTTTTC..",
-      "...TTTTTTTTTT...",
+      ".C...C....C...C.",
+      ".CC..CC..CC..CC.",
+      "..CCCCCCCCCCCC..",
+      "...NNNNNNNNNN...",
+      "..NNSSSSSSSSNN..",
+      "..NSKSSSSSSKSN..",
+      "U....SSYYSS....U",
+      "UU....SSSS....UU",
+      "UUU.TTTTTTTT.UUU",
+      "UTUTTTTTTTTTTUTU",
+      ".UTTLLTTTTLLTTU.",
+      "..UTTTTTTTTTU...",
+      "...TTUTTTUTT....",
       "....TTTTTTTT....",
-      ".....TT..TT.....",
-      ".....TT..TT.....",
-      "....KKK..KKK....",
-      "................"
+      "....YY....YY....",
+      "...YY......YY..."
     ];
     var BRIGAO = [
       "................",
@@ -506,7 +506,7 @@
       arqueiro: null,
       caranguejo: { E: "#A34A50" },
       afogado: { W: "#B9D6CE", V: "#3E6B7A", G: "#4E7A5A", K: "#12262E" },
-      rainha: { T: "#69547C", C: "#C9A66B", N: "#3E2A4A" }
+      rainha: { T: "#69547C", U: "#46305E", L: "#9B7FB8", C: "#C9A66B", Y: "#E8B84B", N: "#3E2A4A" }
     };
     /* Minas de Brasa: silhuetas próprias na paleta da região
        (cinza #585556, carvão #322e32, laranja #d66d33, fumaça
@@ -549,10 +549,22 @@
       "....DDD..DDD....","....DDD..DDD....","...FFFF..FFFF...","................"
     ];
     var FORJADOR = [
-      "..........CCCC..","..........CCCC..",".....KK...CCCC..","....KKKK..NN....",
-      "....SSSS.NN.....","....SKSSKSNN....","....SSSS........","...KKKKKKKKKK...",
-      "..KKKKEEEEKKKS..","..SKKKEEEEKKKS..","..SKKKKKKKKKKS..","....KKKKKKKK....",
-      "....KKKKKKKK....","....KKK..KKK....","...FFFF..FFFF...","................"
+      "...........VVCCC",
+      "....KKKKKK.VVCCC",
+      "...KSSSSSSKVVCCC",
+      "...KEKKKKEK.NN..",
+      "...KCCCCCCK.NN..",
+      "....CCCCCC..N...",
+      "..KKKKKKKKKKS...",
+      ".KKKNNNNNNKKK...",
+      ".KKNEENYENNKK...",
+      ".SKNENNNENNKS...",
+      "..KNNNNNNNNK....",
+      "...KKKKKKKK.....",
+      "...KKK..KKK.....",
+      "...KKK..KKK.....",
+      "..FFFF..FFFF....",
+      "................"
     ];
     var MINAS_PALS = {
       golem_de_cinza: { V: "#585556", E: "#d66d33", L: "#89818a" },
@@ -560,7 +572,7 @@
       cultista_da_forja: { K: "#322e32", E: "#d66d33" },
       morcego_de_fumaca: { U: "#585556", Q: "#89818a", R: "#d66d33" },
       capataz_possuido: { O: "#585556", N: "#322e32", C: "#d66d33" },
-      forjador_cego: { K: "#322e32", E: "#d66d33", C: "#89818a", N: "#61493A" }
+      forjador_cego: { K: "#322e32", E: "#d66d33", Y: "#F2C063", C: "#89818a", V: "#B9B0B8", N: "#61493A" }
     };
 
     var WOLF = [
@@ -636,22 +648,22 @@
       "...VVVV..VVVV..."
     ];
     var KING = [
-      "....C..C..C.....",
-      "....CCCCCCCC....",
-      "....CECCCCEC....",
-      "....WWWWWWWW....",
-      "....WRRWWRRW....",
-      "....WWWWWWWW....",
-      ".....WKWKWK.....",
-      "..QQQWWWWQQQ....",
-      ".QQQWWWWWWQQQV..",
-      ".QQ.WXWWWWXWQV..",
-      ".QQ.WWWWWWWWQV..",
-      ".QQ.WXWWWWXWQV..",
-      ".QQQWWWWWWQQQ...",
+      "...C.C.C.C......",
+      "...CCCCCCC...V..",
+      "...CRCCCRC...V..",
+      "....WWWWWW...V..",
+      "...WWWWWWWW..V..",
+      "...WRRWWRRW..V..",
+      "...WWWWWWWW..V..",
+      "....WKWKWK...V..",
+      "..QQWWWWWWQQS...",
+      ".QQQWXWWXWQQV...",
+      ".QQQWWWWWWQQV...",
+      ".QQQWXWWXWQQ....",
+      "..QQWWWWWWQQ....",
       "..QQWWW..WWWQ...",
       "..QQWW....WWQ...",
-      ".QQQWW....WWQQQ."
+      "..QQW......WQ..."
     ];
 
 
