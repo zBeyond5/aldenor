@@ -264,6 +264,31 @@
       }
       ctx.globalAlpha = 1;
     }
+    /* 3.5 fatia 4 — color script regional (princípio Sea of Stars):
+       véu translúcido por zona sobre a luz existente, sem trocar o
+       renderizador. Pedraverde dourada, Floresta verde profunda,
+       Lago azul, Fortaleza ardósia-violeta, Costa salgada, Minas
+       brasa; Cripta já tem violeta próprio no ambient. Só
+       apresentação: nenhum estado, RNG ou colisão muda. */
+    function regionGrade() {
+      if (S.mapId === COSTA_MAP_ID) return "rgba(120,180,190,0.10)";
+      if (S.mapId === MINAS_MAP_ID) return "rgba(224,123,57,0.09)";
+      if (S.mapId === CORACAO_MAP_ID) return "rgba(224,90,40,0.11)";
+      if (S.mapId !== "vila") return null;
+      if (S.py <= 4) return "rgba(90,80,140,0.18)";            // Fortaleza
+      if (S.px >= 18 && S.py >= 9 && S.py <= 14)
+        return "rgba(70,130,180,0.14)";                        // Lago
+      if (S.py < 12) return "rgba(30,90,60,0.16)";             // Floresta
+      return "rgba(232,180,90,0.10)";                          // Pedraverde
+    }
+    function drawRegionGrade() {
+      var col = regionGrade();
+      if (!col) return;
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.fillRect(CAM.rx, CAM.ry, CAM.viewW, CAM.viewH);
+      ctx.restore();
+    }
     try {
       window.__ALDENOR_GUIDE__ = {
         path: function () { return guidePath().slice(); },
@@ -307,6 +332,7 @@
       if (prefPixelLight) drawPixelLighting();
       else drawLighting();
       drawDepthFog(); // névoa de profundidade (Cripta/Minas)
+      drawRegionGrade(); // 3.5: identidade regional por zona
       perfMark("light");
       drawAmbient("over");
       perfMark("amb");
@@ -589,7 +615,7 @@
       // tamanho antes do nome; comum continua 7 (rei/morcego 6,
       // dragão 5 pelo mapa maior).
       var boss = b.key === "harpia_rainha" || b.key === "forjador_cego";
-      var es = b.key === "dragon" ? 5 : b.key === "king" ? 6 : b.key === "bat" ? 6
+      var es = b.key === "dragon" ? 5 : b.key === "king" ? 7 : b.key === "bat" ? 6
         : boss ? 9 : b.elite ? 8 : 7;
       var spr = b.enemy.sprite;
       if (!prefReduceMotion && b.key === "bat" && Math.floor(tick / 12) % 2) spr = BAT_B;
@@ -638,6 +664,18 @@
         ctx.translate(-(ex + ew / 2), -(ey + eH));
       }
       drawSprite(spr, pal, ex, ey, es, false);
+      if (b.elite) { // crista de patente: elite se lê pela silhueta, não só pela cor
+        ctx.fillStyle = "#F2C063";
+        var crestY = ey - es * 0.9;
+        [-1, 0, 1].forEach(function (i) {
+          var cxp = ecx + (b.eLunge || 0) + i * es * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cxp - es * 0.55, crestY + es * 0.8);
+          ctx.lineTo(cxp, crestY - (i === 0 ? es * 0.5 : 0));
+          ctx.lineTo(cxp + es * 0.55, crestY + es * 0.8);
+          ctx.closePath(); ctx.fill();
+        });
+      }
       var flashE = juiceFlashOf(b);
       if (flashE > 0) {
         ctx.globalAlpha = flashE;
@@ -791,14 +829,12 @@
         ctx.strokeStyle = "#F2C063"; ctx.lineWidth = 2;
         ctx.strokeRect(g.ex - 4, g.ey - 4, g.ew + 8, g.eH + 8);
       }
-      // barra de HP do inimigo
-      var bw = 220, bx = (480 - bw) / 2;
-      ctx.fillStyle = "#101820"; ctx.fillRect(bx - 3, 7, bw + 6, 14);
-      ctx.strokeStyle = "#7A5C22"; ctx.lineWidth = 2; ctx.strokeRect(bx - 3, 7, bw + 6, 14);
-      ctx.fillStyle = "#4A2326"; ctx.fillRect(bx, 10, bw, 8);
-      ctx.fillStyle = "#A34A50"; ctx.fillRect(bx, 10, Math.max(0, bw * b.hp / b.maxHp), 8);
-      ctx.fillStyle = "#C45B60"; ctx.fillRect(bx, 10, Math.max(0, bw * b.hp / b.maxHp), 3);
-      ctx.fillStyle = "rgba(233,217,182,0.5)";
-      [0.25, 0.5, 0.75].forEach(function (q) { ctx.fillRect(bx + bw * q, 10, 1, 8); });
+      /* HP do inimigo principal (chefe/elite inclusive): fonte
+         única é o painel (nome + barra + número, hierarquia da
+         bíblia visual). A barra que ficava no topo do canvas
+         duplicava essa leitura e saiu na fatia 2 da 3.5; as
+         mini-barras dos aliados ficam, pois são informação
+         espacial sobre cada sprite e não têm equivalente único
+         no painel. */
     }
 

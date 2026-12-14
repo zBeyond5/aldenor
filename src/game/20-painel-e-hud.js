@@ -34,7 +34,7 @@
       var mb = document.getElementById("btnMenu");
       if (mb) {
         var mbTxt = mb.querySelector(".menu-txt");
-        if (mbTxt) mbTxt.textContent = MENU_MODES[S.mode] ? "✕ FECHAR" : "☰ MENU";
+        if (mbTxt) mbTxt.textContent = MENU_MODES[S.mode] ? "FECHAR" : "MENU";
         mb.setAttribute("aria-label", MENU_MODES[S.mode] ? "Fechar menu" : "Menu");
         // MENU só abre/fecha fora de batalha, diálogo e loja
         mb.disabled = !(S.mode === "explore" || MENU_MODES[S.mode]);
@@ -108,7 +108,7 @@
           line.choices.forEach(function (c) { acts += '<button class="act-btn gold" data-act="choice-' + c.id + '" type="button">' + c.label + '</button>'; });
 
         } else {
-          acts = '<button class="act-btn gold" data-act="cont" type="button">CONTINUAR ▸</button>';
+          acts = '<button class="act-btn gold" data-act="cont" type="button">CONTINUAR ' + icoSvg("chev-dir") + '</button>';
         }
         panel.innerHTML =
           '<div class="dialog-wrap"><div class="portrait-frame">' +
@@ -170,15 +170,15 @@
           if (sigSk)
             ch2Btns += '<button class="act-btn" data-act="sig"' +
               (b.busy || sigErr || incapacitado ? " disabled" : "") +
-              ' type="button">✦ ' + sigSk.name.toUpperCase() + " · " +
+              ' type="button">' + icoSvg("faisca") + sigSk.name.toUpperCase() + " · " +
               sigSk.cost.mp + " MP</button>";
           ch2Btns += '<button class="act-btn" data-act="recuar"' +
             (b.busy || recErr || incapacitado ? " disabled" : "") +
-            ' type="button">↩ RECUAR</button>';
+            ' type="button">' + icoSvg("recuar") + 'RECUAR</button>';
           if (isPatrulheiro)
             ch2Btns += '<button class="act-btn" data-act="swap-weapon"' +
               (b.busy || swErr || incapacitado ? " disabled" : "") +
-              ' type="button">⇄ TROCAR' +
+              ' type="button">' + icoSvg("trocar") + 'TROCAR' +
               (swCand ? ": " + WEAPON_TYPE_LABELS[itemWeaponType(swCand)].toUpperCase() : " ARMA") +
               '</button>';
         }
@@ -206,11 +206,11 @@
           '<span class="enemy-hp"><span class="track"><span class="fill hp" style="width:' +
           Math.max(0, Math.round(100 * b.hp / b.maxHp)) + '%"></span></span></span>' +
           '<span class="enemy-hp-num">HP ' + Math.max(0, b.hp) + '/' + b.maxHp + '</span></div>' +
-          '<div class="intent-line">⚠ <span class="intent-txt"></span></div>' +
+          '<div class="intent-line">' + icoSvg("alerta", "ico-gold") + '<span class="intent-txt"></span></div>' +
           '<div class="status-line"></div>' +
           '<div class="log-head"><span class="battle-group-label">Registro</span>' +
           '<button class="act-btn alt log-toggle" data-act="log-toggle" type="button">' +
-          (battleLogCollapsed ? "EXPANDIR ▾" : "RECOLHER ▴") + '</button></div>' +
+          (battleLogCollapsed ? "EXPANDIR " + icoSvg("chev-baixo") : "RECOLHER " + icoSvg("chev-cima")) + '</button></div>' +
           '<div class="log battle-log' + (battleLogCollapsed ? " collapsed" : "") + '"></div>' +
           targetBtns +
           (reasonParts.length
@@ -218,10 +218,10 @@
           '<div class="actions battle-actions">' +
           '<button class="act-btn gold" data-act="atk"' +
           (b.busy || atkErr || incapacitado ? " disabled" : "") +
-          ' type="button">⚔ ' + atkLabel + '</button>' +
+          ' type="button">' + icoSvg("espada") + atkLabel + '</button>' +
           ch2Btns +
-          '<button class="act-btn" data-act="defend"' + disCmd + ' type="button">⛨ DEFENDER</button>' +
-          '<button class="act-btn" data-act="mag"' + disCmd + ' type="button">✦ BOLA DE FOGO · 4 MP</button>' +
+          '<button class="act-btn" data-act="defend"' + disCmd + ' type="button">' + icoSvg("escudo") + 'DEFENDER</button>' +
+          '<button class="act-btn" data-act="mag"' + disCmd + ' type="button">' + icoSvg("faisca") + 'BOLA DE FOGO · 4 MP</button>' +
           skillBtns +
           '<button class="act-btn alt" data-act="pot"' + disPot + ' type="button">Poção ×' + S.potions + '</button>' +
           '<button class="act-btn alt" data-act="ess"' + disPot + ' type="button">Essência ×' + S.ess + '</button>' +
@@ -267,7 +267,10 @@
             panel.querySelector(".intent-txt").appendChild(span);
           });
         var reasonsEl = panel.querySelector(".battle-reasons");
-        if (reasonsEl) reasonsEl.textContent = "⚠ " + reasonParts.join(" · ");
+        if (reasonsEl) {
+          reasonsEl.innerHTML = icoSvg("alerta", "ico-gold");
+          reasonsEl.appendChild(document.createTextNode(reasonParts.join(" · ")));
+        }
         var statusParts = [];
         if (ch2) {
           var wpTxt = weaponPanelText(b);
@@ -328,11 +331,11 @@
             '<span class="item-desc">' + desc + lack + '</span></span>' +
             '<button class="act-btn gold buy" data-act="' + act + '" type="button"' +
             ((owned || !afford) ? " disabled" : "") + '>' + state +
-            '<span class="price">● ' + price + '</span></button></div>';
+            '<span class="price">' + icoSvg("moeda", "ico-gold") + price + '</span></button></div>';
         }
         if (S.shopId === "tomas") {
           ensureBagState();
-          var tomasHtml = '<div class="speaker">⚓ BANCA DO TOMAS · ● ' + S.gold + ' DE OURO</div>';
+          var tomasHtml = '<div class="speaker">' + icoSvg("ancora") + 'BANCA DO TOMAS · ' + icoSvg("moeda", "ico-gold") + S.gold + ' DE OURO</div>';
           COSTA_SHOP.forEach(function (o) {
             var c = catalogItem(o.id);
             tomasHtml += shopRow(c.name, o.desc, o.price, "buy-costa-" + o.id, false,
@@ -347,7 +350,7 @@
               catalogName(id) + ' ×' + bagCount(id) + '</span><br>' +
               '<span class="item-desc">Material da Costa.</span></span>' +
               '<button class="act-btn gold buy" data-act="sell-costa-' + id + '" type="button">VENDER' +
-              '<span class="price">● ' + COSTA_SELL[id] + '</span></button></div>';
+              '<span class="price">' + icoSvg("moeda", "ico-gold") + COSTA_SELL[id] + '</span></button></div>';
           });
           if (!anySell)
             tomasHtml += '<div class="list-row">Tomas compra Casca Rígida, Fibra Costeira, Pena de Tempestade e Insígnia do Saqueador.</div>';
@@ -357,7 +360,7 @@
           return;
         }
         var borinHtml =
-          '<div class="speaker">⚒ FORJA DO BORIN · ● ' + S.gold + ' DE OURO</div>' +
+          '<div class="speaker">' + icoSvg("forja") + 'FORJA DO BORIN · ' + icoSvg("moeda", "ico-gold") + S.gold + ' DE OURO</div>' +
           shopRow("Poção", "Cura 16 de HP.", 15, "buy-pot", false, "pocao", 0) +
           shopRow("Essência de Mana", "Restaura todo o MP.", 12, "buy-ess", false, "essencia", 2) +
           shopRow("Espada de Aço", "ATK +3.", 60, "buy-sword", S.sword, "espada", 4) +

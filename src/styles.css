@@ -292,6 +292,11 @@
       }
       .intent-line b { color: var(--gold); }
       .lock-ico { width: 11px; height: 13px; vertical-align: -2px; margin: 0 1px; }
+      /* Ícones de interface (sistema único, fatia 2): mesmo traço
+         e peso; ouro só como acento raro. */
+      .ico { width: 1.05em; height: 1.05em; vertical-align: -.18em; flex: none; margin-right: .38em; }
+      .ico-gold { color: var(--gold); }
+      .intent-line .ico, .price .ico { margin-right: .3em; }
       .intent-telegraph { white-space: nowrap; }
       .status-line { margin-top: 6px; font-size: 15px; color: var(--parch-dim); }
       .status-line:empty { display: none; }
@@ -1077,9 +1082,11 @@
           padding: 6px 0 8px; margin-bottom: 4px;
         }
         .tab-btn {
-          min-height: 46px; font-size: 11px; line-height: 1.2; padding: 4px 0;
-          letter-spacing: 0; overflow-wrap: anywhere;
+          min-height: 46px; font-size: 10.5px; line-height: 1.2; padding: 4px 0;
+          letter-spacing: 0; white-space: nowrap;
+          flex-direction: column; gap: 2px;
         }
+        .tab-btn .ico { margin-right: 0; font-size: 15px; }
         .stat-grid { grid-template-columns: repeat(2, 1fr); }
         .slot-cell { min-height: 84px; }
         .menu-list .act-btn { min-height: 48px; font-size: 14px; }
@@ -1797,6 +1804,7 @@
       #aldenorTitle .save-grid dd { margin: 0; font-size: 20px; font-weight: 600; }
 
       #aldenorTitle .empty-sigil { text-align: center; font-size: 36px; color: rgba(232,196,118,.55); margin: 6px 0 2px; }
+      #aldenorTitle .empty-sigil .ico { margin-right: 0; }
 
 
       #aldenorTitle .hero-flex { display: flex; gap: 20px; align-items: stretch; }

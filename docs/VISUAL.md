@@ -1,4 +1,4 @@
-# ALDENOR — Bíblia Visual (3.5, fatia 1)
+# ALDENOR — Bíblia Visual (3.5, fatias 1–2)
 
 Direção: fantasia medieval sombria e contemplativa. Uma identidade só —
 a da tela inicial (Cinzel + ouro sobre ardósia) agora governa o jogo
@@ -52,9 +52,32 @@ Cripta violeta silenciosa; Fortaleza monumental escura; Costa sal e
 madeira degradada; Minas calor, fuligem e brasas. Iluminação é da
 noite e dos interiores (decisão do proprietário, Etapa 1).
 
+## Barra única de HP (fatia 2)
+
+O HP do inimigo principal — chefe e elite inclusive — tem uma só
+fonte de leitura: o painel (nome + barra + número, na hierarquia
+cena → nome+HP → intenção → ações). A barra que ficava no topo do
+canvas duplicava essa leitura e foi removida; a cena respira e o
+olho vai a um lugar só. Exceções deliberadas: mini-barras sobre os
+aliados do inimigo (informação espacial por sprite, sem equivalente
+único no painel) e o selo de intenção perto do inimigo (o texto
+completo e o dano estimado continuam no painel).
+
+## Ícones (fatia 2)
+
+Um sistema só: SVG inline próprio (`icoSvg`, grade 24, traço 1.7
+arredondado, `currentColor`), mesmo peso em batalha, abas do menu,
+cartões de atributo, lojas e controles. Ouro só como acento raro
+(moeda, alerta de intenção); ícone nunca carrega informação
+sozinho — sempre ao lado do texto. Ícones de slot/consumível
+continuam pixel art 12×12 do próprio jogo (raridade = texto +
+moldura + cor da gema). Marcadores ◆/◇ (raridade e objetivo) e
+●/○ (nível de talento) são um sistema de marcas à parte,
+intencional e consistente. Pendência nomeada: o marcador ⚒ do
+ferreiro no minimapa (canvas) e os símbolos da legenda do minimapa
+seguem o sistema de marcas do mapa, não o de ícones de interface.
+
 ## Pendências honestas
 
-Barra de HP do chefe duplicada (canvas + painel) exige tocar no
-render de batalha; ícones ainda em sistemas mistos; monstros/chefes e
-mundo são as próximas fatias. Validação final é o olho do proprietário
-no aparelho.
+Criaturas/chefes, mundo/iluminação e gamefeel/áudio são as próximas
+fatias da 3.5. Validação final é o olho do proprietário no aparelho.

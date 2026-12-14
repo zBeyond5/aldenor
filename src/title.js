@@ -1263,11 +1263,11 @@
           drawKael(document.getElementById("atContinueKael"), 1.2, p.appearance);
         } else if (r.empty) {
           body.innerHTML =
-            '<div class="empty-sigil" aria-hidden="true">⚔</div>' +
+            '<div class="empty-sigil" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 17.5 6.5"/><path d="m14 4 6 6"/><path d="m5 15-2 4 4-2"/></svg></div>' +
             '<p class="center">Nenhuma jornada guardada neste navegador ainda.<br />A Lâmina do Amanhecer aguarda um herói.</p>';
         } else {
           body.innerHTML =
-            '<div class="empty-sigil" aria-hidden="true">⚔</div>' +
+            '<div class="empty-sigil" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 17.5 6.5"/><path d="m14 4 6 6"/><path d="m5 15-2 4 4-2"/></svg></div>' +
             '<p class="center"></p>';
           body.querySelector("p").textContent = r.error;
         }

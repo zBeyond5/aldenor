@@ -556,7 +556,7 @@
         cadeados: locks };
     }
     function juiceLockSvg(fechado) {
-      var cor = fechado ? "#C9A66B" : "#8B93A1";
+      var cor = fechado ? "#E8C476" : "#8B93A1";
       var arco = fechado
         ? "M3.5 6V4.6a2.5 2.5 0 0 1 5 0V6"
         : "M3.5 6V4.6a2.5 2.5 0 0 1 4.9-.7";

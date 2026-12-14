@@ -286,25 +286,25 @@
     ];
     var DRAGON_B = [
       "................................",
-      "........HH..........HH..........",
-      ".QQ....HHH........HHH......QQ...",
-      ".QQQQ...HHHHHHHHHHHH....QQQQ....",
-      "..QQQQ..DDDDDDDDDDDD...QQQQ.....",
-      "...QQQQ.DDDDDDDDDDDD..QQQQ......",
-      "....QQQ.DDRRDDDDRRDD.QQQ........",
-      ".........DDKDDDDDDKDD...........",
-      ".........DWWDDDDDDWWD...........",
-      "..........DDDDDDDDDD............",
+      "........HH............HH........",
+      ".......HHH............HHH.......",
+      "......HHHDDDDDDDDDDDDDDHHH......",
+      ".....QQDDDDDDDDDDDDDDDDDDQQ.....",
+      "....QQQQDDDDDDDDDDDDDDDDQQQQ....",
+      "...QQQQQDDDDDDDDDDDDDDDDQQQQQ...",
+      "..QQQQQQDDDRRDDDDDDRRDDDQQQQQQ..",
+      ".QQQQQQQDDKDDDDDDDDKDDDQQQQQQQ..",
+      ".QQQQQQ.DDDDDDDDDDDDDD.QQQQQQ...",
+      "..QQQQ...DWWDDDDDDWWD...QQQQ....",
+      "...QQ.....DDDDDDDDDD.....QQ.....",
       ".........DDDCCCCCCDDD...........",
-      "........DDDDCCDDCCDDDD..........",
-      ".......DDDDDCCCCCCDDDDD.........",
-      ".......DDDD.CCDDCC.DDDD..ZZ.....",
-      "......DDDDD.CCCCCC.DDDDD.ZZZ....",
-      "......DDDD..CCCCCC..DDDD.ZZZ....",
-      ".........DDDCCCCCCDDD....ZZ.....",
-      ".........DDDDDDDDDDDD....Z......",
-      "........DDDDD..DDDDD............",
-      ".......HHHHH....HHHHH..........."
+      "........DDDDCCCCCCDDDD.....ZZ...",
+      ".......DDDDDDCCCCDDDDDD...ZZZZ..",
+      ".......DDDDDCCCCCCDDDDD..ZZZZ...",
+      ".......DDDDDDCCCCDDDDDD...ZZ....",
+      "........DDDCCCCCCDDD............",
+      ".......HHHHH....HHHHH...........",
+      "................................"
     ];
     var SCROLL_SPR = [
       "................",
@@ -471,6 +471,43 @@
       ]
     };
     var RARITY_GEM = ["#C7CDD6", "#93D69A", "#A9BCFF", "#D6ABFF", "#F2C063"];
+    /* Sistema único de ícones de interface (3.5 fatia 2): SVG
+       inline próprio, grade 24, traço 1.7 arredondado,
+       currentColor — mesmo peso em batalha e painéis. Ouro só
+       como acento raro via .ico-gold (moeda, intenção). Ícone
+       nunca carrega informação sozinho: sempre ao lado do texto.
+       Marcadores ◆/◇ (raridade/objetivo) e ●/○ (nível de
+       talento) são um sistema de marcas à parte, intencional. */
+    var ICO_PATHS = {
+      espada: '<path d="M5 19 17.5 6.5"/><path d="m14 4 6 6"/><path d="m5 15-2 4 4-2"/>',
+      escudo: '<path d="M12 3l7 2.5V11c0 4.5-3 8-7 10-4-2-7-5.5-7-10V5.5z"/><path d="M12 8v6"/>',
+      faisca: '<path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/>',
+      alerta: '<path d="M12 4 21 20H3z"/><path d="M12 10v4.5"/><path d="M12 17.2h.01"/>',
+      recuar: '<path d="M9 5 4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3"/>',
+      trocar: '<path d="M4 8h13"/><path d="m13 4 4 4-4 4"/><path d="M20 16H7"/><path d="m11 12-4 4 4 4"/>',
+      "chev-baixo": '<path d="m6 9 6 6 6-6"/>',
+      "chev-cima": '<path d="m6 15 6-6 6 6"/>',
+      "chev-dir": '<path d="m9 6 6 6-6 6"/>',
+      moeda: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>',
+      ancora: '<circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21"/><path d="M8.5 11h7"/><path d="M4 15c0 3.5 3.5 6 8 6s8-2.5 8-6"/><path d="M4 15l-1-3M4 15l3-1M20 15l1-3M20 15l-3-1"/>',
+      forja: '<path d="m13.5 4.5 6 6"/><path d="m10.5 7.5 6 6-2.5 2.5-6-6z"/><path d="m9.5 14.5-6 6"/>',
+      fechar: '<path d="M6 6l12 12M18 6 6 18"/>',
+      elmo: '<path d="M5 20v-6a7 7 0 0 1 14 0v6"/><path d="M5 16.5h14"/><path d="M9.5 12.5h5"/>',
+      livro: '<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+      mochila: '<path d="M6 21V9a6 6 0 0 1 12 0v12z"/><path d="M9.5 21v-5h5v5"/><path d="M9 9.5h6"/>',
+      torre: '<path d="M7 21V8M17 21V8"/><path d="M7 8V4h3v2.5h4V4h3v4"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21"/>',
+      estrela: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+      pergaminho: '<path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8"/><path d="M8 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z"/><path d="M8 4v16"/>',
+      ajustes: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+      ajuda: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.3 2.3c-.6.3-.9.8-.9 1.7"/><path d="M12 16.8h.01"/>'
+    };
+    function icoSvg(name, cls) {
+      return '<svg class="ico' + (cls ? " " + cls : "") +
+        '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ' +
+        'aria-hidden="true">' + (ICO_PATHS[name] || "") + "</svg>";
+    }
+
     /* Texto de sabor por slot (lore, não mecânica): o efeito real
        continua sendo os atributos + bônus do conjunto. */
     var SLOT_FLAVOR = {
