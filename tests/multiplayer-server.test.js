@@ -64,9 +64,10 @@ test("room: spawns, presença, rate limit, inválidos sem mutação/RNG, NPC, pi
   // Movimento + rate limit via relógio injetado + duplicado na janela
   const mv = { id: "mv1", actorId: "a", type: "explore.move", payload: { dx: 1, dy: 0 }, revision: s.revision };
   assert.equal(room.applyCommand(s, mv, 5000).ok, true); // a: (6,17), tile do companheiro (sem colisão)
+  s.players.a.moveBucket = { tokens: 0, at: 5050 }; // orçamento esgotado (M07.1)
   let before = frozen();
   const fast = room.applyCommand(s, { id: "mv2", actorId: "a", type: "explore.move", payload: { dx: 1, dy: 0 }, revision: s.revision }, 5050);
-  assert.equal(fast.ok, false); assert.match(fast.error, /rate limit/);
+  assert.equal(fast.ok, false); assert.match(fast.error, /orçamento/);
   assert.equal(frozen(), before); // rejeição sem mutação (RNG incluso)
   assert.equal(room.applyCommand(s, mv, 5050).duplicate, true);
   assert.equal(room.applyCommand(s, { ...mv, payload: { dx: -1, dy: 0 } }, 5200).ok, false);

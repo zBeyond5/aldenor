@@ -78,6 +78,12 @@ export class CampaignRoom {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
+    // Estado autoritativo em memória durante a vida ativa do DO
+    // (Missão 07.1): evita SELECT+JSON.parse a cada frame. O SQLite
+    // continua a fonte durável; cache só é atualizado APÓS persistir,
+    // e eviction/hibernação reconstrói do SQLite no próximo load().
+    this.stateCache = null;
+    this.timings = { loadMs: 0, persistMs: 0, transactMs: 0, samples: 0 };
     this.ipHits = new Map(); // complementar; o guard persistido manda
     ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS session (" +
@@ -89,9 +95,13 @@ export class CampaignRoom {
   }
 
   load() {
+    if (this.stateCache) return this.stateCache;
+    const t0 = Date.now();
     const row = [...this.ctx.storage.sql.exec(
       "SELECT state FROM session WHERE id='state'")][0];
-    return row ? room.normalizeState(JSON.parse(row.state)) : null;
+    this.timings.loadMs = Date.now() - t0;
+    this.stateCache = row ? room.normalizeState(JSON.parse(row.state)) : null;
+    return this.stateCache;
   }
 
   /**
@@ -101,6 +111,7 @@ export class CampaignRoom {
    * tabela é o índice auditável da mesma janela.
    */
   persist(state, now = Date.now(), newReceiptId = null) {
+    const t0 = Date.now();
     const sql = this.ctx.storage.sql;
     this.ctx.storage.transactionSync(() => {
       sql.exec(
@@ -121,6 +132,9 @@ export class CampaignRoom {
         "(SELECT command_id FROM receipts ORDER BY created_at DESC, revision DESC LIMIT ?)",
         now - room.RECEIPT_RETENTION_MS, room.RECEIPT_MIN_KEEP);
     });
+    this.stateCache = state; // só após a transação confirmar
+    this.timings.persistMs = Date.now() - t0;
+    this.timings.samples++;
   }
 
   /** Clone -> aplicar -> persistir -> confirmar (mesmo contrato do Node). */
@@ -410,8 +424,28 @@ export default {
       return json(env, request, 200, { ok: true, service: "aldenor-coop",
         protocolVersion: room.PROTOCOL_VERSION,
         environment: env?.ENVIRONMENT || "local",
-        worldDataDigest: WORLD_DATA_DIGEST });
+        worldDataDigest: WORLD_DATA_DIGEST,
+        colo: request.cf?.colo || null });
 
+    // Diagnóstico (Missão 07.1): echo WS sem campanha/credencial,
+    // para o laboratório medir RTT até a borda/Worker e o colo.
+    if (request.method === "GET" && url.pathname === "/diag") {
+      if (request.headers.get("upgrade") !== "websocket")
+        return json(env, request, 200, { ok: true, colo: request.cf?.colo || null,
+          country: request.cf?.country || null, serverNow: Date.now() });
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      server.accept();
+      server.addEventListener("message", (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (d && d.type === "ping")
+            server.send(JSON.stringify({ type: "pong", id: d.id ?? null,
+              colo: request.cf?.colo || null, serverNow: Date.now() }));
+        } catch { /* frame inválido: ignora */ }
+      });
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const declared = Number(request.headers.get("content-length") || 0);
     if (declared > MAX_BODY_BYTES)
       return json(env, request, 413, { ok: false, error: "payload grande" });

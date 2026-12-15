@@ -23,10 +23,17 @@ import {
   inventoryBorinUpgrade, talentSpend, claimPendingLoot, chooseCeremony,
   ngPlusBlockers, applyNgPlus, restoreCheckpoint, lootPools,
   grantLootDecision, mark, clearDialogue, clearAllDialogues,
+  respondQuestProposal, cancelQuestProposal,
 } from "./campaign.js";
 
 export const PROTOCOL_VERSION = 2; // v2 (Missão 05): convite único + session.*
-export const MOVE_RATE_MS = 100; // cadência mínima entre passos aceitos
+// Orçamento de movimento (Missão 07.1): token bucket por jogador.
+// Recarga na cadência canônica do solo (~150ms/passo) com rajada
+// limitada: jitter que comprime chegadas consome tokens acumulados
+// em vez de rejeitar; velocidade média nunca passa da canônica.
+export const MOVE_RATE_MS = 145;
+export const MOVE_BURST = 5;
+export const QUEST_PROPOSAL_TTL_MS = 10 * 60 * 1000;
 export const INVITE_TTL_MS = 15 * 60 * 1000;
 export const INVITE_MAX_ATTEMPTS = 5;      // tentativas erradas por janela
 export const INVITE_WINDOW_MS = 10 * 60 * 1000;
@@ -524,6 +531,10 @@ const SCHEMAS = {
     Number.isInteger(pl.dy) && Math.abs(pl.dx) + Math.abs(pl.dy) === 1 &&
     (pl.seq === undefined || (Number.isInteger(pl.seq) && pl.seq >= 1)),
   "dialogue.close": (pl) => pl === undefined || exactKeys(pl, []),
+  "quest.propose": (pl) => exactKeys(pl, ["npcId"]) && str(pl.npcId, 40),
+  "quest.respond": (pl) => exactKeys(pl, ["proposalId", "accept"]) &&
+    str(pl.proposalId, 80) && typeof pl.accept === "boolean",
+  "quest.cancel": (pl) => pl === undefined || exactKeys(pl, []),
   "travel.request": (pl) => exactKeys(pl, ["to"]) &&
     ["vila", "cripta", "costa", "minas", "coracao", "fortaleza"].includes(pl.to),
   "travel.confirm": (pl) => pl === undefined || exactKeys(pl, []),
@@ -565,12 +576,12 @@ const SCHEMAS = {
 };
 // Exigem exploração ativa (não lobby/pausa/encontro):
 const EXPLORE_COMMANDS = new Set(["explore.move", "travel.request", "travel.confirm",
-  "npc.interact", "explore.interact", "shop.buy", "shop.sell", "inventory.equip",
+  "npc.interact", "quest.propose", "explore.interact", "shop.buy", "shop.sell", "inventory.equip",
   "inventory.unequip", "inventory.use", "inventory.reroll",
   "inventory.upgradeRarity", "inventory.borinUpgrade", "talent.spend",
   "loot.claim", "ceremony.choose", "campaign.aperto", "ngplus.request",
   "ngplus.restore", "ngplus.confirm"]);
-const NEEDS_WORLD = new Set([...EXPLORE_COMMANDS, "explore.ping", "battle.choose", "battle.swap"]);
+const NEEDS_WORLD = new Set([...EXPLORE_COMMANDS, "explore.ping", "battle.choose", "battle.swap", "quest.respond", "quest.cancel"]);
 // Comandos de sessão (Missão 05): válidos no lobby; leave/presence
 // também em pausa (sair/voltar sem apagar identidade).
 const SESSION_COMMANDS = new Set(["session.start", "session.ready",
@@ -752,6 +763,29 @@ export function applyCommand(state, cmd, now = Date.now()) {
     }
     return finish();
   }
+  if (cmd.type === "quest.propose") {
+    const npc = npcsOfRegion(world.region, WORLD).find((n) => n.id === pl.npcId);
+    if (!npc) return err("NPC inexistente nesta região");
+    if (manhattan(player.pos, npc) > 1) return err("longe demais do NPC");
+    const r = interactNpc(state, player, npc, "aceitar", events);
+    if (r.error) return err(r.error);
+    if (!world.questProposal) return err("nenhuma missão coletiva em oferta neste NPC agora");
+    if (!world.questProposal.expiresAt)
+      world.questProposal.expiresAt = now + QUEST_PROPOSAL_TTL_MS;
+    const own = world.dialogues?.[player.id];
+    if (own) own.revision = nextRevision;
+    return finish();
+  }
+  if (cmd.type === "quest.respond") {
+    const r = respondQuestProposal(state, player, pl.proposalId, pl.accept, events, now);
+    if (r.error && !r.expired) return err(r.error);
+    return finish();
+  }
+  if (cmd.type === "quest.cancel") {
+    const r = cancelQuestProposal(state, player, events);
+    if (r.error) return err(r.error);
+    return finish();
+  }
   if (cmd.type === "dialogue.close") {
     clearDialogue(state, player.id);
     events.push({ type: "npc.dialogue.closed", playerId: player.id });
@@ -775,6 +809,8 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (manhattan(player.pos, npc) > 1) return err("longe demais do NPC");
     const r = interactNpc(state, player, npc, pl.choice, events);
     if (r.error) return err(r.error);
+    if (world.questProposal && !world.questProposal.expiresAt)
+      world.questProposal.expiresAt = now + QUEST_PROPOSAL_TTL_MS;
     const own = world.dialogues?.[player.id];
     if (own) own.revision = nextRevision;
     events.push({ type: "npc.dialogue", playerId: player.id,
@@ -901,8 +937,14 @@ export function applyCommand(state, cmd, now = Date.now()) {
   if (cmd.type === "explore.move") {
     const nx = player.pos.x + pl.dx, ny = player.pos.y + pl.dy;
     if (isBlocked(state, nx, ny)) return err("caminho bloqueado");
-    if (player.lastMoveAt !== null && now - player.lastMoveAt < MOVE_RATE_MS)
-      return err("movimento rápido demais (rate limit " + MOVE_RATE_MS + "ms)");
+    const bucket = player.moveBucket || { tokens: MOVE_BURST, at: now };
+    bucket.tokens = Math.min(MOVE_BURST,
+      bucket.tokens + Math.max(0, now - bucket.at) / MOVE_RATE_MS);
+    bucket.at = now;
+    if (bucket.tokens < 1)
+      return err("movimento rápido demais (orçamento de passos)");
+    bucket.tokens -= 1;
+    player.moveBucket = bucket;
     if (Number.isInteger(pl.seq)) player.moveSeq = pl.seq;
     player.pos = { x: nx, y: ny };
     player.dir = pl.dx < 0 ? "left" : pl.dx > 0 ? "right" : pl.dy < 0 ? "up" : "down";

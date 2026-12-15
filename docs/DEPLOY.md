@@ -253,3 +253,36 @@ frame seguinte acorda com attachment intacto). Só então staging.
   Pages anterior; estado SQLite compatível (dialogues/moveSeq são
   aditivos; normalizeState migra diálogo global antigo).
 - Validação automatizada ≠ humana: missão fecha após novo playtest.
+
+## Missão 07.1 — latência e aceite remoto de quests (PARTIAL)
+
+- Causa-raiz do atraso percebido: rate limit de chegada (100ms) +
+  envio a cada 105ms + fila 6/3 em trânsito; sob jitter, chegadas
+  comprimidas eram rejeitadas e o cliente descartava toda a previsão
+  (snap-back). Simulação (envios 150ms, jitter ±40% do RTT):
+  rejeições/200 passos antigo→novo: RTT100 8→0, 200 45→0, 300 59→0,
+  500 77→0.
+- Correções: orçamento de passos no servidor (token bucket, recarga
+  145ms, rajada 5 — média nunca passa da cadência canônica), cliente
+  envia já com fila/em-trânsito dimensionados pelo RTT medido e
+  retry do mesmo seq sem descartar previsão, estado do DO em memória
+  durante a vida ativa (SQLite segue fonte durável; cache só após
+  persistir), moveSeq inicializado do snapshot na recuperação.
+- Aceite remoto de quests: aceitar junto ao NPC cria proposta
+  (quest.propose via diálogo); parceiro responde de qualquer posição
+  (quest.respond Aceitar/Recusar no painel, consultável no snapshot,
+  expira em 10min, quest.cancel pelo proponente). Entregas/recompensas
+  não mudaram; ativação coletiva só após confirmação dos dois.
+- Laboratório: abrir o staging com `?lab=1` — mede RTT HTTP/WS
+  (/diag no Worker, echo sem credencial), jitter, p50/p95/p99, colo,
+  FPS e EMA do movimento; relatório copiável sem credenciais.
+- Placement medido daqui (VM via proxy US): colo de borda LAX,
+  /health ~290–380ms, contrato remoto p50 ~180ms. Isso NÃO prova a
+  localização do Durable Object nem o RTT de um celular no Brasil —
+  medir com o laboratório nos aparelhos dos jogadores. Location
+  hints são sugestões e "sam" pode cair na América do Norte; sem
+  evidência de ganho, nenhum hint foi aplicado. Alternativas
+  (Node regional/Oracle/WebRTC) ficam como decisão fundamentada
+  após a medição nos aparelhos, sem migração nem contratação.
+- Staging redeployado (Worker + Pages) e contrato remoto 13/13.
+  Classificação PARTIAL até o playtest humano confirmar fluidez.

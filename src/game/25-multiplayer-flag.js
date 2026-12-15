@@ -76,7 +76,7 @@
         invite: null, inviteExpiresAt: null,
         snapshot: null, revision: -1,
         pendingMove: false, queuedMove: null, cmdSeq: 0, moveSeq: 0,
-        pendingMoves: [], wsReady: false, wsPending: {}, lastKnownAt: 0, syncCache: {},
+        pendingMoves: [], rttMs: 200, wsReady: false, wsPending: {}, lastKnownAt: 0, syncCache: {},
         partner: null, partnerVis: null, localPing: null,
         sseAbort: null, sseRetryMs: 1500, leaving: false,
         transportGen: 0, ws: null,
@@ -458,6 +458,10 @@
         events.forEach(function (e) {
           if (e.type === "session.started")
             setStatus("A aventura começou — boa jornada, Companheiros do Amanhecer.", "ok");
+          if (e.type === "quest.proposed" && e.proposal && e.proposal.proposedBy !== coop.playerId)
+            setStatus("Seu companheiro propôs uma missão — aceite de onde estiver.", "ok");
+          if (e.type === "quest.proposal_refused")
+            setStatus("Proposta de missão recusada; nada foi bloqueado.", "");
           if (e.type === "quest.accepted")
             setStatus("Missão compartilhada aceita pela dupla.", "ok");
           if (e.type === "quest.completed")
@@ -530,10 +534,12 @@
           // pendentes = posição prevista; divergência corrige sem
           // voltar atrás a cada confirmação.
           if (regionChanged || phase() === "encounter") coop.pendingMoves = [];
-          if (typeof mine.moveSeq === "number")
+          if (typeof mine.moveSeq === "number") {
+            if (coop.moveSeq < mine.moveSeq) coop.moveSeq = mine.moveSeq;
             coop.pendingMoves = coop.pendingMoves.filter(function (m) {
               return m.seq > mine.moveSeq;
             });
+          }
           var predX = mine.pos.x, predY = mine.pos.y;
           coop.pendingMoves.forEach(function (m) { predX += m.dx; predY += m.dy; });
           var dx = predX - S.px, dy = predY - S.py;
@@ -728,7 +734,7 @@
           return;
         }
         if (phase() === "encounter") return;
-        if (coop.pendingMoves.length >= 6) return; // backpressure
+        if (coop.pendingMoves.length >= Math.min(16, Math.max(6, Math.ceil(coop.rttMs / 150) + 5))) return; // backpressure dimensionado por RTT
         var nx = S.px + dx, ny = S.py + dy;
         if (isBlocked(nx, ny)) { syncActionButton(); return; }
         var fromX = S.px, fromY = S.py;
@@ -739,34 +745,41 @@
         pumpMoves();
       };
       function pumpMoves() {
+        // Missão 07.1: envia já (sem cadência artificial de 105ms);
+        // em trânsito dimensionado pelo RTT medido. O servidor tem
+        // orçamento de passos (token bucket) que absorve jitter.
+        var cap = Math.min(12, Math.max(4, Math.ceil(coop.rttMs / 150) + 3));
         var inFlight = coop.pendingMoves.filter(function (m) { return m.sent; }).length;
-        var next = coop.pendingMoves.find(function (m) { return !m.sent; });
-        if (!next || inFlight >= 3) return;
-        var wait = Math.max(0, 105 - (Date.now() - (coop.lastMoveSentAt || 0)));
-        if (wait) { setTimeout(pumpMoves, wait); return; }
-        next.sent = true;
-        coop.lastMoveSentAt = Date.now();
-        command("explore.move", { dx: next.dx, dy: next.dy, seq: next.seq })
-          .then(function (r) {
-            if (r.ok) {
-              coop.pendingMoves = coop.pendingMoves.filter(function (m) {
-                return m.seq > next.seq;
-              });
-            } else {
-              // Rejeição: descarta esta e as posteriores previstas e
-              // reconcilia com o confirmado do servidor.
-              coop.pendingMoves = coop.pendingMoves.filter(function (m) {
-                return m.seq < next.seq;
-              });
-              if (r.error && !/rápido demais/.test(r.error)) setStatus(r.error, "err");
-              refreshSnapshot();
-            }
-            pumpMoves();
-          }).catch(function () {
-            next.sent = false;
-            setStatus("Servidor cooperativo indisponível.", "err");
-          });
-        pumpMoves();
+        coop.pendingMoves.forEach(function (next) {
+          if (next.sent || inFlight >= cap) return;
+          inFlight++; next.sent = true;
+          var t0 = performance.now();
+          command("explore.move", { dx: next.dx, dy: next.dy, seq: next.seq })
+            .then(function (r) {
+              var dt = performance.now() - t0;
+              coop.rttMs = coop.rttMs * 0.8 + dt * 0.2;
+              if (r.ok) {
+                coop.pendingMoves = coop.pendingMoves.filter(function (m) {
+                  return m.seq > next.seq;
+                });
+              } else if (/orçamento|rápido demais/.test(r.error || "") &&
+                  (next.attempts = (next.attempts || 0) + 1) < 20) {
+                next.sent = false; // jitter: tenta de novo, sem snap-back
+                setTimeout(pumpMoves, 160);
+                return;
+              } else {
+                coop.pendingMoves = coop.pendingMoves.filter(function (m) {
+                  return m.seq < next.seq;
+                });
+                if (r.error) setStatus(r.error, "err");
+                refreshSnapshot();
+              }
+              pumpMoves();
+            }).catch(function () {
+              next.sent = false;
+              setStatus("Servidor cooperativo indisponível.", "err");
+            });
+        });
       }
       var soloInteract = interact;
       interact = function () {
@@ -1749,6 +1762,19 @@
           }
         }
       }
+      function questProposalHtml(snap) {
+        var qp = snap && snap.world && snap.world.questProposal;
+        if (!qp) return "";
+        if (qp.proposedBy === coop.playerId)
+          return '<div class="log">◆ Missão proposta: <b>' + esc(qp.name) +
+            '</b> — aguardando seu companheiro aceitar de onde estiver. ' +
+            '<button class="act-btn alt" type="button" data-coop-panel="quest-cancel">Cancelar proposta</button></div>';
+        return '<div class="log">◆ <b>' + esc(qp.proposedByName || "Companheiro") +
+          '</b> propôs: <b>' + esc(qp.name) + '</b> — ' + esc(qp.objective || "") +
+          '<div class="actions dialog-actions">' +
+          '<button class="act-btn gold" type="button" data-coop-panel="quest-accept">ACEITAR MISSÃO</button>' +
+          '<button class="act-btn alt" type="button" data-coop-panel="quest-refuse">Recusar</button></div></div>';
+      }
       function panelKey() {
         var snap = coop.snapshot || {};
         var world = snap.world || {};
@@ -1760,6 +1786,7 @@
         if (MENU_MODES[S.mode] || S.mode === "dialog" || S.mode === "shop")
           return "menu:" + S.mode + ":" + coop.revision;
         return "explore:" + phase() + ":" + coop.status.msg + ":" +
+          (world.questProposal ? world.questProposal.id : "") + ":" +
           (world.travel ? "travel" + coop.revision : "") + ":" +
           (coop.partner ? coop.partner.hp + "/" + coop.partner.connected : "");
       }
@@ -1828,7 +1855,7 @@
               ? "Pausado: aguardando o companheiro reconectar."
               : "Explorando " + (REGION_LABEL[world.region] || world.region || "") +
                 (coop.partner ? " com " + coop.partner.name + "." : "."))) + "</div>" +
-          travelHtml(snap) +
+          travelHtml(snap) + questProposalHtml(snap) +
           '<div class="actions explore-actions">' +
           '<button class="act-btn alt" type="button" data-coop-panel="use" data-item="pocao"' +
           (!mine || mine.potions <= 0 || mine.hp >= mine.maxHp ? " disabled" : "") +
@@ -1856,6 +1883,13 @@
             .then(function (r) {
               if (!r.ok && r.error) setStatus(r.error, "err");
             }).catch(serverDown);
+        } else if (act === "quest-accept" || act === "quest-refuse") {
+          var qp = coop.snapshot && coop.snapshot.world && coop.snapshot.world.questProposal;
+          if (qp) command("quest.respond", { proposalId: qp.id, accept: act === "quest-accept" })
+            .then(function (r) { if (!r.ok && r.error) setStatus(r.error, "err"); })
+            .catch(serverDown);
+        } else if (act === "quest-cancel") {
+          command("quest.cancel", {}).catch(serverDown);
         } else if (act === "dialogue-close") {
           coopDrawerAction("dialogue-close");
         } else if (act === "close-menu") {
@@ -2692,8 +2726,78 @@
       };
 
       /* ---------- início ---------- */
+
+      /* Laboratório de latência (Missão 07.1): ?lab=1, fora do HUD.
+       * Mede RTT HTTP/WS até o backend real, jitter, p50/p95/p99,
+       * colo e FPS; relatório copiável sem credenciais. */
+      function initLatencyLab() {
+        if (!/[?&]lab=1/.test(location.search)) return;
+        var box = document.createElement("div");
+        box.style.cssText = "position:fixed;inset:auto 8px 8px 8px;z-index:9999;background:#14100bcc;color:#f3e9d2;border:1px solid #8a6d3b;border-radius:10px;padding:10px;font:13px monospace";
+        box.innerHTML = '<b>Laboratório de latência</b> <button id="labRun" type="button">Medir</button>' +
+          '<button id="labCopy" type="button">Copiar relatório</button><pre id="labOut" style="white-space:pre-wrap;max-height:40vh;overflow:auto"></pre>';
+        document.body.appendChild(box);
+        var pct = function (a, q) { if (!a.length) return null;
+          var b = a.slice().sort(function (x, y) { return x - y; });
+          return Math.round(b[Math.min(b.length - 1, Math.floor(q * b.length))]); };
+        box.querySelector("#labCopy").onclick = function () {
+          var t = box.querySelector("#labOut").textContent;
+          if (navigator.clipboard) navigator.clipboard.writeText(t);
+        };
+        box.querySelector("#labRun").onclick = function () {
+          var out = box.querySelector("#labOut"); out.textContent = "medindo…";
+          var http = [], colo = null, frames = 0, f0 = performance.now();
+          var raf = function () { frames++;
+            if (performance.now() - f0 < 2000) requestAnimationFrame(raf); };
+          requestAnimationFrame(raf);
+          var chain = Promise.resolve();
+          for (var i = 0; i < 15; i++) chain = chain.then(function () {
+            var t = performance.now();
+            return fetch(base + "/health").then(function (r) { return r.json(); })
+              .then(function (h) { http.push(performance.now() - t); colo = h.colo || colo; })
+              .catch(function () {});
+          });
+          chain.then(function () {
+            return new Promise(function (resolve) {
+              var wsRtt = [], sent = {}, n = 0, ws;
+              try { ws = new WebSocket(base.replace(/^http/, "ws") + "/diag"); }
+              catch (e) { return resolve({ wsRtt: wsRtt }); }
+              var timer = setTimeout(function () { try { ws.close(); } catch (e) {} resolve({ wsRtt: wsRtt }); }, 8000);
+              ws.onopen = function () {
+                var send = function () { if (n >= 20) return;
+                  sent[n] = performance.now();
+                  ws.send(JSON.stringify({ type: "ping", id: n })); n++; };
+                send();
+                ws.onmessage = function (ev) {
+                  var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+                  if (d.type === "pong" && sent[d.id] !== undefined) {
+                    wsRtt.push(performance.now() - sent[d.id]);
+                    colo = d.colo || colo;
+                    if (wsRtt.length >= 20) { clearTimeout(timer); ws.close(); resolve({ wsRtt: wsRtt }); }
+                    else send();
+                  }
+                };
+              };
+              ws.onerror = function () { clearTimeout(timer); resolve({ wsRtt: wsRtt }); };
+            });
+          }).then(function (r) {
+            var jit = function (a) { if (a.length < 2) return null;
+              var d = []; for (var i = 1; i < a.length; i++) d.push(Math.abs(a[i] - a[i-1]));
+              return pct(d, 0.95); };
+            out.textContent = [
+              "Aldenor lab latência " + new Date().toISOString(),
+              "ambiente=" + BUILD.environment + " endpoint=" + base + " colo=" + (colo || "?"),
+              "HTTP /health n=" + http.length + " p50=" + pct(http,.5) + "ms p95=" + pct(http,.95) + "ms p99=" + pct(http,.99) + "ms jitterP95=" + jit(http) + "ms",
+              "WS /diag n=" + r.wsRtt.length + " p50=" + pct(r.wsRtt,.5) + "ms p95=" + pct(r.wsRtt,.95) + "ms p99=" + pct(r.wsRtt,.99) + "ms jitterP95=" + jit(r.wsRtt) + "ms",
+              "FPS(2s)=" + Math.round(frames / 2) + " RTTmovimentoEMA=" + Math.round(coop.rttMs) + "ms fila=" + coop.pendingMoves.length,
+              "UA=" + navigator.userAgent
+            ].join("\n");
+          });
+        };
+      }
       function initCoop() {
         buildInGameUi();
+        initLatencyLab();
         var q = new URLSearchParams(location.search);
         var convite = q.get("convite") || q.get("invite");
         if (convite) coop.inviteDraft = inviteFromText(convite);

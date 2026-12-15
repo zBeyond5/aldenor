@@ -100,6 +100,10 @@ test("diálogo/missão: efeito uma vez por destinatário, retry sem duplicar", (
   const accept = { id: "accept-1", actorId: "a", type: "npc.interact",
     payload: { npcId: "anciao", choice: "aceitar" }, revision: s.revision };
   assert.equal(room.applyCommand(s, accept, now += 200).ok, true);
+  // M07.1: aceitar cria proposta; parceiro confirma remotamente.
+  assert.ok(s.world.questProposal);
+  assert.equal(cmd(s, "b", "quest.respond",
+    { proposalId: s.world.questProposal.id, accept: true }).ok, true);
   assert.equal(s.players.a.potions, 4);
   assert.equal(s.players.b.potions, 4); // uma vez por destinatário
   const dup = room.applyCommand(s, accept, now += 200);

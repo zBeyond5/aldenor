@@ -146,8 +146,13 @@ const goNear = (s, actor, x, y, label) => goTo(s, actor, adjacent(x, y), label);
 
 function npc(s, actor, npcId, x, y, choice) {
   goNear(s, actor, x, y, npcId);
-  return must(s, actor, "npc.interact",
+  const r = must(s, actor, "npc.interact",
     { npcId, ...(choice ? { choice } : {}) }, "npc " + npcId);
+  // Aceite remoto (M07.1): parceiro confirma a proposta de onde estiver.
+  const qp = s.world.questProposal;
+  if (qp) must(s, actor === "a" ? "b" : "a", "quest.respond",
+    { proposalId: qp.id, accept: true }, "quest.respond " + qp.questId);
+  return r;
 }
 function point(s, actor, targetId, x, y, index) {
   goNear(s, actor, x, y, targetId);
