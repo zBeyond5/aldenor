@@ -55,8 +55,10 @@ test("expiração proativa: comando seguinte limpa proposta vencida", () => {
 
 test("cliente: card em todos os modos + badge + status visível em explore", () => {
   const src = readFileSync(new URL("../src/game/25-multiplayer-flag.js", import.meta.url), "utf8");
-  const renders = src.split("questProposalHtml(snap)").length - 1;
-  assert.ok(renders >= 4, "card em drawer/diálogo/menu/explore: " + renders);
+  // Playtest 2026-12-14: card dentro do #panel era invisível em
+  // exploração retrato (display:none). Superfície é o banner fixo.
+  assert.match(src, /coop-quest-banner/);
+  assert.match(src, /renderQuestBanner/);
   assert.match(src, /◆ missão/); // badge no chip
   assert.match(src, /quest\.proposal_expired/);
   // DOM do chip só recria quando o HTML muda (sem churn por snapshot)

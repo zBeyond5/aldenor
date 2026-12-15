@@ -127,7 +127,9 @@ export class CampaignRoom {
           newReceiptId, r.fingerprint, JSON.stringify(r.result),
           r.result.revision, r.createdAt || now);
       }
-      sql.exec(
+      // Poda só quando entra recibo novo: passos de movimento não
+      // geram recibo e não devem pagar o DELETE a cada frame.
+      if (newReceiptId) sql.exec(
         "DELETE FROM receipts WHERE created_at < ? AND command_id NOT IN " +
         "(SELECT command_id FROM receipts ORDER BY created_at DESC, revision DESC LIMIT ?)",
         now - room.RECEIPT_RETENTION_MS, room.RECEIPT_MIN_KEEP);

@@ -286,3 +286,29 @@ frame seguinte acorda com attachment intacto). Só então staging.
   após a medição nos aparelhos, sem migração nem contratação.
 - Staging redeployado (Worker + Pages) e contrato remoto 13/13.
   Classificação PARTIAL até o playtest humano confirmar fluidez.
+
+## Playtest 2026-12-14 22:01 — quest travada + texto nítido (PARTIAL)
+
+- Causa-raiz: em retrato o `#panel` de exploração é `display:none`
+  (3.5); o card Aceitar/Recusar da proposta vivia dentro dele —
+  existia no HTML, invisível para o parceiro distante. Propositor
+  ficava preso no diálogo "Avisei seu companheiro".
+- Correções: banner fixo da proposta fora do painel (visível em
+  qualquer modo até responder/expirar), propor fecha o diálogo do
+  propositor, FECHAR fecha na tela sem esperar RTT e não reabre por
+  snapshot velho, migração limpa diálogo obsoleto de campanha já
+  travada mantendo a proposta respondível.
+- Latência: interpolação do parceiro com amostras datadas (buffer
+  70 ms + extrapolação máx. 120 ms), heartbeat WS 15 s com RTT
+  medido, poda de recibos só com recibo novo.
+- Texto do Canvas: nome/seta do companheiro, ping e números da
+  exploração desenhados após o blit na resolução do backing; DPR
+  de retrato até 2. Sprites seguem pixel art.
+- Validação: 161/161 testes, typecheck, 15/15 smokes, contrato
+  remoto 13/13, E2E dois contextos (aceite de longe pelo banner).
+  PARTIAL até o playtest humano confirmar.
+- Deploy do frontend staging: branch de produção do projeto Pages é
+  `staging` (`wrangler pages deploy dist --project-name
+  aldenor-staging --branch staging`). Deploys Preview em outra
+  branch NÃO atualizam https://aldenor-staging.pages.dev — foi o
+  que aconteceu nas rodadas anteriores a esta.

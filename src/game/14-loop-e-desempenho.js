@@ -337,6 +337,29 @@
         ctx.drawImage(worldCanvas,
           1 + (CAM.x - CAM.rx), 1 + (CAM.y - CAM.ry), vw, vh,
           0, destY, canvas.width, destH);
+        /* Textos/marcadores nítidos sobre o blit (resolução do
+           backing, não da grade de pixels do mundo). */
+        var hsx = canvas.width / vw, hsy = destH / vh;
+        if (hiTexts.length) {
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.lineJoin = "round";
+          for (var hi = 0; hi < hiTexts.length; hi++) {
+            var ht = hiTexts[hi];
+            ctx.globalAlpha = ht.alpha;
+            ctx.font = "bold " + Math.round(ht.size * hsx) + "px " + ht.font;
+            ctx.lineWidth = Math.max(2, ht.size * hsx / 6);
+            ctx.strokeStyle = "rgba(0,0,0,.85)";
+            var hx = (ht.x - CAM.x) * hsx, hy = destY + (ht.y - CAM.y) * hsy;
+            ctx.strokeText(ht.txt, hx, hy);
+            ctx.fillStyle = ht.fill;
+            ctx.fillText(ht.txt, hx, hy);
+          }
+          ctx.globalAlpha = 1;
+          hiTexts.length = 0;
+        }
+        var coopHi = window.__ALDENOR_COOP__;
+        if (coopHi && coopHi.drawHiOverlay)
+          coopHi.drawHiOverlay(performance.now(), hsx, hsy, destY);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       drawBattleTransition(); // véu de entrada/saída sobre a cena

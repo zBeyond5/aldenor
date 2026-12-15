@@ -35,6 +35,13 @@
       large:   { trauma: 0.85, hitStop: 125, window: 300 }
     };
     var MAX_PARTICLES = 240, MAX_NUMBERS = 12, MAX_PROJECTILES = 4;
+    /* Textos da exploração em alta resolução: o mundo é desenhado
+       num offscreen pequeno (vista ~195px) e ampliado sem
+       suavização — texto ali sai em baixa resolução (playtest
+       2026-12-14). Números/nomes/setas são enfileirados em
+       coordenadas de mundo e desenhados DEPOIS do blit, na
+       resolução do backing; sprites continuam pixel art. */
+    var hiTexts = [];
     var FX = {
       trauma: 0, hitStopStart: 0, hitStopUntil: 0,
       shakeX: 0, shakeY: 0, shakeStart: 0, shakeEnd: 0, shakeGain0: 0,
@@ -562,6 +569,12 @@
         ctx.globalAlpha = Math.max(0, a);
         var size = (n.crit ? 16
           : n.kind === "level" ? 18 : n.kind === "info" ? 14 : 12) * nk;
+        if (scene === "explore") {
+          hiTexts.push({ txt: n.crit ? "CRÍT " + n.text : n.text, x: n.x, y: y,
+            size: size / 2, fill: NUMBER_COLORS[n.kind] || "#FFF1D0",
+            alpha: Math.max(0, a), font: "'VT323', monospace" });
+          continue;
+        }
         ctx.font = "bold " + size + "px 'VT323', monospace";
         ctx.lineWidth = Math.max(1, Math.round(nk));
         ctx.strokeStyle = "rgba(0,0,0,.85)";

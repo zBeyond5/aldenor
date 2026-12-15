@@ -2528,6 +2528,23 @@
       .coop-drawer .coop-list { display: grid; gap: 6px; margin: 8px 0; }
       .coop-drawer .coop-list .coop-btn { text-align: left; text-transform: none; letter-spacing: .02em; font-family: var(--font-body); font-weight: 700; }
       .coop-drawer select.coop-input { min-height: 46px; }
+      /* Banner da proposta de missão: visível em qualquer modo
+         (o painel de exploração é oculto em retrato) */
+      .coop-quest-banner {
+        position: fixed; z-index: 62; left: 50%; transform: translateX(-50%);
+        bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+        width: min(420px, calc(100vw - 16px));
+        background: linear-gradient(180deg, rgba(36,51,63,.97), rgba(23,33,43,.97));
+        color: #E9D9B6; border: 1px solid rgba(201,166,107,.8); border-radius: 12px;
+        box-shadow: 0 10px 28px #00000066; padding: 10px 12px;
+        font-family: var(--font-body); font-size: 15px; line-height: 1.35;
+      }
+      .coop-quest-banner .log { max-height: none; }
+      .coop-quest-banner .actions { display: flex; gap: 8px; margin-top: 8px; }
+      .coop-quest-banner .act-btn { flex: 1 1 0; min-height: 48px; }
+      @media (max-width: 759px) and (orientation: portrait) {
+        .coop-quest-banner { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
+      }
       /* Batalha coop na folha de comandos (arena Canvas de sempre) */
       .coop-battle-head {
         display: flex; align-items: center; gap: 8px; flex-wrap: wrap;

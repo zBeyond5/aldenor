@@ -325,6 +325,17 @@ export function normalizeCampaign(state) {
   if (w.dialogue && !w.dialogue.startedBy) w.dialogue = null;
   if (w.questProposal && (!w.questProposal.id || !w.questProposal.questId ||
       !state.players?.[w.questProposal.proposedBy])) w.questProposal = null;
+  // Playtest 2026-12-14: propositor ficava preso no diálogo "Avisei
+  // seu companheiro" enquanto a proposta esperava. Campanha já
+  // travada recupera: diálogo sem escolhas do propositor some, a
+  // proposta continua viva e respondível pelo banner.
+  if (w.questProposal) {
+    const pd = w.dialogues[w.questProposal.proposedBy];
+    if (pd && !(pd.choices && pd.choices.length)) {
+      delete w.dialogues[w.questProposal.proposedBy];
+      if (w.dialogue?.startedBy === w.questProposal.proposedBy) w.dialogue = null;
+    }
+  }
   if (!w.doisDeTres || typeof w.doisDeTres !== "object")
     w.doisDeTres = { done: !!w.flags.capitulo2Concluido, balsamoPending: {} };
   if (!w.doisDeTres.balsamoPending) w.doisDeTres.balsamoPending = {};
@@ -621,13 +632,17 @@ export function respondQuestProposal(state, player, proposalId, accept, events, 
   }
   if (cur.proposedBy === player.id)
     return { error: "quem propôs não responde: aguardando o companheiro" };
-  if (!accept) { state.world.questProposal = null;
+  const clearNpcDialogues = () => {
+    for (const [pid, d] of Object.entries(state.world.dialogues || {}))
+      if (d && d.npcId === cur.npcId) clearDialogue(state, pid);
+  };
+  if (!accept) { state.world.questProposal = null; clearNpcDialogues();
     events.push({ type: "quest.proposal_refused", proposalId, quest: cur.questId, by: player.id });
     return { ok: true, refused: true };
   }
   if (!activateQuest(state, cur.questId, events))
     return { error: "missão não está mais disponível" }; // proposta preservada
-  state.world.questProposal = null;
+  state.world.questProposal = null; clearNpcDialogues();
   events.push({ type: "quest.proposal_accepted", proposalId, quest: cur.questId, by: player.id });
   return { ok: true, accepted: true };
 }
@@ -636,6 +651,8 @@ export function cancelQuestProposal(state, player, events) {
   if (!cur) return { error: "nenhuma proposta pendente" };
   if (cur.proposedBy !== player.id) return { error: "só quem propôs cancela (o parceiro pode recusar)" };
   state.world.questProposal = null;
+  for (const [pid, d] of Object.entries(state.world.dialogues || {}))
+    if (d && d.npcId === cur.npcId) clearDialogue(state, pid);
   events.push({ type: "quest.proposal_cancelled", proposalId: cur.id, quest: cur.questId });
   return { ok: true };
 }
@@ -712,7 +729,7 @@ export function interactNpc(state, actor, npc, choice, events) {
     }
     if (!w.flags.questMain) {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "principal", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "principal", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "principal", events);
         return dlg(dialogLines(["anciao.oferta.1", "anciao.oferta.2", "anciao.oferta.3", "anciao.oferta.4"]));
       }
@@ -726,7 +743,7 @@ export function interactNpc(state, actor, npc, choice, events) {
   if (npc.id === "lia") {
     if (q.slimes === "none") {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "slimes", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "slimes", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "slimes", events);
         return dlg(dialogLines(["lia.oferta.1", "lia.oferta.2"]));
       }
@@ -749,7 +766,7 @@ export function interactNpc(state, actor, npc, choice, events) {
     events.push({ type: "npc.healed", npcId: "mira", playerId: actor.id });
     if (q.shrooms === "none") {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "shrooms", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "shrooms", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "shrooms", events);
         return dlg(dialogLines(["mira.base.1", "mira.oferta.1"]));
       }
@@ -771,7 +788,7 @@ export function interactNpc(state, actor, npc, choice, events) {
   if (npc.id === "borin") {
     if (q.goblins === "none") {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "goblins", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "goblins", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "goblins", events);
         return dlg(dialogLines(["borin.base.1", "borin.oferta.1"]));
       }
@@ -814,7 +831,7 @@ export function interactNpc(state, actor, npc, choice, events) {
       });
       events.push({ type: "quest.completed", quest: "o_farol_apagado" });
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "a_rainha_do_farol", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "a_rainha_do_farol", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "a_rainha_do_farol", events);
       }
       return dlg([line(npc.name, choice === "aceitar"
@@ -823,7 +840,7 @@ export function interactNpc(state, actor, npc, choice, events) {
     }
     if (q.o_farol_apagado === "done" && q.a_rainha_do_farol !== "active") {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "a_rainha_do_farol", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "a_rainha_do_farol", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "a_rainha_do_farol", events);
         return dlg([line(npc.name, "Subam a escada e tragam o Fragmento da Maré.")]);
       }
@@ -841,7 +858,7 @@ export function interactNpc(state, actor, npc, choice, events) {
         : SOLO.costaClassLine[actor.classId])]);
     }
     if (choice === "aceitar") {
-      const _qp = proposeQuest(state, actor, npc, "o_farol_apagado", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+      const _qp = proposeQuest(state, actor, npc, "o_farol_apagado", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "o_farol_apagado", events);
       return dlg([line(npc.name, "Limpem os ninhos dos destroços e das ruínas.")]);
     }
@@ -872,7 +889,7 @@ export function interactNpc(state, actor, npc, choice, events) {
     }
     if (q.destrocos_de_familia === "none") {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "destrocos_de_familia", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "destrocos_de_familia", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "destrocos_de_familia", events);
         return dlg([line(npc.name, "Meu baú ficou num casco na praia. Procurem os pertences em pano azul.")]);
       }
@@ -921,7 +938,7 @@ export function interactNpc(state, actor, npc, choice, events) {
       });
       events.push({ type: "quest.completed", quest: "fumaca_nas_montanhas" });
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "o_coracao_da_mina", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "o_coracao_da_mina", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "o_coracao_da_mina", events);
       }
       return dlg([line(npc.name, choice === "aceitar"
@@ -940,7 +957,7 @@ export function interactNpc(state, actor, npc, choice, events) {
     }
     if (q.fumaca_nas_montanhas === "none") {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "fumaca_nas_montanhas", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "fumaca_nas_montanhas", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "fumaca_nas_montanhas", events);
         return dlg([line(npc.name, "Levem meu mapa. A galeria da fumaça, a leste, está aberta.")]);
       }
@@ -949,7 +966,7 @@ export function interactNpc(state, actor, npc, choice, events) {
     }
     if (q.fumaca_nas_montanhas === "done" && q.o_coracao_da_mina === "none") {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "o_coracao_da_mina", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "o_coracao_da_mina", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "o_coracao_da_mina", events);
         return dlg([line(npc.name, "Sigam o mapa até a forja cega.")]);
       }
@@ -958,7 +975,7 @@ export function interactNpc(state, actor, npc, choice, events) {
     if ((q.fumaca_nas_montanhas === "active" || q.fumaca_nas_montanhas === "done") &&
         q.o_bau_do_capataz === "none") {
       if (choice === "aceitar") {
-        const _qp = proposeQuest(state, actor, npc, "o_bau_do_capataz", events); if (_qp) return dlg([line(npc.name, "Avisei seu companheiro: ele pode aceitar de onde estiver, sem vir até aqui.")]);
+        const _qp = proposeQuest(state, actor, npc, "o_bau_do_capataz", events); if (_qp) { clearDialogue(state, actor.id); return { dialogue: null, proposed: _qp }; }
         activateQuest(state, "o_bau_do_capataz", events);
         return dlg([line(npc.name, "O baú do capataz está no almoxarifado, ramal 03↔04.")]);
       }

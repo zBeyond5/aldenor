@@ -360,6 +360,14 @@
             }
             return;
           }
+          if (msg.type === "pong") {
+            if (coop.pingSentAt) {
+              var rtt = performance.now() - coop.pingSentAt;
+              coop.pingSentAt = 0;
+              coop.rttMs = coop.rttMs ? coop.rttMs * 0.7 + rtt * 0.3 : rtt;
+            }
+            return;
+          }
           if (msg.type === "result" && msg.commandId && coop.wsPending[msg.commandId]) {
             var resolve = coop.wsPending[msg.commandId];
             delete coop.wsPending[msg.commandId];
@@ -903,6 +911,15 @@
       setInterval(function () {
         if (joined()) sendPresence(desiredPresence());
       }, 1000);
+      /* Heartbeat: mantém o socket quente (NAT/hibernação) para o
+         próximo comando não pagar reconexão, e mede o RTT real que
+         dimensiona as filas de movimento. */
+      setInterval(function () {
+        if (coop.ws && coop.wsReady && coop.ws.readyState === 1) {
+          coop.pingSentAt = performance.now();
+          try { coop.ws.send(JSON.stringify({ type: "ping" })); } catch (e) {}
+        }
+      }, 15000);
       document.addEventListener("visibilitychange", function () {
         sendPresence(desiredPresence());
       });
@@ -937,34 +954,61 @@
         }
         return hit;
       }
+      /* Interpolação do parceiro com amostras datadas: renderiza
+         ~70 ms atrás da amostra mais nova interpolando entre as
+         duas últimas; se a próxima atrasar (jitter), extrapola no
+         máximo 120 ms na velocidade observada em vez de congelar e
+         saltar. Antes cada snapshot reiniciava um tween de 150 ms
+         do zero — o parceiro andava ~1 tile atrás, aos trancos. */
       function updatePartnerVis(p) {
         if (!p || !p.pos || typeof p.pos.x !== "number" || typeof p.pos.y !== "number") {
           coop.partnerVis = null;
           return;
         }
         var now = performance.now();
-        var cur = partnerPosAt(now);
-        var dist = cur ? Math.abs(p.pos.x - cur.x) + Math.abs(p.pos.y - cur.y) : 99;
-        var dir = validDir(p.dir) ? p.dir
-          : cur && dist > 0 ? dirOf(Math.sign(p.pos.x - cur.x), Math.sign(p.pos.y - cur.y))
-          : (coop.partnerVis ? coop.partnerVis.dir : "down");
-        if (!cur || dist > 2 || prefReduceMotion) {
-          coop.partnerVis = { fx: p.pos.x, fy: p.pos.y, tx: p.pos.x, ty: p.pos.y,
-            start: now, dur: 0, dir: dir };
-        } else if (dist > 0) {
-          coop.partnerVis = { fx: cur.x, fy: cur.y, tx: p.pos.x, ty: p.pos.y,
-            start: now, dur: 150 * Math.max(1, dist), dir: dir };
-        } else if (coop.partnerVis) {
-          coop.partnerVis.dir = dir;
+        var v = coop.partnerVis;
+        var dir = validDir(p.dir) ? p.dir : (v ? v.dir : "down");
+        if (!v || !v.samples) {
+          coop.partnerVis = { dir: dir,
+            samples: [{ x: p.pos.x, y: p.pos.y, at: now }] };
+          return;
         }
+        v.dir = dir;
+        var last = v.samples[v.samples.length - 1];
+        if (last.x === p.pos.x && last.y === p.pos.y) return;
+        if (Math.abs(p.pos.x - last.x) + Math.abs(p.pos.y - last.y) > 3) {
+          v.samples = [{ x: p.pos.x, y: p.pos.y, at: now }]; // travessia/teleporte: snap
+          return;
+        }
+        v.samples.push({ x: p.pos.x, y: p.pos.y, at: now });
+        while (v.samples.length > 4) v.samples.shift();
       }
       function partnerPosAt(now) {
         var v = coop.partnerVis;
-        if (!v) return null;
-        if (!v.dur || now >= v.start + v.dur) return { x: v.tx, y: v.ty, moving: false };
-        var t = Math.max(0, (now - v.start) / v.dur);
-        var e = 0.75 * t + 0.25 * t * t * (3 - 2 * t);
-        return { x: v.fx + (v.tx - v.fx) * e, y: v.fy + (v.ty - v.fy) * e, moving: true };
+        if (!v || !v.samples || !v.samples.length) return null;
+        var sm = v.samples, last = sm[sm.length - 1];
+        if (sm.length === 1) return { x: last.x, y: last.y, moving: false };
+        var prev = sm[sm.length - 2];
+        var span = Math.max(1, last.at - prev.at);
+        var renderAt = now - 70; // buffer curto contra jitter
+        if (renderAt <= prev.at) {
+          var before = sm.length > 2 ? sm[sm.length - 3] : prev;
+          var sp0 = Math.max(1, prev.at - before.at);
+          var t0 = Math.max(0, Math.min(1, (renderAt - before.at) / sp0));
+          return { x: before.x + (prev.x - before.x) * t0,
+            y: before.y + (prev.y - before.y) * t0, moving: t0 < 1 };
+        }
+        var t = (renderAt - prev.at) / span;
+        if (t <= 1)
+          return { x: prev.x + (last.x - prev.x) * t,
+            y: prev.y + (last.y - prev.y) * t, moving: true };
+        // extrapolação limitada: no máximo +120 ms de velocidade
+        var extra = Math.min(120, renderAt - last.at);
+        var vx = (last.x - prev.x) / span, vy = (last.y - prev.y) / span;
+        var speed = Math.abs(vx) + Math.abs(vy);
+        if (speed > 1 / 110) { var k = (1 / 110) / speed; vx *= k; vy *= k; }
+        return { x: last.x + vx * extra, y: last.y + vy * extra,
+          moving: extra < 120 };
       }
       function partnerVisible() {
         if (!coopActive() || !coop.partner || !coop.partnerVis) return false;
@@ -1012,40 +1056,58 @@
           var hs = appearanceSprite(frameNames[fi], frames[fi], orient, p.appearance);
           var spr = spriteCanvas(hs.map, hs.pal, 1, dir === "left");
           ctx.drawImage(spr, cx - 9, footY - 17 + bobP, 18, 18);
-          var label = String(p.name || "Companheiro").slice(0, 16);
-          ctx.font = "bold 6.5px Georgia, serif";
-          ctx.textAlign = "center";
-          ctx.lineWidth = 1.8;
-          ctx.strokeStyle = "rgba(16,12,8,0.8)";
-          ctx.strokeText(label, cx, footY - 19 + bobP);
-          ctx.fillStyle = p.connected === false ? "#B9AE97" : "#F3E7CB";
-          ctx.fillText(label, cx, footY - 19 + bobP);
-          ctx.restore();
+          ctx.restore(); // nome: drawHiOverlay (nítido, pós-blit)
         } catch (e) { /* desenho coop nunca quebra o quadro solo */ }
       }
-      function drawOverlay(now) {
+      /* Nome do companheiro, seta off-screen e ping desenhados
+         DEPOIS do blit do mundo, na resolução do backing — antes
+         iam no offscreen pequeno e ampliavam borrados/pixelados
+         (playtest 2026-12-14). hsx/hsy: px de backing por px de
+         mundo; destY: topo da cena no backing. */
+      function drawHiOverlay(now, hsx, hsy, destY) {
         try {
           if (!coopActive() || S.mode === "battle") return;
+          var bx = function (wx) { return (wx - CAM.x) * hsx; };
+          var by = function (wy) { return destY + (wy - CAM.y) * hsy; };
+          var label = function (txt, x, y, fill) {
+            ctx.save();
+            ctx.font = "bold " + Math.round(6.5 * hsx) + "px Georgia, serif";
+            ctx.textAlign = "center"; ctx.lineJoin = "round";
+            ctx.lineWidth = Math.max(2, 1.8 * hsx);
+            ctx.strokeStyle = "rgba(16,12,8,0.85)";
+            ctx.strokeText(txt, x, y);
+            ctx.fillStyle = fill;
+            ctx.fillText(txt, x, y);
+            ctx.restore();
+          };
           var ping = currentPing();
           if (ping) {
-            var px = ping.x * TILE + 8, py = ping.y * TILE + 8;
-            var pulse = prefReduceMotion ? 0 : Math.sin(now / 160) * 1.2;
+            var px = bx(ping.x * TILE + 8), py = by(ping.y * TILE + 8);
+            var pulse = prefReduceMotion ? 0 : Math.sin(now / 160) * 1.2 * hsx;
+            var r = 5.5 * hsx + pulse;
             ctx.save();
-            ctx.strokeStyle = "rgba(232,196,118,0.95)"; ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "rgba(232,196,118,0.95)";
+            ctx.lineWidth = Math.max(1.5, 1.2 * hsx);
             ctx.beginPath();
-            ctx.moveTo(px, py - 5.5 - pulse); ctx.lineTo(px + 4 + pulse, py);
-            ctx.lineTo(px, py + 5.5 + pulse); ctx.lineTo(px - 4 - pulse, py);
+            ctx.moveTo(px, py - r); ctx.lineTo(px + r * 0.73, py);
+            ctx.lineTo(px, py + r); ctx.lineTo(px - r * 0.73, py);
             ctx.closePath(); ctx.stroke();
             ctx.fillStyle = "#E8C476";
-            ctx.beginPath(); ctx.arc(px, py, 1.6, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px, py, 1.6 * hsx, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
           }
           if (!partnerVisible()) return;
           var pos = partnerPosAt(now);
           if (!pos) return;
           var tx = pos.x * TILE + 8, ty = pos.y * TILE + 8;
-          var vx0 = CAM.rx, vy0 = CAM.ry, vx1 = CAM.rx + CAM.viewW, vy1 = CAM.ry + CAM.viewH;
-          if (tx >= vx0 && tx <= vx1 && ty >= vy0 && ty <= vy1) return;
+          var vx0 = CAM.x, vy0 = CAM.y, vx1 = CAM.x + CAM.viewW, vy1 = CAM.y + CAM.viewH;
+          var name = String(coop.partner.name || "Companheiro").slice(0, 16);
+          if (tx >= vx0 && tx <= vx1 && ty >= vy0 && ty <= vy1) {
+            var bobP = (!prefReduceMotion && Math.floor(tick / 14) % 2 === 0) ? -1 : 0;
+            label(name, bx(tx), by((pos.y + 1) * TILE - 19 + bobP),
+              coop.partner.connected === false ? "#B9AE97" : "#F3E7CB");
+            return;
+          }
           var inset = 12;
           var ax = Math.max(vx0 + inset, Math.min(vx1 - inset, tx));
           var ay = Math.max(vy0 + inset, Math.min(vy1 - inset, ty));
@@ -1053,22 +1115,17 @@
           if (ax !== tx && ay !== ty)
             ang = Math.atan2(ty - (vy0 + CAM.viewH / 2), tx - (vx0 + CAM.viewW / 2));
           ctx.save();
-          ctx.translate(ax, ay); ctx.rotate(ang);
+          ctx.translate(bx(ax), by(ay)); ctx.rotate(ang); ctx.scale(hsx, hsx);
           ctx.fillStyle = "#966F2C"; ctx.strokeStyle = "#FFE9B0"; ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(7, 0); ctx.lineTo(-4, -4.5); ctx.lineTo(-1.5, 0); ctx.lineTo(-4, 4.5);
           ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.restore();
-          var label = String(coop.partner.name || "Companheiro").slice(0, 12);
-          ctx.save();
-          ctx.font = "bold 6.5px Georgia, serif"; ctx.textAlign = "center";
-          ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(16,12,8,0.85)";
           var ly = ay < vy0 + CAM.viewH / 2 ? ay + 13 : ay - 9;
-          ctx.strokeText(label, ax, ly);
-          ctx.fillStyle = "#F3E7CB"; ctx.fillText(label, ax, ly);
-          ctx.restore();
-        } catch (e) { /* idem */ }
+          label(name.slice(0, 12), bx(ax), by(ly), "#F3E7CB");
+        } catch (e) { /* desenho coop nunca quebra o quadro solo */ }
       }
+      function drawOverlay(now) { /* substituído por drawHiOverlay */ }
       function drawMinimapMarker(g, T) {
         try {
           if (!coopActive()) return;
@@ -1496,7 +1553,7 @@
       }
 
       /* ---------- em jogo: chip da dupla + gaveta ---------- */
-      var ui = { chip: null, drawer: null };
+      var ui = { chip: null, drawer: null, quest: null };
       coop.cmdRegistry = [];
       function buildInGameUi() {
         if (ui.chip) return;
@@ -1515,6 +1572,22 @@
         ui.drawer.hidden = true;
         ui.drawer.setAttribute("aria-label", "Companheiros do Amanhecer");
         document.body.appendChild(ui.drawer);
+        /* Banner da proposta de missão: FORA do #panel. Em retrato o
+           painel de exploração é display:none (3.5, gameplay
+           dominante) — o card dentro dele existia no HTML mas nunca
+           aparecia para o parceiro distante (playtest 2026-12-14).
+           Este elemento é a superfície visível e acionável da
+           proposta em qualquer modo, até responder/expirar. */
+        ui.quest = document.createElement("section");
+        ui.quest.className = "coop-quest-banner";
+        ui.quest.hidden = true;
+        ui.quest.setAttribute("aria-label", "Proposta de missão da dupla");
+        document.body.appendChild(ui.quest);
+        ui.quest.addEventListener("click", function (e) {
+          var btn = e.target.closest ? e.target.closest("[data-coop]") : null;
+          if (!btn || btn.disabled) return;
+          coopDrawerAction(btn.dataset.coop, btn);
+        });
         ui.drawer.addEventListener("click", function (e) {
           var btn = e.target.closest ? e.target.closest("[data-coop],[data-cmd-idx]") : null;
           if (!btn || btn.disabled) return;
@@ -1532,8 +1605,21 @@
         if (p.presence === "menu") return "no menu";
         return "explorando";
       }
+      function renderQuestBanner() {
+        buildInGameUi();
+        var qp = coop.inGame && joined() && coop.snapshot && coop.snapshot.world
+          ? coop.snapshot.world.questProposal : null;
+        ui.quest.hidden = !qp;
+        if (!qp) { ui.quest._key = ""; return; }
+        var key = qp.id + ":" + qp.proposedBy + ":" + coop.playerId;
+        if (ui.quest._key !== key) {
+          ui.quest._key = key;
+          ui.quest.innerHTML = questProposalHtml(coop.snapshot);
+        }
+      }
       function renderChipDrawer() {
         buildInGameUi();
+        renderQuestBanner();
         var show = coop.inGame && joined() && S.mode !== "battle";
         ui.chip.hidden = !show;
         if (!show) { ui.drawer.hidden = true; return; }
@@ -1669,10 +1755,20 @@
         }
         return html;
       }
+      function dialogueKey(d) {
+        return d ? d.npcId + ":" + (d.revision || 0) + ":" + (d.stage || "") : "";
+      }
       function myDialogue(snap) {
         var w = (snap || coop.snapshot || {}).world || {};
-        if (w.dialogues && w.dialogues[coop.playerId]) return w.dialogues[coop.playerId];
-        return w.dialogue && w.dialogue.startedBy === coop.playerId ? w.dialogue : null;
+        var d = (w.dialogues && w.dialogues[coop.playerId]) ||
+          (w.dialogue && w.dialogue.startedBy === coop.playerId ? w.dialogue : null);
+        if (!d) { coop.dismissedDialogue = null; return null; }
+        // FECHAR já clicado: este diálogo exato não reabre por
+        // snapshot atrasado/recusa silenciosa; um diálogo NOVO
+        // (outra revisão) aparece normalmente.
+        if (coop.dismissedDialogue && coop.dismissedDialogue === dialogueKey(d))
+          return null;
+        return d;
       }
       function dialogueHtml(snap) {
         var dlg = myDialogue(snap);
@@ -1752,9 +1848,13 @@
             if (!r.ok && r.error) setStatus(r.error, "err");
           }).catch(serverDown);
         } else if (act === "dialogue-close") {
-          command("dialogue.close", {}).then(function () {
-            if (S.mode === "dialog") S.mode = "explore";
-            coop.lastPanelKey = ""; renderPanel();
+          // Fecha na tela já, sem esperar o RTT: o servidor confirma
+          // em seguida (dialogue.close é isento de revisão/presença).
+          coop.dismissedDialogue = dialogueKey(myDialogue());
+          if (S.mode === "dialog") S.mode = "explore";
+          coop.lastPanelKey = ""; renderPanel(); renderCoopUi();
+          command("dialogue.close", {}).then(function (r) {
+            if (!r.ok && r.error) setStatus(r.error, "err");
           }).catch(serverDown);
         } else if (act === "dialogue-choice") {
           var btn = btnEl;
@@ -1847,7 +1947,6 @@
                 'data-choice="' + esc(ch.id) + '">' + esc(ch.label || ch.id) + "</button>";
             }).join("") +
             '<button class="act-btn alt" type="button" data-coop-panel="dialogue-close">FECHAR</button></div>' +
-            questProposalHtml(snap) +
             '<p class="coop-status" role="status"></p>';
           renderStatus();
           return;
@@ -1860,7 +1959,7 @@
               " (HP " + coop.partner.hp + "/" + coop.partner.maxHp + ", " +
               esc(presenceLabel(coop.partner)) + ")" : "") + "</p>" +
             '<p class="coop-status" role="status"></p>' +
-            questProposalHtml(snap) + travelHtml(snap) +
+            travelHtml(snap) +
             '<div class="coop-list">' +
             campaignListHtml(snap, me()).replace(/^<h3>Campanha<\/h3>/, "") +
             "</div>" +
@@ -1880,7 +1979,7 @@
               ? "Pausado: aguardando o companheiro reconectar."
               : "Explorando " + (REGION_LABEL[world.region] || world.region || "") +
                 (coop.partner ? " com " + coop.partner.name + "." : "."))) + "</div>" +
-          travelHtml(snap) + questProposalHtml(snap) +
+          travelHtml(snap) +
           '<p class="coop-status" role="status"></p>' +
           '<div class="actions explore-actions">' +
           '<button class="act-btn alt" type="button" data-coop-panel="use" data-item="pocao"' +
@@ -2735,6 +2834,7 @@
         partnerFootY: partnerFootY,
         drawPartner: drawPartner,
         drawOverlay: drawOverlay,
+        drawHiOverlay: drawHiOverlay,
         drawMinimapMarker: drawMinimapMarker,
         applySnapshot: applySnapshot,
         state: function () {

@@ -341,16 +341,16 @@
       var desktop = !portrait && m.w >= 760 && cssW > 10;
       var cssH = portrait ? m.h : desktop ? cssW * 9 / 16 : cssW * 2 / 3;
       // Backing: fixo 720×480 na paisagem pequena; em retrato
-      // acompanha o viewport com DPR limitado a 1,5 (área máxima
-      // ~1,1 Mpx); no desktop acompanha a largura do quadro em
+      // acompanha o viewport com DPR limitado a 2 (área máxima
+      // ~1,6 Mpx; texto/marcadores nítidos, playtest 2026-12-14); no desktop acompanha a largura do quadro em
       // 16:9 (960–1920), redimensionando com o navegador.
       var bw = BACKING_W, bh = BACKING_H;
       if (portrait) {
-        var dpr = Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 1.5);
+        var dpr = Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 2);
         bw = Math.max(1, Math.round(cssW * dpr));
         bh = Math.max(1, Math.round(cssH * dpr));
-        if (bw * bh > 1100000) {
-          var shrink = Math.sqrt(1100000 / (bw * bh));
+        if (bw * bh > 1600000) {
+          var shrink = Math.sqrt(1600000 / (bw * bh));
           bw = Math.max(1, Math.floor(bw * shrink));
           bh = Math.max(1, Math.floor(bh * shrink));
         }
