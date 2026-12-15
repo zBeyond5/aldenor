@@ -922,6 +922,38 @@
         if (fam === "amorfo") { sy = 0.88; sx = 1.11; }
         if (fam === "voador") dy = 3;
       }
+      /* Movimento sustentado dentro de cada estado (correção
+         2026-12-15, playtest solo: "não vi essa movimentação
+         dentro da luta"). Na batalha a intenção está quase
+         sempre publicada, então o monstro vive em telegraph
+         durante a escolha do jogador — pose estática lia como
+         congelado, e o ciclo idle quase nunca aparecia. Agora
+         todo estado respira/carrega com o passo: idle ganha
+         sobe-e-desce do corpo inteiro, telegraph oscila o
+         recuo e a compressão como quem carrega o golpe, defesa
+         pulsa a guarda. Amplitude em px do mundo, legível em
+         escala de celular sem virar agitação. */
+      var osc = [0, 1, 2, 1, 0, -1, -2, -1][passo];
+      if (estado === "idle" || estado === "avanco") {
+        if (fam !== "voador" && fam !== "conjurador" &&
+            fam !== "afogado" && fam !== "amorfo") {
+          dy -= osc + (osc > 0 ? 1 : osc < 0 ? -1 : 0);
+          if (fam !== "humanoide" && fam !== "crustaceo")
+            dx += [0, 1, 2, 1, 0, -1, -2, -1][passo];
+        }
+      } else if (tel || estado === "preparo") {
+        dx += [0, 1, 2, 3, 2, 1, 0, -1][passo];       // carrega e alivia
+        dy += [0, -1, -2, -2, -1, 0, 1, 1][passo];    // corpo sobe/desce
+        sy += osc * 0.014; sx -= osc * 0.009;          // compressão viva
+        if (opts.pesado || elite || boss)
+          dx += passo % 2 ? 1 : 0;                     // tremor de força
+      } else if (estado === "defesa") {
+        dy += [0, 1, 2, 1, 0, -1, -2, -1][passo]; sy += osc * 0.012;
+        dx += [0, -1, -2, -2, -1, 0, 1, 1][passo];
+      } else if (estado === "recupera") {
+        dy += [0, 1, 2, 1, 0, -1, -1, 0][passo];      // fôlego visível
+        sy += osc * 0.01;
+      }
       if (glow) { /* olhos acesos: só pesado/elite/boss, e só o
          K isolado de olho — capuz/cabelo em bloco não acende */
         for (var r = 0; r < cabeca + 2 && r < H; r++)

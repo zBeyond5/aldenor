@@ -97,6 +97,43 @@ test('telegraph sustentado difere do idle e recua; golpe avança na pose', () =>
   }
 });
 
+test('movimento sustentado: telegraph e idle variam no tempo (playtest solo)', () => {
+  // Na batalha a intenção está quase sempre publicada: o monstro
+  // vive em telegraph durante a escolha. Pose estática lia como
+  // congelado ("não vi essa movimentação dentro da luta").
+  const { pose } = loadMobs();
+  for (const [key, spr] of Object.entries(ALL)) {
+    const base = grabSprite(spr);
+    for (const estado of ['telegraph', 'idle', 'defesa', 'preparo']) {
+      const seen = new Set(), dys = new Set(), dxs = new Set();
+      for (let t = 0; t < 9000; t += 110) {
+        const q = pose(key, base, t, estado, {});
+        seen.add(q.map.join('/') + '|' + q.dx + ',' + q.dy + ',' +
+          q.sx.toFixed(3) + ',' + q.sy.toFixed(3));
+        dys.add(q.dy); dxs.add(q.dx);
+      }
+      assert.ok(seen.size >= 4,
+        `${key}/${estado}: varia no tempo (${seen.size} poses)`);
+      assert.ok(Math.max(...dys) - Math.min(...dys) >= 3 ||
+        Math.max(...dxs) - Math.min(...dxs) >= 3,
+        `${key}/${estado}: desloca o corpo (dy ${[...dys]} dx ${[...dxs]})`);
+    }
+  }
+  // comuns iniciais especificamente: amplitude legível
+  for (const key of ['slime', 'goblin']) {
+    const base = grabSprite(ALL[key]);
+    const dys = new Set(), dxs = new Set();
+    for (let t = 0; t < 9000; t += 110) {
+      const q = pose(key, base, t, 'telegraph', {});
+      dys.add(q.dy); dxs.add(q.dx);
+    }
+    assert.ok(Math.max(...dxs) - Math.min(...dxs) >= 3,
+      `${key}: recuo do telegraph oscila >=3px`);
+    assert.ok(Math.max(...dys) - Math.min(...dys) >= 2,
+      `${key}: corpo sobe/desce no telegraph`);
+  }
+});
+
 test('elite tenso e boss poderoso: aura, sombra, olhos só no pesado', () => {
   const { pose } = loadMobs();
   const goblin = grabSprite('GOBLIN');
