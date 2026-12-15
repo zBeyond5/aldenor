@@ -114,7 +114,7 @@
     function setSoundOn(on) {
       soundOn = !!on;
       var btn = document.getElementById("btnSound");
-      if (btn) btn.textContent = soundOn ? "SOM: LIGADO" : "SOM: DESLIGADO";
+      if (btn) { btn.textContent = soundOn ? "♪" : "♪̸"; btn.setAttribute("aria-label", soundOn ? "Som ligado" : "Som desligado"); btn.setAttribute("aria-pressed", soundOn ? "true" : "false"); }
       if (soundOn) ensureAudio();
       applyVolumes();
     }

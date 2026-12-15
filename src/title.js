@@ -80,8 +80,7 @@
         sheet.innerHTML =
           '<h2 id="atCoopTitle">Cooperativo</h2>' +
           '<div class="sheet-rule"></div>' +
-          '<p class="coop-subtitle">Companheiros do Amanhecer — a campanha ' +
-          "a dois, com o mesmo mundo para os dois heróis.</p>" +
+          '<p class="coop-subtitle">Companheiros do Amanhecer</p>' +
           '<div id="atCoopBody"></div>' +
           '<div class="btn-row"><button class="at-act-btn ghost" type="button" ' +
           "data-close>Voltar</button></div>";

@@ -133,7 +133,7 @@
       function classLabel(p) {
         if (!p) return "";
         return p.classChosen ? (CLASS_LABEL[p.classId] || p.classId || "—")
-          : "Sem classe — cerimônia de Eldrin após Malachar";
+          : "Sem classe ainda";
       }
 
       /* ---------- convite único / recuperação (parseáveis) ---------- */
@@ -752,7 +752,7 @@
         });
       }
       function serverDown() {
-        setStatus("Servidor cooperativo indisponível em " + base +
+        setStatus("Sem conexão com o cooperativo. Tente de novo." +
           ". Confira o endereço em “Servidor” abaixo.", "err");
       }
 
@@ -1266,8 +1266,7 @@
         var knownHtml = "";
         if (known.length) {
           knownHtml = '<div class="coop-card"><h3>Continuar campanha</h3>' +
-            '<p class="coop-note">Campanhas conhecidas neste dispositivo. ' +
-            "Continuar retoma onde a dupla parou — inclusive no meio de uma batalha.</p>" +
+            "" +
             '<div class="coop-known">' + known.map(function (k) {
               var meta = [k.partnerName ? "com " + k.partnerName : null,
                 k.region ? (REGION_LABEL[k.region] || k.region) : null,
@@ -1308,36 +1307,31 @@
         body.innerHTML =
           '<div class="coop-stack">' +
           '<p class="coop-status" role="status"></p>' +
-          '<div class="coop-card"><h3>Seu herói</h3>' +
-          '<div class="coop-field"><label for="coopName">Nome</label>' +
+          knownHtml +
+          '<div class="coop-card coop-hero"><div class="coop-field">' +
+          '<label for="coopName">Seu herói</label>' +
           '<input class="coop-input" id="coopName" type="text" maxlength="24" ' +
           'autocomplete="off" value="' + esc(coop.nameDraft || heroNameDraft()) + '"></div>' +
-          '<p class="coop-note">A aparência vem do criador de Nova aventura. ' +
-          "A classe nasce na cerimônia de Eldrin, após Malachar — como no solo.</p></div>" +
-          '<div class="coop-card"><h3>Criar campanha</h3>' +
-          '<p class="coop-note">Você é o anfitrião: recebe um convite único ' +
-          "(código e link) para o companheiro entrar.</p>" +
           '<div class="coop-actions"><button class="coop-btn" type="button" ' +
           'data-coop="create"' + (coop.busy ? " disabled" : "") +
-          ">Criar campanha a dois</button></div></div>" +
-          '<div class="coop-card"><h3>Entrar com convite</h3>' +
+          ">Criar campanha</button></div></div>" +
+          '<details class="coop-more"' + (coop.inviteDraft ? " open" : "") +
+          '><summary>Entrar com convite</summary><div class="coop-card">' +
           '<div class="coop-field"><label for="coopInvite">Código ou link do convite</label>' +
           '<input class="coop-input mono" id="coopInvite" type="text" autocomplete="off" ' +
           'spellcheck="false" placeholder="ALD1.…" value="' + esc(coop.inviteDraft) + '"></div>' +
           '<div class="coop-actions"><button class="coop-btn" type="button" ' +
           'data-coop="join"' + (coop.busy ? " disabled" : "") +
-          ">Entrar na campanha</button></div></div>" +
-          knownHtml +
-          '<div class="coop-card"><h3>Recuperar identidade</h3>' +
-          '<p class="coop-note">Em outro dispositivo, cole o código de recuperação ' +
-          "guardado da sua campanha.</p>" +
+          ">Entrar</button></div></div></details>" +
+          '<details class="coop-more"><summary>Recuperar identidade</summary>' +
+          '<div class="coop-card">' +
           '<div class="coop-field"><label for="coopRecovery">Código de recuperação</label>' +
           '<input class="coop-input mono" id="coopRecovery" type="text" autocomplete="off" ' +
           'spellcheck="false" placeholder="ALDR1.…" value="' + esc(coop.recoveryDraft) + '"></div>' +
           '<div class="coop-actions"><button class="coop-btn ghost" type="button" ' +
           'data-coop="recover"' + (coop.busy ? " disabled" : "") +
-          ">Recuperar e continuar</button></div></div>" +
-          (BUILD.environment === "local"
+          ">Recuperar e continuar</button></div></div></details>" +
+          (BUILD.environment === "local" && /[?&]dev=1/.test(window.location.search)
             ? '<details class="coop-server"><summary>Servidor cooperativo</summary>' +
               '<div class="coop-field"><label for="coopServer">Endereço do servidor</label>' +
               '<input class="coop-input mono" id="coopServer" type="url" autocomplete="off" ' +
@@ -1361,9 +1355,11 @@
           if (coop.invite) {
             var exp = coop.inviteExpiresAt
               ? " Vale até " + fmtWhen(coop.inviteExpiresAt) + "." : "";
-            inviteHtml = '<div class="coop-card"><h3>Convite do companheiro</h3>' +
-              '<p class="coop-note">Envie o código ou o link. O convite é de uso ' +
-              "único e não carrega sua identidade." + esc(exp) + "</p>" +
+            inviteHtml = '<div class="coop-card"><h3>Convite</h3>' +
+              '<p class="coop-note">Uso único.' + esc(exp) + "</p>" +
+              '<div class="coop-actions"><button class="coop-btn" type="button" ' +
+              'data-coop="share-invite">Convidar</button></div>' +
+              '<details class="coop-more"><summary>Código e link</summary>' +
               '<div class="coop-field"><label for="coopInviteCode">Código</label>' +
               '<input class="coop-input mono" id="coopInviteCode" readonly value="' +
               esc(coop.invite) + '"></div>' +
@@ -1371,10 +1367,10 @@
               '<input class="coop-input mono" id="coopInviteLink" readonly value="' +
               esc(inviteLink(coop.invite)) + '"></div>' +
               '<div class="coop-actions">' +
-              '<button class="coop-btn small" type="button" data-coop="copy-invite">Copiar código</button>' +
+              '<button class="coop-btn ghost small" type="button" data-coop="copy-invite">Copiar código</button>' +
               '<button class="coop-btn ghost small" type="button" data-coop="copy-link">Copiar link</button>' +
-              '<button class="coop-btn ghost small" type="button" data-coop="renew-invite">Renovar convite</button>' +
-              "</div></div>";
+              '<button class="coop-btn ghost small" type="button" data-coop="renew-invite">Renovar</button>' +
+              "</div></details></div>";
           } else {
             inviteHtml = '<div class="coop-card"><h3>Convite do companheiro</h3>' +
               '<p class="coop-note">O código anterior não está neste dispositivo ' +
@@ -1389,7 +1385,7 @@
           : ps.some(function (p) { return p.connected === false; })
             ? "Os dois precisam estar conectados para iniciar."
             : !bothReady
-              ? "Os dois precisam marcar Pronto. Alterar nome ou aparência desfaz a prontidão."
+              ? "Os dois marcam Pronto para começar."
               : host ? "A dupla está pronta. Inicie quando quiser."
                 : "A dupla está pronta — o anfitrião inicia a aventura.";
         body.innerHTML =
@@ -1403,7 +1399,7 @@
           '<input class="coop-input" id="coopLobbyName" type="text" maxlength="24" ' +
           'autocomplete="off" value="' + esc(mine ? mine.name : "") + '"></div>' +
           '<div class="coop-actions">' +
-          '<button class="coop-btn ghost small" type="button" data-coop="configure">Salvar nome/aparência</button>' +
+          '<button class="coop-btn ghost small" type="button" data-coop="configure">Salvar nome</button>' +
           (mine && mine.ready
             ? '<button class="coop-btn ghost" type="button" data-coop="ready-off">Desfazer pronto</button>'
             : '<button class="coop-btn" type="button" data-coop="ready-on">Estou pronto</button>') +
@@ -1521,7 +1517,14 @@
             return setStatus("Endereço inválido: use http:// ou https://.", "err");
           base = v;
           try { localStorage.setItem("aldenor.coop.server", base); } catch (e) {}
-          setStatus("Servidor salvo: " + base, "ok");
+          setStatus("Servidor salvo.", "ok");
+        } else if (act === "share-invite") {
+          var link = inviteLink(coop.invite || "");
+          if (navigator.share) {
+            navigator.share({ title: "Aldenor — Cooperativo",
+              text: "Entre na minha campanha do Aldenor:", url: link })
+              .catch(function () {});
+          } else copyText(link, "Link de convite copiado.");
         } else if (act === "copy-invite") {
           copyText(coop.invite || "", "Código de convite copiado.");
         } else if (act === "copy-link") {
@@ -1760,12 +1763,12 @@
         var pending = world.ngPlusPending;
         if (pending && (pending.confirmations || []).indexOf(coop.playerId) < 0)
           html += cmdBtnHtml(pending.action === "restore"
-            ? "Confirmar restauração do checkpoint"
+            ? "Confirmar restauração"
             : "Confirmar NG+ (a dupla confirma)", "ngplus.confirm", {});
         else if (!pending) {
           html += cmdBtnHtml("Pedir NG+ (a dupla confirma)", "ngplus.request", {});
           if (snap.checkpoint && snap.checkpoint.available)
-            html += cmdBtnHtml("Restaurar checkpoint pré-NG+ (a dupla confirma)",
+            html += cmdBtnHtml("Restaurar ponto de retorno (a dupla confirma)",
               "ngplus.restore", {});
         }
         html += "</div>";
@@ -1788,7 +1791,7 @@
             "</p>";
           if (!(by && by === coop.playerId))
             html += '<div class="coop-actions"><button class="coop-btn" type="button" ' +
-              'data-coop="travel-confirm">Confirmar travessia</button></div>';
+              'data-coop="travel-confirm">Viajar juntos</button></div>';
         }
         if (phase() === "active") {
           html += '<div class="coop-field"><label for="coopTravelSel">Viajar (perto do portal da rota)</label>' +
@@ -1856,7 +1859,7 @@
           campaignListHtml(snap, mine) +
           recoveryCardHtml() +
           '<div class="coop-actions">' +
-          '<button class="coop-btn ghost" type="button" data-coop="leave">Sair (guardar identidade)</button>' +
+          '<button class="coop-btn ghost" type="button" data-coop="leave">Sair</button>' +
           (arm
             ? '<button class="coop-btn danger" type="button" data-coop="forget-confirm">Esquecer mesmo</button>' +
               '<button class="coop-btn ghost" type="button" data-coop="forget-cancel">Cancelar</button>'
@@ -2516,7 +2519,7 @@
         var baseReason = coop.present ? "resolvendo a rodada…"
           : phase() === "paused" ? "pausado: companheiro desconectado"
           : b.phase !== "PLAN" ? "fora da fase de planejamento"
-          : confirmed ? "escolha já confirmada (LOCK)" : null;
+          : confirmed ? "escolha já confirmada" : null;
         function def(id, label, group, payload, reason, meta) {
           return { id: id, label: label, group: group, payload: payload,
             reason: baseReason || reason || null, meta: meta || "" };
@@ -2694,7 +2697,7 @@
       function heroLineHtml(player, b, isMe) {
         var choice = player.choice;
         var state = player.hp <= 0 ? "CAÍDO"
-          : choice && choice.confirmed ? "pronto (LOCK) · " + choiceLabel(choice, b)
+          : choice && choice.confirmed ? "pronto · " + choiceLabel(choice, b)
           : choice ? "preparando · " + choiceLabel(choice, b)
           : "preparando";
         var statuses = statusLabels(player.heroStatus);
@@ -2718,8 +2721,8 @@
         if (!b) { panel.innerHTML = ""; return; }
         var mine = battleMine(b), partner = battlePartner(b);
         var present = coop.present;
-        var phaseName = present ? "RESOLVE"
-          : mine.choice && mine.choice.confirmed ? "LOCK" : "PLAN";
+        var phaseName = present ? "Resolvendo"
+          : mine.choice && mine.choice.confirmed ? "Aguardando" : "Escolhendo";
         var syncPips = "";
         for (var i = 0; i < 5; i++)
           syncPips += '<span class="' + (i < b.synchrony ? "on" : "") + '">◆</span>';
@@ -2732,7 +2735,7 @@
           .map(function (f) {
             var st = statusLabels(f);
             return esc(f.name) + ": " + esc(f.intent.label || "vai agir") +
-              (f.intent.bruto ? " (~" + f.intent.bruto + " de dano bruto)" : "") +
+              "" +
               " · distância " + (mine.distances[f.id] || 0) +
               (st.length ? " · " + esc(st.join(", ")) : "");
           }).join("<br>");
@@ -2759,14 +2762,14 @@
             'data-coop-battle="skip">Pular apresentação</button>';
         } else if (confirmed) {
           confirmHtml = '<button class="act-btn coop-confirm" type="button" disabled>' +
-            "LOCK · aguardando " + esc(partner ? partner.name : "companheiro") + "</button>";
+            "Aguardando " + esc(partner ? partner.name : "companheiro") + "</button>";
         } else if (selectedDef) {
           confirmHtml = '<button class="act-btn gold coop-confirm" type="button" ' +
             'data-coop-battle="confirm">Confirmar · ' + esc(selectedDef.label) +
-            " (LOCK)</button>";
+            "</button>";
         } else {
           confirmHtml = '<button class="act-btn coop-confirm" type="button" disabled>' +
-            "Escolha uma ação (PLAN)</button>";
+            "Escolha sua ação</button>";
         }
         panel.innerHTML =
           (banner ? '<div class="coop-banner">' + esc(banner) + "</div>" : "") +

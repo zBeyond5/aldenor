@@ -37,7 +37,6 @@
         <span class="menu-cursor" id="atMenuCursor" aria-hidden="true">◆</span>
         <button class="menu-btn" type="button" data-open="continue">Continuar</button>
         <button class="menu-btn" type="button" data-open="new">Nova aventura</button>
-        <button class="menu-btn" type="button" data-open="load">Carregar jogo</button>
         <button class="menu-btn" type="button" data-open="settings">Configurações</button>
       </nav>
     </main>
@@ -78,7 +77,8 @@
             <label for="atDiffDificil">Difícil<small>traga poções</small></label>
           </div>
           <p class="diff-desc" id="atDiffDesc"></p>
-          <span class="field-label" style="margin-top:18px">Relíquias de dificuldade · Capítulo II</span>
+          <details class="advanced"><summary>Desafios avançados</summary>
+          <span class="field-label">Relíquias de dificuldade · Capítulo II</span>
           <div class="at-diff-group" role="radiogroup" aria-label="Preset de dificuldade do Capítulo II">
             <input type="radio" name="at-preset-new" id="atPresetConto-new" value="conto" />
             <label for="atPresetConto-new">Conto<small>dano inimigo ×0,65</small></label>
@@ -115,7 +115,7 @@
             </div>
             <button class="toggle" type="button" data-rel="aperto" role="switch" aria-checked="false" aria-label="Aperto cronometrado"></button>
           </div>
-          <p class="fine-note">As Relíquias valem nos encontros do Capítulo II e podem ser mudadas em Ajustes durante a campanha, fora de batalha.</p>
+          <p class="fine-note">Valem no Capítulo II; mudáveis em Ajustes, fora de batalha.</p></details>
           <p class="fine-note" id="atNewSaveNote" hidden>Há um progresso salvo neste navegador — ele não será apagado ao começar.</p>
         </div>
         <div class="creator-appearance">
@@ -126,9 +126,9 @@
               <button class="tool-btn" type="button" id="atBtnRandom"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>Aleatório</button>
             </div>
           </div>
-          <div id="atAppearanceRows"></div>
+          <details class="advanced"><summary>Personalizar aparência</summary><div id="atAppearanceRows"></div></details>
           <p class="look-summary" id="atLookSummary" aria-live="polite"></p>
-          <p class="fine-note creator-note">A aparência é só visual: não muda atributos nem trava escolhas. A classe será escolhida depois, com o Ancião Eldrin — e o visual que você criar aqui continua o mesmo.</p>
+          <p class="fine-note creator-note">Só visual. A classe vem depois, com Eldrin.</p>
         </div>
       </div>
       <div class="btn-row creator-actions">
@@ -141,7 +141,7 @@
       <h2 id="atLoadTitle">Carregar jogo</h2>
       <div class="sheet-rule"></div>
       <label class="field-label" for="atSaveCode">Código de save</label>
-      <textarea class="code-input" id="atSaveCode" placeholder="Cole aqui o código de save (formato v4, v3 ou legado v2)" autocomplete="off" spellcheck="false"></textarea>
+      <textarea class="code-input" id="atSaveCode" placeholder="Cole o código de save" autocomplete="off" spellcheck="false"></textarea>
       <p class="load-status" id="atLoadStatus" role="status"></p>
       <div class="btn-row">
         <button class="at-act-btn ghost" type="button" data-close>Voltar</button>
@@ -328,6 +328,10 @@
         </div>
         <button class="toggle" type="button" id="atTglAperto" role="switch" aria-checked="false" aria-label="Desativar aperto cronometrado"></button>
       </div>
+      <div class="sheet-rule"></div>
+      <div class="setting-row"><div><div class="s-name">Carregar jogo</div>
+      <div class="s-desc">Importar um código ou arquivo de save.</div></div>
+      <button class="at-act-btn ghost" type="button" data-open="load">Carregar</button></div>
       <div class="btn-row">
         <button class="at-act-btn" type="button" data-close>Voltar</button>
       </div>
@@ -371,10 +375,10 @@
           </div>
         </div>
         <div class="hud-sub">
-          <span class="xp-txt">XP <span id="hudXpTxt">0/25</span><span id="hudXpPct">0%</span></span>
+          <span class="xp-txt" aria-hidden="true">XP</span><span class="sr-only">XP <span id="hudXpTxt">0/25</span><span id="hudXpPct">0%</span></span>
           <span class="track"><span class="fill xp" id="hudXp" style="width:0%"></span></span>
           <span class="gold-chip"><b id="hudGold">20</b></span>
-          <span class="phase" id="hudPhase">Dia</span>
+          <span class="phase sr-only" id="hudPhase">Dia</span>
         </div>
       </section>
         <div class="minimap-wrap" id="minimapWrap">
@@ -385,7 +389,7 @@
               <button class="map-btn" id="btnMapToggle" type="button" aria-label="Recolher ou mostrar o minimapa" aria-expanded="true"><span class="map-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg></span><span class="map-arrow" aria-hidden="true">▾</span></button>
             </div>
             <canvas id="minimap" width="300" height="200" role="img" aria-label="Minimapa da região: sua posição, moradores conhecidos, objetivo e entradas"></canvas>
-            <div class="minimap-legend">▲ você · <span style="color:var(--gold)">◆</span> objetivo · ● morador conhecido · ⌂ casa/loja · † mausoléu descoberto. Segredos só aparecem depois de descobertos.</div>
+            
           </div>
           <div class="objective-chip" id="objectiveChip" role="button" tabindex="0" aria-expanded="false" aria-controls="objectiveDetail" aria-label="Objetivo atual. Toque para ver detalhes"><span class="obj-mark">◆</span> <span id="objectiveTxt">Fale com o Ancião Eldrin</span><span class="obj-side" id="objectiveSide" hidden></span><span class="obj-chev" aria-hidden="true">▾</span></div>
           <div id="objectiveDetail" hidden></div>
@@ -419,7 +423,7 @@
         <div class="side-btns">
           <button class="abtn main" id="btnInteract" type="button"><span class="act-letter">A</span><span class="act-sep"> · AGIR</span><span class="act-verb" id="actVerb" aria-hidden="true"></span></button>
           <button class="abtn" id="btnMenu" type="button" aria-label="Menu"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7zM8 9h8m-8 3h8m-8 3h8"/></svg></span><span class="menu-txt">MENU</span></button>
-          <button class="abtn" id="btnSound" type="button">SOM: LIGADO</button>
+          <button class="abtn icon-only" id="btnSound" type="button" aria-label="Som ligado">♪</button>
         </div>
         <button id="joystick" type="button" aria-label="Joystick de movimento. Arraste para andar; no teclado, setas ou WASD"><span class="stick" aria-hidden="true"></span></button>
         <button id="btnQuick" type="button" aria-label="Mochila rápida" aria-controls="quickBag" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6V4h6v2M6 8l3-2h6l3 2 2 12H4zM9 8v5h6V8m-6 9h6"/></svg></button>

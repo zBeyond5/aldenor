@@ -57,9 +57,8 @@
           '<div class="stat-grid">' +
           statCard(icoSvg("espada") + "ATK", effAtkDisp()) + statCard(icoSvg("escudo") + "DEF", effDefDisp()) +
           statCard(icoSvg("moeda", "ico-gold") + "Ouro", S.gold) + statCard(icoSvg("faisca") + "Pts talento", S.talentPts) +
-          statCard("Poções", S.potions) + statCard("Essências", S.ess) +
-          statCard("Elixires", S.elixirs) + statCard("Fragmentos", S.fragments) +
-          statCard("Monstros", S.kills) + statCard("Amanhecer", equippedCount() + "/8") +
+          statCard("Fragmentos", S.fragments) +
+          statCard("Amanhecer", equippedCount() + "/8") +
           '</div>' +
           '<div class="list-row">' + (S.sword ? "Espada de Aço (ATK +3)" : "Espada curta") +
           ' · ' + (S.armor ? "Armadura de Couro (DEF +2)" : "Roupas de viagem") +
@@ -112,7 +111,8 @@
           '<button class="act-btn" data-act="light-toggle" type="button" aria-pressed="' + (prefPixelLight ? "true" : "false") + '">LUZ APRIMORADA: ' + (prefPixelLight ? "LIGADA" : "DESLIGADA") + '</button>' +
           '<button class="act-btn" data-act="hud-toggle" type="button">HUD: ' + (prefHudCompact ? "COMPACTO" : "COMPLETO") + '</button>' +
           '<button class="act-btn" data-act="guide-toggle" type="button" aria-pressed="' + (prefGuideTrail ? "true" : "false") + '">TRAÇADO DOURADO DA MISSÃO: ' + (prefGuideTrail ? "LIGADO" : "DESLIGADO") + '</button>' +
-          '<button class="act-btn" data-act="perf-toggle" type="button">MEDIDOR DE FPS: ' + (prefPerfHud ? "LIGADO" : "DESLIGADO") + '</button>' +
+          (/[?&]dev=1/.test(window.location.search)
+            ? '<button class="act-btn" data-act="perf-toggle" type="button">MEDIDOR DE FPS: ' + (prefPerfHud ? "LIGADO" : "DESLIGADO") + '</button>' : '') +
           (isPortrait()
             ? '<button class="act-btn" data-act="input-mode" type="button">CONTROLE DE MOVIMENTO: ' +
               (inputModePref === "dpad" ? "DIRECIONAL" : "JOYSTICK") + '</button>'
@@ -241,7 +241,7 @@
             : '<span class="chip ready">Disponível</span>';
           h += '<div class="quest-item"><div class="qname"></div><div>' + chip + '</div><div class="qdesc"></div><div class="qstatus"></div></div>';
         });
-        h += '<details class="hist"><summary>Histórico de diálogos (' + S.dialogHistory.length + '/100)</summary>';
+        h += '<details class="hist"><summary>Conversas anteriores</summary>';
         if (!S.dialogHistory.length) {
           h += '<div class="dialog-history"><div class="hline">Nenhuma fala ainda.</div></div>';
         } else {
@@ -317,26 +317,22 @@
           ' · Conjunto Amanhecer ' + setN + '/8</div></div></div>';
         bh2 += '<div class="stat-grid">' +
           '<div class="stat-card"><span class="k">' + icoSvg("moeda", "ico-gold") + 'Ouro</span><span class="v">' + S.gold + '</span></div>' +
-          '<div class="stat-card"><span class="k">Poções</span><span class="v">' + S.potions + '</span></div>' +
-          '<div class="stat-card"><span class="k">Essências</span><span class="v">' + S.ess + '</span></div>' +
-          '<div class="stat-card"><span class="k">Elixires</span><span class="v">' + S.elixirs + '</span></div>' +
-          '<div class="stat-card"><span class="k">Fragmentos</span><span class="v">' + S.fragments + '</span></div>' +
-          '<div class="stat-card"><span class="k">Cogumelos</span><span class="v">' + S.shroomsGot + '</span></div></div>';
+          '<div class="stat-card"><span class="k">Fragmentos</span><span class="v">' + S.fragments + '</span></div></div>';
         if (ceremonyDone())
-          bh2 += '<div class="list-row">Bolsa de restauração: <b>' + restorativeCount() +
-            "/" + RESTORATIVE_CAP + "</b> consumíveis de HP/MP (poções, essências, " +
-            "elixires, tônicos, rum e bálsamos). Acima do teto, use um para abrir espaço.</div>";
+          if (restorativeCount() >= RESTORATIVE_CAP)
+            bh2 += '<div class="list-row">Bolsa de restauração cheia (<b>' + restorativeCount() +
+              "/" + RESTORATIVE_CAP + "</b>). Use um consumível para abrir espaço.</div>";
         bh2 += '<div class="list-row">' + (S.sword ? "Espada de Aço (ATK +3)" : "Espada curta") +
           ' · ' + (S.armor ? "Armadura de Couro (DEF +2)" : "Roupas de viagem") +
           (S.amulet ? ' · Amuleto do Amanhecer (ATK +2, DEF +2)' : '') +
           '<br><span class="talent-state">Fragmentos: 3 rerolam · 10 sobem a raridade</span></div>';
         // Conjunto Amanhecer: bônus ativos e próximo bônus
-        bh2 += '<div class="set-box"><b>Conjunto Amanhecer ' + setN + '/8</b> · ';
+        bh2 += '<details class="set-box"><summary>Conjunto Amanhecer ' + setN + '/8 — bônus</summary>';
         bh2 += tiers.map(function (t) {
           return (setN >= t.n ? "◆ " : "◇ ") + t.n + ": " + t.txt;
         }).join(" · ");
         bh2 += nextTier ? '<br><span class="talent-state">Próximo bônus em ' + nextTier.n + ' peças.</span>' : "";
-        bh2 += '</div>';
+        bh2 += '</details>';
         // Grade dos 8 slots: ícone + silhueta quando vazio, raridade
         // por moldura e texto (nunca só cor)
         bh2 += '<div class="speaker" style="margin-top:8px">SLOTS DO AMANHECER (' + setN + '/8)</div>';
@@ -362,7 +358,7 @@
             costaMark("chave_da_mina") || costaMark("mapa_de_brann") ||
             (costaMark("bau_do_capataz") && S.quests.o_bau_do_capataz === "active") ||
             costaMark("pertences_de_familia") || S.pendingLoot) {
-          bh2 += '<div class="speaker" style="margin-top:8px">BOLSA DO CAPÍTULO II</div>';
+          bh2 += '<div class="speaker" style="margin-top:8px">MATERIAIS E MISSÃO</div>';
           bagIds.forEach(function (id) {
             var c = catalogItem(id);
             var useBtn = (id === "tonico_salino" || id === "infusao_da_mare" || id === "balsamo_da_mina")
@@ -391,7 +387,7 @@
             bh2 += '<div class="list-row"><b>' + catalogName(S.pendingLoot) + '</b> · guardado para resgate com Maren, Tomas ou Brann (abra espaço e fale com um deles).</div>';
         }
         // Itens encontrados (loot)
-        bh2 += '<div class="speaker" style="margin-top:8px">EQUIPAMENTOS ENCONTRADOS (' + S.inventory.length + ')</div>';
+        bh2 += '<div class="speaker" style="margin-top:8px">EQUIPAMENTOS (' + S.inventory.length + ')</div>';
         if (!S.inventory.length) {
           bh2 += '<div class="list-row">Nenhuma peça ainda — monstros derrubam itens (chefes, sempre).</div>';
         }

@@ -2633,3 +2633,127 @@
         .panel.coop-panel .coop-reasons { margin-top: 4px; font-size: 12.5px; }
         .panel.coop-panel .coop-confirm { min-height: 50px; margin-top: 6px; }
       }
+
+      /* ============================================================
+         Missão 08 — Design system consolidado (DEC-015)
+         Direção escolhida entre 3 alternativas em escala de celular:
+         A "bronze enxuto" (identidade 3.5, HUD mínimo) venceu
+         B "pergaminho claro" (quebra a noite medieval, contraste
+         pior sobre o cenário) e C "só ícones" (ilegível p/ quem
+         chega). Tokens únicos solo+coop; moldura 9-slice via
+         border-image em gradiente (sem asset); borda pixel via
+         box-shadow onde a moldura é simples; juice consistente.
+         ============================================================ */
+      :root {
+        --charcoal: #171410; --charcoal-2: #201b14; --charcoal-3: #2a2318;
+        --bronze: #b08a4f; --bronze-hi: #d9bc85; --bronze-lo: #6e5426;
+        --ivory: #efe6d0; --ivory-dim: #cfc2a4;
+        --space-1: 6px; --space-2: 10px; --space-3: 16px;
+        --touch: 44px; --radius-ui: 8px;
+        --frame: linear-gradient(135deg, var(--bronze-hi), var(--bronze) 30%, var(--bronze-lo) 55%, var(--bronze) 80%, var(--bronze-hi));
+      }
+      .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+      /* Moldura 9-slice: cantos não distorcem em retrato/desktop */
+      #aldenorTitle .sheet, .stage .panel, #aldenorTitle .coop-card, .stage .dialog-wrap, #quickBag, .coop-quest-banner {
+        border: 2px solid transparent; border-radius: var(--radius-ui);
+        border-image: var(--frame) 1;
+        background: linear-gradient(180deg, rgba(32,27,20,.96), rgba(23,20,16,.97));
+        color: var(--ivory);
+        box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.6);
+      }
+      .coop-card { padding: var(--space-3); }
+      .coop-card h3 { color: var(--bronze-hi); letter-spacing:.14em; text-transform:uppercase; font-size:13px; margin:0 0 var(--space-2); }
+      .coop-note { color: var(--ivory-dim); }
+      /* Botões: alvo de toque, afunda 2px, foco visível */
+      .act-btn, .coop-btn, .at-act-btn, .menu-btn, .tab-btn, .tool-btn, summary {
+        min-height: var(--touch); border-radius: var(--radius-ui);
+      }
+      .act-btn:active:not(:disabled), .coop-btn:active:not(:disabled),
+      .at-act-btn:active:not(:disabled), .tab-btn:active {
+        transform: translateY(2px);
+      }
+      button:focus-visible, summary:focus-visible, input:focus-visible,
+      textarea:focus-visible, [tabindex]:focus-visible {
+        outline: 3px solid var(--bronze-hi); outline-offset: 2px;
+      }
+      .coop-btn { background: linear-gradient(180deg, var(--bronze-hi), var(--bronze));
+        color: #241a0c; border: 1px solid var(--bronze-lo); font-weight: 800;
+        box-shadow: 0 3px 0 var(--bronze-lo); padding: 10px 16px; }
+      .coop-btn.ghost { background: var(--charcoal-3); color: var(--ivory);
+        border-color: rgba(176,138,79,.55); box-shadow: none; }
+      .coop-btn:disabled { opacity:.45; box-shadow:none; }
+      .coop-input { background:#100d09; color:var(--ivory);
+        border:1px solid rgba(176,138,79,.5); border-radius:var(--radius-ui);
+        min-height:var(--touch); padding:10px 12px; width:100%; }
+      /* Disclosure progressivo */
+      details.advanced, details.coop-more, details.set-box {
+        margin-top: var(--space-2); border-top: 1px solid rgba(176,138,79,.3);
+        padding-top: var(--space-1);
+      }
+      details.advanced > summary, details.coop-more > summary, details.set-box > summary {
+        cursor:pointer; color:var(--bronze-hi); font-weight:700; font-size:14px;
+        display:flex; align-items:center; gap:8px; list-style:none;
+      }
+      details.advanced > summary::before, details.coop-more > summary::before,
+      details.set-box > summary::before { content:"▸"; transition:transform .18s ease; }
+      details[open].advanced > summary::before, details[open].coop-more > summary::before,
+      details[open].set-box > summary::before { transform:rotate(90deg); }
+      /* Abas: rolam sem cortar a ativa, snap */
+      .tabs { overflow-x:auto; scroll-snap-type:x proximity; scrollbar-width:none;
+        -webkit-overflow-scrolling:touch; }
+      .tabs::-webkit-scrollbar { display:none; }
+      .tab-btn { scroll-snap-align:center; flex:0 0 auto; }
+      /* HUD enxuto: mundo protagonista */
+      .hud { background:linear-gradient(180deg, rgba(16,13,9,.82), rgba(16,13,9,.55));
+        border:1px solid rgba(176,138,79,.35); border-radius:var(--radius-ui);
+        padding:6px 10px; backdrop-filter:none; }
+      .hud-sub .track { height:3px; }
+      .objective-chip { background:rgba(16,13,9,.78); color:var(--ivory);
+        border:1px solid rgba(176,138,79,.4); border-radius:999px;
+        padding:6px 12px; max-width:min(92vw,420px); }
+      /* Notificações: um padrão (toast/banner/status) */
+      .toasts > *, .coop-status:not(:empty) {
+        background:rgba(23,20,16,.94); color:var(--ivory);
+        border:1px solid rgba(176,138,79,.55); border-left:3px solid var(--bronze);
+        border-radius:var(--radius-ui); padding:9px 12px;
+        box-shadow:0 6px 18px rgba(0,0,0,.45);
+      }
+      .coop-quest-banner { z-index:90; }
+      /* Juice: entrada com easing, sem bloquear */
+      @keyframes m08-in { from { opacity:0; transform:translateY(10px) scale(.99); }
+                          to { opacity:1; transform:none; } }
+      .sheet:not([hidden]), .panel.panel-enter, #quickBag:not([hidden]) {
+        animation:m08-in .22s cubic-bezier(.2,.9,.25,1.2);
+      }
+      .abtn.icon-only { min-width:var(--touch); font-size:18px; }
+      /* Safe areas */
+      .controls { padding-bottom:env(safe-area-inset-bottom,0px); }
+      .hud { margin-top:env(safe-area-inset-top,0px); }
+      @media (max-width:360px) {
+        body { font-size:16px; }
+        .coop-card, .sheet { padding:12px; }
+        .menu-btn { font-size:15px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sheet:not([hidden]), .panel.panel-enter, #quickBag:not([hidden]) { animation:none; }
+        details > summary::before { transition:none; }
+        .act-btn:active, .coop-btn:active, .at-act-btn:active { transform:none; }
+      }
+      /* Missão 08 — unificação de superfícies legadas (navy → carvão) */
+      #aldenorTitle nav.menu, #aldenorTitle .hero-stage, #aldenorTitle .name-input {
+        background:linear-gradient(180deg, rgba(32,27,20,.94), rgba(23,20,16,.96));
+        border:1px solid rgba(176,138,79,.5); color:var(--ivory);
+      }
+      #aldenorTitle .at-diff-group label { background:var(--charcoal-3); color:var(--ivory-dim);
+        border:1px solid rgba(176,138,79,.4); }
+      #aldenorTitle .at-diff-group input:checked + label {
+        background:linear-gradient(180deg,#8a6a34,#6e5426); color:#fff7e0; border-color:var(--bronze-hi); }
+      .stage .toast-card, #quickBag .quick-row, .stage .dialog-wrap .dialog-box {
+        background:rgba(23,20,16,.94); color:var(--ivory);
+        border:1px solid rgba(176,138,79,.5); border-radius:var(--radius-ui);
+      }
+      .objective-chip { width:fit-content; }
+      @media (max-width:759px) and (orientation:portrait) {
+        .tabs .tab-btn { padding:6px 8px; font-size:12.5px; min-height:40px; }
+        .objective-chip { font-size:13px; }
+      }

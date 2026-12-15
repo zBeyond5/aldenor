@@ -283,7 +283,7 @@
         var reasonsEl = panel.querySelector(".battle-reasons");
         if (reasonsEl) {
           reasonsEl.innerHTML = icoSvg("alerta", "ico-gold");
-          reasonsEl.appendChild(document.createTextNode(reasonParts.join(" · ")));
+          reasonsEl.appendChild(document.createTextNode(reasonParts.slice(0, 2).join(" · ")));
         }
         var statusParts = [];
         if (ch2) {
@@ -297,8 +297,7 @@
             if (b.desafio.reliquias.vigor) relAtivas.push("Vigor Inimigo");
             if (b.desafio.reliquias.semPocoes) relAtivas.push("Sem Poções");
             if (b.desafio.reliquias.semFuga) relAtivas.push("Sem Fuga");
-            statusParts.push("Dificuldade: " + DESAFIO_PRESETS[b.desafio.preset].label +
-              (relAtivas.length ? " · " + relAtivas.join(" · ") : ""));
+            if (relAtivas.length) statusParts.push(relAtivas.join(" · "));
           }
           foesPanel.filter(function (f) { return f.hp > 0; }).forEach(function (f) {
             (f.efeitosOrdem || []).forEach(function (id) {
