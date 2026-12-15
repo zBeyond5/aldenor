@@ -656,6 +656,319 @@
       ".......HHHHH....HHHHH...........",
       "................................"
     ];
+    /* ============================================================
+       MONSTROS COM CICLO E TELEGRAPH (protótipo aprovado em
+       2026-12-15; decisão dele: TODOS os mobs, elites e bosses,
+       movimento condizente com a anatomia, bosses com impressão
+       de poder). Método manequim/poses-chave adaptado por família
+       anatômica, nenhum asset externo. A pose de preparação é
+       SUSTENTADA durante a fase de intenção já publicada — o
+       jogador lê o golpe no corpo enquanto escolhe a ação, do
+       mesmo jeito que lê o selo. Só apresentação: timing, dano,
+       intenção e balanceamento não mudam. Olhos acesos reservados
+       a golpe pesado, elite e boss (veredito do protótipo).
+       Assinaturas dessincronizadas: período e fase próprios por
+       mob — nada de ciclo genérico igual para todos. Mapas
+       compostos cacheados por mob+pose (objeto reutilizado, então
+       o spriteCanvas/WeakMap reutiliza o canvas).
+       ============================================================ */
+    var MOB_PROFILES = {
+      slime:             { fam: "amorfo",     periodo: 1750 },
+      goblin:            { fam: "humanoide",  periodo: 1500, arma: 1 },
+      skeleton:          { fam: "humanoide",  periodo: 2150, arma: 1, lento: 1 },
+      wolf:              { fam: "quadrupede", periodo: 1250 },
+      bat:               { fam: "voador",     periodo: 1100 },
+      spider:            { fam: "aracnideo",  periodo: 1600 },
+      golem:             { fam: "constructo", periodo: 2650 },
+      king:              { fam: "rei",        periodo: 3050, boss: 1, aura: "#9B7FB8", auraTipo: "nevoa" },
+      dragon:            { fam: "dragao",     periodo: 3450, boss: 1, aura: "#E07B39", auraTipo: "brasa" },
+      saqueador_da_costa:{ fam: "humanoide",  periodo: 1450, arma: 1 },
+      batedor_alado:     { fam: "voador",     periodo: 1150 },
+      brutamontes_da_mina:{ fam: "constructo", periodo: 2550 },
+      conjurador_da_costa:{ fam: "conjurador", periodo: 2200 },
+      guardiao_da_mina:  { fam: "rei",        periodo: 3150, boss: 1, aura: "#C9A66B", auraTipo: "poeira" },
+      harpia_da_costa:   { fam: "voador",     periodo: 1320 },
+      brigao_do_naufragio:{ fam: "humanoide", periodo: 1920, arma: 1, pesado: 1 },
+      arqueiro_renegado: { fam: "humanoide",  periodo: 1720, arco: 1 },
+      caranguejo_blindado:{ fam: "crustaceo", periodo: 2050 },
+      afogado:           { fam: "afogado",    periodo: 2450 },
+      harpia_rainha:     { fam: "voador",     periodo: 2850, boss: 1, aura: "#9B7FB8", auraTipo: "pena" },
+      golem_de_cinza:    { fam: "constructo", periodo: 2750 },
+      salamandra_de_brasa:{ fam: "quadrupede", periodo: 1420, reptil: 1 },
+      cultista_da_forja: { fam: "conjurador", periodo: 2280 },
+      morcego_de_fumaca: { fam: "voador",     periodo: 1060 },
+      capataz_possuido:  { fam: "humanoide",  periodo: 2020, pesado: 1 },
+      forjador_cego:     { fam: "forjador",   periodo: 3250, boss: 1, aura: "#d66d33", auraTipo: "brasa" }
+    };
+    function mobProfile(key) {
+      return MOB_PROFILES[key] || { fam: "humanoide", periodo: 1700 };
+    }
+    function mobHash(key) {
+      var h = 0;
+      for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+      return h;
+    }
+    /* desloca o bloco [r0..r1]×[c0..c1] de dy/dx (px de sprite),
+       esticando a borda inferior ao subir para não abrir buraco */
+    function mobShift(g, r0, r1, c0, c1, dy, dx) {
+      if (!dy && !dx) return;
+      var H = g.length, W = g[0].length, bloco = [], r, c, i, j;
+      r0 = Math.max(0, r0); r1 = Math.min(H - 1, r1);
+      c0 = Math.max(0, c0); c1 = Math.min(W - 1, c1);
+      for (r = r0; r <= r1; r++) bloco.push(g[r].slice(c0, c1 + 1));
+      for (r = r0; r <= r1; r++) for (c = c0; c <= c1; c++) g[r][c] = ".";
+      for (i = 0; i < bloco.length; i++)
+        for (j = 0; j < bloco[i].length; j++) {
+          var ch = bloco[i][j];
+          if (ch === ".") continue;
+          var y = r0 + i + dy, x = c0 + j + dx;
+          if (y >= 0 && y < H && x >= 0 && x < W) g[y][x] = ch;
+        }
+      if (dy < 0) {
+        var fonte = bloco[bloco.length - 1];
+        for (j = 0; j < fonte.length; j++)
+          if (fonte[j] !== "." && g[r1][c0 + j] === ".") g[r1][c0 + j] = fonte[j];
+      }
+    }
+    var mobPoseCache = {}, mobPoseCacheN = 0;
+    /* Pose do monstro no instante t (ms do relógio visual local).
+       estado: idle | telegraph | defesa | preparo | avanco |
+       golpe | recupera. opts: {elite, boss, pesado, fase2}.
+       Retorna objeto cacheado {map, dx, dy, sx, sy, glow, aura,
+       auraTipo, sombra, poeira} — dx/dy em px do mundo, sx/sy
+       escala em torno do pé, aura cor ou null. */
+    function mobLifePose(key, base, t, estado, opts) {
+      opts = opts || {};
+      var prof = mobProfile(key), fam = prof.fam;
+      var elite = !!opts.elite, boss = !!opts.boss || !!prof.boss;
+      var periodo = prof.periodo * (elite ? 0.84 : 1);
+      var fase = (mobHash(key) % 23) * 173;
+      var tt = t + fase;
+      var passo = Math.floor((tt % periodo) / periodo * 8); // 0..7
+      var amp = elite ? 1.35 : 1;
+      var H = base.length, W = base[0].length;
+      var cabeca = Math.max(2, Math.round(H * 0.42));
+      var pernas = Math.round(H * 0.74);
+      var meio = Math.floor(W / 2), terco = Math.max(2, Math.round(W / 3));
+      var g = base.map(function (r) { return r.split(""); });
+      var dx = 0, dy = 0, sx = 1, sy = 1, glow = false, poeira = false;
+      var aura = boss ? prof.aura : null;
+      var tel = estado === "telegraph", golpe = estado === "golpe";
+      if (tel && (opts.pesado || elite || boss)) glow = true;
+      if (golpe && (opts.pesado || elite || boss)) glow = true;
+      if (estado === "preparo" && (boss || elite || fam === "conjurador")) {
+        aura = aura || (fam === "conjurador" ? "#B7A6D9" : "#F2C063");
+        glow = boss || elite;
+      }
+      var par = passo % 2 === 0, sobe = (passo === 1 || passo === 5);
+      if (estado === "idle" || estado === "avanco") {
+        var rapido = estado === "avanco";
+        if (rapido) { passo = (passo * 2) % 8; par = passo % 2 === 0; dx = -3; }
+        if (fam === "amorfo") {
+          if (passo === 2 || passo === 6) { sy = 1.14; sx = 0.92; dy = -4; }
+          else if (passo === 3 || passo === 7) { sy = 0.90; sx = 1.09; }
+          else { sy = 1 + (par ? 0.03 : -0.02); sx = 1 - (par ? 0.02 : -0.01); }
+        } else if (fam === "voador") {
+          var asa = [0, -1, -2, -1, 0, 1, 2, 1][passo];
+          mobShift(g, 0, cabeca, 0, terco - 1, asa, 0);
+          mobShift(g, 0, cabeca, W - terco, W - 1, asa, 0);
+          dy = [0, -3, -5, -3, 0, 3, 4, 2][passo] * (boss ? 0.6 : 1);
+          dx = passo === 6 ? 2 : passo === 2 ? -2 : 0;
+        } else if (fam === "quadrupede") {
+          mobShift(g, pernas, H - 1, 0, meio - 1, par ? -1 : 0, 0);
+          mobShift(g, pernas, H - 1, meio, W - 1, par ? 0 : -1, 0);
+          if (sobe) mobShift(g, cabeca, pernas - 1, 0, W - 1, -1, 0);
+          if (passo >= 6) mobShift(g, 0, cabeca - 1, 0, W - 1, 1, 0); // fareja
+          if (prof.reptil) dx = par ? 1 : -1; // ondula o corpo
+        } else if (fam === "aracnideo") {
+          mobShift(g, cabeca, H - 1, 0, terco - 1, par ? -1 : 0, 0);
+          mobShift(g, cabeca, H - 1, W - terco, W - 1, par ? 0 : -1, 0);
+          if (sobe) mobShift(g, 0, cabeca - 1, terco, W - terco - 1, -1, 0);
+        } else if (fam === "crustaceo") {
+          mobShift(g, 0, cabeca, 0, terco - 1, par ? -1 : 0, 0);       // garra esq
+          mobShift(g, 0, cabeca, W - terco, W - 1, par ? 0 : -1, 0);   // garra dir
+          dx = par ? 2 : -2; // anda de lado, como caranguejo
+          if (passo === 4) mobShift(g, 0, cabeca - 1, terco, W - terco - 1, -1, 0);
+        } else if (fam === "constructo" || fam === "forjador") {
+          if (passo >= 2 && passo <= 5) mobShift(g, cabeca, pernas - 1, 0, W - 1, -1, 0);
+          if (passo === 6) dx = 1; else if (passo === 2) dx = -1; // peso troca devagar
+          poeira = boss && passo === 6;
+        } else if (fam === "rei") {
+          if (passo >= 2 && passo <= 5) mobShift(g, cabeca, pernas - 1, 0, W - 1, -1, 0);
+          mobShift(g, cabeca, H - 1, 0, 2, par ? 0 : 1, 0); // capa ondula
+          if (passo === 7) mobShift(g, 0, cabeca - 1, 0, W - 1, 0, 1); // olha a presa
+        } else if (fam === "dragao") {
+          var asaD = passo < 4 ? -1 : 1;
+          mobShift(g, 0, cabeca, 0, terco, asaD, 0);
+          mobShift(g, 0, cabeca, W - terco - 1, W - 1, asaD, 0);
+          if (passo >= 2 && passo <= 5) mobShift(g, cabeca, pernas - 1, terco, W - terco - 1, -1, 0);
+          mobShift(g, pernas, H - 1, W - terco, W - 1, par ? -1 : 0, 0); // cauda
+          dy = passo < 4 ? -2 : 1;
+        } else if (fam === "conjurador" || fam === "afogado") {
+          dy = [0, -2, -3, -2, 0, 2, 3, 1][passo]; // flutua, não pisa
+          mobShift(g, cabeca, pernas - 1, 0, 2, par ? -1 : 0, 0);
+          mobShift(g, cabeca, pernas - 1, W - 3, W - 1, par ? 0 : -1, 0);
+          if (passo === 4) mobShift(g, 0, cabeca - 1, 0, W - 1, 0, -1);
+        } else { /* humanoide: passos com peso, braços em oposição */
+          mobShift(g, pernas, H - 1, 0, meio - 1, par ? -1 : 0, 0);
+          mobShift(g, pernas, H - 1, meio, W - 1, par ? 0 : -1, 0);
+          if (sobe) { mobShift(g, cabeca, pernas - 1, 0, W - 1, -1, 0);
+                      mobShift(g, 0, cabeca - 1, 0, W - 1, -1, 0); }
+          mobShift(g, cabeca, pernas - 1, 0, 2, par ? 1 : -1, 0);
+          if (!prof.arma && !prof.arco)
+            mobShift(g, cabeca, pernas - 1, W - 3, W - 1, par ? -1 : 1, 0);
+          dx = par ? 1 : -1;
+        }
+      } else if (tel || estado === "preparo") {
+        var k = amp * (boss ? 1.25 : 1);
+        dx = Math.round(4 * k); // recua e carrega, sustentado na intenção
+        if (fam === "amorfo") { sy = 1 - 0.26 * k; sx = 1 + 0.18 * k; }
+        else if (fam === "voador") {
+          dy = -Math.round(7 * k);
+          mobShift(g, 0, cabeca, 0, terco - 1, -1, 0);   // recolhe as asas
+          mobShift(g, 0, cabeca, W - terco, W - 1, -1, 0);
+          mobShift(g, 0, cabeca - 1, terco, W - terco - 1, 1, 0);
+        } else if (fam === "quadrupede") {
+          sy = 1 - 0.08 * k;
+          mobShift(g, 0, cabeca - 1, 0, W - 1, 1, 0);    // cabeça baixa, dentes
+          mobShift(g, pernas, H - 1, 0, meio - 1, -1, 0);
+        } else if (fam === "aracnideo") {
+          mobShift(g, 0, cabeca, 0, terco - 1, -2, 0);   // patas dianteiras erguidas
+          mobShift(g, 0, cabeca, W - terco, W - 1, -2, 0);
+          sy = 1 - 0.06 * k;
+        } else if (fam === "crustaceo") {
+          mobShift(g, 0, cabeca, 0, terco - 1, -2, 0);   // garras abertas no alto
+          mobShift(g, 0, cabeca, W - terco, W - 1, -2, 0);
+          sx = 1 + 0.06 * k;
+        } else if (fam === "dragao") {
+          mobShift(g, 0, cabeca, 0, terco, -2, 0);       // asas abrem enormes
+          mobShift(g, 0, cabeca, W - terco - 1, W - 1, -2, 0);
+          mobShift(g, 0, cabeca - 1, terco, W - terco - 1, 1, 0); // pescoço recua
+          sy = 1 + 0.04 * k; poeira = true;
+        } else if (fam === "forjador") {
+          mobShift(g, 0, cabeca, W - 5, W - 1, -2, 0);   // martelo erguido
+          mobShift(g, 0, cabeca - 1, 0, W - 6, 1, 0);
+          sy = 1 - 0.05 * k; poeira = true;
+        } else if (fam === "rei") {
+          mobShift(g, 0, pernas - 1, W - 4, W - 1, -2, 0); // espada erguida
+          mobShift(g, 0, cabeca - 1, 0, W - 5, 1, 0);
+          sy = 1 - 0.04 * k;
+        } else if (fam === "constructo") {
+          mobShift(g, cabeca, pernas - 1, 0, 2, -2, 0); // braços de pedra sobem
+          mobShift(g, cabeca, pernas - 1, W - 3, W - 1, -2, 0);
+          sy = 1 - 0.06 * k; poeira = boss;
+        } else if (fam === "conjurador" || fam === "afogado") {
+          dy = -Math.round(5 * k);
+          mobShift(g, cabeca, pernas - 1, 0, 2, -2, 0);
+          mobShift(g, cabeca, pernas - 1, W - 3, W - 1, -2, 0);
+        } else { /* humanoide */
+          sy = 1 - 0.07 * k;
+          mobShift(g, 0, cabeca - 1, 0, W - 1, 1, 0);    // agacha, olhar na presa
+          if (prof.arma || prof.arco)
+            mobShift(g, cabeca, pernas - 1, W - 3, W - 1, -2, 0); // arma erguida
+          else mobShift(g, cabeca, pernas - 1, W - 3, W - 1, -1, 0);
+        }
+        if (estado === "preparo") { dx = Math.round(dx / 2); dy -= boss ? 3 : 1; }
+      } else if (golpe) {
+        sx = 1 + 0.07 * amp; sy = 1 - 0.03 * amp;
+        if (fam === "amorfo") { sy = 1.20; sx = 0.88; dy = -8; }
+        else if (fam === "voador") {
+          dy = 6; mobShift(g, 0, cabeca, 0, terco - 1, 2, 0);
+          mobShift(g, 0, cabeca, W - terco, W - 1, 2, 0);
+        } else if (fam === "quadrupede") {
+          dy = -6; mobShift(g, pernas, H - 1, 0, W - 1, -1, 0); // salto, patas fora do chão
+          mobShift(g, 0, cabeca - 1, 0, W - 1, 1, -1);
+        } else if (fam === "aracnideo" || fam === "crustaceo") {
+          mobShift(g, 0, cabeca, 0, terco - 1, 1, -1);
+          mobShift(g, 0, cabeca, W - terco, W - 1, 1, 1);
+          dy = -3;
+        } else if (fam === "dragao") {
+          mobShift(g, 0, cabeca, 0, terco, 2, 0);
+          mobShift(g, 0, cabeca, W - terco - 1, W - 1, 2, 0);
+          mobShift(g, 0, cabeca - 1, terco, W - terco - 1, 1, -2); // pescoço avança
+          poeira = true;
+        } else if (fam === "forjador" || fam === "rei") {
+          mobShift(g, 0, pernas - 1, W - 5, W - 1, 2, -1); // arma desce
+          mobShift(g, 0, cabeca - 1, 0, W - 6, 1, -1);
+          poeira = true;
+        } else if (fam === "constructo") {
+          mobShift(g, cabeca, pernas - 1, 0, 2, 2, 0);
+          mobShift(g, cabeca, pernas - 1, W - 3, W - 1, 2, 0);
+          poeira = true;
+        } else if (fam === "conjurador" || fam === "afogado") {
+          mobShift(g, cabeca, pernas - 1, 0, 2, 1, -1);
+          mobShift(g, cabeca, pernas - 1, W - 3, W - 1, 1, -1);
+        } else {
+          mobShift(g, cabeca, pernas - 1, W - 3, W - 1, 2, -1);
+          mobShift(g, 0, cabeca - 1, 0, W - 1, 1, -1);
+        }
+      } else if (estado === "defesa") {
+        sy = 1 - 0.05 * amp; dx = -2;
+        if (fam === "voador") {
+          mobShift(g, 0, cabeca, 0, terco - 1, 1, 2);    // asas como escudo
+          mobShift(g, 0, cabeca, W - terco, W - 1, 1, -2);
+        } else if (fam === "crustaceo" || fam === "aracnideo") {
+          mobShift(g, 0, cabeca, 0, terco - 1, 0, 1);
+          mobShift(g, 0, cabeca, W - terco, W - 1, 0, -1);
+        } else if (fam === "amorfo") { sy = 0.92; sx = 1.07; }
+        else {
+          mobShift(g, cabeca, pernas - 1, 0, 2, 0, 1);
+          mobShift(g, cabeca, pernas - 1, W - 3, W - 1, 0, -1);
+          mobShift(g, 0, cabeca - 1, 0, W - 1, 1, 0);
+        }
+      } else if (estado === "recupera") {
+        sy = 1 - 0.04; dx = 2;
+        mobShift(g, 0, cabeca - 1, 0, W - 1, 1, 0); // fôlego depois do golpe
+        if (fam === "amorfo") { sy = 0.88; sx = 1.11; }
+        if (fam === "voador") dy = 3;
+      }
+      if (glow) { /* olhos acesos: só pesado/elite/boss, e só o
+         K isolado de olho — capuz/cabelo em bloco não acende */
+        for (var r = 0; r < cabeca + 2 && r < H; r++)
+          for (var c = terco - 1; c < W - terco + 1; c++)
+            if (g[r][c] === "K" && g[r][c - 1] !== "K" && g[r][c + 1] !== "K")
+              g[r][c] = "R";
+      }
+      var map = g.map(function (row) { return row.join(""); });
+      var sombra = boss ? 1.3 : elite ? 1.12 : 1;
+      var key2 = key + "|" + estado + "|" + passo + "|" + (elite ? 1 : 0) +
+        (boss ? 1 : 0) + (glow ? 1 : 0) + "|" + map.join("/");
+      var hit = mobPoseCache[key2];
+      if (hit) return hit;
+      if (mobPoseCacheN > 420) { mobPoseCache = {}; mobPoseCacheN = 0; }
+      hit = { map: map, dx: dx, dy: dy, sx: sx, sy: sy, glow: glow,
+        aura: aura, auraTipo: prof.auraTipo || null, sombra: sombra,
+        poeira: poeira, fam: fam, boss: boss, elite: elite };
+      mobPoseCache[key2] = hit; mobPoseCacheN++;
+      return hit;
+    }
+    /* Estado visual a partir da intenção publicada e da animação
+       do golpe já existente (eAnim): telegraph sustentado enquanto
+       o jogador escolhe; golpe/recuperação nos tempos do jogo. */
+    function mobEstadoVisual(foe, animT) {
+      if (animT !== null && animT !== undefined && animT >= 0) {
+        if (animT < 10) return "telegraph";
+        if (animT < 15) return "golpe";
+        if (animT < 34) return "recupera";
+      }
+      var tipo = foe && foe.intent && foe.intent.type;
+      if (!tipo) return "idle";
+      if (tipo === "attack" || tipo === "heavy" || tipo === "poison" ||
+          tipo === "status" || tipo === "martelo" || tipo === "carga")
+        return "telegraph";
+      if (tipo === "defend") return "defesa";
+      if (tipo === "avancar") return "avanco";
+      if (tipo === "prepare" || tipo === "preparar" || tipo === "invocar" ||
+          tipo === "sustentar" || tipo === "erguer") return "preparo";
+      return "idle";
+    }
+    try {
+      window.AldenorMobLife = {
+        pose: mobLifePose, estado: mobEstadoVisual,
+        profiles: MOB_PROFILES,
+        cacheSize: function () { return mobPoseCacheN; }
+      };
+    } catch (e) {}
     var SCROLL_SPR = [
       "................",
       "...NNNNNNNNNN...",

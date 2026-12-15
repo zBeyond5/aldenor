@@ -650,6 +650,101 @@
     };
     /* Geometria do inimigo principal na arena (compartilhada pelo
        desenho da arena e pelo HUD fora da transformação). */
+    /* Pose viva do monstro (ciclo por anatomia + telegraph
+       sustentado na intenção). Só apresentação; reduzir
+       movimento congela no mapa base, com aura estática tênue
+       nos bosses para a patente continuar legível. */
+    function mobPoseOf(foe, animT) {
+      var prof = mobProfile(foe.key);
+      var boss = !!foe.isBoss || !!prof.boss;
+      if (prefReduceMotion)
+        return { map: foe.enemy.sprite, dx: 0, dy: 0, sx: 1, sy: 1,
+          glow: false, aura: boss ? prof.aura : null,
+          auraTipo: prof.auraTipo || null, sombra: boss ? 1.3 : foe.elite ? 1.12 : 1,
+          poeira: false, fam: prof.fam, boss: boss, elite: !!foe.elite };
+      var tipo = foe.intent && foe.intent.type;
+      return mobLifePose(foe.key, foe.enemy.sprite, tick * 1000 / 60,
+        mobEstadoVisual(foe, animT),
+        { elite: !!foe.elite, boss: boss,
+          pesado: tipo === "heavy" || tipo === "carga" || tipo === "martelo" });
+    }
+    /* Entrada e transição de fase do boss: presença com
+       preparação, sem clarão. Estado só de apresentação, no
+       próprio objeto do encontro; coop desenha localmente. */
+    function mobBossFx(foe, pose) {
+      var fx = { dx: 0, dy: 0, intensidade: 1, poeira: false };
+      if (!pose.boss) return fx;
+      if (foe._mobBorn === undefined) foe._mobBorn = tick;
+      var idade = tick - foe._mobBorn;
+      if (!prefReduceMotion && idade < 54) {
+        var p = idade / 54, ease = 1 - (1 - p) * (1 - p);
+        if (pose.fam === "voador" || pose.fam === "dragao")
+          fx.dy = -Math.round(34 * (1 - ease)); // desce sobre a arena
+        else fx.dx = Math.round(30 * (1 - ease)); // entra pisando pesado
+        fx.poeira = idade > 34;
+        fx.intensidade = 0.5 + ease;
+      }
+      var fase2 = foe.maxHp > 0 && foe.hp <= foe.maxHp / 2;
+      if (fase2 && !foe._mobPhase2) { foe._mobPhase2 = true; foe._mobPhaseFx = tick; }
+      if (fase2) fx.intensidade = 1.45;
+      if (!prefReduceMotion && foe._mobPhaseFx !== undefined &&
+          tick - foe._mobPhaseFx < 70) {
+        var q = (tick - foe._mobPhaseFx) / 70;
+        fx.intensidade = 1.45 + Math.sin(q * Math.PI) * 1.1;
+        fx.poeira = true;
+        fx.dy -= Math.round(Math.sin(q * Math.PI) * 4); // ergue-se na virada
+      }
+      return fx;
+    }
+    /* Aura contida por identidade do boss (brasa, névoa, pena,
+       poeira): partículas determinísticas do relógio visual,
+       sem clarão; flashes reduzidos baixam o alfa, movimento
+       reduzido vira anel estático tênue no chão. */
+    function drawMobAura(pose, cx, footY, ew, eH, intensidade) {
+      if (!pose.aura) return;
+      ctx.save();
+      if (prefReduceMotion) {
+        ctx.globalAlpha = 0.20;
+        ctx.strokeStyle = pose.aura; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY - 1, ew * 0.46, 8, 0, 0, Math.PI * 2);
+        ctx.stroke(); ctx.restore(); return;
+      }
+      var n = pose.boss ? 22 : 9;
+      for (var i = 0; i < n; i++) {
+        var cyc = ((tick * 1.6 + i * 37) % 96) / 96;
+        var sway = Math.sin(i * 2.39 + tick / 34) * ew * 0.40;
+        var x = cx + sway, y, tam = 3 + (i % 3);
+        if (pose.auraTipo === "poeira") y = footY - 2 - cyc * 16;
+        else if (pose.auraTipo === "nevoa") y = footY - 6 - cyc * eH * 0.45;
+        else y = footY - 4 - cyc * eH * 0.92;
+        if (pose.auraTipo === "pena") x += Math.sin(tick / 22 + i) * 7;
+        ctx.globalAlpha = (1 - cyc) * 0.62 * intensidade *
+          (prefReduceFlash ? 0.45 : 1);
+        ctx.fillStyle = pose.aura;
+        if (pose.auraTipo === "nevoa") {
+          ctx.beginPath();
+          ctx.ellipse(x, y, 13 + (i % 4) * 4, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else ctx.fillRect(x, y, tam, tam);
+      }
+      ctx.restore();
+    }
+    function drawMobDust(cx, footY, ew) {
+      if (prefReduceMotion) return;
+      ctx.save();
+      for (var i = 0; i < 7; i++) {
+        var cyc = ((tick * 2.2 + i * 29) % 60) / 60;
+        var dir = i % 2 ? 1 : -1;
+        ctx.globalAlpha = (1 - cyc) * 0.30 * (prefReduceFlash ? 0.5 : 1);
+        ctx.fillStyle = "#B9A98C";
+        ctx.beginPath();
+        ctx.ellipse(cx + dir * (ew * 0.22 + cyc * ew * 0.30),
+          footY - 2 - cyc * 9, 7 + cyc * 10, 3 + cyc * 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     function battleEnemyGeom(b) {
       // Patente visual (Etapa 2A): chefe Tier 2 e elite leem pelo
       // tamanho antes do nome; comum continua 7 (rei/morcego 6,
@@ -657,22 +752,18 @@
       var boss = b.key === "harpia_rainha" || b.key === "forjador_cego";
       var es = b.key === "dragon" ? 5 : b.key === "king" ? 7 : b.key === "bat" ? 6
         : boss ? 9 : b.elite ? 8 : 7;
-      var spr = b.enemy.sprite;
-      if (!prefReduceMotion && b.key === "bat" && Math.floor(tick / 12) % 2) spr = BAT_B;
-      if (!prefReduceMotion && b.key === "dragon" && Math.floor(tick / 26) % 2) spr = DRAGON_B;
+      var pose = mobPoseOf(b, b.eAnim ? b.eAnim.t : null);
+      var spr = pose.map;
       var ew = spr[0].length * es, eH = spr.length * es;
-      var idleBob = prefReduceMotion ? 0
-        : b.key === "bat" ? Math.round(Math.sin(tick / 11) * 5)
-        : b.key === "dragon" ? Math.round(Math.sin(tick / 20) * 3)
-        : Math.round(Math.sin(tick / 16) * 2);
       var ecx = 240 + (b.chapter === 2 ? b.distance * 34 : 0); // Fase 2: distância visível
       // Âncora na última linha de conteúdo: ninguém flutua sobre a
       // sombra; voadores mantêm altura de voo explícita e menor.
-      var anchor = spriteAnchorY(spr);
-      var hover = b.key === "bat" ? 26 : b.key === "dragon" ? 10 : 0;
-      return { es: es, spr: spr, ew: ew, eH: eH, ecx: ecx,
-        ex: ecx - ew / 2 + (b.eLunge || 0),
-        ey: 202 - (anchor + 1) * es - hover + idleBob };
+      var anchor = spriteAnchorY(b.enemy.sprite);
+      var hover = pose.fam === "voador" ? (pose.boss ? 12 : 26) : b.key === "dragon" ? 10 : 0;
+      var fx = mobBossFx(b, pose);
+      return { es: es, spr: spr, ew: ew, eH: eH, ecx: ecx, pose: pose, fx: fx,
+        ex: ecx - ew / 2 + (b.eLunge || 0) + pose.dx + fx.dx,
+        ey: 202 - (anchor + 1) * es - hover + pose.dy + fx.dy };
     }
     function drawBattle(b) {
       b = b || S.battle; if (!b) return;
@@ -681,12 +772,17 @@
       var g = battleEnemyGeom(b);
       var es = g.es, spr = g.spr, ew = g.ew, eH = g.eH, ecx = g.ecx, ex = g.ex, ey = g.ey;
       var pal = b.enemy.pal || PAL;
-      drawGroundShadow(ecx + (b.eLunge || 0), 206, Math.min(150, ew * 0.8));
+      drawGroundShadow(ecx + (b.eLunge || 0) + g.pose.dx + g.fx.dx, 206,
+        Math.min(170, ew * 0.8 * g.pose.sombra));
+      drawMobAura(g.pose, ecx + (b.eLunge || 0) + g.pose.dx + g.fx.dx, 206,
+        ew, eH, g.fx.intensidade);
+      if (g.pose.poeira || g.fx.poeira)
+        drawMobDust(ecx + (b.eLunge || 0) + g.pose.dx + g.fx.dx, 206, ew);
       if (b.elite) { // anel dourado: elite se lê sem ler o nome
         ctx.save();
         ctx.strokeStyle = "rgba(242,192,99,0.85)"; ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(ecx + (b.eLunge || 0), 206, ew * 0.42, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(ecx + (b.eLunge || 0) + g.pose.dx, 206, ew * 0.42, 7, 0, 0, Math.PI * 2);
         ctx.stroke(); ctx.restore();
       }
       /* Squash do perfil (scaleX = 1+s, scaleY = 1−s em torno do pé,
@@ -695,12 +791,10 @@
          flashes reduzidos, o impacto aparece pelo squash e por um
          contorno dourado. */
       var squashE = juiceSquashOf(b);
-      var breath = (!prefReduceMotion && b.key === "slime" && squashE === 0)
-        ? Math.sin(tick / 13) * 0.05 : 0;
       ctx.save();
-      if (squashE > 0 || breath !== 0) {
+      if (squashE > 0 || g.pose.sx !== 1 || g.pose.sy !== 1) {
         ctx.translate(ex + ew / 2, ey + eH);
-        ctx.scale(1 + squashE - breath, 1 - squashE + breath);
+        ctx.scale(g.pose.sx + squashE, g.pose.sy - squashE);
         ctx.translate(-(ex + ew / 2), -(ey + eH));
       }
       drawSprite(spr, pal, ex, ey, es, false);
@@ -708,7 +802,7 @@
         ctx.fillStyle = "#F2C063";
         var crestY = ey - es * 0.9;
         [-1, 0, 1].forEach(function (i) {
-          var cxp = ecx + (b.eLunge || 0) + i * es * 1.6;
+          var cxp = ecx + (b.eLunge || 0) + g.pose.dx + i * es * 1.6;
           ctx.beginPath();
           ctx.moveTo(cxp - es * 0.55, crestY + es * 0.8);
           ctx.lineTo(cxp, crestY - (i === 0 ? es * 0.5 : 0));
@@ -731,24 +825,28 @@
          principal, com a própria distância, squash e flash. */
       (b.allies || []).forEach(function (ally) {
         if (ally.hp <= 0) return;
-        var aspr = ally.enemy.sprite, aes = 5;
+        var apose = mobPoseOf(ally, null);
+        var aspr = apose.map, aes = 5;
         var aw = aspr[0].length * aes, ah = aspr.length * aes;
         var acx = 352 + ally.distance * 30,
-          aey = 202 - (spriteAnchorY(aspr) + 1) * aes;
-        drawGroundShadow(acx, 206, Math.min(110, aw * 0.8));
+          aey = 202 - (spriteAnchorY(ally.enemy.sprite) + 1) * aes
+            - (apose.fam === "voador" ? 20 : 0) + apose.dy;
+        drawGroundShadow(acx + apose.dx, 206, Math.min(130, aw * 0.8 * apose.sombra));
+        drawMobAura(apose, acx + apose.dx, 206, aw, ah, 1);
+        if (apose.poeira) drawMobDust(acx + apose.dx, 206, aw);
         var apal = ally.enemy.pal || PAL;
         var squashA = juiceSquashOf(ally);
         ctx.save();
-        if (squashA > 0) {
-          ctx.translate(acx, 202);
-          ctx.scale(1 + squashA, 1 - squashA);
-          ctx.translate(-acx, -202);
+        if (squashA > 0 || apose.sx !== 1 || apose.sy !== 1) {
+          ctx.translate(acx + apose.dx, 202);
+          ctx.scale(apose.sx + squashA, apose.sy - squashA);
+          ctx.translate(-(acx + apose.dx), -202);
         }
-        drawSprite(aspr, apal, acx - aw / 2, aey, aes, false);
+        drawSprite(aspr, apal, acx - aw / 2 + apose.dx, aey, aes, false);
         var flashA = juiceFlashOf(ally);
         if (flashA > 0) {
           ctx.globalAlpha = flashA;
-          drawSprite(aspr, whitePal(apal), acx - aw / 2, aey, aes, false);
+          drawSprite(aspr, whitePal(apal), acx - aw / 2 + apose.dx, aey, aes, false);
           ctx.globalAlpha = 1;
         }
         ctx.restore();
