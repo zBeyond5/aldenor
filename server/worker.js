@@ -139,6 +139,10 @@ export class CampaignRoom {
 
   /** Clone -> aplicar -> persistir -> confirmar (mesmo contrato do Node). */
   transact(state, fn, now = Date.now()) {
+    // Auditoria: nunca transacionar sobre estado capturado antes de
+    // um await — relê o cache atual (lost update entre comandos
+    // HTTP concorrentes sobrescrevia a primeira mutação).
+    state = this.load() || state;
     const clone = structuredClone(state);
     const result = fn(clone);
     if (result?.duplicate) return { result, state };
@@ -190,6 +194,7 @@ export class CampaignRoom {
         tokenHash: await sha256(token), recoveryHash: await sha256(recovery) });
       const inviteExpiresAt = now + room.INVITE_TTL_MS;
       room.setInvite(state, await sha256(inviteSecret), inviteExpiresAt);
+      if (this.load()) return json(env, request, 409, { ok: false, error: "campanha já existe" });
       this.persist(state, now);
       return json(env, request, 201, { ok: true, campaignId, playerId, token, recovery,
         invite: room.formatInviteCode(campaignId, inviteSecret), inviteExpiresAt,

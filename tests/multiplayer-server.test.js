@@ -229,8 +229,8 @@ test("coop HTTP: dois clientes caminham, NPC, ping, travessia, encontro, pausa, 
   await a.refresh(); await b.refresh();
   const rev = a.snapshot.revision;
   const [r1, r2] = await Promise.all([
-    a.call(`/campaigns/${a.campaignId}/command`, { token: a.token, body: { id: "conc-a", actorId: a.playerId, type: "explore.ping", payload: { x: 1, y: 1 }, revision: rev } }),
-    b.call(`/campaigns/${b.campaignId}/command`, { token: b.token, body: { id: "conc-b", actorId: b.playerId, type: "explore.ping", payload: { x: 2, y: 2 }, revision: rev } }),
+    a.call(`/campaigns/${a.campaignId}/command`, { token: a.token, body: { id: "conc-a", actorId: a.playerId, type: "campaign.aperto", payload: { enabled: true }, revision: rev } }),
+    b.call(`/campaigns/${b.campaignId}/command`, { token: b.token, body: { id: "conc-b", actorId: b.playerId, type: "campaign.aperto", payload: { enabled: true }, revision: rev } }),
   ]);
   assert.equal([r1, r2].filter((r) => r.ok).length, 1);
 

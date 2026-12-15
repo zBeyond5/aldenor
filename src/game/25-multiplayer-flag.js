@@ -462,6 +462,10 @@
             setStatus("Seu companheiro propôs uma missão — aceite de onde estiver.", "ok");
           if (e.type === "quest.proposal_refused")
             setStatus("Proposta de missão recusada; nada foi bloqueado.", "");
+          if (e.type === "quest.proposal_expired")
+            setStatus("Proposta de missão expirou; falem com o NPC de novo.", "");
+          if (e.type === "quest.proposal_cancelled")
+            setStatus("Proposta de missão cancelada.", "");
           if (e.type === "quest.accepted")
             setStatus("Missão compartilhada aceita pela dupla.", "ok");
           if (e.type === "quest.completed")
@@ -663,6 +667,7 @@
       function setStatus(msg, kind) {
         coop.status = { msg: msg || "", kind: kind || "" };
         renderStatus();
+        if (coop.inGame && joined()) { coop.lastPanelKey = ""; renderCoopUi(); }
       }
       function renderStatus() {
         document.querySelectorAll(".coop-status").forEach(function (n) {
@@ -948,7 +953,7 @@
             start: now, dur: 0, dir: dir };
         } else if (dist > 0) {
           coop.partnerVis = { fx: cur.x, fy: cur.y, tx: p.pos.x, ty: p.pos.y,
-            start: now, dur: 168 * Math.max(1, dist), dir: dir };
+            start: now, dur: 150 * Math.max(1, dist), dir: dir };
         } else if (coop.partnerVis) {
           coop.partnerVis.dir = dir;
         }
@@ -1534,15 +1539,23 @@
         if (!show) { ui.drawer.hidden = true; return; }
         var p = coop.partner;
         var trav = coop.snapshot && coop.snapshot.world && coop.snapshot.world.travel;
-        ui.chip.innerHTML = '<span class="coop-dot' +
+        var qp = coop.snapshot && coop.snapshot.world && coop.snapshot.world.questProposal;
+        var chipHtml = '<span class="coop-dot' +
           (p && p.connected === false ? " off" : "") + '"></span><span>◆ ' +
           esc(p ? p.name : "Companheiro") + '</span><span class="coop-chip-hp">' +
           (p ? "HP " + p.hp + "/" + p.maxHp : "aguardando") +
           (phase() === "paused" ? " · pausado" : "") +
+          (qp ? " · ◆ missão" : "") +
           (trav ? " · travessia" : "") + "</span>";
+        if (ui.chip._html !== chipHtml) { ui.chip._html = chipHtml; ui.chip.innerHTML = chipHtml; }
         ui.chip.setAttribute("aria-expanded", coop.drawerOpen ? "true" : "false");
         ui.drawer.hidden = !coop.drawerOpen;
-        if (coop.drawerOpen) renderDrawer();
+        if (coop.drawerOpen) {
+          var dk = coop.revision + ":" + coop.status.msg + ":" +
+            (coop.snapshot && coop.snapshot.world && coop.snapshot.world.questProposal
+              ? coop.snapshot.world.questProposal.id : "");
+          if (ui.drawer._key !== dk) { ui.drawer._key = dk; renderDrawer(); }
+        }
       }
       function cmdBtnHtml(label, type, payload) {
         var idx = coop.cmdRegistry.length;
@@ -1695,6 +1708,7 @@
             : '<p class="coop-note">Aguardando o companheiro.</p>') +
           '<p class="coop-status" role="status"></p>' +
           dialogueHtml(snap) +
+          questProposalHtml(snap) +
           travelHtml(snap) +
           campaignListHtml(snap, mine) +
           recoveryCardHtml() +
@@ -1727,6 +1741,15 @@
           command("travel.confirm", {}).then(function (r) {
             setStatus(r.ok ? "Travessia confirmada." : (r.error || "Confirmação recusada."),
               r.ok ? "ok" : "err");
+          }).catch(serverDown);
+        } else if (act === "quest-accept" || act === "quest-refuse") {
+          var qp2 = coop.snapshot && coop.snapshot.world && coop.snapshot.world.questProposal;
+          if (qp2) command("quest.respond", { proposalId: qp2.id, accept: act === "quest-accept" })
+            .then(function (r) { if (!r.ok && r.error) setStatus(r.error, "err"); })
+            .catch(serverDown);
+        } else if (act === "quest-cancel") {
+          command("quest.cancel", {}).then(function (r) {
+            if (!r.ok && r.error) setStatus(r.error, "err");
           }).catch(serverDown);
         } else if (act === "dialogue-close") {
           command("dialogue.close", {}).then(function () {
@@ -1768,23 +1791,24 @@
         if (qp.proposedBy === coop.playerId)
           return '<div class="log">◆ Missão proposta: <b>' + esc(qp.name) +
             '</b> — aguardando seu companheiro aceitar de onde estiver. ' +
-            '<button class="act-btn alt" type="button" data-coop-panel="quest-cancel">Cancelar proposta</button></div>';
+            '<button class="act-btn alt" type="button" data-coop="quest-cancel">Cancelar proposta</button></div>';
         return '<div class="log">◆ <b>' + esc(qp.proposedByName || "Companheiro") +
           '</b> propôs: <b>' + esc(qp.name) + '</b> — ' + esc(qp.objective || "") +
           '<div class="actions dialog-actions">' +
-          '<button class="act-btn gold" type="button" data-coop-panel="quest-accept">ACEITAR MISSÃO</button>' +
-          '<button class="act-btn alt" type="button" data-coop-panel="quest-refuse">Recusar</button></div></div>';
+          '<button class="act-btn gold" type="button" data-coop="quest-accept">ACEITAR MISSÃO</button>' +
+          '<button class="act-btn alt" type="button" data-coop="quest-refuse">Recusar</button></div></div>';
       }
       function panelKey() {
         var snap = coop.snapshot || {};
         var world = snap.world || {};
+        var qpId = world.questProposal ? world.questProposal.id : "";
         if (S.mode === "battle" || currentBattle() || coop.present)
-          return "battle:" + coop.revision + ":" +
+          return "battle:" + coop.revision + ":" + qpId + ":" +
             (coop.present ? "present" : "") + ":" + coop.battleTab + ":" +
             (coop.battleSel ? coop.battleSel.action + (coop.battleSel.skill || "") : "");
-        if (myDialogue(snap)) return "dialogue:" + coop.revision;
+        if (myDialogue(snap)) return "dialogue:" + coop.revision + ":" + qpId;
         if (MENU_MODES[S.mode] || S.mode === "dialog" || S.mode === "shop")
-          return "menu:" + S.mode + ":" + coop.revision;
+          return "menu:" + S.mode + ":" + coop.revision + ":" + qpId;
         return "explore:" + phase() + ":" + coop.status.msg + ":" +
           (world.questProposal ? world.questProposal.id : "") + ":" +
           (world.travel ? "travel" + coop.revision : "") + ":" +
@@ -1823,6 +1847,7 @@
                 'data-choice="' + esc(ch.id) + '">' + esc(ch.label || ch.id) + "</button>";
             }).join("") +
             '<button class="act-btn alt" type="button" data-coop-panel="dialogue-close">FECHAR</button></div>' +
+            questProposalHtml(snap) +
             '<p class="coop-status" role="status"></p>';
           renderStatus();
           return;
@@ -1835,7 +1860,7 @@
               " (HP " + coop.partner.hp + "/" + coop.partner.maxHp + ", " +
               esc(presenceLabel(coop.partner)) + ")" : "") + "</p>" +
             '<p class="coop-status" role="status"></p>' +
-            travelHtml(snap) +
+            questProposalHtml(snap) + travelHtml(snap) +
             '<div class="coop-list">' +
             campaignListHtml(snap, me()).replace(/^<h3>Campanha<\/h3>/, "") +
             "</div>" +
@@ -1856,6 +1881,7 @@
               : "Explorando " + (REGION_LABEL[world.region] || world.region || "") +
                 (coop.partner ? " com " + coop.partner.name + "." : "."))) + "</div>" +
           travelHtml(snap) + questProposalHtml(snap) +
+          '<p class="coop-status" role="status"></p>' +
           '<div class="actions explore-actions">' +
           '<button class="act-btn alt" type="button" data-coop-panel="use" data-item="pocao"' +
           (!mine || mine.potions <= 0 || mine.hp >= mine.maxHp ? " disabled" : "") +
@@ -1889,7 +1915,9 @@
             .then(function (r) { if (!r.ok && r.error) setStatus(r.error, "err"); })
             .catch(serverDown);
         } else if (act === "quest-cancel") {
-          command("quest.cancel", {}).catch(serverDown);
+          command("quest.cancel", {}).then(function (r) {
+            if (!r.ok && r.error) setStatus(r.error, "err");
+          }).catch(serverDown);
         } else if (act === "dialogue-close") {
           coopDrawerAction("dialogue-close");
         } else if (act === "close-menu") {

@@ -86,7 +86,11 @@ export function coopHeroStats(p) {
       magicAtk: persisted.atk + eq.atk, crit: 0,
     };
   }
-  const d = derivedStatsOf(p.classId || "cavaleiro", persisted, eq, (p.equippedPieces || 0) >= 4);
+  // derivedStatsOf espera o persistido JÁ com equipamento (solo);
+  // aqui persisted é base — soma eq antes, senão subtrai 2x.
+  const withEq = { atk: persisted.atk + eq.atk, def: persisted.def + eq.def,
+    maxHp: persisted.maxHp + eq.hp, maxMp: persisted.maxMp + eq.mp };
+  const d = derivedStatsOf(p.classId || "cavaleiro", withEq, eq, (p.equippedPieces || 0) >= 4);
   return {
     maxHp: Math.max(1, Math.round(d.maxHp)), maxMp: Math.max(0, Math.round(d.maxMp)),
     atk: d.atk, def: d.def, magicAtk: d.magic ?? d.atk, crit: d.crit,

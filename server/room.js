@@ -19,7 +19,7 @@ import {
   gateInteract, fixedEncounterAt, fixedEncounterStatus, fixedEncounterSpec,
   applyEncounterVictory, travelRoutes, routeRegion, npcsOfRegion,
   pointsOfRegion, shopBuy, shopSell, shopOffers, inventoryEquip,
-  inventoryUnequip, inventoryUse, inventoryReroll, inventoryUpgradeRarity,
+  inventoryUnequip, inventoryUse, inventoryDiscard, inventoryReroll, inventoryUpgradeRarity,
   inventoryBorinUpgrade, talentSpend, claimPendingLoot, chooseCeremony,
   ngPlusBlockers, applyNgPlus, restoreCheckpoint, lootPools,
   grantLootDecision, mark, clearDialogue, clearAllDialogues,
@@ -538,6 +538,7 @@ const SCHEMAS = {
   "travel.request": (pl) => exactKeys(pl, ["to"]) &&
     ["vila", "cripta", "costa", "minas", "coracao", "fortaleza"].includes(pl.to),
   "travel.confirm": (pl) => pl === undefined || exactKeys(pl, []),
+  "travel.cancel": (pl) => pl === undefined || exactKeys(pl, []),
   "npc.interact": (pl) => optKeys(pl, ["npcId", "choice"]) && str(pl.npcId, 40) &&
     (pl.choice === undefined || str(pl.choice, 40)),
   "explore.interact": (pl) => optKeys(pl, ["targetId", "index", "choice"]) &&
@@ -552,6 +553,7 @@ const SCHEMAS = {
   "inventory.equip": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
   "inventory.unequip": (pl) => exactKeys(pl, ["slot"]) && str(pl.slot, 20),
   "inventory.use": (pl) => exactKeys(pl, ["itemId"]) && str(pl.itemId),
+  "inventory.discard": (pl) => exactKeys(pl, ["itemId"]) && (str(pl.itemId) || Number.isInteger(pl.itemId)),
   "inventory.reroll": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
   "inventory.upgradeRarity": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
   "inventory.borinUpgrade": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
@@ -562,6 +564,7 @@ const SCHEMAS = {
   "ngplus.request": (pl) => pl === undefined || exactKeys(pl, []),
   "ngplus.restore": (pl) => pl === undefined || exactKeys(pl, []),
   "ngplus.confirm": (pl) => pl === undefined || exactKeys(pl, []),
+  "ngplus.cancel": (pl) => pl === undefined || exactKeys(pl, []),
   "battle.choose": (pl) => optKeys(pl, ["battleId", "roundId", "action",
       "targetId", "allyId", "skill", "item", "confirm"]) &&
     typeof pl.battleId === "string" && Number.isInteger(pl.roundId) &&
@@ -575,12 +578,12 @@ const SCHEMAS = {
     typeof pl.battleId === "string" && Number.isInteger(pl.roundId),
 };
 // Exigem exploração ativa (não lobby/pausa/encontro):
-const EXPLORE_COMMANDS = new Set(["explore.move", "travel.request", "travel.confirm",
+const EXPLORE_COMMANDS = new Set(["explore.move", "travel.request", "travel.confirm", "travel.cancel",
   "npc.interact", "quest.propose", "explore.interact", "shop.buy", "shop.sell", "inventory.equip",
-  "inventory.unequip", "inventory.use", "inventory.reroll",
+  "inventory.unequip", "inventory.use", "inventory.discard", "inventory.reroll",
   "inventory.upgradeRarity", "inventory.borinUpgrade", "talent.spend",
   "loot.claim", "ceremony.choose", "campaign.aperto", "ngplus.request",
-  "ngplus.restore", "ngplus.confirm"]);
+  "ngplus.restore", "ngplus.confirm", "ngplus.cancel"]);
 const NEEDS_WORLD = new Set([...EXPLORE_COMMANDS, "explore.ping", "battle.choose", "battle.swap", "quest.respond", "quest.cancel"]);
 // Comandos de sessão (Missão 05): válidos no lobby; leave/presence
 // também em pausa (sair/voltar sem apagar identidade).
@@ -633,6 +636,9 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (prior.fingerprint !== fp) return err("id reutilizado com payload diferente");
     return { ...prior.result, duplicate: true };
   }
+  if (state.world.questProposal?.expiresAt && now > state.world.questProposal.expiresAt &&
+      cmd.type !== "quest.respond")
+    state.world.questProposal = null; // expiração proativa, sem esperar clique
   const player = typeof cmd.actorId === "string" ? state.players[cmd.actorId] : null;
   if (!player) return err("ator desconhecido");
   if (!SCHEMAS[cmd.type] || !SCHEMAS[cmd.type](cmd.payload)) return err("schema inválido");
@@ -646,11 +652,22 @@ export function applyCommand(state, cmd, now = Date.now()) {
   // A sequência por jogador (moveSeq) é a precondição autoritativa.
   const moveCtxOk = cmd.type === "explore.move" &&
     Number.isInteger(cmd.payload?.seq);
+  // Auditoria 07.2: responder proposta é decisão sobre um id
+  // estável; parceiro andando sobe a revisão e não pode invalidar
+  // o clique. proposalId divergente continua recusado abaixo.
+  const ctxOk = ["npc.interact", "explore.interact", "explore.ping",
+    "presence.set", "dialogue.close", "inventory.use", "travel.cancel",
+    "ngplus.cancel"].includes(cmd.type);
+  const questCtxOk = (cmd.type === "quest.respond" || cmd.type === "quest.cancel") &&
+    !!state.world.questProposal &&
+    (cmd.type === "quest.cancel" || cmd.payload?.proposalId === state.world.questProposal.id);
+  if (moveCtxOk && cmd.payload.seq > (player.moveSeq || 0) + 64)
+    return err("seq de movimento fora da janela; ressincronize");
   if (moveCtxOk && cmd.payload.seq <= (player.moveSeq || 0))
     return { ok: true, duplicate: true, commandId: cmd.id,
       revision: state.revision, events: [] };
   if (!Number.isInteger(cmd.revision) ||
-      (cmd.revision !== state.revision && !battleCtxOk && !moveCtxOk))
+      (cmd.revision !== state.revision && !battleCtxOk && !moveCtxOk && !questCtxOk && !ctxOk))
     return err("revisão obsoleta: " + state.revision);
   if (!player.connected) return err("jogador desconectado");
   if (cmd.type === "session.start" || cmd.type === "session.ready" ||
@@ -658,7 +675,10 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (state.sessionStarted || state.phase !== "lobby")
       return err("comando de lobby após o início da sessão");
   } else if (cmd.type === "session.leave" || cmd.type === "presence.set" ||
-      cmd.type === "dialogue.close") {
+      cmd.type === "dialogue.close" || cmd.type === "quest.respond" ||
+      cmd.type === "quest.cancel") {
+    // Decisão de quest também em pausa: não é ação de mundo e o
+    // TTL não pode vencer enquanto o parceiro está desconectado.
     // Sair/presença em qualquer fase (lobby, ativa, encontro, pausa).
   } else if (EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active")
     return err(state.phase === "encounter"
@@ -878,6 +898,12 @@ export function applyCommand(state, cmd, now = Date.now()) {
     }
     return finish();
   }
+  if (cmd.type === "travel.cancel") {
+    if (!world.travel) return err("nenhuma travessia aguardando confirmação");
+    world.travel = null;
+    events.push({ type: "travel.cancelled", by: player.id });
+    return finish();
+  }
   if (cmd.type === "travel.request") {
     if (world.travel) return err("travessia já aguardando confirmação");
     const route = travelRoutes(state, WORLD)
@@ -992,7 +1018,7 @@ export function applyCommand(state, cmd, now = Date.now()) {
     return finish();
   }
   if (cmd.type === "inventory.equip" || cmd.type === "inventory.unequip" ||
-      cmd.type === "inventory.use" || cmd.type === "inventory.reroll" ||
+      cmd.type === "inventory.use" || cmd.type === "inventory.discard" || cmd.type === "inventory.reroll" ||
       cmd.type === "inventory.upgradeRarity" || cmd.type === "inventory.borinUpgrade" ||
       cmd.type === "talent.spend" || cmd.type === "loot.claim" ||
       cmd.type === "ceremony.choose" || cmd.type === "campaign.aperto") {
@@ -1000,6 +1026,7 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (cmd.type === "inventory.equip") r = inventoryEquip(state, player, pl.itemId, events);
     else if (cmd.type === "inventory.unequip") r = inventoryUnequip(state, player, pl.slot, events);
     else if (cmd.type === "inventory.use") r = inventoryUse(state, player, pl.itemId, events);
+    else if (cmd.type === "inventory.discard") r = inventoryDiscard(state, player, pl.itemId, events);
     else if (cmd.type === "inventory.reroll") { rngUsed = true; r = inventoryReroll(state, player, pl.itemId, rng, events); }
     else if (cmd.type === "inventory.upgradeRarity") r = inventoryUpgradeRarity(state, player, pl.itemId, events);
     else if (cmd.type === "inventory.borinUpgrade") {
@@ -1022,6 +1049,12 @@ export function applyCommand(state, cmd, now = Date.now()) {
       r = { ok: true };
     }
     if (r.error) return err(r.error);
+    return finish();
+  }
+  if (cmd.type === "ngplus.cancel") {
+    if (!world.ngPlusPending) return err("nenhum NG+ aguardando confirmação");
+    world.ngPlusPending = null;
+    events.push({ type: "campaign.ngplus_cancelled", by: player.id });
     return finish();
   }
   if (cmd.type === "ngplus.request" || cmd.type === "ngplus.restore" ||

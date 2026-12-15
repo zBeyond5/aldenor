@@ -181,7 +181,8 @@ function makeRestorativeRoom(s, roomFor) {
     while (restorativeCount(s.players[id]) + roomFor > 5 && guard++ < 10) {
       const used = ["elixir", "pocao", "essencia", "infusao_da_mare",
         "balsamo_da_mina", "tonico_salino"]
-        .some((item) => cmd(s, id, "inventory.use", { itemId: item }).ok);
+        .some((item) => cmd(s, id, "inventory.use", { itemId: item }).ok ||
+          cmd(s, id, "inventory.discard", { itemId: item }).ok);
       if (!used) break;
     }
   }
@@ -446,6 +447,12 @@ test("playthrough: Pedraverde→Cripta→Rei→Fortaleza→Malachar→Eldrin→C
   assert.equal(s.world.flags.capitulo2Concluido, true);
   mark(s, "Dois de Três");
 
+  if (s.players.a.pendingLoot || s.players.b.pendingLoot) {
+    travel(s, "a", "costa");
+    makeRestorativeRoom(s, 1);
+    npc(s, "b", "tomas", 4, 15); npc(s, "a", "tomas", 4, 15);
+    travel(s, "a", "vila");
+  }
   /* NG+ com confirmação dos dois */
   const tierBefore = s.world.ngPlusTier;
   must(s, "a", "ngplus.request", {}, "ngplus.request");

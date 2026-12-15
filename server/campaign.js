@@ -590,6 +590,7 @@ export function activateQuest(state, questId, events) {
     payBoth(state, events, "principal", (p) => { p.potions += 2; return { potions: 2 }; });
   } else {
     w.quests[questId] = "active";
+    if (questId === "shrooms") w.qprog.shrooms = w.flags.shroomsGot || 0;
     if (questId === "fumaca_nas_montanhas") setMark(state, "mapa_de_brann");
   }
   events.push({ type: "quest.accepted", quest: questId });
@@ -598,7 +599,7 @@ export function activateQuest(state, questId, events) {
 /** Retorna a proposta criada/existente, ou null se ativa direto. */
 export function proposeQuest(state, actor, npc, questId, events) {
   if (playersOf(state).length < 2) return null;
-  const cur = state.world.questProposal;
+  const cur = state.world.questProposal; // expiração: sweep no room (relógio do comando)
   if (cur && cur.questId === questId) return cur;
   if (cur) return cur; // concorrente: uma proposta por vez, sem bloquear
   const meta = QUEST_META[questId] || { name: questId, objective: "" };
@@ -620,13 +621,13 @@ export function respondQuestProposal(state, player, proposalId, accept, events, 
   }
   if (cur.proposedBy === player.id)
     return { error: "quem propôs não responde: aguardando o companheiro" };
-  state.world.questProposal = null;
-  if (!accept) {
+  if (!accept) { state.world.questProposal = null;
     events.push({ type: "quest.proposal_refused", proposalId, quest: cur.questId, by: player.id });
     return { ok: true, refused: true };
   }
   if (!activateQuest(state, cur.questId, events))
-    return { error: "missão não está mais disponível" };
+    return { error: "missão não está mais disponível" }; // proposta preservada
+  state.world.questProposal = null;
   events.push({ type: "quest.proposal_accepted", proposalId, quest: cur.questId, by: player.id });
   return { ok: true, accepted: true };
 }
@@ -1397,7 +1398,7 @@ export function inventoryEquip(state, actor, itemId, events) {
       return { error: "essa arma não é do seu caminho (" + actor.classId + ")" };
   }
   actor.equipped[it.slot] = it.id;
-  refreshPlayer(actor);
+  refreshPlayer(actor, { preserveCurrent: true }); // delta de máximo não cura
   events.push({ type: "inventory.equipped", itemId, slot: it.slot, playerId: actor.id });
   return { ok: true };
 }
@@ -1406,6 +1407,23 @@ export function inventoryUnequip(state, actor, slot, events) {
   delete actor.equipped[slot];
   refreshPlayer(actor, { preserveCurrent: true });
   events.push({ type: "inventory.unequipped", slot, playerId: actor.id });
+  return { ok: true };
+}
+/** Descartar consumível/equipamento: saída para bolsa cheia (auditoria). */
+export function inventoryDiscard(state, actor, itemId, events) {
+  if (itemId === "pocao" && actor.potions > 0) actor.potions--;
+  else if (itemId === "essencia" && actor.essences > 0) actor.essences--;
+  else if (itemId === "elixir" && actor.elixirs > 0) actor.elixirs--;
+  else if ((actor.bag || {})[itemId] > 0) {
+    actor.bag[itemId]--; if (actor.bag[itemId] <= 0) delete actor.bag[itemId];
+  } else if (Number.isInteger(itemId)) {
+    const i = actor.inventory.findIndex((it) => it.id === itemId);
+    if (i < 0) return { error: "item não está no seu inventário" };
+    const [gone] = actor.inventory.splice(i, 1);
+    if (actor.equipped[gone.slot] === gone.id) delete actor.equipped[gone.slot];
+    refreshPlayer(actor, { preserveCurrent: true });
+  } else return { error: "nada para descartar" };
+  events.push({ type: "inventory.discarded", itemId, playerId: actor.id });
   return { ok: true };
 }
 export function inventoryUse(state, actor, itemId, events) {
@@ -1548,7 +1566,7 @@ function sanitizedCheckpoint(state) {
     p.connected = false; p.ready = false;
   }
   copy.world.encounter = null; copy.world.travel = null; copy.world.dialogue = null; copy.world.dialogues = {};
-  copy.world.ngPlusPending = null;
+  copy.world.ngPlusPending = null; copy.world.questProposal = null;
   return copy;
 }
 /** Executa NG+ (chamar só após confirmação dos dois). */
@@ -1561,7 +1579,7 @@ export function applyNgPlus(state, worldData, events) {
   w.region = "vila"; w.chapter = 1; w.steps = 0; w.grace = 5;
   w.flags = fresh.flags; w.quests = fresh.quests; w.qprog = fresh.qprog;
   w.marks = {}; w.fragments = fragments; // posse preservada
-  w.travel = null; w.encounter = null; w.dialogue = null; w.dialogues = {}; w.ping = null;
+  w.travel = null; w.encounter = null; w.dialogue = null; w.dialogues = {}; w.ping = null; w.questProposal = null;
   w.ngPlusTier = tier; w.ngPlusPending = null;
   w.doisDeTres = { done: false, balsamoPending: {} };
   w.lastBattle = null;
@@ -1585,7 +1603,7 @@ export function restoreCheckpoint(state, events) {
   for (const p of Object.values(state.players))
     keep[p.id] = { tokenHash: p.tokenHash, recoveryHash: p.recoveryHash,
       connected: p.connected, ready: p.ready, presence: p.presence,
-      generation: p.generation };
+      connectionGeneration: p.connectionGeneration };
   state.world = structuredClone(cp.world);
   state.players = structuredClone(cp.players);
   for (const p of Object.values(state.players)) {

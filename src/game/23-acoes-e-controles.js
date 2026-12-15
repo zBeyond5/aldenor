@@ -585,7 +585,7 @@
         }
         tryMove(dx, dy);
         stop();
-        iv = setInterval(function () { if (inputContext() === "explore") tryMove(dx, dy); }, 170);
+        iv = setInterval(function () { if (inputContext() === "explore") tryMove(dx, dy); }, 150);
       }
       function stop() { if (iv) { clearInterval(iv); iv = null; } }
       dpadStops.push(stop);
