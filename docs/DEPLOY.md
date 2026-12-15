@@ -312,3 +312,25 @@ frame seguinte acorda com attachment intacto). Só então staging.
   aldenor-staging --branch staging`). Deploys Preview em outra
   branch NÃO atualizam https://aldenor-staging.pages.dev — foi o
   que aconteceu nas rodadas anteriores a esta.
+
+## Aperto final de latência (2026-12-14 22:15, PARTIAL)
+
+- Playtest: quest/diálogo/texto aprovados, lag "quase imperceptível".
+- Delta de movimento: passo comum responde/difunde só posição,
+  relógio e proposta (409–427 B medidos) em vez do snapshot leve
+  (3.279 B); encontro/erro/duplicado voltam ao snapshot leve.
+  Cliente mescla sobre o snapshot atual. Deploy: frontend ANTES
+  do Worker (cliente antigo não entende delta).
+- Parceiro: buffer de interpolação 70→55 ms, extrapolação
+  120→100 ms com assentamento ao tile confirmado (antes repousava
+  ~0,8 tile além de onde parou). Simulação: −15 ms de atraso
+  visual a RTT 120–160, sem mais saltos.
+- Interação: ◆ imediato sobre o herói até o diálogo abrir (RTT
+  continua pago pelo conteúdo, não pelo feedback).
+- Descartado com evidência: journal de persistência (cômputo do
+  passo ~0,07 ms local; risco de durabilidade > ganho provado) e
+  buffer adaptativo por jitter (piorou atraso/saltos na simulação
+  a RTT ≥200). Piso físico do DO fora da América do Sul intacto.
+- Validação: 165/165 testes, typecheck, 15/15 smokes, contrato
+  remoto 13/13, delta provado ao vivo contra o Worker staging.
+  PARTIAL até o playtest dele.

@@ -1157,4 +1157,37 @@ export function snapshot(state, opts = {}) {
           locked: !!(state.invite.lockedUntil && Date.now() < state.invite.lockedUntil) }
       : null };
 }
+/**
+ * Delta de movimento (aperto de latência 2026-12-14): passo comum
+ * não muda inventário, quests nem diálogos — mandar o snapshot
+ * leve inteiro (3,2 KB) a cada passo, para os dois, é serialização
+ * e fila de rede à toa. O delta carrega só o que um passo pode
+ * mudar (posição/dir/moveSeq, relógio do mundo, proposta que pode
+ * expirar no comando) em valores absolutos: mesclar é idempotente
+ * e o cliente preserva o resto do snapshot que já tem. Qualquer
+ * evento além de player.moved (encontro!) volta ao snapshot leve.
+ */
+export function moveDelta(state) {
+  const players = {};
+  for (const [id, p] of Object.entries(state.players)) {
+    players[id] = { pos: { ...p.pos }, dir: p.dir,
+      moveSeq: p.moveSeq || 0, connected: p.connected,
+      presence: p.presence, hp: p.hp, mp: p.mp,
+      ceremonyLeftVillage: !!p.ceremonyLeftVillage };
+  }
+  return { delta: true, revision: state.revision, phase: state.phase,
+    world: { region: state.world.region, steps: state.world.steps || 0,
+      grace: state.world.grace || 0, dayPhase: phaseOf(state),
+      questProposal: state.world.questProposal || null },
+    players };
+}
+
+/** Snapshot certo para a resposta/broadcast de um comando. */
+export function snapshotForCommand(state, type, result) {
+  if (type === "explore.move" && result?.ok && !result.duplicate &&
+      state.phase === "active" && !state.world.encounter &&
+      (result.events || []).every((e) => e.type === "player.moved"))
+    return moveDelta(state);
+  return snapshot(state, { light: type === "explore.move" });
+}
 export { mark };

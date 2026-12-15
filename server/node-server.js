@@ -283,8 +283,8 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
           return reply(500, { ok: false, error: "mutação em rejeição" });
         state = t.state;
         if (r.ok && !r.duplicate)
-          broadcast(state.id, { type: "events", revision: r.revision, events: r.events, snapshot: room.snapshot(state, { light: data.type === "explore.move" }) });
-        return reply(r.ok ? 200 : 409, { ...r, snapshot: room.snapshot(state, { light: data.type === "explore.move" }) });
+          broadcast(state.id, { type: "events", revision: r.revision, events: r.events, snapshot: room.snapshotForCommand(state, data.type, r) });
+        return reply(r.ok ? 200 : 409, { ...r, snapshot: room.snapshotForCommand(state, data.type, r) });
       }
       return reply(404, { ok: false, error: "rota" });
     } catch (e) {

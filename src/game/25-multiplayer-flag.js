@@ -484,9 +484,35 @@
       }
 
       /* ---------- snapshot → mundo local (servidor manda) ---------- */
+      /* Delta de movimento: só posição/relógio/proposta mudam num
+         passo comum; mescla sobre o snapshot atual preservando
+         inventário, diálogos, banner e campanha. Valores absolutos
+         = reaplicar é inofensivo. Sem base, pede snapshot cheio. */
+      function mergeMoveDelta(delta) {
+        var base = coop.snapshot;
+        if (!base || !base.players || !base.world) {
+          refreshSnapshot();
+          return null;
+        }
+        var merged = Object.assign({}, base, {
+          revision: delta.revision, phase: delta.phase,
+          world: Object.assign({}, base.world, delta.world),
+          players: Object.assign({}, base.players)
+        });
+        Object.keys(delta.players || {}).forEach(function (id) {
+          if (merged.players[id])
+            merged.players[id] = Object.assign({}, merged.players[id],
+              delta.players[id]);
+        });
+        return merged;
+      }
       function applySnapshot(snap) {
         if (!snap || typeof snap !== "object") return;
         if (typeof snap.revision === "number" && snap.revision < coop.revision) return;
+        if (snap.delta) {
+          snap = mergeMoveDelta(snap);
+          if (!snap) return;
+        }
         if (coop.present) {
           if (typeof snap.revision !== "number" || snap.revision > coop.revision)
             coop.present.pendingSnap = snap;
@@ -804,17 +830,26 @@
           return;
         }
         var npc = npcNearHero();
+        // Feedback imediato: o diálogo só abre após o RTT, mas a
+        // tela responde no toque (◆ sobre o herói, drawHiOverlay).
+        coop.interactPendingAt = performance.now();
         if (npc) {
           command("npc.interact", { npcId: npc.id }).then(function (r) {
+            coop.interactPendingAt = 0;
             if (!r.ok && r.error) setStatus(r.error, "err");
-          }).catch(serverDown);
+          }).catch(function (e) { coop.interactPendingAt = 0; serverDown(e); });
           return;
         }
         var target = targetNearHero();
-        if (!target) { setStatus("Nada para interagir aqui.", ""); return; }
+        if (!target) {
+          coop.interactPendingAt = 0;
+          setStatus("Nada para interagir aqui.", "");
+          return;
+        }
         command("explore.interact", target).then(function (r) {
+          coop.interactPendingAt = 0;
           if (!r.ok && r.error) setStatus(r.error, "err");
-        }).catch(serverDown);
+        }).catch(function (e) { coop.interactPendingAt = 0; serverDown(e); });
       };
       function targetNearHero() {
         var f = frontTile();
@@ -955,11 +990,13 @@
         return hit;
       }
       /* Interpolação do parceiro com amostras datadas: renderiza
-         ~70 ms atrás da amostra mais nova interpolando entre as
+         ~55 ms atrás da amostra mais nova interpolando entre as
          duas últimas; se a próxima atrasar (jitter), extrapola no
-         máximo 120 ms na velocidade observada em vez de congelar e
-         saltar. Antes cada snapshot reiniciava um tween de 150 ms
-         do zero — o parceiro andava ~1 tile atrás, aos trancos. */
+         máximo 100 ms na velocidade observada e depois ASSENTA de
+         volta no tile confirmado — sem isso, parceiro que para
+         ficava desenhado ~0,8 tile além de onde parou (simulação
+         2026-12-14: buffer 55/cap 100 corta ~15 ms de atraso
+         visual a RTT 120–160 sem aumentar saltos). */
       function updatePartnerVis(p) {
         if (!p || !p.pos || typeof p.pos.x !== "number" || typeof p.pos.y !== "number") {
           coop.partnerVis = null;
@@ -990,7 +1027,7 @@
         if (sm.length === 1) return { x: last.x, y: last.y, moving: false };
         var prev = sm[sm.length - 2];
         var span = Math.max(1, last.at - prev.at);
-        var renderAt = now - 70; // buffer curto contra jitter
+        var renderAt = now - 55; // buffer curto contra jitter
         if (renderAt <= prev.at) {
           var before = sm.length > 2 ? sm[sm.length - 3] : prev;
           var sp0 = Math.max(1, prev.at - before.at);
@@ -1002,13 +1039,17 @@
         if (t <= 1)
           return { x: prev.x + (last.x - prev.x) * t,
             y: prev.y + (last.y - prev.y) * t, moving: true };
-        // extrapolação limitada: no máximo +120 ms de velocidade
-        var extra = Math.min(120, renderAt - last.at);
+        // extrapolação limitada (+100 ms) com assentamento: se
+        // nenhuma amostra nova chega (parceiro parou), volta ao
+        // tile confirmado em 180 ms em vez de repousar além dele
+        var over = renderAt - last.at;
+        var extra = Math.min(100, over);
+        if (over > 100) extra = 100 * Math.max(0, 1 - (over - 100) / 180);
         var vx = (last.x - prev.x) / span, vy = (last.y - prev.y) / span;
         var speed = Math.abs(vx) + Math.abs(vy);
-        if (speed > 1 / 110) { var k = (1 / 110) / speed; vx *= k; vy *= k; }
+        if (speed > 1 / 125) { var k = (1 / 125) / speed; vx *= k; vy *= k; }
         return { x: last.x + vx * extra, y: last.y + vy * extra,
-          moving: extra < 120 };
+          moving: over < 100 };
       }
       function partnerVisible() {
         if (!coopActive() || !coop.partner || !coop.partnerVis) return false;
@@ -1095,6 +1136,12 @@
             ctx.fillStyle = "#E8C476";
             ctx.beginPath(); ctx.arc(px, py, 1.6 * hsx, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
+          }
+          if (coop.interactPendingAt && now - coop.interactPendingAt < 2500 &&
+              !myDialogue(coop.snapshot)) {
+            var bobI = prefReduceMotion ? 0 : Math.sin(now / 140) * 1.5 * hsx;
+            label("◆", bx(S.px * TILE + 8), by(S.py * TILE - 4) + bobI,
+              "#E8C476");
           }
           if (!partnerVisible()) return;
           var pos = partnerPosAt(now);
