@@ -558,11 +558,21 @@
           '<li>Em batalha, leia a <b>intenção do inimigo</b> (sinal de alerta): <b>Defender</b> corta o próximo dano pela metade; <b>Corte Brutal</b> interrompe golpe pesado.</li>' +
           '<li><b>Talentos</b>: 1 pt por nível. <b>Mochila</b>: peças do Amanhecer dão bônus com 2/4/6/8 equipadas; repetidas viram Fragmentos.</li>' +
           '<li>Missões com <b>Lia, Borin e Mira</b>. A leste, junto ao lago, a <b>Cripta Sombria</b> guarda um mini-chefe. À noite há lobos.</li>' +
-          '<li>Após a cerimônia de Eldrin, a <b>estrada ao sul</b> leva à <b>Costa do Naufrágio</b>: Maren no Farol Partido, Tomas e Irmã Lúcia no acampamento. Em batalha, leia a <b>distância</b> e o alcance da arma.</li>' +
-          '<li>Com o <b>Fragmento da Maré</b>, a <b>estrada das Minas</b> (sul de Pedraverde, junto ao Borin, ou entrada da Costa) leva às <b>Minas de Brasa</b>: Brann no acampamento de resgate. Com dois inimigos, escolha o <b>ALVO</b> (tecla Q) e leia as duas intenções.</li>' +
-          '<li>No Capítulo II, nas rodadas 1, 4, 7… o inimigo prepara um <b>ataque grande com cadeados</b>: abra todos com o status, elemento ou dano pedidos para <b>interromper</b>; cada cadeado aberto enfraquece o golpe. Recuar também foge do alcance corpo a corpo.</li>' +
-          '<li><b>Elementos</b>: fogo↔gelo e luz↔sombra — o oposto da afinidade causa ×2, o mesmo elemento ×0,5. Armas regionais e assinaturas (tecla F, nível 4) aplicam <b>status</b>; chefes aceitam todos, enfraquecidos e uma vez por luta. Ataque básico que acerta devolve <b>1 MP</b>.</li>' +
-          '<li><b>Relíquias de dificuldade</b> em Ajustes: Conto/Aventura/Desafio, Vigor, Sem Poções, Sem Fuga e aperto cronometrado. Inimigos <b>Elite</b> têm HP ×1,5 e drop garantido. A bolsa guarda até <b>5 consumíveis</b> de restauração.</li>' +
+          // Ajuda progressiva (Missão 08): conteúdo do Capítulo II só
+          // aparece depois de descoberto — nada de spoiler para quem
+          // acabou de começar, e menos elementos por tela.
+          (ceremonyDone()
+            ? '<li>A <b>estrada ao sul</b> leva à <b>Costa do Naufrágio</b>: Maren no Farol Partido, Tomas e Irmã Lúcia no acampamento. Em batalha, leia a <b>distância</b> e o alcance da arma.</li>' +
+              '<li>Nas rodadas 1, 4, 7… o inimigo prepara um <b>ataque grande com cadeados</b>: abra todos com o status, elemento ou dano pedidos para <b>interromper</b>; cada cadeado aberto enfraquece o golpe. Recuar também foge do alcance corpo a corpo.</li>' +
+              '<li><b>Elementos</b>: fogo↔gelo e luz↔sombra — o oposto da afinidade causa ×2, o mesmo elemento ×0,5. Armas regionais e assinaturas (tecla F, nível 4) aplicam <b>status</b>; chefes aceitam todos, enfraquecidos e uma vez por luta. Ataque básico que acerta devolve <b>1 MP</b>.</li>'
+            : '') +
+          (fragmentProgress("fragmento_da_mare")
+            ? '<li>Com o <b>Fragmento da Maré</b>, a <b>estrada das Minas</b> (sul de Pedraverde, junto ao Borin, ou entrada da Costa) leva às <b>Minas de Brasa</b>: Brann no acampamento de resgate. Com dois inimigos, escolha o <b>ALVO</b> (tecla Q) e leia as duas intenções.</li>'
+            : '') +
+          '<li>A bolsa guarda até <b>5 consumíveis</b> de restauração.</li>' +
+          (S.bossDead
+            ? '<li><b>Relíquias de dificuldade</b> em Ajustes: Conto/Aventura/Desafio, Vigor, Sem Poções, Sem Fuga e aperto cronometrado. Inimigos <b>Elite</b> têm HP ×1,5 e drop garantido.</li>'
+            : '') +
           '</ul>' + back;
         return;
       }
