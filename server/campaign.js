@@ -222,7 +222,7 @@ export function defaultWorld() {
       o_coracao_da_mina: "none", o_bau_do_capataz: "none" },
     qprog: { slimes: 0, goblins: 0, shrooms: 0 },
     marks: {}, fragments: [],
-    travel: null, encounter: null, dialogue: null, ping: null,
+    travel: null, encounter: null, dialogue: null, dialogues: {}, ping: null,
     ngPlusTier: 0, ngPlusPending: null, doisDeTres: { done: false, balsamoPending: {} },
     lastBattle: null,
   };
@@ -313,6 +313,16 @@ export function normalizeCampaign(state) {
   w.fragments = Array.isArray(w.fragments) ? w.fragments : [];
   for (const k of ["travel", "encounter", "dialogue", "ping", "ngPlusPending", "lastBattle"])
     if (!(k in w)) w[k] = null;
+  // Missão 07: diálogo é por jogador. Migração de campanha travada:
+  // diálogo global antigo só sobrevive para quem o iniciou; sem dono
+  // válido, é descartado (nunca reabre modal para a dupla).
+  if (!w.dialogues || typeof w.dialogues !== "object") w.dialogues = {};
+  for (const [pid, d] of Object.entries(w.dialogues))
+    if (!d || d.startedBy !== pid || !state.players?.[pid]) delete w.dialogues[pid];
+  if (w.dialogue?.startedBy && state.players?.[w.dialogue.startedBy] &&
+      !w.dialogues[w.dialogue.startedBy])
+    w.dialogues[w.dialogue.startedBy] = w.dialogue;
+  if (w.dialogue && !w.dialogue.startedBy) w.dialogue = null;
   if (!w.doisDeTres || typeof w.doisDeTres !== "object")
     w.doisDeTres = { done: !!w.flags.capitulo2Concluido, balsamoPending: {} };
   if (!w.doisDeTres.balsamoPending) w.doisDeTres.balsamoPending = {};
@@ -521,9 +531,24 @@ function dialogLines(ids) {
     .filter(Boolean).map((n) => line(n.who, n.text));
 }
 function setDialogue(state, npc, actor, lines, choices, stage) {
-  state.world.dialogue = { npcId: npc.id, name: npc.name, region: state.world.region,
-    startedBy: actor.id, lines, choices: choices || [], stage: stage || null };
-  return state.world.dialogue;
+  // Diálogo individual (Missão 07): só quem interage entra na UI;
+  // world.dialogue é espelho de compatibilidade do último diálogo.
+  if (!state.world.dialogues) state.world.dialogues = {};
+  const dlg = { npcId: npc.id, name: npc.name, region: state.world.region,
+    startedBy: actor.id, lines, choices: choices || [], stage: stage || null,
+    kind: stage && /cerimonia/.test(stage) ? "classe"
+      : choices && choices.length ? "missao" : "informativo" };
+  state.world.dialogues[actor.id] = dlg;
+  state.world.dialogue = dlg;
+  return dlg;
+}
+export function clearDialogue(state, playerId) {
+  if (state.world.dialogues) delete state.world.dialogues[playerId];
+  if (state.world.dialogue?.startedBy === playerId) state.world.dialogue = null;
+}
+export function clearAllDialogues(state) {
+  state.world.dialogues = {};
+  state.world.dialogue = null;
 }
 const ACCEPT = [{ id: "aceitar", label: "ACEITAR" }, { id: "depois", label: "DEPOIS" }];
 
@@ -1439,7 +1464,7 @@ function sanitizedCheckpoint(state) {
     delete p.tokenHash; delete p.recoveryHash;
     p.connected = false; p.ready = false;
   }
-  copy.world.encounter = null; copy.world.travel = null; copy.world.dialogue = null;
+  copy.world.encounter = null; copy.world.travel = null; copy.world.dialogue = null; copy.world.dialogues = {};
   copy.world.ngPlusPending = null;
   return copy;
 }
@@ -1453,7 +1478,7 @@ export function applyNgPlus(state, worldData, events) {
   w.region = "vila"; w.chapter = 1; w.steps = 0; w.grace = 5;
   w.flags = fresh.flags; w.quests = fresh.quests; w.qprog = fresh.qprog;
   w.marks = {}; w.fragments = fragments; // posse preservada
-  w.travel = null; w.encounter = null; w.dialogue = null; w.ping = null;
+  w.travel = null; w.encounter = null; w.dialogue = null; w.dialogues = {}; w.ping = null;
   w.ngPlusTier = tier; w.ngPlusPending = null;
   w.doisDeTres = { done: false, balsamoPending: {} };
   w.lastBattle = null;

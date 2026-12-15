@@ -298,8 +298,8 @@ export class CampaignRoom {
       state = t.state;
       if (r.ok && !r.duplicate)
         this.broadcast({ type: "events", revision: r.revision, events: r.events,
-          snapshot: room.snapshot(state) });
-      return json(env, request, r.ok ? 200 : 409, { ...r, snapshot: room.snapshot(state) });
+          snapshot: room.snapshot(state, { light: data.type === "explore.move" }) });
+      return json(env, request, r.ok ? 200 : 409, { ...r, snapshot: room.snapshot(state, { light: data.type === "explore.move" }) });
     }
 
     return json(env, request, 404, { ok: false, error: "rota" });
@@ -365,10 +365,11 @@ export class CampaignRoom {
       const t = this.transact(state, (clone) => room.applyCommand(clone, cmd, now), now);
       const r = t.result;
       state = t.state;
-      send({ type: "result", ...r, snapshot: room.snapshot(state) });
+      const light = cmd.type === "explore.move";
+      send({ type: "result", ...r, snapshot: room.snapshot(state, { light }) });
       if (r.ok && !r.duplicate)
         this.broadcast({ type: "events", revision: r.revision, events: r.events,
-          snapshot: room.snapshot(state) }, ws);
+          snapshot: room.snapshot(state, { light }) }, ws);
       return;
     }
     return send({ type: "error", error: "tipo desconhecido" });

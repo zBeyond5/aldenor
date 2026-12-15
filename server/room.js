@@ -22,11 +22,11 @@ import {
   inventoryUnequip, inventoryUse, inventoryReroll, inventoryUpgradeRarity,
   inventoryBorinUpgrade, talentSpend, claimPendingLoot, chooseCeremony,
   ngPlusBlockers, applyNgPlus, restoreCheckpoint, lootPools,
-  grantLootDecision, mark,
+  grantLootDecision, mark, clearDialogue, clearAllDialogues,
 } from "./campaign.js";
 
 export const PROTOCOL_VERSION = 2; // v2 (Missão 05): convite único + session.*
-export const MOVE_RATE_MS = 120; // cadência mínima entre passos aceitos
+export const MOVE_RATE_MS = 100; // cadência mínima entre passos aceitos
 export const INVITE_TTL_MS = 15 * 60 * 1000;
 export const INVITE_MAX_ATTEMPTS = 5;      // tentativas erradas por janela
 export const INVITE_WINDOW_MS = 10 * 60 * 1000;
@@ -520,8 +520,10 @@ const SCHEMAS = {
     (pl.name === undefined || (str(pl.name, 24) && pl.name.trim().length >= 1)) &&
     (pl.appearance === undefined || isValidAppearance(pl.appearance)),
   "session.leave": (pl) => pl === undefined || exactKeys(pl, []),
-  "explore.move": (pl) => exactKeys(pl, ["dx", "dy"]) && Number.isInteger(pl.dx) &&
-    Number.isInteger(pl.dy) && Math.abs(pl.dx) + Math.abs(pl.dy) === 1,
+  "explore.move": (pl) => optKeys(pl, ["dx", "dy", "seq"]) && Number.isInteger(pl.dx) &&
+    Number.isInteger(pl.dy) && Math.abs(pl.dx) + Math.abs(pl.dy) === 1 &&
+    (pl.seq === undefined || (Number.isInteger(pl.seq) && pl.seq >= 1)),
+  "dialogue.close": (pl) => pl === undefined || exactKeys(pl, []),
   "travel.request": (pl) => exactKeys(pl, ["to"]) &&
     ["vila", "cripta", "costa", "minas", "coracao", "fortaleza"].includes(pl.to),
   "travel.confirm": (pl) => pl === undefined || exactKeys(pl, []),
@@ -599,7 +601,7 @@ function startEncounter(state, spec, triggeredBy, events, nextRevision, now, rng
       ngPlusTier: spec.fixture ? 0 : (world.ngPlusTier || 0),
       now, eliteRoll: !spec.fixture }),
   };
-  world.travel = null; world.dialogue = null;
+  world.travel = null; clearAllDialogues(state);
   state.phase = "encounter";
   events.push({ type: "encounter.started", encounterId: spec.encounterId || null,
     enemy: spec.foes[0].key, region: world.region });
@@ -628,15 +630,24 @@ export function applyCommand(state, cmd, now = Date.now()) {
     cmd.payload.battleId === state.world.encounter.id &&
     cmd.payload.roundId === state.world.encounter.battle.round &&
     state.world.encounter.battle.phase === "PLAN";
+  // Missão 07: movimento sequenciado por jogador não depende da
+  // revisão global — passos independentes da dupla não se invalidam.
+  // A sequência por jogador (moveSeq) é a precondição autoritativa.
+  const moveCtxOk = cmd.type === "explore.move" &&
+    Number.isInteger(cmd.payload?.seq);
+  if (moveCtxOk && cmd.payload.seq <= (player.moveSeq || 0))
+    return { ok: true, duplicate: true, commandId: cmd.id,
+      revision: state.revision, events: [] };
   if (!Number.isInteger(cmd.revision) ||
-      (cmd.revision !== state.revision && !battleCtxOk))
+      (cmd.revision !== state.revision && !battleCtxOk && !moveCtxOk))
     return err("revisão obsoleta: " + state.revision);
   if (!player.connected) return err("jogador desconectado");
   if (cmd.type === "session.start" || cmd.type === "session.ready" ||
       cmd.type === "session.configure") {
     if (state.sessionStarted || state.phase !== "lobby")
       return err("comando de lobby após o início da sessão");
-  } else if (cmd.type === "session.leave" || cmd.type === "presence.set") {
+  } else if (cmd.type === "session.leave" || cmd.type === "presence.set" ||
+      cmd.type === "dialogue.close") {
     // Sair/presença em qualquer fase (lobby, ativa, encontro, pausa).
   } else if (EXPLORE_COMMANDS.has(cmd.type) && state.phase !== "active")
     return err(state.phase === "encounter"
@@ -661,8 +672,12 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (rngUsed) state.rng = rng.serialize();
     state.revision = nextRevision;
     const result = { ok: true, commandId: cmd.id, revision: state.revision, events };
-    state.receipts[cmd.id] = { fingerprint: fp, result, createdAt: now };
-    pruneReceipts(state, now);
+    // Movimento sequenciado: moveSeq é a chave de idempotência;
+    // não acumula recibo por passo (crescimento do estado, M07).
+    if (cmd.type !== "explore.move" || !Number.isInteger(pl.seq)) {
+      state.receipts[cmd.id] = { fingerprint: fp, result, createdAt: now };
+      pruneReceipts(state, now);
+    }
     return result;
   };
 
@@ -737,6 +752,11 @@ export function applyCommand(state, cmd, now = Date.now()) {
     }
     return finish();
   }
+  if (cmd.type === "dialogue.close") {
+    clearDialogue(state, player.id);
+    events.push({ type: "npc.dialogue.closed", playerId: player.id });
+    return finish();
+  }
   if (cmd.type === "presence.set") {
     player.presence = pl.presence;
     events.push({ type: "presence.changed", playerId: player.id, presence: pl.presence });
@@ -755,8 +775,10 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (manhattan(player.pos, npc) > 1) return err("longe demais do NPC");
     const r = interactNpc(state, player, npc, pl.choice, events);
     if (r.error) return err(r.error);
-    world.dialogue.revision = nextRevision;
-    events.push({ type: "npc.dialogue", dialogue: structuredClone(world.dialogue) });
+    const own = world.dialogues?.[player.id];
+    if (own) own.revision = nextRevision;
+    events.push({ type: "npc.dialogue", playerId: player.id,
+      dialogue: own ? structuredClone(own) : null });
     return finish();
   }
   if (cmd.type === "explore.interact") {
@@ -783,8 +805,10 @@ export function applyCommand(state, cmd, now = Date.now()) {
       const spec = fixedEncounterSpec(state, player, pl.targetId, WORLD);
       if (spec.error) return err(spec.error);
       if (spec.dialogue) {
-        world.dialogue = { ...spec.dialogue, revision: nextRevision };
-        events.push({ type: "npc.dialogue", dialogue: structuredClone(world.dialogue) });
+        world.dialogues = world.dialogues || {};
+        world.dialogues[player.id] = { ...spec.dialogue, startedBy: player.id, revision: nextRevision };
+        world.dialogue = world.dialogues[player.id];
+        events.push({ type: "npc.dialogue", playerId: player.id, dialogue: structuredClone(world.dialogue) });
         return finish();
       }
       rngUsed = true;
@@ -811,8 +835,10 @@ export function applyCommand(state, cmd, now = Date.now()) {
         pos: { ...player.pos }, dir: player.dir, via: target.id });
     }
     if (r.dialogue) {
-      world.dialogue.revision = nextRevision;
-      events.push({ type: "npc.dialogue", dialogue: structuredClone(world.dialogue) });
+      const own = world.dialogues?.[player.id];
+      if (own) own.revision = nextRevision;
+      events.push({ type: "npc.dialogue", playerId: player.id,
+        dialogue: own ? structuredClone(own) : null });
     }
     return finish();
   }
@@ -848,8 +874,10 @@ export function applyCommand(state, cmd, now = Date.now()) {
       const spec = fixedEncounterSpec(state, requester, "malachar", WORLD);
       if (spec.error) return err(spec.error);
       if (spec.dialogue) {
-        world.dialogue = { ...spec.dialogue, revision: nextRevision };
-        events.push({ type: "npc.dialogue", dialogue: structuredClone(world.dialogue) });
+        world.dialogues = world.dialogues || {};
+        world.dialogues[player.id] = { ...spec.dialogue, startedBy: player.id, revision: nextRevision };
+        world.dialogue = world.dialogues[player.id];
+        events.push({ type: "npc.dialogue", playerId: player.id, dialogue: structuredClone(world.dialogue) });
         return finish();
       }
       rngUsed = true;
@@ -858,7 +886,7 @@ export function applyCommand(state, cmd, now = Date.now()) {
     }
     const from = world.region;
     world.region = travel.region;
-    world.dialogue = null; world.ping = null; world.grace = GRACE_STEPS;
+    clearAllDialogues(state); world.ping = null; world.grace = GRACE_STEPS;
     if (route.onArrive) route.onArrive(state);
     for (const p of bySlot(state)) {
       const s = travel.spawns[p.slot];
@@ -875,13 +903,14 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (isBlocked(state, nx, ny)) return err("caminho bloqueado");
     if (player.lastMoveAt !== null && now - player.lastMoveAt < MOVE_RATE_MS)
       return err("movimento rápido demais (rate limit " + MOVE_RATE_MS + "ms)");
+    if (Number.isInteger(pl.seq)) player.moveSeq = pl.seq;
     player.pos = { x: nx, y: ny };
     player.dir = pl.dx < 0 ? "left" : pl.dx > 0 ? "right" : pl.dy < 0 ? "up" : "down";
     player.lastMoveAt = now;
     world.steps = (world.steps || 0) + 1; // relógio de fase do servidor
     if (world.region === "vila" && ny < 12) player.ceremonyLeftVillage = true;
     const tile = tileAt(world.region, nx, ny);
-    events.push({ type: "player.moved", playerId: player.id,
+    events.push({ type: "player.moved", playerId: player.id, seq: pl.seq || null,
       pos: { ...player.pos }, dir: player.dir, tile, dayPhase: phaseOf(state) });
     // Frequência da dupla sem dobrar: taxa por passo = metade da solo
     // (dois heróis andando geram, em expectativa, o ritmo de um solo).
@@ -963,11 +992,11 @@ export function applyCommand(state, cmd, now = Date.now()) {
       if (pending.action === "ngplus") {
         const blockers = ngPlusBlockers(state);
         if (blockers.length) return err("NG+ bloqueado: " + blockers.join("; "));
-        world.ngPlusPending = null; world.dialogue = null;
+        world.ngPlusPending = null; clearAllDialogues(state);
         const r = applyNgPlus(state, WORLD, events);
         if (r.error) return err(r.error);
       } else {
-        world.ngPlusPending = null; world.dialogue = null;
+        world.ngPlusPending = null; clearAllDialogues(state);
         const r = restoreCheckpoint(state, events);
         if (r.error) return err(r.error);
       }
@@ -1027,7 +1056,7 @@ export function startFixtureEncounter(state, { foes, chapter, region } = {}) {
   return { ok: true, encounterId: enc.id, revision: state.revision };
 }
 
-export function snapshot(state) {
+export function snapshot(state, opts = {}) {
   // RNG, recibos, hashes e checkpoint completo nunca saem do servidor.
   const { receipts, rng, checkpoint, recoveryGuard, ...rest } = state;
   const players = {};
@@ -1041,7 +1070,8 @@ export function snapshot(state) {
       ? { available: true, tier: checkpoint.world?.ngPlusTier ?? null,
           revision: checkpoint.revision ?? null }
       : { available: false },
-    campaign: getSoloData() ? {
+    light: !!opts.light,
+    campaign: opts.light ? null : getSoloData() ? {
       shops: { borin: shopOffers(state, "borin"), tomas: shopOffers(state, "tomas") },
       sell: getSoloData().costaSell, talents: getSoloData().talents,
       ngPlusBlockers: ngPlusBlockers(state),

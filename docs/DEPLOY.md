@@ -243,3 +243,13 @@ frame seguinte acorda com attachment intacto). Só então staging.
   os reais da internet. Playtest humano em dois celulares segue
   pendente do proprietário + parceiro.
 - Produção continua não autorizada.
+
+## Missão 07 — latência e softlocks (staging atualizado)
+- Previsão local + reconciliação, movimento sequenciado por jogador
+  (sem revisão global), comandos de gameplay via WebSocket, snapshot
+  leve em movimento, diálogo individual com fechamento explícito.
+- Worker staging redeployado + frontend Pages staging republicado.
+- Rollback: `wrangler rollback --env staging` (Worker) e redeploy do
+  Pages anterior; estado SQLite compatível (dialogues/moveSeq são
+  aditivos; normalizeState migra diálogo global antigo).
+- Validação automatizada ≠ humana: missão fecha após novo playtest.
