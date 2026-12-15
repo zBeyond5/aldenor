@@ -364,6 +364,258 @@
       "....DDD..DDD....",
       "...FFFF..FFFF..."
     ];
+    /* ============================================================
+       NPCS VIVOS (protótipo revisado aprovado em 2026-12-15;
+       método manequim/poses-chave adaptado, nenhum asset externo).
+       Cada NPC tem ASSINATURA própria de movimento — exigência do
+       Christyan contra sincronia/estranheza: roteiro determinístico
+       de pausas irregulares com total próprio, respiração e piscar
+       em cadências próprias, gesto no ritmo da personalidade.
+       Eldrin lento/mínimo, Lia inquieta, Mira serena, Borin em
+       rajadas com descanso; Costa/Minas reusam o compositor no
+       aldeão genérico, cada um com assinatura e total distintos.
+       Pés plantados (linhas 12–15 ancoradas), só apresentação:
+       quem decide o ritmo é o relógio visual local — no coop cada
+       cliente desenha no seu relógio, sem protocolo. Os mapas
+       compostos são cacheados por NPC+pose (objeto reutilizado,
+       então o spriteCanvas/WeakMap também reutiliza o canvas —
+       gerar mapa novo por quadro vazaria canvas).
+       ============================================================ */
+    function npcGrade(map) { return map.map(function (r) { return r.split(""); }); }
+    function npcPoe(g, x, y, ch) { if (y >= 0 && y < 16 && x >= 0 && x < 16) g[y][x] = ch; }
+    /* desloca as linhas [r0..r1] de dy/dx, esticando a borda inferior
+       do bloco ao subir para não abrir buraco na junção ancorada */
+    function npcDesloca(g, r0, r1, dy, dx) {
+      if (!dy && !dx) return;
+      var bloco = [], r, c, i;
+      for (r = r0; r <= r1; r++) bloco.push(g[r].slice());
+      for (r = r0; r <= r1; r++) for (c = 0; c < 16; c++) g[r][c] = ".";
+      for (i = 0; i < bloco.length; i++)
+        for (c = 0; c < 16; c++)
+          if (bloco[i][c] !== ".") npcPoe(g, c + (dx || 0), r0 + i + dy, bloco[i][c]);
+      if (dy < 0) {
+        var fonte = bloco[bloco.length - 1];
+        for (c = 0; c < 16; c++)
+          if (fonte[c] !== "." && g[r1][c] === ".") g[r1][c] = fonte[c];
+      }
+    }
+    function npcRoteiro(t, tempos) {
+      var total = 0, i;
+      for (i = 0; i < tempos.length; i++) total += tempos[i][0];
+      var tt = ((t % total) + total) % total;
+      for (i = 0; i < tempos.length; i++) {
+        if (tt < tempos[i][0]) return { nome: tempos[i][1], p: tt / tempos[i][0] };
+        tt -= tempos[i][0];
+      }
+      return { nome: tempos[0][1], p: 0 };
+    }
+    /* piscar: intervalos irregulares próprios; pisca nos últimos
+       140 ms de cada intervalo da lista */
+    function npcPisca(g, intervalos, t) {
+      var total = 0, i;
+      for (i = 0; i < intervalos.length; i++) total += intervalos[i];
+      var tt = ((t % total) + total) % total, pisca = false;
+      for (i = 0; i < intervalos.length; i++) {
+        if (tt < intervalos[i]) { pisca = intervalos[i] - tt <= 140; break; }
+        tt -= intervalos[i];
+      }
+      if (!pisca) return;
+      for (var r = 0; r < 7; r++) for (var c = 0; c < 16; c++)
+        if (g[r][c] === "K") g[r][c] = "S";
+    }
+    /* olhar: desloca os olhos 1px se o destino for pele */
+    function npcOlhar(g, dx) {
+      if (!dx) return;
+      var olhos = [], r, c;
+      for (r = 0; r < 7; r++) for (c = 0; c < 16; c++)
+        if (g[r][c] === "K") olhos.push([c, r]);
+      olhos.forEach(function (o) {
+        if (g[o[1]][o[0] + dx] === "S") { g[o[1]][o[0]] = "S"; g[o[1]][o[0] + dx] = "K"; }
+      });
+    }
+    /* respiração parametrizada: período, janela do ciclo com o tronco
+       erguido e se a cabeça acompanha. Saia/pernas ancoradas. */
+    function npcRespira(g, t, periodo, inicio, fim, cabecaAcompanha) {
+      var p = (((t / periodo) % 1) + 1) % 1;
+      npcDesloca(g, 6, 11, (p > inicio && p < fim) ? -1 : 0, 0);
+      if (cabecaAcompanha)
+        npcDesloca(g, 0, 5, (p > inicio + 0.12 && p < fim + 0.08) ? -1 : 0, 0);
+    }
+    function npcHashId(id) {
+      var h = 0;
+      for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+      return h;
+    }
+    /* Aldeão genérico (Costa/Minas e futuros): assinatura por pessoa.
+       Maren firme olhando o mar, Tomas inquieto inspecionando,
+       Lúcia contemplativa de mãos juntas, Brann pesado limpando a
+       testa; qualquer outro cai num dos três moldes com fase própria
+       derivada do id — nunca dois em coro. */
+    function npcPoseGenerica(base, id, t, conversando) {
+      var g = npcGrade(base), r;
+      var molde = id === "maren" ? 0 : id === "tomas" ? 1
+        : id === "lucia" ? 2 : id === "brann" ? 3 : npcHashId(id) % 3;
+      var fase = (npcHashId(id) % 17) * 137;
+      t += fase;
+      if (molde === 0) { /* firme e espaçado (~9,5 s) */
+        npcRespira(g, t, 4600, 0.36, 0.64, false);
+        r = npcRoteiro(t, [[3800, "repouso"], [1200, "olhar"], [2600, "repouso"], [900, "testa"], [1000, "repouso"]]);
+        if (r.nome === "olhar") { npcOlhar(g, 1); npcDesloca(g, 0, 5, 0, 1); }
+        else if (r.nome === "testa") { npcPoe(g, 12, 8, "U"); npcPoe(g, 13, 5, "S"); npcPoe(g, 12, 6, "S"); }
+        npcPisca(g, [4200, 5800, 3400], t);
+      } else if (molde === 1) { /* inquieto, gestos curtos (~5,1 s) */
+        npcRespira(g, t, 2100, 0.24, 0.66, true);
+        r = npcRoteiro(t, [[700, "gesto"], [900, "inspeciona"], [600, "peso"], [1100, "pausa"], [800, "olhar"], [1000, "gesto"]]);
+        if (r.nome === "gesto") { npcPoe(g, 3, 8, "U"); npcPoe(g, 2, 7, "S"); }
+        else if (r.nome === "inspeciona") npcDesloca(g, 0, 6, 1, 0);
+        else if (r.nome === "peso") npcDesloca(g, 0, 11, 0, 1);
+        else if (r.nome === "olhar") npcOlhar(g, -1);
+        npcPisca(g, [1900, 1500, 2600, 1300], t);
+      } else if (molde === 2) { /* contemplativo, pausas longas (~10,4 s) */
+        npcRespira(g, t, 4300, 0.34, 0.68, true);
+        r = npcRoteiro(t, [[4200, "repouso"], [1600, "maos"], [3300, "repouso"], [1300, "olhar"]]);
+        if (r.nome === "maos") { npcPoe(g, 7, 9, "S"); npcPoe(g, 8, 9, "S"); npcDesloca(g, 0, 5, 1, 0); }
+        else if (r.nome === "olhar") npcOlhar(g, 1);
+        npcPisca(g, [3900, 5400, 3000], t);
+      } else { /* pesado: respiração funda, ombros, testa (~7,9 s) */
+        npcRespira(g, t, 3200, 0.28, 0.72, true);
+        r = npcRoteiro(t, [[1500, "ombros"], [2300, "repouso"], [900, "testa"], [1900, "olhar"], [1300, "peso"]]);
+        if (r.nome === "ombros") npcDesloca(g, 6, 11, r.p < 0.5 ? -1 : 0, 0);
+        else if (r.nome === "testa") { npcPoe(g, 12, 8, "U"); npcPoe(g, 11, 4, "S"); npcPoe(g, 12, 5, "S"); }
+        else if (r.nome === "olhar") npcOlhar(g, -1);
+        else if (r.nome === "peso") npcDesloca(g, 0, 11, 0, -1);
+        npcPisca(g, [3000, 4400, 2400], t);
+      }
+      if (conversando) {
+        var fala = npcRoteiro(t, molde === 1
+          ? [[580, "gesto"], [460, "pausa"], [580, "gesto2"], [680, "pausa"]]
+          : [[2300, "ouve"], [900, "acena"]]);
+        if (fala.nome === "gesto") { npcPoe(g, 3, 8, "U"); npcPoe(g, 2, 7, "S"); }
+        else if (fala.nome === "gesto2") { npcPoe(g, 12, 8, "U"); npcPoe(g, 13, 7, "S"); }
+        else if (fala.nome === "acena") npcDesloca(g, 0, 6, 1, 0);
+      }
+      return { map: g.map(function (row) { return row.join(""); }), extra: null };
+    }
+    var npcPoseCache = {}, npcPoseCacheN = 0;
+    /* Pose viva do NPC no instante t (ms do relógio visual local).
+       conversando amplia o gesto de quem está no diálogo aberto.
+       Retorna objeto cacheado {map, extra}; extra descreve brilho/
+       fagulha para o desenho aplicar sem entrar no mapa. */
+    function npcLifePose(id, base, t, conversando) {
+      var g = npcGrade(base), extra = null, r;
+      if (id === "anciao") {
+        /* lento e mínimo: respiração de 5,4 s só no tronco, roteiro
+           de 10,7 s dominado por repouso; cajado acende 1×/roteiro */
+        npcRespira(g, t, 5400, 0.38, 0.62, false);
+        r = npcRoteiro(t, [[4300, "repouso"], [1100, "olhar"], [3600, "repouso"], [900, "inclina"], [800, "cajado"]]);
+        if (r.nome === "olhar") npcOlhar(g, 1);
+        else if (r.nome === "inclina") npcDesloca(g, 0, 6, 1, 0);
+        else if (r.nome === "cajado")
+          extra = { brilho: [14, 5], forte: r.p > 0.25 && r.p < 0.75 };
+        if (conversando) {
+          var aceno = npcRoteiro(t, [[2400, "ouve"], [1000, "acena"]]);
+          if (aceno.nome === "acena") npcDesloca(g, 0, 6, 1, 0);
+        }
+        npcPisca(g, [4600, 6300, 3900], t);
+      } else if (id === "lia") {
+        /* inquieta: respiração curta de 1,9 s com cabeça, roteiro de
+           6,3 s de gestos curtos, olhares e trocas de peso */
+        npcRespira(g, t, 1900, 0.25, 0.68, true);
+        r = npcRoteiro(t, [[850, "gesto"], [650, "olha-esq"], [1050, "cesta"], [550, "peso"], [750, "gesto"], [1450, "pausa"], [1000, "olha-dir"]]);
+        if (r.nome === "gesto") {
+          npcPoe(g, 3, 8, "P"); npcPoe(g, 3, 9, "P"); npcPoe(g, 2, 7, "S"); npcPoe(g, 3, 7, "P");
+        } else if (r.nome === "olha-esq") npcOlhar(g, -1);
+        else if (r.nome === "olha-dir") { npcOlhar(g, 1); npcDesloca(g, 0, 5, 0, 1); }
+        else if (r.nome === "peso") npcDesloca(g, 0, 11, 0, 1);
+        else if (r.nome === "cesta") {
+          var cesta = [], rr, cc;
+          for (rr = 10; rr <= 12; rr++) for (cc = 13; cc < 16; cc++)
+            if (g[rr][cc] !== ".") { cesta.push([cc, rr, g[rr][cc]]); g[rr][cc] = "."; }
+          var balanco = r.p < 0.5 ? -1 : 0;
+          cesta.forEach(function (px) { npcPoe(g, px[0] + balanco, px[1], px[2]); });
+        }
+        if (conversando) {
+          var fala = npcRoteiro(t, [[620, "esq"], [480, "pausa"], [620, "dir"], [700, "pausa"]]);
+          if (fala.nome === "esq") { npcPoe(g, 3, 8, "P"); npcPoe(g, 2, 7, "S"); }
+          else if (fala.nome === "dir") { npcPoe(g, 12, 8, "P"); npcPoe(g, 13, 7, "S"); }
+        }
+        npcPisca(g, [2100, 1600, 2800, 1400], t);
+      } else if (id === "mira") {
+        /* serena: respiração de 3,9 s, roteiro de 9,5 s com pausas
+           longas; as ervas sobem uma vez, sem pressa de descer */
+        npcRespira(g, t, 3900, 0.32, 0.70, true);
+        r = npcRoteiro(t, [[3300, "repouso"], [1900, "ervas"], [2900, "repouso"], [900, "olhar"], [500, "gesto"]]);
+        if (r.nome === "ervas") {
+          npcPoe(g, 13, 5, "."); npcPoe(g, 13, 6, "."); npcPoe(g, 12, 7, "O");
+          npcPoe(g, 13, 4, "M"); npcPoe(g, 14, 5, "M"); npcPoe(g, 13, 6, "S");
+          npcDesloca(g, 0, 5, 1, 0);
+          extra = { fagulhas: [[12, 7], [14, 8], [13, 9]] };
+        } else if (r.nome === "olhar") npcOlhar(g, -1);
+        else if (r.nome === "gesto") { npcPoe(g, 3, 8, "O"); npcPoe(g, 2, 7, "S"); }
+        if (conversando) {
+          var falaM = npcRoteiro(t, [[2600, "ouve"], [1100, "gesto"]]);
+          if (falaM.nome === "gesto") { npcPoe(g, 3, 8, "O"); npcPoe(g, 2, 7, "S"); }
+        }
+        npcPisca(g, [3600, 5100, 2700], t);
+      } else if (id === "borin") {
+        /* rajadas: três marteladas, pausa longa apoiado respirando
+           fundo, olhada para a vila, e volta. Roteiro de 8,9 s. */
+        npcPoe(g, 14, 9, "."); npcPoe(g, 14, 10, "."); npcPoe(g, 13, 11, ".");
+        if (conversando) {
+          npcRespira(g, t, 2600, 0.30, 0.66, true);
+          npcPoe(g, 13, 9, "S"); npcPoe(g, 14, 9, "V"); npcPoe(g, 14, 10, "V"); npcPoe(g, 13, 11, "N");
+          var acenoB = npcRoteiro(t, [[1700, "ouve"], [800, "acena"]]);
+          if (acenoB.nome === "acena") npcDesloca(g, 0, 6, 1, 0);
+        } else {
+          r = npcRoteiro(t, [[1200, "martela"], [1150, "martela"], [1250, "martela"], [2700, "descansa"], [900, "olhar"], [700, "prepara"]]);
+          if (r.nome === "martela") {
+            if (r.p < 0.36) {
+              npcDesloca(g, 6, 11, -1, 0); npcDesloca(g, 0, 5, -1, 0);
+              npcPoe(g, 13, 7, "S"); npcPoe(g, 14, 6, "V"); npcPoe(g, 14, 7, "V"); npcPoe(g, 13, 8, "N");
+            } else if (r.p < 0.56) {
+              npcDesloca(g, 0, 5, -1, 0);
+              npcPoe(g, 13, 6, "S"); npcPoe(g, 14, 5, "V"); npcPoe(g, 14, 6, "V"); npcPoe(g, 13, 7, "N");
+            } else if (r.p < 0.80) {
+              npcDesloca(g, 0, 5, 1, 0);
+              npcPoe(g, 13, 10, "S"); npcPoe(g, 14, 10, "V"); npcPoe(g, 14, 11, "V"); npcPoe(g, 13, 9, "N");
+              extra = { fagulha: [15, 12] };
+            } else {
+              npcPoe(g, 13, 9, "S"); npcPoe(g, 14, 9, "V"); npcPoe(g, 14, 10, "V"); npcPoe(g, 13, 11, "N");
+            }
+          } else if (r.nome === "descansa") {
+            npcRespira(g, t, 3400, 0.28, 0.72, true);
+            npcPoe(g, 13, 10, "S"); npcPoe(g, 14, 10, "V"); npcPoe(g, 14, 11, "V");
+            npcPoe(g, 14, 12, "N"); npcPoe(g, 13, 11, "N");
+          } else if (r.nome === "olhar") {
+            npcRespira(g, t, 3400, 0.28, 0.72, true);
+            npcPoe(g, 13, 9, "S"); npcPoe(g, 14, 9, "V"); npcPoe(g, 14, 10, "V"); npcPoe(g, 13, 11, "N");
+            npcOlhar(g, -1);
+          } else {
+            npcDesloca(g, 6, 11, -1, 0); npcDesloca(g, 0, 5, -1, 0);
+            npcPoe(g, 13, 7, "S"); npcPoe(g, 14, 6, "V"); npcPoe(g, 14, 7, "V"); npcPoe(g, 13, 8, "N");
+          }
+        }
+        npcPisca(g, [2700, 4100, 2200], t);
+      } else {
+        var gen = npcPoseGenerica(base, id, t, conversando);
+        g = npcGrade(gen.map); extra = gen.extra;
+      }
+      var map = g.map(function (row) { return row.join(""); });
+      var extraKey = extra ? JSON.stringify(extra) : "";
+      var key = id + "|" + (conversando ? 1 : 0) + "|" + extraKey + "|" + map.join("/");
+      var hit = npcPoseCache[key];
+      if (hit) return hit;
+      if (npcPoseCacheN > 320) { npcPoseCache = {}; npcPoseCacheN = 0; }
+      hit = { map: map, extra: extra };
+      npcPoseCache[key] = hit; npcPoseCacheN++;
+      return hit;
+    }
+    try {
+      window.AldenorNpcLife = {
+        pose: npcLifePose,
+        cacheSize: function () { return npcPoseCacheN; }
+      };
+    } catch (e) {}
     var BAT_B = [
       "................",
       "......KKKK......",

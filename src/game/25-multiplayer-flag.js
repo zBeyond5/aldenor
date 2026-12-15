@@ -2881,6 +2881,12 @@
 
       /* ---------- exposição p/ hooks (13/19) e depuração ---------- */
       window.__ALDENOR_COOP__ = {
+        /* NPC do diálogo aberto deste cliente (gesto ampliado no
+           desenho local; nenhum dado novo no protocolo) */
+        dialogueNpcId: function () {
+          var d = myDialogue();
+          return d ? d.npcId : null;
+        },
         partnerFootY: partnerFootY,
         drawPartner: drawPartner,
         drawOverlay: drawOverlay,

@@ -505,31 +505,71 @@
       STATIC_ENTS[mapId] = ents;
       return ents;
     }
-    var LIA_PAL = null;
-    function drawNpc(n) {
-      var idle = prefReduceMotion ? 0 : (Math.floor(tick / 14) + n.x) % 2;
-      var bob = idle ? -1 : 0;
+    /* NPCs vivos: pose pelo relógio visual local (tick), assinatura
+       própria por NPC (01-animacoes-e-icones.js). Paleta cacheada por
+       pessoa — paleta nova a cada quadro derrotaria o WeakMap do
+       spriteCanvas e rasterizaria um canvas por quadro. */
+    var npcPalCache = {};
+    function npcPaleta(n) {
+      var key = n.id + "|" + (n.hair || "") + "|" + (n.tunic || "");
+      var hit = npcPalCache[key];
+      if (!hit) {
+        hit = n.id === "lia" ? Object.assign({}, PAL, { A: n.hair })
+          : (n.hair || n.tunic) && n.id !== "anciao" && n.id !== "mira" && n.id !== "borin"
+            ? Object.assign({}, PAL, { A: n.hair, U: n.tunic }) : PAL;
+        npcPalCache[key] = hit;
+      }
+      return hit;
+    }
+    /* Gesto ampliado só em quem está no diálogo aberto: solo pelo
+       nó atual (who = nome do NPC), coop pelo npcId do diálogo do
+       snapshot (hook do 25; desenho continua local, sem protocolo). */
+    function npcConversando(n) {
+      try {
+        var coop = window.__ALDENOR_COOP__;
+        if (coop && coop.dialogueNpcId && coop.dialogueNpcId() === n.id) return true;
+      } catch (e) {}
+      if (S && S.mode === "dialog" && S.dialog) {
+        var node = S.dialog.lines && S.dialog.lines[S.dialog.i];
+        if (node && node.who === n.name) return true;
+      }
+      return false;
+    }
+    function drawNpcLife(n, base) {
       drawGroundShadow(n.x * TILE + 8, (n.y + 1) * TILE, 11);
-      if (n.id === "borin") {
-        var hammerUp = !prefReduceMotion && (tick % 44) < 14;
-        drawSprite(hammerUp ? BORIN_B : BORIN, PAL, n.x * TILE, n.y * TILE + (hammerUp ? 0 : bob), 1, false);
-      } else if (n.id === "lia") {
-        if (!LIA_PAL) LIA_PAL = Object.assign({}, PAL, { A: n.hair });
-        drawSprite(LIA_SPR, LIA_PAL, n.x * TILE, n.y * TILE + bob, 1, false);
-      } else if (n.id === "mira") {
-        drawSprite(MIRA_SPR, PAL, n.x * TILE, n.y * TILE + bob, 1, false);
-        if (!prefReduceMotion && (tick >> 4) % 4 === 0) {
-          ctx.fillStyle = "#93A478";
-          ctx.fillRect(n.x * TILE + 13, n.y * TILE + 3, 1, 1);
-        }
-      } else {
-        drawSprite(ELDER, PAL, n.x * TILE, n.y * TILE + bob, 1, false);
-        var glow = prefReduceFlash ? 0.7 : 0.45 + 0.4 * Math.abs(Math.sin(tick / 18));
-        ctx.globalAlpha = glow;
+      var pal = npcPaleta(n);
+      if (prefReduceMotion) {
+        drawSprite(base, pal, n.x * TILE, n.y * TILE, 1, false);
+        return;
+      }
+      var pose = npcLifePose(n.id, base, tick * 1000 / 60, npcConversando(n));
+      drawSprite(pose.map, pal, n.x * TILE, n.y * TILE, 1, false);
+      var extra = pose.extra;
+      if (!extra) return;
+      if (extra.brilho) {
+        ctx.globalAlpha = prefReduceFlash ? 0.7
+          : extra.forte ? 0.95 : 0.45 + 0.4 * Math.abs(Math.sin(tick / 18));
         ctx.fillStyle = "#F2C063";
-        ctx.fillRect(n.x * TILE + 14, n.y * TILE + 5 + bob, 2, 2);
+        var bs = extra.forte ? 2 : 2;
+        ctx.fillRect(n.x * TILE + extra.brilho[0], n.y * TILE + extra.brilho[1], bs, bs);
         ctx.globalAlpha = 1;
       }
+      if (extra.fagulha) {
+        ctx.fillStyle = "#E8B34B";
+        ctx.fillRect(n.x * TILE + extra.fagulha[0], n.y * TILE + extra.fagulha[1], 1, 1);
+      }
+      if (extra.fagulhas) {
+        ctx.fillStyle = "#93A478";
+        extra.fagulhas.forEach(function (f, i) {
+          if (Math.floor(tick / 13 + i) % 2 === 0)
+            ctx.fillRect(n.x * TILE + f[0], n.y * TILE + f[1], 1, 1);
+        });
+      }
+    }
+    function drawNpc(n) {
+      var base = n.id === "borin" ? BORIN : n.id === "lia" ? LIA_SPR
+        : n.id === "mira" ? MIRA_SPR : ELDER;
+      drawNpcLife(n, base);
     }
     function drawEnt(e) {
       var px = e.x * TILE, py = e.y * TILE;
@@ -600,13 +640,9 @@
           break;
         }
         case "npc": drawNpc(e.ref); break;
-        case "costanpc": {
-          var cn = e.ref, cbob = prefReduceMotion ? 0 : (Math.floor(tick / 14) + cn.x) % 2 ? -1 : 0;
-          drawGroundShadow(cn.x * TILE + 8, (cn.y + 1) * TILE, 11);
-          var cpal = Object.assign({}, PAL, { A: cn.hair, U: cn.tunic });
-          drawSprite(cn.id === "lucia" ? MIRA_SPR : VILLAGER, cpal, cn.x * TILE, cn.y * TILE + cbob, 1, false);
+        case "costanpc":
+          drawNpcLife(e.ref, e.ref.id === "lucia" ? MIRA_SPR : VILLAGER);
           break;
-        }
         case "costaenemy": {
           if (!costaEncounterActive(e.ref)) break;
           var ce = COSTA_ENCOUNTERS[e.ref], cbase = tier2ById(ce.enemy);
@@ -652,13 +688,9 @@
           }
           break;
         }
-        case "minasnpc": {
-          var mn = e.ref, mbob = prefReduceMotion ? 0 : (Math.floor(tick / 14) + mn.x) % 2 ? -1 : 0;
-          drawGroundShadow(mn.x * TILE + 8, (mn.y + 1) * TILE, 11);
-          var mpal = Object.assign({}, PAL, { A: mn.hair, U: mn.tunic });
-          drawSprite(VILLAGER, mpal, mn.x * TILE, mn.y * TILE + mbob, 1, false);
+        case "minasnpc":
+          drawNpcLife(e.ref, VILLAGER);
           break;
-        }
         case "minasenemy":
         case "minasenemy2": {
           if (!minasEncounterActive(e.ref)) break;
