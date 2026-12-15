@@ -114,8 +114,10 @@ test('movimento sustentado: telegraph e idle variam no tempo (playtest solo)', (
       }
       assert.ok(seen.size >= 4,
         `${key}/${estado}: varia no tempo (${seen.size} poses)`);
-      assert.ok(Math.max(...dys) - Math.min(...dys) >= 3 ||
-        Math.max(...dxs) - Math.min(...dxs) >= 3,
+      // corpo contido de propósito: quem se move é o membro
+      // (teste de articulação abaixo); balanço grande era a queixa
+      assert.ok(Math.max(...dys) - Math.min(...dys) >= 2 ||
+        Math.max(...dxs) - Math.min(...dxs) >= 2,
         `${key}/${estado}: desloca o corpo (dy ${[...dys]} dx ${[...dxs]})`);
     }
   }
@@ -127,8 +129,8 @@ test('movimento sustentado: telegraph e idle variam no tempo (playtest solo)', (
       const q = pose(key, base, t, 'telegraph', {});
       dys.add(q.dy); dxs.add(q.dx);
     }
-    assert.ok(Math.max(...dxs) - Math.min(...dxs) >= 3,
-      `${key}: recuo do telegraph oscila >=3px`);
+    assert.ok(Math.max(...dxs) - Math.min(...dxs) >= 2,
+      `${key}: recuo do telegraph oscila`);
     assert.ok(Math.max(...dys) - Math.min(...dys) >= 2,
       `${key}: corpo sobe/desce no telegraph`);
   }
@@ -177,4 +179,47 @@ test('integração: arena usa pose, aura, entrada/fase; reduzir movimento congel
   assert.match(cena, /_mobPhaseFx/);
   assert.match(cena, /prefReduceMotion\)\s*\n\s*return \{ map: foe\.enemy\.sprite/);
   assert.match(cena, /var apose = mobPoseOf\(ally, null\)/);
+});
+
+test('articulação: membros alternam em todo estado, não só balanço', () => {
+  // Raiz do playtest "só se balançam, não se movimentam": a pose
+  // de telegraph era um mapa único por estado (0 células de
+  // diferença entre passos) e só dx/dy/sy do corpo oscilavam.
+  const { pose } = loadMobs();
+  const diff = (a, b, r0, r1, c0, c1) => {
+    let n = 0;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++)
+      if (a[r][c] !== b[r][c]) n++;
+    return n;
+  };
+  for (const [key, spr] of Object.entries(ALL)) {
+    const base = grabSprite(spr);
+    for (const estado of ['idle', 'telegraph', 'defesa', 'preparo', 'recupera']) {
+      const maps = new Set(); let prev = null, mx = 0;
+      for (let t = 0; t < 9000; t += 90) {
+        const q = pose(key, base, t, estado, {});
+        maps.add(q.map.join('/'));
+        if (prev) mx = Math.max(mx,
+          diff(prev, q.map, 0, base.length - 1, 0, base[0].length - 1));
+        prev = q.map;
+      }
+      assert.ok(maps.size >= 3,
+        `${key}/${estado}: mapa articula (${maps.size} mapas distintos)`);
+      assert.ok(mx >= 8,
+        `${key}/${estado}: membros mudam de lugar (${mx} células)`);
+    }
+  }
+  // iniciais especificamente: perna sai do chão e arma bombeia
+  const goblin = grabSprite('GOBLIN');
+  let legMx = 0, armMx = 0, prev = null;
+  for (let t = 0; t < 9000; t += 90) {
+    const q = pose('goblin', goblin, t, 'telegraph', {});
+    if (prev) {
+      legMx = Math.max(legMx, diff(prev, q.map, 12, 15, 0, 15));
+      armMx = Math.max(armMx, diff(prev, q.map, 7, 11, 13, 15));
+    }
+    prev = q.map;
+  }
+  assert.ok(legMx >= 4, `goblin telegraph: pernas alternam (${legMx})`);
+  assert.ok(armMx >= 2, `goblin telegraph: arma bombeia (${armMx})`);
 });

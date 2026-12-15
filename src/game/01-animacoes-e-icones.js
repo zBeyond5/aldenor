@@ -710,7 +710,7 @@
     }
     /* desloca o bloco [r0..r1]×[c0..c1] de dy/dx (px de sprite),
        esticando a borda inferior ao subir para não abrir buraco */
-    function mobShift(g, r0, r1, c0, c1, dy, dx) {
+    function mobShift(g, r0, r1, c0, c1, dy, dx, semEsticar) {
       if (!dy && !dx) return;
       var H = g.length, W = g[0].length, bloco = [], r, c, i, j;
       r0 = Math.max(0, r0); r1 = Math.min(H - 1, r1);
@@ -724,10 +724,104 @@
           var y = r0 + i + dy, x = c0 + j + dx;
           if (y >= 0 && y < H && x >= 0 && x < W) g[y][x] = ch;
         }
-      if (dy < 0) {
+      if (dy < 0 && !semEsticar) {
         var fonte = bloco[bloco.length - 1];
         for (j = 0; j < fonte.length; j++)
           if (fonte[j] !== "." && g[r1][c0 + j] === ".") g[r1][c0 + j] = fonte[j];
+      }
+    }
+    /* Articulação de verdade (correção 2026-12-15, playtest:
+       "eles só se balançam, não se movimentam"). Raiz medida: a
+       pose de telegraph/preparo/defesa era um mapa ÚNICO por
+       estado — durante a escolha do jogador (intenção publicada)
+       nenhum membro mudava de lugar; só dx/dy/sy do corpo inteiro
+       oscilavam, ou seja, balanço. E no idle o deslocamento de
+       1px com esticamento de borda repunha o pé na linha do chão,
+       anulando a silhueta do passo. Aqui os MEMBROS alternam em
+       todo estado, como no protótipo aprovado: perna levanta até
+       2px de sprite SEM esticar (o pé sai do chão), braços em
+       oposição às pernas, arma bombeando no telegraph, patas em
+       fases, asas batendo, onda interna no amorfo. Tabelas de 8
+       passos com transição ≤1px; período/fase por mob mantêm a
+       dessincronia. */
+    function mobArticula(g, fam, passo, estado, prof, boss, d) {
+      if (estado === "golpe") return; // golpe já tem pose+lunge
+      var H = d.H, W = d.W, cabeca = d.cabeca, pernas = d.pernas;
+      var meio = d.meio, terco = d.terco;
+      var tel = estado === "telegraph" || estado === "preparo";
+      var cap = (estado === "defesa" || estado === "recupera") ? 1 : 2;
+      var aw = Math.max(3, Math.round(W * 0.19)); // largura do braço
+      var liftL = [0, 1, 2, 2, 1, 0, 0, 0][passo];
+      var liftR = [0, 0, 0, 0, 1, 2, 2, 1][passo];
+      /* telegraph mantém o ciclo completo de pernas: troca de
+         peso agachado, pé saindo do chão como quem se prepara
+         para saltar — conter a amplitude foi o que fez a luta
+         ler como balanço em vez de movimento. */
+      liftL = Math.min(liftL, cap); liftR = Math.min(liftR, cap);
+      var armL = [0, 0, 0, 0, -1, -2, -2, -1][passo]; // oposição à perna
+      var armR = [0, -1, -2, -2, -1, 0, 0, 0][passo];
+      var pump = [0, 1, 2, 2, 1, 0, 1, 2][passo];     // arma carrega no tel
+      var head = tel ? [1, 1, 0, 0, 1, 1, 0, 0][passo]
+                     : [0, 1, 1, 0, 0, -1, -1, 0][passo];
+      var flap = tel ? [-1, -2, -2, -1, 0, 1, 1, 0][passo]
+                     : [0, -1, -2, -2, -1, 0, 1, 1][passo];
+      function pernasAlt() {
+        if (pernas + 1 > H - 1) return;
+        mobShift(g, pernas + 1, H - 1, 0, meio - 1, -liftL, 0, true);
+        mobShift(g, pernas + 1, H - 1, meio, W - 1, -liftR, 0, true);
+      }
+      function bracos(dyL, dyR) {
+        mobShift(g, cabeca, pernas - 1, 0, aw - 1, dyL, 0, true);
+        mobShift(g, cabeca, pernas - 1, W - aw, W - 1, dyR, 0, true);
+      }
+      function cabecaBob() {
+        if (head) mobShift(g, 0, cabeca - 1, 0, W - 1, head, 0, true);
+      }
+      if (fam === "amorfo") {
+        var a = [0, 1, 1, 0, 0, -1, -1, 0][passo];
+        mobShift(g, 0, cabeca + 1, 0, W - 1, 0, a, true);        // topo ondula
+        mobShift(g, cabeca + 2, pernas - 1, 0, W - 1, 0, -a, true); // olhos vão junto
+        mobShift(g, pernas, H - 1, 0, W - 1, 0, a, true);        // base responde
+      } else if (fam === "voador" || fam === "dragao") {
+        mobShift(g, 0, cabeca, 0, terco - 1, flap, 0, true);     // asa esq bate
+        mobShift(g, 0, cabeca, W - terco, W - 1, flap, 0, true); // asa dir bate
+        if (fam === "dragao") {
+          mobShift(g, pernas, H - 1, W - terco, W - 1, 0,
+            [0, 1, 1, 0, 0, -1, -1, 0][passo], true);            // cauda balança
+          pernasAlt();
+        }
+      } else if (fam === "quadrupede") {
+        pernasAlt(); cabecaBob(); // patas em fases, cabeça fareja/nod
+      } else if (fam === "aracnideo") {
+        var pataL = [0, -1, -2, -1, 0, 1, 1, 0][passo];
+        mobShift(g, cabeca, H - 1, 0, terco - 1, pataL, 0, true);
+        mobShift(g, cabeca, H - 1, W - terco, W - 1, -pataL, 0, true);
+        if (tel) { // dianteiras bombeiam erguidas
+          mobShift(g, 0, cabeca - 1, 0, terco - 1, -pump, 0, true);
+          mobShift(g, 0, cabeca - 1, W - terco, W - 1, -pump, 0, true);
+        }
+      } else if (fam === "crustaceo") {
+        mobShift(g, 0, cabeca, 0, terco - 1, -liftL, 0, true);   // garra esq
+        mobShift(g, 0, cabeca, W - terco, W - 1, -liftR, 0, true); // garra dir
+        pernasAlt();
+      } else if (fam === "conjurador" || fam === "afogado") {
+        bracos(tel ? -pump : armL, tel ? -pump : armR);          // conjura
+        mobShift(g, pernas, H - 1, 0, W - 1, 0,
+          [0, 1, 1, 0, 0, -1, -1, 0][passo], true);              // barra ondula
+        cabecaBob();
+      } else if (fam === "constructo" || fam === "forjador" || fam === "rei") {
+        /* pesado: peso troca devagar, arma/braços bombeiam com força */
+        mobShift(g, pernas + 1, H - 1, 0, meio - 1, -Math.min(liftL, 1), 0, true);
+        mobShift(g, pernas + 1, H - 1, meio, W - 1, -Math.min(liftR, 1), 0, true);
+        bracos(tel ? -Math.min(pump, 1) : Math.max(armL, -1),
+               tel ? -pump : armR);
+        cabecaBob();
+      } else { /* humanoide */
+        pernasAlt();
+        if (tel && (prof.arma || prof.arco))
+          bracos(armL, -pump);          // adaga/arco bombeia erguido
+        else bracos(armL, armR);        // braços em oposição às pernas
+        cabecaBob();
       }
     }
     var mobPoseCache = {}, mobPoseCacheN = 0;
@@ -747,8 +841,15 @@
       var passo = Math.floor((tt % periodo) / periodo * 8); // 0..7
       var amp = elite ? 1.35 : 1;
       var H = base.length, W = base[0].length;
-      var cabeca = Math.max(2, Math.round(H * 0.42));
-      var pernas = Math.round(H * 0.74);
+      /* Faixas pelo CONTEÚDO, não pela grade: sprite com linhas
+         vazias embaixo (salamandra ocupa 1..10 de 16) tinha a
+         faixa de pernas no vazio e não articulava nada. */
+      var topo = 0, fundo = H - 1;
+      while (topo < H && !/[^.]/.test(base[topo])) topo++;
+      while (fundo > topo && !/[^.]/.test(base[fundo])) fundo--;
+      var Hc = fundo - topo + 1;
+      var cabeca = topo + Math.max(2, Math.round(Hc * 0.42));
+      var pernas = topo + Math.round(Hc * 0.74);
       var meio = Math.floor(W / 2), terco = Math.max(2, Math.round(W / 3));
       var g = base.map(function (r) { return r.split(""); });
       var dx = 0, dy = 0, sx = 1, sy = 1, glow = false, poeira = false;
@@ -769,24 +870,19 @@
           else if (passo === 3 || passo === 7) { sy = 0.90; sx = 1.09; }
           else { sy = 1 + (par ? 0.03 : -0.02); sx = 1 - (par ? 0.02 : -0.01); }
         } else if (fam === "voador") {
-          var asa = [0, -1, -2, -1, 0, 1, 2, 1][passo];
-          mobShift(g, 0, cabeca, 0, terco - 1, asa, 0);
-          mobShift(g, 0, cabeca, W - terco, W - 1, asa, 0);
+          /* batida das asas: mobArticula */
           dy = [0, -3, -5, -3, 0, 3, 4, 2][passo] * (boss ? 0.6 : 1);
           dx = passo === 6 ? 2 : passo === 2 ? -2 : 0;
         } else if (fam === "quadrupede") {
-          mobShift(g, pernas, H - 1, 0, meio - 1, par ? -1 : 0, 0);
-          mobShift(g, pernas, H - 1, meio, W - 1, par ? 0 : -1, 0);
+          /* patas em fases: mobArticula */
           if (sobe) mobShift(g, cabeca, pernas - 1, 0, W - 1, -1, 0);
           if (passo >= 6) mobShift(g, 0, cabeca - 1, 0, W - 1, 1, 0); // fareja
           if (prof.reptil) dx = par ? 1 : -1; // ondula o corpo
         } else if (fam === "aracnideo") {
-          mobShift(g, cabeca, H - 1, 0, terco - 1, par ? -1 : 0, 0);
-          mobShift(g, cabeca, H - 1, W - terco, W - 1, par ? 0 : -1, 0);
+          /* patas laterais alternando: mobArticula */
           if (sobe) mobShift(g, 0, cabeca - 1, terco, W - terco - 1, -1, 0);
         } else if (fam === "crustaceo") {
-          mobShift(g, 0, cabeca, 0, terco - 1, par ? -1 : 0, 0);       // garra esq
-          mobShift(g, 0, cabeca, W - terco, W - 1, par ? 0 : -1, 0);   // garra dir
+          /* garras alternando: mobArticula */
           dx = par ? 2 : -2; // anda de lado, como caranguejo
           if (passo === 4) mobShift(g, 0, cabeca - 1, terco, W - terco - 1, -1, 0);
         } else if (fam === "constructo" || fam === "forjador") {
@@ -798,25 +894,16 @@
           mobShift(g, cabeca, H - 1, 0, 2, par ? 0 : 1, 0); // capa ondula
           if (passo === 7) mobShift(g, 0, cabeca - 1, 0, W - 1, 0, 1); // olha a presa
         } else if (fam === "dragao") {
-          var asaD = passo < 4 ? -1 : 1;
-          mobShift(g, 0, cabeca, 0, terco, asaD, 0);
-          mobShift(g, 0, cabeca, W - terco - 1, W - 1, asaD, 0);
+          /* asas batendo: mobArticula */
           if (passo >= 2 && passo <= 5) mobShift(g, cabeca, pernas - 1, terco, W - terco - 1, -1, 0);
           mobShift(g, pernas, H - 1, W - terco, W - 1, par ? -1 : 0, 0); // cauda
           dy = passo < 4 ? -2 : 1;
         } else if (fam === "conjurador" || fam === "afogado") {
           dy = [0, -2, -3, -2, 0, 2, 3, 1][passo]; // flutua, não pisa
-          mobShift(g, cabeca, pernas - 1, 0, 2, par ? -1 : 0, 0);
-          mobShift(g, cabeca, pernas - 1, W - 3, W - 1, par ? 0 : -1, 0);
+          /* braços conjurando: mobArticula */
           if (passo === 4) mobShift(g, 0, cabeca - 1, 0, W - 1, 0, -1);
-        } else { /* humanoide: passos com peso, braços em oposição */
-          mobShift(g, pernas, H - 1, 0, meio - 1, par ? -1 : 0, 0);
-          mobShift(g, pernas, H - 1, meio, W - 1, par ? 0 : -1, 0);
-          if (sobe) { mobShift(g, cabeca, pernas - 1, 0, W - 1, -1, 0);
-                      mobShift(g, 0, cabeca - 1, 0, W - 1, -1, 0); }
-          mobShift(g, cabeca, pernas - 1, 0, 2, par ? 1 : -1, 0);
-          if (!prof.arma && !prof.arco)
-            mobShift(g, cabeca, pernas - 1, W - 3, W - 1, par ? -1 : 1, 0);
+        } else { /* humanoide: pernas/braços em oposição = mobArticula */
+          if (sobe) mobShift(g, cabeca, pernas - 1, 0, W - 1, -1, 0);
           dx = par ? 1 : -1;
         }
       } else if (tel || estado === "preparo") {
@@ -933,26 +1020,28 @@
          recuo e a compressão como quem carrega o golpe, defesa
          pulsa a guarda. Amplitude em px do mundo, legível em
          escala de celular sem virar agitação. */
+      /* Articulação primeiro: membros alternam em todo estado.
+         O balanço do corpo inteiro fica contido (metade do que
+         era) para a leitura ser do membro, não da translação —
+         era exatamente a queixa do playtest. */
+      mobArticula(g, fam, passo, estado, prof, boss,
+        { H: H, W: W, cabeca: cabeca, pernas: pernas, meio: meio, terco: terco });
       var osc = [0, 1, 2, 1, 0, -1, -2, -1][passo];
       if (estado === "idle" || estado === "avanco") {
         if (fam !== "voador" && fam !== "conjurador" &&
-            fam !== "afogado" && fam !== "amorfo") {
-          dy -= osc + (osc > 0 ? 1 : osc < 0 ? -1 : 0);
-          if (fam !== "humanoide" && fam !== "crustaceo")
-            dx += [0, 1, 2, 1, 0, -1, -2, -1][passo];
-        }
+            fam !== "afogado" && fam !== "amorfo")
+          dy -= osc;
       } else if (tel || estado === "preparo") {
-        dx += [0, 1, 2, 3, 2, 1, 0, -1][passo];       // carrega e alivia
-        dy += [0, -1, -2, -2, -1, 0, 1, 1][passo];    // corpo sobe/desce
-        sy += osc * 0.014; sx -= osc * 0.009;          // compressão viva
+        dx += [0, 1, 1, 2, 1, 1, 0, 0][passo];        // carrega e alivia
+        dy += [0, 0, -1, -1, 0, 0, 1, 0][passo];
+        sy += osc * 0.010; sx -= osc * 0.006;          // compressão viva
         if (opts.pesado || elite || boss)
           dx += passo % 2 ? 1 : 0;                     // tremor de força
       } else if (estado === "defesa") {
-        dy += [0, 1, 2, 1, 0, -1, -2, -1][passo]; sy += osc * 0.012;
-        dx += [0, -1, -2, -2, -1, 0, 1, 1][passo];
+        dy += [0, 1, 1, 0, 0, -1, -1, 0][passo]; sy += osc * 0.010;
       } else if (estado === "recupera") {
-        dy += [0, 1, 2, 1, 0, -1, -1, 0][passo];      // fôlego visível
-        sy += osc * 0.01;
+        dy += [0, 1, 1, 0, 0, -1, 0, 0][passo];       // fôlego visível
+        sy += osc * 0.008;
       }
       if (glow) { /* olhos acesos: só pesado/elite/boss, e só o
          K isolado de olho — capuz/cabelo em bloco não acende */
