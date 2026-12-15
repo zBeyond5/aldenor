@@ -1228,16 +1228,15 @@
             '<div class="coop-hero-name">' + esc(emptyLabel || "Aguardando…") + "</div>" +
             '<div class="coop-hero-meta">O segundo herói entra pelo convite.</div></div>';
         }
-        var badges = "";
-        if (isHost(p)) badges += '<span class="coop-badge host">Anfitrião</span>';
-        if (p.id === coop.playerId) badges += '<span class="coop-badge">Você</span>';
-        badges += p.connected === false
-          ? '<span class="coop-badge off">Desconectado</span>'
-          : '<span class="coop-badge ready">Conectado</span>';
-        if (!sessionStarted())
-          badges += p.ready
-            ? '<span class="coop-badge ready">Pronto</span>'
-            : '<span class="coop-badge">Preparando</span>';
+        /* Polimento soft: uma linha de estado em vez de 4 pílulas.
+           "Conectado" é o estado padrão e não precisa ser dito. */
+        var estado = [];
+        if (isHost(p)) estado.push("Anfitrião");
+        if (p.id === coop.playerId) estado.push("você");
+        if (p.connected === false) estado.push("desconectado");
+        else if (!sessionStarted()) estado.push(p.ready ? "pronto" : "preparando");
+        var badges = estado.length
+          ? '<span class="coop-badge">' + esc(estado.join(" · ")) + "</span>" : "";
         return '<div class="coop-hero"><canvas width="72" height="72" data-coop-sprite="' +
           esc(p.id) + '" aria-hidden="true"></canvas>' +
           '<div class="coop-hero-name">' + esc(p.name || "Herói") + "</div>" +

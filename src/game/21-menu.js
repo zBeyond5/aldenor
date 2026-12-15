@@ -151,14 +151,13 @@
         ensureDialogState();
         var h = menuHead("MISSÕES");
         var mainChip = S.bossDead ? '<span class="chip done">Completa</span>'
-          : S.quest ? '<span class="chip active">Em andamento</span>'
-          : '<span class="chip ready">Disponível</span>';
+          : S.quest ? '<span class="chip active">Em andamento</span>' : '';
         h += '<div class="quest-item"><div class="qname">◆ A LÂMINA DO AMANHECER ' + mainChip + '</div><div>' +
           (S.bossDead ? "Capítulo I concluído: Malachar derrotado e a Lâmina recuperada." :
             S.quest ? "Derrote Malachar na Fortaleza Negra, ao norte." : "Fale com o Ancião Eldrin, na vila.") + '</div></div>';
         if (S.bossDead && !ceremonyDone())
           h += '<div class="quest-item"><div class="qname">◆ A CERIMÔNIA DE ELDRIN ' +
-            '<span class="chip ready">Disponível</span></div><div>Volte a Pedraverde e fale com Eldrin para escolher sua classe.</div></div>';
+            '</div><div>Volte a Pedraverde e fale com Eldrin para escolher sua classe.</div></div>';
         if (ceremonyDone() && doisDeTresDone())
           h += '<div class="quest-item"><div class="qname">◆ CAPÍTULO II — OS FRAGMENTOS DO AMANHECER: CONCLUÍDO ' +
             '<span class="chip done">Completa</span></div><div>' + FECHAMENTO_HOOK + '</div></div>';
@@ -187,7 +186,7 @@
             var cst = S.quests[cq.id];
             var cchip = cst === "done" ? '<span class="chip done">Completa</span>'
               : cst === "active" ? '<span class="chip active">Em andamento</span>'
-              : '<span class="chip ready">Disponível na Costa</span>';
+              : '';
             h += '<div class="quest-item"><div class="qname">◆ ' + cq.name + ' ' + cchip +
               '</div><div>' + cq.desc + '</div></div>';
           });
@@ -213,7 +212,7 @@
               var mst = S.quests[mq.id];
               var mchip = mst === "done" ? '<span class="chip done">Completa</span>'
                 : mst === "active" ? '<span class="chip active">Em andamento</span>'
-                : '<span class="chip ready">Disponível nas Minas</span>';
+                : '';
               h += '<div class="quest-item"><div class="qname">◆ ' + mq.name + ' ' + mchip +
                 '</div><div>' + mq.desc + '</div></div>';
             });
@@ -238,7 +237,7 @@
           var chip = st === "done" ? '<span class="chip done">Completa</span>'
             : st === "active" && prog >= q.target ? '<span class="chip ready">Pronta para entregar</span>'
             : st === "active" ? '<span class="chip active">Em andamento ' + prog + '/' + q.target + '</span>'
-            : '<span class="chip ready">Disponível</span>';
+            : '';
           h += '<div class="quest-item"><div class="qname"></div><div>' + chip + '</div><div class="qdesc"></div><div class="qstatus"></div></div>';
         });
         h += '<details class="hist"><summary>Conversas anteriores</summary>';
@@ -280,9 +279,7 @@
         var th = menuHead("TALENTOS") + '<div class="objective">' + icoSvg("faisca") + '<b>' + S.talentPts + '</b> pt' + (S.talentPts === 1 ? "" : "s") + ' disponível' + (S.talentPts === 1 ? "" : "is") + ' · máx. 3 por talento</div>';
         TALENTS.forEach(function (t) {
           var lvl = S.talents[t.id];
-          var stateChip = lvl >= 3 ? '<span class="chip done">Máximo</span>'
-            : S.talentPts > 0 ? '<span class="chip ready">Disponível</span>'
-            : '<span class="chip locked">Sem pontos</span>';
+          var stateChip = lvl >= 3 ? '<span class="chip done">Máximo</span>' : '';
           th += '<div class="talent-row"><span><span class="tname"></span> <span class="pips">' +
             "●".repeat(lvl) + "○".repeat(3 - lvl) + '</span> ' + stateChip +
             '<br><span class="tdesc"></span></span>' +

@@ -58,3 +58,20 @@ contextos contra servidor local, staging publicado na branch
 Rollback: republicar o dist anterior no Pages staging
 (`wrangler pages deploy dist --project-name aldenor-staging
 --branch staging`) a partir do commit anterior da branch.
+
+## Polimento soft (2026-12-14 22:34, pedido dele, PARTIAL)
+"Tudo mais soft e menos agressivo, harmonia e incorporação visual,
+evitar muitos elementos numa tela só." Camada final em styles.css:
+tokens dessaturados, painéis translúcidos de borda única (sem
+moldura dupla), botões sem sombra dura/recorte, ghost sem navy
+residual, selos como texto discreto, HUD translúcido, barras
+dessaturadas, respiro maior. Elementos removidos por redundância:
+lobby 4 pílulas → 1 linha de estado (sem "Conectado"); diário sem
+selo "Disponível" (4→0 na tela inicial); talentos sem
+"Disponível/Sem pontos" por linha (4→0). Selos de exceção
+(Em andamento, Completa, Pronta para entregar, Máximo,
+desconectado) preservados. Capturas antes/depois 390×844 e prints
+por superfície em `~/workspace/aldenor-08/polimento/`.
+Validação: 174/174 testes (3 novos), typecheck, 15/15 smokes,
+contrato remoto 13/13, staging na branch `staging` conferido por
+HTTP (hash idêntico ao dist). PARTIAL até o playtest dele.
