@@ -977,7 +977,7 @@
         var k = AP.key(app) + ":" + (tunic || "-") + ":" + frameName;
         var hit = partnerSpriteCache[k];
         if (!hit) {
-          if (Object.keys(partnerSpriteCache).length > 64) partnerSpriteCache = {};
+          if (Object.keys(partnerSpriteCache).length > 160) partnerSpriteCache = {};
           var pal = AP.heroPalette(app, PAL);
           if (tunic) {
             pal.B = tunic;
@@ -1081,22 +1081,23 @@
           if (!pos) return;
           var p = coop.partner, dir = coop.partnerVis.dir;
           var moving = pos.moving && !prefReduceMotion;
-          var seq = [0, 1, 0, 2];
-          var fi = moving ? seq[Math.floor(tick / 7) % 4] : 0;
-          var frames = dir === "up" ? [KNIGHT_UP, KNIGHT_UP_B, KNIGHT_UP_C]
-            : dir === "down" ? [KNIGHT_DOWN, KNIGHT_DOWN_B, KNIGHT_DOWN_C]
-            : [KNIGHT_SIDE, KNIGHT_SIDE_B, KNIGHT_SIDE_C];
-          var frameNames = dir === "up" ? ["up", "upB", "upC"]
-            : dir === "down" ? ["down", "downB", "downC"] : ["side", "sideB", "sideC"];
           var orient = dir === "up" ? "up" : dir === "down" ? "down" : "side";
+          /* mesmo ciclo guiado por manequim do herói local */
+          var pose = moving ? WALK_POSES[walkPoseIndex(tick)] : null;
+          var frameMap = pose ? walkPoseMap(orient, walkPoseIndex(tick))
+            : orient === "up" ? KNIGHT_UP
+            : orient === "down" ? KNIGHT_DOWN : KNIGHT_SIDE;
+          var frameName = pose ? orient + "W" + walkPoseIndex(tick) : orient;
           var cx = pos.x * TILE + 8, footY = (pos.y + 1) * TILE;
           var bobP = (!moving && !prefReduceMotion && Math.floor(tick / 14) % 2 === 0) ? -1 : 0;
+          var bob = pose ? pose.bob : 0;
+          var sway = pose && orient !== "side" ? pose.sway : 0;
           ctx.save();
           if (p.connected === false) ctx.globalAlpha = 0.45;
           drawGroundShadow(cx, footY, 11);
-          var hs = appearanceSprite(frameNames[fi], frames[fi], orient, p.appearance);
+          var hs = appearanceSprite(frameName, frameMap, orient, p.appearance);
           var spr = spriteCanvas(hs.map, hs.pal, 1, dir === "left");
-          ctx.drawImage(spr, cx - 9, footY - 17 + bobP, 18, 18);
+          ctx.drawImage(spr, cx - 9 + sway, footY - 17 + bob + bobP, 18, 18);
           ctx.restore(); // nome: drawHiOverlay (nítido, pós-blit)
         } catch (e) { /* desenho coop nunca quebra o quadro solo */ }
       }

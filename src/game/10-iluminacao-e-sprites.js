@@ -431,7 +431,8 @@
       var k = AP.key(app) + ":" + name;
       var hit = heroSpriteCache[k];
       if (!hit) {
-        if (Object.keys(heroSpriteCache).length > 64) heroSpriteCache = {};
+        /* aparência × (3 orientações × 8 poses + batalha) */
+        if (Object.keys(heroSpriteCache).length > 160) heroSpriteCache = {};
         hit = { map: AP.transform(map, orient, app), pal: AP.heroPalette(app, PAL) };
         heroSpriteCache[k] = hit;
       }

@@ -728,7 +728,7 @@
     /* Arma de classe em overlay (Fase 1): desenho simples ao lado do
        sprite base customizado, só depois da cerimônia e com arma
        equipada. (x,y) = centro/pé aproximado; u = unidade (px). */
-    function drawClassWeaponOverlay(x, y, u, flip) {
+    function drawClassWeaponOverlay(x, y, u, flip, pose) {
       /* Fase 2: na batalha do Capítulo II o overlay é a arma ativa
          do encontro (a troca do Patrulheiro aparece na tela). */
       var it = (S.battle && S.battle.chapter === 2)
@@ -736,7 +736,8 @@
       if (!it) return;
       var type = itemWeaponType(it), dir = flip ? -1 : 1;
       ctx.save();
-      ctx.translate(x + dir * 7 * u, y - 8 * u);
+      /* espada segue a mão que balança (pose do ciclo novo) */
+      ctx.translate(x + dir * 7 * u, y - 8 * u + (pose ? Math.round(pose.aR) * u : 0));
       ctx.scale(dir, 1);
       if (type === "arco") {
         ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = Math.max(1, u);
@@ -822,14 +823,44 @@
       }
       return { M: tone(1.0, 36), m: hex, d: tone(0.55, 0), g: tone(1.25, 60) };
     }
-    function drawEquipmentOverlay(x, y, u, flip) {
-      // origem: centro do pé; mapa 16x16 ocupa x-8u..x+8u, y-16u..y
+    /* Camada derivada da pose do ciclo novo: botas nascem dos pés
+       do mapa composto (acompanham o passo), luvas/anel nas mãos
+       que balançam. Sem pose, camadas estáticas de sempre. */
+    function equipPoseLayer(slot, pose, orient, map) {
+      var rows = [];
+      for (var i = 0; i < 16; i++) rows.push(new Array(16).fill("."));
+      if (slot === "botas" && map) {
+        for (var y = 13; y < 16; y++)
+          for (var x = 0; x < 16; x++)
+            if (map[y][x] === "F") rows[y][x] = y === 15 ? "M" : "m";
+      } else if (slot === "luvas" && orient !== "side") {
+        var yL = 9 + Math.round(pose.aL), yR = 9 + Math.round(pose.aR);
+        rows[yL][2] = "M"; rows[yL][3] = "M";
+        rows[yL + 1][2] = "m"; rows[yL + 1][3] = "m";
+        rows[yR][12] = "M"; rows[yR][13] = "M";
+        rows[yR + 1][12] = "m"; rows[yR + 1][13] = "m";
+      } else if (slot === "luvas") {
+        var hx = 2 + Math.round(pose.aL);
+        rows[9][hx] = "M"; rows[9][hx + 1] = "M";
+        rows[10][hx] = "m"; rows[10][hx + 1] = "m";
+      } else if (slot === "anel" && orient !== "side") {
+        rows[10 + Math.round(pose.aR)][13] = "g";
+      } else return null;
+      return rows.map(function (r) { return r.join(""); });
+    }
+    function drawEquipmentOverlay(x, y, u, flip, pose, orient, map) {
+      // origem: centro do pé (x,y já trazem sway/bob da pose);
+      // mapa 16x16 ocupa x-8u..x+8u, y-16u..y
       var order = ["escudo", "botas", "armadura", "luvas", "amuleto", "anel", "elmo"];
       for (var i = 0; i < order.length; i++) {
         var it = equippedItemForSlot(order[i]);
         if (!it) continue;
         var pal = rarityRamp(RARITY_GEM[it.rarity] || "#C7CDD6");
-        drawSprite(EQUIP_LAYERS[order[i]], pal, x - 8 * u, y - 16 * u, u, flip);
+        var layer = pose ? equipPoseLayer(order[i], pose, orient, map) : null;
+        /* escudo acompanha o braço esquerdo que balança */
+        var dy = pose && order[i] === "escudo" ? Math.round(pose.aL) * u : 0;
+        drawSprite(layer || EQUIP_LAYERS[order[i]], pal,
+          x - 8 * u, y - 16 * u + dy, u, flip);
       }
       var n = equippedCount();
       if (n >= 6) {
@@ -841,39 +872,46 @@
       }
     }
     function drawHeroExplore(now) {
-      // caminhada ~117 ms/quadro (passo/pouso), idle ~233 ms;
-      // origem no pé constante, sem tocar velocidade ou colisão
+      // Ciclo novo guiado por manequim: 8 poses em ~468 ms quando
+      // andando; parado, quadro base com respiro idle ~233 ms.
+      // "Reduzir movimento" desliga o ciclo (moving=false).
+      // Origem no pé constante, sem tocar velocidade ou colisão.
       var moving = !prefReduceMotion && (tick - AMB.lastMoveTick) < 16;
-      var seq = [0, 1, 0, 2];
-      var fi = moving ? seq[Math.floor(tick / 7) % 4] : 0;
-      var frames = S.dir === "up" ? [KNIGHT_UP, KNIGHT_UP_B, KNIGHT_UP_C]
-        : S.dir === "down" ? [KNIGHT_DOWN, KNIGHT_DOWN_B, KNIGHT_DOWN_C]
-        : [KNIGHT_SIDE, KNIGHT_SIDE_B, KNIGHT_SIDE_C];
-      var frameNames = S.dir === "up" ? ["up", "upB", "upC"]
-        : S.dir === "down" ? ["down", "downB", "downC"] : ["side", "sideB", "sideC"];
       var orient = S.dir === "up" ? "up" : S.dir === "down" ? "down" : "side";
+      var pose = moving ? WALK_POSES[walkPoseIndex(tick)] : null;
+      var baseMap = orient === "up" ? KNIGHT_UP
+        : orient === "down" ? KNIGHT_DOWN : KNIGHT_SIDE;
+      var frameMap = pose ? walkPoseMap(orient, walkPoseIndex(tick)) : baseMap;
+      var frameName = pose ? orient + "W" + walkPoseIndex(tick) : orient;
       var bobP = (!moving && !prefReduceMotion && Math.floor(tick / 14) % 2 === 0) ? -1 : 0;
       var v = walkVisualTile(now);
       var cx = v.x * TILE + 8, footY = (v.y + 1) * TILE;
-      var hop = (WALK.active && !prefReduceMotion && v.t < 1) ? -Math.sin(Math.PI * v.t) * 0.55 : 0;
+      /* Sobe-e-desce da pose FUNDE com o hop antigo (não empilha):
+         o bob da fase de peso substitui o saltinho por tile; o
+         squash de pouso continua, é ele que marca o contato. */
+      var bob = pose ? pose.bob : 0;
+      var sway = pose && orient !== "side" ? pose.sway : 0;
       var sq = walkSquash(now);
       drawGroundShadow(cx, footY, 11 * (1 + sq * 0.8));
-      var hs = heroSprite(frameNames[fi], frames[fi], orient);
+      var hs = heroSprite(frameName, frameMap, orient);
       var spr = spriteCanvas(hs.map, hs.pal, 1, S.dir === "left");
       /* Squash de celebração (vitória/nível) soma ao do passo, em
          torno do pé; flash local branco sobre a silhueta. */
       var jsq = juiceSquashOf("exploreHero");
       var w = 16 * (1 + sq * 0.7 + jsq), h = 16 * (1 - sq - jsq);
       // spriteCanvas tem 1 célula de margem (contorno): escala junto
-      ctx.drawImage(spr, cx - w / 2 - w / 16, footY - h - h / 16 + hop + bobP,
-        w * 18 / 16, h * 18 / 16);
+      ctx.drawImage(spr, cx + sway - w / 2 - w / 16,
+        footY - h - h / 16 + bob + bobP, w * 18 / 16, h * 18 / 16);
       var jfl = juiceFlashOf("exploreHero");
       if (jfl > 0) {
         ctx.globalAlpha = jfl;
         ctx.drawImage(spriteCanvas(hs.map, whitePal(hs.pal), 1, S.dir === "left"),
-          cx - w / 2 - w / 16, footY - h - h / 16 + hop + bobP, w * 18 / 16, h * 18 / 16);
+          cx + sway - w / 2 - w / 16, footY - h - h / 16 + bob + bobP,
+          w * 18 / 16, h * 18 / 16);
         ctx.globalAlpha = 1;
       }
-      drawEquipmentOverlay(cx, footY + hop + bobP, 1, S.dir === "left");
-      drawClassWeaponOverlay(cx, footY + hop + bobP, 1, S.dir === "left");
+      drawEquipmentOverlay(cx + sway, footY + bob + bobP, 1,
+        S.dir === "left", pose, orient, frameMap);
+      drawClassWeaponOverlay(cx + sway, footY + bob + bobP, 1,
+        S.dir === "left", pose);
     }

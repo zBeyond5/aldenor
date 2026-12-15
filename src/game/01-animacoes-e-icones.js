@@ -204,6 +204,104 @@
       ".SKSSSSBBBBDDDD.",
       "..FFFF..FFFF...."
     ];
+    /* ============================================================
+       CICLO DE ANDAR GUIADO POR MANEQUIM (protótipo B aprovado
+       em 2026-12-15; método do nb3-pixel-character-craft adaptado,
+       nenhum asset externo). 8 poses compostas por código sobre o
+       mapa base — contato, descida, passagem e impulso × 2 pernas,
+       braços em oposição às pernas, sobe-e-desce e transferência
+       lateral de peso. Ciclo de ~468 ms (o mesmo do ciclo antigo:
+       8 poses × ~58 ms a 60 fps), só apresentação. A inclinação de
+       cabeça do protótipo no lado ficou de fora: o transform de
+       aparência desenha cabelo/acessório em coordenadas absolutas
+       e desalinharia 1 px. bob/sway já arredondados a px inteiro
+       do mundo (desenho fracionário borraria o pixel art).
+       ============================================================ */
+    var WALK_LEGS_FRONT = {
+      contato:  ["....FFFFFFFF....","....DDD..DDD....","...DDD...FFFF...","..FFFF.........."],
+      descida:  ["....FFFFFFFF....","....DDDDDDDD....","....DDD...DD....","...FFFF...FF...."],
+      passagem: ["....FFFFFFFF....","....DDDDDDDD....",".....DDDDDD.....","....FFFF.FF....."],
+      impulso:  ["....FFFFFFFF....","....DDDDDDDD....","....DD....DDD...",".....FF....FFFF."]
+    };
+    var WALK_LEGS_SIDE = {
+      contato:  ["...BBBBBBBBB....","....FFFFFFFF....","...DDD....DDD...","..FFFF.....FFFF."],
+      descida:  ["...BBBBBBBBB....","....FFFFFFFF....","....DDD...DD....","...FFFF....FFF.."],
+      passagem: ["...BBBBBBBBB....","....FFFFFFFF....",".....DDDD.......","....FFFF.FF....."],
+      impulso:  ["...BBBBBBBBB....","....FFFFFFFF....","....DD.....DDD..","...FF.......FFFF"]
+    };
+    /* aL/aR: balanço do braço (-1 atrás/mão alta, +1 à frente/mão
+       baixa), sempre oposto à perna do mesmo lado. */
+    var WALK_POSES = [
+      { f: "contato",  lado: "E", bob: 0,  sway: -1, aL: -1,   aR: 1 },
+      { f: "descida",  lado: "E", bob: 1,  sway: -1, aL: -0.5, aR: 0.5 },
+      { f: "passagem", lado: "E", bob: -1, sway: 0,  aL: 0,    aR: 0 },
+      { f: "impulso",  lado: "E", bob: 0,  sway: 0,  aL: 0.5,  aR: -0.5 },
+      { f: "contato",  lado: "D", bob: 0,  sway: 1,  aL: 1,    aR: -1 },
+      { f: "descida",  lado: "D", bob: 1,  sway: 1,  aL: 0.5,  aR: -0.5 },
+      { f: "passagem", lado: "D", bob: -1, sway: 0,  aL: 0,    aR: 0 },
+      { f: "impulso",  lado: "D", bob: 0,  sway: 0,  aL: -0.5, aR: 0.5 }
+    ];
+    function walkMirrorRows(rows) {
+      return rows.map(function (r) { return r.split("").reverse().join(""); });
+    }
+    var walkPoseCache = {};
+    /* Mapa 16×16 da pose: cabeça intacta, tronco sem as mãos
+       originais, mãos na posição do balanço, pernas da fase.
+       O transform de aparência roda depois, sobre este mapa. */
+    function walkPoseMap(orient, poseIdx) {
+      var k = orient + ":" + poseIdx;
+      var hit = walkPoseCache[k];
+      if (hit) return hit;
+      var base = orient === "up" ? KNIGHT_UP
+        : orient === "side" ? KNIGHT_SIDE : KNIGHT_DOWN;
+      var pose = WALK_POSES[poseIdx];
+      var map = [];
+      for (var i = 0; i < 16; i++) map.push(new Array(16).fill("."));
+      function put(rows, y0) {
+        for (var y = 0; y < rows.length; y++) {
+          var r = rows[y] || "";
+          for (var x = 0; x < r.length && x < 16; x++)
+            if (r[x] !== ".") map[y0 + y][x] = r[x];
+        }
+      }
+      put(base.slice(0, 8), 0);
+      var torso = base.slice(8, 12).map(function (r) { return r.split(""); });
+      if (orient !== "side") {
+        torso[1][2] = "."; torso[2][2] = ".";
+        torso[1][13] = "."; torso[2][13] = ".";
+      } else {
+        torso[1][2] = "."; torso[2][2] = "."; torso[3][2] = ".";
+        torso[2][13] = "."; torso[3][13] = ".";
+        torso[3][14] = "."; torso[3][15] = ".";
+      }
+      put(torso.map(function (r) { return r.join(""); }), 8);
+      var legs = orient === "side" ? WALK_LEGS_SIDE[pose.f]
+        : pose.lado === "E" ? WALK_LEGS_FRONT[pose.f]
+        : walkMirrorRows(WALK_LEGS_FRONT[pose.f]);
+      put(legs, 12);
+      if (orient !== "side") {
+        var yL = 9 + Math.round(pose.aL), yR = 9 + Math.round(pose.aR);
+        map[yL][2] = "S"; map[yL + 1][2] = "S";
+        map[yR][13] = "S"; map[yR + 1][13] = "S";
+      } else {
+        var hx = 2 + Math.round(pose.aL); // braço visível balança
+        map[9][hx] = "S"; map[10][hx] = "S";
+        /* espada do mapa base acompanhando o braço da frente */
+        var sx = 12 + Math.round(pose.aR * 0.5);
+        map[10][sx + 1] = "C"; map[11][sx] = "C";
+        map[11][sx + 1] = "L"; map[11][sx + 2] = "L";
+        if (sx + 3 < 16) map[11][sx + 3] = "L";
+      }
+      hit = map.map(function (r) { return r.join(""); });
+      walkPoseCache[k] = hit;
+      return hit;
+    }
+    /* Índice da pose no relógio visual: 8 poses em ~468 ms
+       (tick a 60/s; 28 ticks por ciclo). */
+    function walkPoseIndex(t) { return Math.floor(t / 3.5) % 8; }
+    try {
+      window.AldenorWalkCycle = { poses: WALK_POSES, map: walkPoseMap };
+    } catch (e) {}
     /* Quadros-base do herói para a mini prévia do criador (tela inicial):
        a mesma transformação em camadas da exploração é aplicada lá. */
     try {
