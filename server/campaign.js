@@ -22,6 +22,7 @@ import { CLASSES, classByIdOf } from "../core/classes.js";
 import { coopHeroStats, setCoopEnemies } from "../core/coop-combat.js";
 import { applyXp } from "../core/rewards.js";
 import { SLOT_DEFS, RARITY_MULT } from "../core/loot.js";
+import { luaSanitizeState } from "../core/lua-sangrenta.js";
 
 /* ---------- Parser de literais (compartilhado com room.js) ---------- */
 export function parseLiteral(src, pos, env, opts = {}) {
@@ -224,6 +225,8 @@ export function defaultWorld() {
     marks: {}, fragments: [],
     travel: null, encounter: null, dialogue: null, dialogues: {}, ping: null, questProposal: null,
     ngPlusTier: 0, ngPlusPending: null, doisDeTres: { done: false, balsamoPending: {} },
+    // Lua Sangrenta: relógio do evento no mundo compartilhado (estreia 2ª noite)
+    luaSangrenta: { proximaNoite: 1, ultimaNoite: -1, avisadaNoite: -1, eventos: 0 },
     lastBattle: null,
   };
 }
@@ -313,6 +316,8 @@ export function normalizeCampaign(state) {
   w.fragments = Array.isArray(w.fragments) ? w.fragments : [];
   for (const k of ["travel", "encounter", "dialogue", "ping", "ngPlusPending", "lastBattle"])
     if (!(k in w)) w[k] = null;
+  // Campanha antiga sem o evento: agenda a próxima lua sem quebrar nada.
+  w.luaSangrenta = luaSanitizeState(w.luaSangrenta, w.steps);
   // Missão 07: diálogo é por jogador. Migração de campanha travada:
   // diálogo global antigo só sobrevive para quem o iniciou; sem dono
   // válido, é descartado (nunca reabre modal para a dupla).
@@ -1599,6 +1604,7 @@ export function applyNgPlus(state, worldData, events) {
   w.travel = null; w.encounter = null; w.dialogue = null; w.dialogues = {}; w.ping = null; w.questProposal = null;
   w.ngPlusTier = tier; w.ngPlusPending = null;
   w.doisDeTres = { done: false, balsamoPending: {} };
+  w.luaSangrenta = fresh.luaSangrenta; // novo ciclo, estreia de novo na 2ª noite
   w.lastBattle = null;
   for (const p of playersOf(state)) {
     const spawn = [{ x: 5, y: 17 }, { x: 6, y: 17 }][p.slot] || { x: 5, y: 17 };

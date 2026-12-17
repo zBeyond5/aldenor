@@ -173,6 +173,29 @@
       ".MMMMMMMMMMMMMM.",
       "................"
     ];
+    /* Enxame de Olhos (Lua Sangrenta, sprite aprovado como conceito
+       em 2026-12-15; desenho por código no padrão 16×16 do jogo):
+       massa negra coberta de olhos de osso e íris carmesim, sangue
+       escorrendo embaixo. Família amorfo: onda interna e piscadas
+       fora de sincronia vêm da articulação existente. */
+    var ENXAME_OLHOS = [
+      "................",
+      ".....KKKKKK.....",
+      "...KKKKKKKKKK...",
+      "..KKWWKKKKKKKK..",
+      ".KKWRRWKKKWWKKK.",
+      ".KKKRRKKKKWRRWK.",
+      "KKKKKKKKKKKRRKKK",
+      "KKWWKKKKKKKKKKKK",
+      "KWRRWKKKKWWKKKKK",
+      "KKRRKKKKKWRRWKKK",
+      "KKKKKKKKKKRRKKKK",
+      ".KKKKWWKKKKKKKK.",
+      ".KKKKWRRWKKZKKK.",
+      "..KKKKRRKKZZKK..",
+      "...KKKKKKKKKK...",
+      "....Z..KK..Z...."
+    ];
     var GOBLIN = [
       "................",
       "..O..........O..",

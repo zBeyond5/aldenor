@@ -51,6 +51,7 @@
       var fromX = S.px, fromY = S.py;
       var wasInVillage = inVillageArea();
       S.px = nx; S.py = ny; S.stepAlt = !S.stepAlt; S.steps++;
+      if (typeof advanceLua === "function") advanceLua(); // relógio do evento anda com o passo
       if (wasInVillage && !inVillageArea() && registerVillageExit())
         scheduleAutosave(); // saída de Pedraverde após a cerimônia: classe selada
       walkOnStep(fromX, fromY, nx, ny, dx, dy); // peso visual do passo; regra intacta
@@ -85,11 +86,14 @@
         return;
       }
       if (t === "f") {
-        var rate = isNight() ? 0.24 : 0.16;
+        var lua = AldenorCore.luaStatusOf(S.luaSangrenta, S.steps).ativa &&
+          !AldenorCore.luaIsRefuge(S.mapId, S.py);
+        var rate = lua ? 0.30 : isNight() ? 0.24 : 0.16;
         if (gameRng("encounters") < rate) {
           var r = gameRng("encounters");
           var key;
-          if (isNight()) key = r < 0.3 ? "slime" : r < 0.55 ? "goblin" : r < 0.8 ? "wolf" : (S.lvl >= 2 ? "skeleton" : "wolf");
+          if (lua) key = r < 0.38 ? "enxame_olhos" : r < 0.58 ? "wolf" : r < 0.78 ? "goblin" : (S.lvl >= 2 ? "skeleton" : "wolf");
+          else if (isNight()) key = r < 0.3 ? "slime" : r < 0.55 ? "goblin" : r < 0.8 ? "wolf" : (S.lvl >= 2 ? "skeleton" : "wolf");
           else key = r < 0.45 ? "slime" : r < 0.82 ? "goblin" : (S.lvl >= 2 ? "skeleton" : "goblin");
           startBattle(key, false);
         }

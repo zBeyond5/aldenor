@@ -459,16 +459,28 @@
         ctx.beginPath(); ctx.ellipse(240, 262, 132, 28, 0, 0, Math.PI * 2); ctx.stroke();
         return;
       }
-      // superfície: céu por fase do dia
-      var sky = ph === "Noite" ? ["#101C30", "#1B2C47", "#243A57"]
+      // superfície: céu por fase do dia; na Lua Sangrenta fora do
+      // refúgio, céu carmesim e disco de sangue no lugar da lua
+      var luaArena = AldenorCore.luaStatusOf(S.luaSangrenta, S.steps).ativa &&
+        !AldenorCore.luaIsRefuge(S.mapId, S.py);
+      var sky = luaArena ? ["#2A0E16", "#4A1420", "#6B1E28"]
+        : ph === "Noite" ? ["#101C30", "#1B2C47", "#243A57"]
         : ph === "Entardecer" ? ["#7A4A52", "#C97E4A", "#E8B06B"]
         : ["#7FA8B8", "#A8C8CE", "#CFE3D8"];
       ctx.fillStyle = sky[0]; ctx.fillRect(0, 0, 480, 80);
       ctx.fillStyle = sky[1]; ctx.fillRect(0, 80, 480, 60);
       ctx.fillStyle = sky[2]; ctx.fillRect(0, 140, 480, 50);
       if (ph === "Noite") {
-        ctx.fillStyle = "#E9D9B6"; ctx.beginPath(); ctx.arc(416, 44, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = sky[0]; ctx.beginPath(); ctx.arc(424, 38, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = luaArena ? "#C1273B" : "#E9D9B6";
+        ctx.beginPath(); ctx.arc(416, 44, luaArena ? 19 : 15, 0, Math.PI * 2); ctx.fill();
+        if (luaArena) { // crateras e filete escorrendo do disco
+          ctx.fillStyle = "#7E1B2A";
+          ctx.beginPath(); ctx.arc(408, 38, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(424, 50, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#C1273B"; ctx.fillRect(414, 62, 3, 12);
+        } else {
+          ctx.fillStyle = sky[0]; ctx.beginPath(); ctx.arc(424, 38, 13, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.fillStyle = "#E9D9B6";
         for (var si = 0; si < 26; si++) ctx.fillRect(Math.floor(hash(si, 7) * 470), Math.floor(hash(si, 13) * 90), 2, 2);
       } else if (ph === "Entardecer") {

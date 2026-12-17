@@ -41,7 +41,9 @@
         /* --- Capítulo II Fase 5: Relíquias de dificuldade --- */
         desafio: desafioDefaults(),
         /* --- Capítulo II Fase 7: Novo Jogo+ (Nova aventura = tier 0) --- */
-        ngPlus: { tier: 0 }
+        ngPlus: { tier: 0 },
+        /* --- Lua Sangrenta (2026-12-16): estreia na segunda noite --- */
+        luaSangrenta: { proximaNoite: 1, ultimaNoite: -1, avisadaNoite: -1, eventos: 0 }
       };
     }
     function xpNeed() { return S.lvl * 25; }
@@ -51,6 +53,39 @@
       return c < 70 ? "Dia" : (c < 95 ? "Entardecer" : "Noite");
     }
     function isNight() { return phase() === "Noite"; }
+    /* ---------- Lua Sangrenta (regra pura no Core) ----------
+       Relógio: o mesmo S.steps do ciclo dia/noite. Estreia na segunda
+       noite, recorrência a cada 2–4 noites sorteada pelo RNG de
+       gameplay, aviso no entardecer, fim ao amanhecer. Refúgio:
+       Pedraverde e interiores — lá a noite segue normal. */
+    function ensureLua() {
+      S.luaSangrenta = AldenorCore.luaSanitizeState(S.luaSangrenta, S.steps);
+      return S.luaSangrenta;
+    }
+    function luaStatus() {
+      return AldenorCore.luaStatusOf(S.luaSangrenta, S.steps);
+    }
+    function luaExposta() { // evento ativo E fora do refúgio
+      return luaStatus().ativa && !AldenorCore.luaIsRefuge(S.mapId, S.py);
+    }
+    function advanceLua() {
+      var lua = S.luaSangrenta;
+      var noite = Math.floor(S.steps / 150);
+      // O sorteio da próxima lua só consome RNG no amanhecer do evento.
+      var sorteio = (lua && lua.ultimaNoite === lua.proximaNoite &&
+        noite === lua.proximaNoite + 1) ? gameRng("encounters") : 0;
+      var r = AldenorCore.luaAdvance(lua, S.steps, sorteio);
+      S.luaSangrenta = r.state;
+      r.eventos.forEach(function (ev) {
+        if (ev === "aviso")
+          S.toast = "A lua nasce vermelha esta noite. Pedraverde e os interiores são refúgio.";
+        else if (ev === "inicio")
+          S.toast = "A Lua Sangrenta nasceu. Olhos se abrem na floresta…";
+        else if (ev === "fim")
+          S.toast = "O amanhecer dissolve a Lua Sangrenta.";
+      });
+      if (r.eventos.length) scheduleAutosave();
+    }
     function unlock(id) {
       if (S.achv[id]) return;
       S.achv[id] = true;

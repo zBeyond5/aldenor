@@ -13,7 +13,7 @@
     var saveSlots = [null, null, null];
     var saveConfirmSlot = -1, loadConfirmSlot = -1; // Fase 3: confirmação inline
     var lastValidSnapshot = null; // último snapshot válido da sessão (backup restaurável)
-    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","pendingLootQueue","desafio","ngPlus","rng"];
+    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","pendingLootQueue","desafio","ngPlus","rng","luaSangrenta"];
     /* Campos desconhecidos de um save importado são preservados e
        reexportados como vieram; as chaves conhecidas sempre vencem. */
     var extraSaveFields = {};
@@ -433,6 +433,7 @@
       S.appearance = window.AldenorAppearance.sanitize(o.appearance); // ausente = Kael clássico
       ensureLootState(); // saves legados v2 sem campos de loot ganham inventário/pity vazios
       ensureBagState(); // bolsa da Costa ausente em saves antigos = vazia
+      S.luaSangrenta = AldenorCore.luaSanitizeState(S.luaSangrenta, S.steps); // legado agenda a próxima lua
       S.shopId = "borin";
       ensureDialogState(); // saves antigos sem flags de diálogo ganham conjuntos vazios
       ensureChapter2State(); // slots/backup antigos sem classe ganham Cavaleiro padrão
@@ -809,7 +810,8 @@
       hudSet("name", E.hudName, (S.name || "Kael").toUpperCase());
       hudSet("lvl", E.hudLvl, String(S.lvl));
       hudSet("phase", E.hudPhase,
-        phase() + (!isPortrait() && S.mapId === "cripta" ? " · Cripta" : ""));
+        (AldenorCore.luaStatusOf(S.luaSangrenta, S.steps).ativa ? "Lua Sangrenta" : phase()) +
+        (!isPortrait() && S.mapId === "cripta" ? " · Cripta" : ""));
       var hudMaxHp = effMaxHp(), hudMaxMp = effMaxMp();
       hudSet("hpTxt", E.hudHpTxt, S.hp + "/" + hudMaxHp);
       hudWidth("hpW", E.hudHp, Math.max(0, Math.min(100, 100 * S.hp / hudMaxHp)));

@@ -478,6 +478,12 @@
             setStatus("Missão compartilhada aceita pela dupla.", "ok");
           if (e.type === "quest.completed")
             setStatus("Missão compartilhada concluída.", "ok");
+          if (e.type === "lua.aviso")
+            setStatus("A lua nasce vermelha esta noite. Pedraverde e os interiores são refúgio.", "ok");
+          if (e.type === "lua.inicio")
+            setStatus("A Lua Sangrenta nasceu. Olhos se abrem na floresta…", "ok");
+          if (e.type === "lua.fim")
+            setStatus("O amanhecer dissolve a Lua Sangrenta.", "ok");
           if (e.type === "session.configured" && e.playerId === coop.playerId && e.readyInvalidated)
             setStatus("Personagem alterado: prontidão desfeita, confirme de novo.", "");
         });
@@ -564,6 +570,10 @@
         syncClone("equipped", mine.equipped, function (v) { S.equipped = v; });
         if (typeof mine.fragments === "number") S.fragments = mine.fragments;
         S.sword = !!mine.sword; S.armor = !!mine.armor; S.amulet = !!mine.amulet;
+        // Relógio autoritativo do servidor: fase do dia e Lua
+        // Sangrenta iguais para os dois, sem relógio local divergente.
+        if (typeof world.steps === "number") S.steps = world.steps;
+        if (world.luaSangrenta) S.luaSangrenta = JSON.parse(JSON.stringify(world.luaSangrenta));
         var mapId = world.region ? REGION_TO_MAP[world.region] : null;
         var regionChanged = !!(mapId && mapId !== S.mapId);
         if (regionChanged) S.mapId = mapId;

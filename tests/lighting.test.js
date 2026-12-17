@@ -122,8 +122,11 @@ test('cores do compositor B1 vêm da paleta e o compositor A permanece idêntico
   assert.doesNotMatch(code, /#[\da-f]{3,8}\b|\b0x[\da-f]+\b|["']\s*\d+\s*,\s*\d+\s*,\s*\d+|["'](?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(\s*[\d.%+-]/i);
   assert.deepEqual(source(renderFile).match(/\.fillStyle\s*=.*;/g), ['.fillStyle = dark.css;']);
   const legacy = source(legacyFile).split('    /* ---------- Partículas ambientais')[0];
+  // Hash atualizado em 2026-12-16: o compositor legado ganhou a mistura
+  // carmesim da Lua Sangrenta (luaTintMix), mudança intencional e
+  // espelhada no compositor B1 — fora do evento, a tintura é a mesma.
   assert.equal(createHash('sha256').update(legacy).digest('hex'),
-    'b18193ce1327b216037f4d7feb9f25fec62975ec002f1b9fe74ffebfbb15057e');
+    'cf1edc1bbc3dc504d58f68c3f47f68595deaabcb3456c98052bb0e5956675dce');
 });
 
 test('compositor limita os carimbos, reserva a luz do herói e degrada em qualidade baixa', () => {

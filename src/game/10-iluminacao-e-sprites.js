@@ -11,11 +11,31 @@
     function lerp(a, b, t) { return a + (b - a) * t; }
     var DARK_CACHE = { key: "", val: null };
     function darknessAt() {
-      var dkey = S.mapId + ":" + S.steps;
+      var dkey = S.mapId + ":" + S.steps + ":" + S.py;
       if (DARK_CACHE.key === dkey) return DARK_CACHE.val;
       var val = darknessCompute();
       DARK_CACHE.key = dkey; DARK_CACHE.val = val;
       return val;
+    }
+    /* Mistura carmesim da Lua Sangrenta sobre a tintura do momento.
+       Fora do refúgio a noite vira vermelha sem apagar a leitura —
+       mesmo teto de escuridão da noite comum, luzes e trilha dourada
+       por cima. No entardecer do evento o céu já avermelha (aviso
+       visual). O fator cai ao entrar na faixa da vila. Devolve null
+       quando não há evento ou o herói está em refúgio pleno. */
+    function luaTintMix(c) {
+      var lua = AldenorCore.luaStatusOf(S.luaSangrenta, S.steps);
+      if (!lua.aviso && !lua.ativa) return null;
+      var exposicao = S.mapId === "vila"
+        ? Math.max(0, Math.min(1, (12 - S.py) / 3)) : 1;
+      var forca = lua.ativa
+        ? Math.min(1, (c - 95) / 10) * (c > 138 ? (150 - c) / 12 : 1)
+        : ((c - 70) / 25) * 0.9;
+      var mistura = Math.max(0, Math.min(1, exposicao * forca));
+      if (mistura <= 0) return null;
+      return { mistura: mistura,
+        alvo: lua.ativa ? { a: 0.42, r: 138, g: 16, b: 28 }
+                        : { a: 0.26, r: 160, g: 44, b: 36 } };
     }
     function darknessCompute() {
       if (S.mapId === "cripta") return { a: 0.52, r: 26, g: 22, b: 54 };
@@ -28,6 +48,13 @@
       else if (c < 100) { var t2 = (c - 80) / 20; a = lerp(0.17, 0.35, t2); r = lerp(201, 36, t2); g = lerp(120, 48, t2); b = lerp(60, 92, t2); }
       else if (c < 138) { var t3 = (c - 100) / 38; a = lerp(0.35, 0.44, t3); r = 30; g = 42; b = 88; }
       else { var t4 = (c - 138) / 12; a = lerp(0.44, 0.05, t4); r = lerp(30, 201, t4); g = lerp(42, 140, t4); b = lerp(88, 80, t4); }
+      var luaMix = luaTintMix(c);
+      if (luaMix) {
+        a = lerp(a, luaMix.alvo.a, luaMix.mistura);
+        r = lerp(r, luaMix.alvo.r, luaMix.mistura);
+        g = lerp(g, luaMix.alvo.g, luaMix.mistura);
+        b = lerp(b, luaMix.alvo.b, luaMix.mistura);
+      }
       return { a: a, r: Math.round(r), g: Math.round(g), b: Math.round(b) };
     }
     /* Tochas da Cripta: parede com piso abaixo, espaçadas e
@@ -216,6 +243,7 @@
       if (type === "poeira") { p.vx = 0.06 + vrnd() * 0.1; p.vy = -0.02 + vrnd() * 0.05; p.maxLife = 360; }
       if (type === "vagalume") { p.vx = (vrnd() - 0.5) * 0.16; p.vy = (vrnd() - 0.5) * 0.12; p.maxLife = 420; }
       if (type === "brasa") { p.vx = (vrnd() - 0.5) * 0.14; p.vy = -0.3 - vrnd() * 0.3; p.maxLife = 130; }
+      if (type === "brasa_carmesim") { p.vx = (vrnd() - 0.5) * 0.1; p.vy = -0.22 - vrnd() * 0.22; p.maxLife = 190; }
       if (type === "nevoa") { p.vx = 0.05 + vrnd() * 0.06; p.vy = 0; p.maxLife = 520; }
       if (type === "gota") { p.vy = 1.6; p.maxLife = 26; }
       AMB.parts.push(p);
@@ -278,6 +306,10 @@
         if (vrnd() < 0.014) { pos = ambRandomInView(); ambSpawn("nevoa", CAM.rx - 20, pos.y); }
         if (vrnd() < 0.05) { pos = ambRandomInView(); ambSpawn("gota", pos.x, pos.y - 14); }
       }
+      if (AldenorCore.luaStatusOf(S.luaSangrenta, S.steps).ativa &&
+          !AldenorCore.luaIsRefuge(S.mapId, S.py) && vrnd() < 0.12) {
+        pos = ambRandomInView(); ambSpawn("brasa_carmesim", pos.x, CAM.ry + CAM.viewH - 2);
+      }
       // forja: brasas discretas perto do Borin quando visível
       if (S.mapId === "vila" && rectVisible(17 * TILE, 17 * TILE, 16, 16, 8) && vrnd() < 0.05)
         ambSpawn("brasa", 17 * TILE + 6 + vrnd() * 6, 17 * TILE + 8);
@@ -286,7 +318,7 @@
       if (!AMB.parts.length) return;
       for (var i = 0; i < AMB.parts.length; i++) {
         var p = AMB.parts[i];
-        var over = p.type === "vagalume" || p.type === "brasa" || p.type === "nevoa";
+        var over = p.type === "vagalume" || p.type === "brasa" || p.type === "brasa_carmesim" || p.type === "nevoa";
         if ((layer === "over") !== over) continue;
         if (!rectVisible(p.x, p.y, 4, 4, 48)) continue;
         var fade = Math.min(1, p.life / 30, (p.maxLife - p.life) / 40);
@@ -314,6 +346,10 @@
         } else if (p.type === "brasa") {
           ctx.globalAlpha = (prefReduceFlash ? 0.8 : 0.55 + 0.45 * Math.sin(tick / 3 + p.seed * 9)) * fade;
           ctx.fillStyle = p.seed > 5 ? "#E07B39" : "#F2C063";
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 2);
+        } else if (p.type === "brasa_carmesim") {
+          ctx.globalAlpha = (prefReduceFlash ? 0.75 : 0.5 + 0.4 * Math.sin(tick / 4 + p.seed * 9)) * fade;
+          ctx.fillStyle = p.seed > 5 ? "#C1273B" : "#E33F2E";
           ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 2);
         } else if (p.type === "nevoa") {
           ctx.globalAlpha = 0.055 * fade;

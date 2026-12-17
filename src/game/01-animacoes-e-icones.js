@@ -674,6 +674,7 @@
        ============================================================ */
     var MOB_PROFILES = {
       slime:             { fam: "amorfo",     periodo: 1750 },
+      enxame_olhos:      { fam: "amorfo",     periodo: 1580 },
       goblin:            { fam: "humanoide",  periodo: 1500, arma: 1 },
       skeleton:          { fam: "humanoide",  periodo: 2150, arma: 1, lento: 1 },
       wolf:              { fam: "quadrupede", periodo: 1250 },
@@ -1314,7 +1315,12 @@
       spider:   { name: "Aranha Tecelã",      sprite: SPIDER,   pal: null,       hp: 24, atk: 8,  def: 1, xp: 21,  gold: 14 },
       golem:    { name: "Golem de Pedra",     sprite: GOLEM,    pal: null,       hp: 40, atk: 9,  def: 4, xp: 34,  gold: 26 },
       king:     { name: "Rei Esqueleto",      sprite: KING,     pal: null,       hp: 58, atk: 10, def: 2, xp: 75,  gold: 90 },
-      dragon:   { name: "Malachar, o Dragão Negro", sprite: DRAGON, pal: DRAGON_PAL, hp: 92, atk: 12, def: 3, xp: 120, gold: 250 }
+      dragon:   { name: "Malachar, o Dragão Negro", sprite: DRAGON, pal: DRAGON_PAL, hp: 92, atk: 12, def: 3, xp: 120, gold: 250 },
+      /* Lua Sangrenta: comum do evento, só aparece na noite da lua
+         fora do refúgio. Ficha entre lobo e esqueleto: a estreia é
+         na segunda noite, com o herói ainda fraco — ameaça legível,
+         não parede. XP/ouro acima da noite comum pagam o risco. */
+      enxame_olhos: { name: "Enxame de Olhos", sprite: ENXAME_OLHOS, pal: null, hp: 24, atk: 7, def: 1, xp: 26, gold: 16 }
     };
     PAL.V = "#8b95a5";
     /* Fase 3: tons extras de sombreamento dos sprites novos */

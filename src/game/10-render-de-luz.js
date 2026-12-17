@@ -200,6 +200,16 @@
       var light = PIXEL_LIGHT;
       var frames = light.ambient[S.mapId] || light.ambient.surface;
       var dark = frames[S.steps % frames.length];
+      var luaMix = (S.mapId === "vila" || S.mapId === COSTA_MAP_ID)
+        ? luaTintMix(S.steps % 150) : null;
+      if (luaMix) {
+        var lr = Math.round(lerp(dark.r, luaMix.alvo.r, luaMix.mistura));
+        var lg = Math.round(lerp(dark.g, luaMix.alvo.g, luaMix.mistura));
+        var lb = Math.round(lerp(dark.b, luaMix.alvo.b, luaMix.mistura));
+        dark = { r: lr, g: lg, b: lb,
+          a: lerp(dark.a, luaMix.alvo.a, luaMix.mistura),
+          css: "rgb(" + lr + "," + lg + "," + lb + ")" };
+      }
       var lamp = Math.min(1, dark.a / 0.3);
       var quality = lowQuality() ? light.low : light.normal;
       var count = selectPixelLights(quality, dark, lamp);

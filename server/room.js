@@ -10,6 +10,7 @@
 // hospedeiro injeta via setWorldData()/setSoloData(). Sem dados
 // injetados, comandos de campanha são rejeitados — nunca inventam.
 import { GameRng } from "../core/rng.js";
+import { luaAdvance, luaStatusOf, luaIsRefuge } from "../core/lua-sangrenta.js";
 import { createCoopBattle, chooseCoopAction, coopReadyToResolve,
   resolveCoopRound, settleCoopBattle, swapCoopWeapon, COOP_ACTIONS }
   from "../core/coop-combat.js";
@@ -976,6 +977,18 @@ export function applyCommand(state, cmd, now = Date.now()) {
     player.dir = pl.dx < 0 ? "left" : pl.dx > 0 ? "right" : pl.dy < 0 ? "up" : "down";
     player.lastMoveAt = now;
     world.steps = (world.steps || 0) + 1; // relógio de fase do servidor
+    // Lua Sangrenta: mesmo relógio coletivo para os dois; o sorteio da
+    // próxima lua só consome RNG do servidor no amanhecer do evento.
+    {
+      const lua = world.luaSangrenta;
+      const noite = Math.floor(world.steps / 150);
+      const sorteio = (lua && lua.ultimaNoite === lua.proximaNoite &&
+        noite === lua.proximaNoite + 1) ? rng.next("encounters") : 0;
+      if (sorteio) rngUsed = true;
+      const av = luaAdvance(lua, world.steps, sorteio);
+      world.luaSangrenta = av.state;
+      for (const ev of av.eventos) events.push({ type: "lua." + ev });
+    }
     if (world.region === "vila" && ny < 12) player.ceremonyLeftVillage = true;
     const tile = tileAt(world.region, nx, ny);
     events.push({ type: "player.moved", playerId: player.id, seq: pl.seq || null,
@@ -987,12 +1000,19 @@ export function applyCommand(state, cmd, now = Date.now()) {
     else if ((world.region === "vila" && tile === "f") ||
              (world.region === "cripta" && tile === "c")) {
       rngUsed = true;
+      const luaAtiva = world.region === "vila" &&
+        luaStatusOf(world.luaSangrenta, world.steps).ativa &&
+        !luaIsRefuge(world.region, ny);
       const rate = world.region === "cripta" ? 0.075
+        : luaAtiva ? 0.15
         : phaseOf(state) === "Noite" ? 0.12 : 0.08;
       if (rng.next("encounters") < rate) {
         const r = rng.next("encounters");
         const enemy = world.region === "cripta"
           ? (r < 0.38 ? "bat" : r < 0.72 ? "spider" : "golem")
+          : luaAtiva
+            ? (r < 0.38 ? "enxame_olhos" : r < 0.58 ? "wolf" : r < 0.78 ? "goblin"
+              : (player.level >= 2 ? "skeleton" : "wolf"))
           : phaseOf(state) === "Noite"
             ? (r < 0.3 ? "wolf" : r < 0.55 ? "goblin" : r < 0.8 ? "skeleton" : "wolf")
             : (r < 0.45 ? "slime" : r < 0.82 ? "goblin"
@@ -1178,6 +1198,7 @@ export function moveDelta(state) {
   return { delta: true, revision: state.revision, phase: state.phase,
     world: { region: state.world.region, steps: state.world.steps || 0,
       grace: state.world.grace || 0, dayPhase: phaseOf(state),
+      luaSangrenta: state.world.luaSangrenta || null,
       questProposal: state.world.questProposal || null },
     players };
 }
