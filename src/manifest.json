@@ -29,5 +29,27 @@
     "23-acoes-e-controles.js",
     "24-tela-inicial-e-retrato.js",
     "25-multiplayer-flag.js"
+  ],
+  "css": [
+    "styles/00-tokens-e-base.css",
+    "styles/01-hud-batalha-menu.css",
+    "styles/02-responsivo.css",
+    "styles/03-retrato.css",
+    "title/00-titulo.css",
+    "styles/04-coesao.css",
+    "styles/05-coop-e-soft.css",
+    "styles/06-sistema.css",
+    "styles/07-motion-e-materiais.css",
+    "styles/08-titulo.css",
+    "styles/09-hud.css",
+    "styles/10-menu.css",
+    "styles/11-batalha.css",
+    "styles/12-polimento.css",
+    "styles/13-polimento2.css"
+  ],
+  "title": [
+    "title/01-titulo-base.js",
+    "title/02-titulo-cena.js",
+    "title/03-titulo-criacao.js"
   ]
 }

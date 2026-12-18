@@ -105,14 +105,14 @@
         return '<div class="post-drop"></div>';
       }).join("");
       return '<div class="post-card" role="dialog" aria-label="Resumo da batalha">' +
-        '<div class="post-title">VITÓRIA</div>' +
+        '<div class="post-title">Vitória</div>' +
         '<div class="post-rewards">+' + c.xp + ' XP · +' + c.gold + ' de ouro</div>' +
         (drops ? '<div class="post-drops">' + drops + '</div>' : '') +
         '<div class="post-xp"><div class="post-xp-head"><span>Nível ' + c.lvlTo +
         (c.lvlTo > c.lvlFrom ? ' (subiu!)' : '') + '</span><span class="post-xp-pct">' + c.pctFrom + '%</span></div>' +
         '<div class="post-xp-bar" role="progressbar" aria-label="Progresso de XP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + c.pctTo + '"><div class="post-xp-fill" style="--xp-from:' +
         c.pctFrom + '%;--xp-to:' + c.pctTo + '%"></div></div></div>' +
-        '<button class="act-btn gold" data-act="post-close" type="button">CONTINUAR</button>' +
+        '<button class="act-btn gold" data-act="post-close" type="button">Continuar</button>' +
         '</div>';
     }
     var postCardFocusedRef = null;
@@ -186,10 +186,10 @@
         var disSkill = (b.busy || (b.chapter === 2 &&
           controlledByStatus(b.heroStatus))) ? " disabled" : "";
         var skillBtns =
-          (S.talents.poder >= 2 ? '<button class="act-btn" data-act="brutal"' + disSkill + ' type="button">CORTE BRUTAL (3 MP)</button>' : '') +
-          (S.talents.arcano >= 2 ? '<button class="act-btn" data-act="storm"' + disSkill + ' type="button">TEMPESTADE ARCANA (7 MP)</button>' : '') +
+          (S.talents.poder >= 2 ? '<button class="act-btn" data-act="brutal"' + disSkill + ' type="button">Corte brutal (3 MP)</button>' : '') +
+          (S.talents.arcano >= 2 ? '<button class="act-btn" data-act="storm"' + disSkill + ' type="button">Tempestade arcana (7 MP)</button>' : '') +
           (S.talents.vital >= 2 ? '<button class="act-btn" data-act="healspell"' + disSkill + ' type="button">LUZ RESTAURADORA · cura 18 HP (5 MP)</button>' : '') +
-          (S.talents.guarda >= 1 ? '<button class="act-btn" data-act="stance"' + disSkill + ' type="button">POSTURA DE FERRO (2 MP)</button>' : '');
+          (S.talents.guarda >= 1 ? '<button class="act-btn" data-act="stance"' + disSkill + ' type="button">Postura de ferro (2 MP)</button>' : '');
         /* Fase 2: só o encontro do Capítulo II ganha distância,
            arma/alcance, Recuar, troca e motivos — o menu do
            Capítulo I continua exatamente o legado. Os motivos vêm
@@ -227,7 +227,7 @@
           if (incapacitado)
             incapBtn += '<button class="act-btn gold" data-act="incapacitado"' +
               (b.busy ? " disabled" : "") +
-              ' type="button">INCAPACITADO — PERDER A AÇÃO</button>';
+              ' type="button">Incapacitado — Perder A ação</button>';
           if (sigSk)
             ch2Btns += '<button class="act-btn" data-act="sig"' +
               (b.busy || sigErr || incapacitado ? " disabled" : "") +
@@ -244,7 +244,7 @@
           if (isPatrulheiro)
             ch2Btns += '<button class="act-btn" data-act="swap-weapon"' +
               (b.busy || swErr || incapacitado ? " disabled" : "") +
-              ' type="button">' + icoSvg("trocar") + 'TROCAR' +
+              ' type="button">' + icoSvg("trocar") + 'Trocar' +
               (swCand ? ": " + WEAPON_TYPE_LABELS[itemWeaponType(swCand)].toUpperCase() : " ARMA") +
               '</button>';
         }
@@ -266,7 +266,7 @@
           targetBtns = '<div class="actions battle-actions">' + foesPanel.map(function (f, fi) {
             return '<button class="act-btn' + (f === foeSel ? " gold" : " alt") +
               '" data-act="target-' + fi + '" type="button"' +
-              (b.busy || f.hp <= 0 ? " disabled" : "") + '>ALVO: ' +
+              (b.busy || f.hp <= 0 ? " disabled" : "") + '>Alvo: ' +
               foeName(f).toUpperCase() + ' · HP ' + Math.max(0, f.hp) + '/' + f.maxHp +
               ' · ' + distanceText(f) + '</button>';
           }).join("") + '</div>';
@@ -283,13 +283,13 @@
         lastBattleCmdPage = cmdPage;
         var cmdBack = function (title) {
           return '<div class="cmd-page-head"><button class="act-btn cmd-toggle" ' +
-            'data-act="cmd-back" type="button">‹ VOLTAR</button>' +
+            'data-act="cmd-back" type="button">‹ voltar</button>' +
             '<span class="cmd-page-title">' + title + '</span></div>';
         };
         var deckHtml;
         if (cmdPage === "skills") {
           deckHtml = '<div class="cmd-deck' + cmdEnter + '" data-page="skills">' +
-            cmdBack("HABILIDADES") +
+            cmdBack("Habilidades") +
             '<div class="cmd-sub" data-cmd="skills">' +
             '<button class="act-btn" data-act="mag"' + disCmd + ' type="button">' + icoSvg("faisca") + 'BOLA DE FOGO · 4 MP</button>' +
             skillBtns + ch2Btns + '</div><div class="cmd-page-hint">Toque numa habilidade para usar neste turno.</div></div>';
@@ -320,14 +320,14 @@
               '</div>') +
             '<div class="cmd-toggles">' +
             '<button class="act-btn cmd-toggle" data-act="cmd-skills" type="button" aria-expanded="false">' + icoSvg("faisca") + 'HABILIDADES</button>' +
-            '<button class="act-btn cmd-toggle" data-act="cmd-items" type="button" aria-expanded="false">' + icoSvg("mochila") + 'ITENS · ' + consLeft + '/' + BATTLE_CONSUMABLE_LIMIT + '</button>' +
+            '<button class="act-btn cmd-toggle" data-act="cmd-items" type="button" aria-expanded="false">' + icoSvg("mochila") + 'Itens · ' + consLeft + '/' + BATTLE_CONSUMABLE_LIMIT + '</button>' +
             '</div>' +
             '<div class="cmd-secondary">' +
-            '<button class="act-btn alt" data-act="log-toggle" type="button" aria-expanded="' + (!battleLogCollapsed) + '">REGISTRO</button>' +
+            '<button class="act-btn alt" data-act="log-toggle" type="button" aria-expanded="' + (!battleLogCollapsed) + '">Registro</button>' +
             '<button class="act-btn alt" data-act="flee"' + disFlee +
             ' type="button" title="Fugir: 60% de chance; se falhar, você perde o turno e o inimigo age." ' +
-            'aria-label="Fugir: 60% de chance; se falhar, perde o turno e o inimigo age">FUGIR · 60%</button>' +
-            '<button class="act-btn alt" data-act="skip-anim" type="button">PULAR ANIMAÇÃO</button>' +
+            'aria-label="Fugir: 60% de chance; se falhar, perde o turno e o inimigo age">Fugir · 60%</button>' +
+            '<button class="act-btn alt" data-act="skip-anim" type="button">Pular animação</button>' +
             '</div></div>';
         }
         panel.innerHTML =
@@ -434,7 +434,7 @@
         function shopRow(name, desc, price, act, owned, icon, rar, restorative) {
           var afford = S.gold >= price;
           var bagFull = restorative && !restorativeFits(1);
-          var state = owned ? "EQUIPADO" : "COMPRAR";
+          var state = owned ? "Equipado" : "Comprar";
           var lack = bagFull
             ? ' <span class="lack">Bolsa cheia (' + restorativeCount() + '/' + RESTORATIVE_CAP + ').</span>'
             : (!owned && !afford)
@@ -459,7 +459,7 @@
             html += '<div class="shop-row"><span class="shop-txt"><span class="item-name">' +
               lastSoldItem.item.name + '</span><br><span class="item-desc">Última venda nesta visita — recompra pelo mesmo preço.</span></span>' +
               '<button class="act-btn gold buy" data-act="buyback" type="button"' +
-              (S.gold < lastSoldItem.price ? " disabled" : "") + '>RECOMPRAR' +
+              (S.gold < lastSoldItem.price ? " disabled" : "") + '>Recomprar' +
               '<span class="price">' + icoSvg("moeda", "ico-gold") + fmtNum(lastSoldItem.price) + '</span></button></div>';
           }
           SELLABLE_CONSUMABLES.forEach(function (c) {
@@ -469,7 +469,7 @@
             html += '<div class="shop-row"><span class="shop-txt"><span class="item-name">' +
               (c.label || catalogName(c.key)) + ' ×' + n + '</span><br>' +
               '<span class="item-desc">Consumível da bolsa de restauração.</span></span>' +
-              '<button class="act-btn gold buy" data-act="sell-cons-' + c.key + '" type="button">VENDER' +
+              '<button class="act-btn gold buy" data-act="sell-cons-' + c.key + '" type="button">Vender' +
               '<span class="price">' + icoSvg("moeda", "ico-gold") +
               RESTORATIVE_GOLD_VALUE[c.key] + '</span></button></div>';
           });
@@ -486,13 +486,13 @@
               (it.locked ? ' · travado na mochila' : '') + '</span></span>' +
               '<span class="shop-acts"><button class="act-btn gold buy" data-act="sell-item-' + it.id + '" type="button"' +
               (it.locked ? " disabled" : "") + '>' +
-              (confirm ? "CONFIRMAR" : "VENDER") +
+              (confirm ? "Confirmar" : "Vender") +
               '<span class="price">' + icoSvg("moeda", "ico-gold") + itemSellPrice(it) +
               '</span></button>' +
               (comDesmontar
                 ? '<button class="act-btn gold buy" data-act="dismantle-item-' + it.id + '" type="button"' +
                   (it.locked ? " disabled" : "") + '>' +
-                  (dismantleConfirmId === it.id ? "CONFIRMAR" : "DESMONTAR") +
+                  (dismantleConfirmId === it.id ? "Confirmar" : "Desmontar") +
                   '<span class="price">+' + dismantleFragments(it) + ' FRAG</span></button>'
                 : '') + '</span></div>';
           });
@@ -502,27 +502,27 @@
         }
         if (S.shopId === "ivo") { // r166 banca do vigia
           ensureBagState();
-          var ivoHtml = '<div class="speaker">' + icoSvg("ancora") + 'BANCA DO IVO · ' + icoSvg("moeda", "ico-gold") + S.gold + ' DE OURO</div>';
+          var ivoHtml = '<div class="speaker">' + icoSvg("ancora") + 'Banca do Ivo · ' + icoSvg("moeda", "ico-gold") + S.gold + ' de ouro</div>';
           FAROL_SHOP.forEach(function (o) {
             var c = catalogItem(o.id);
             ivoHtml += shopRow(c.name, o.desc, o.price, "buy-farol-" + o.id, false,
               c.slot || "pocao", c.rarity, isRestorativeCatalogId(o.id));
           });
-          ivoHtml += sellSectionHtml("IVO TAMBÉM COMPRA DA MOCHILA");
-          ivoHtml += '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">SAIR DA BANCA</button></div>';
+          ivoHtml += sellSectionHtml("Ivo também compra da mochila");
+          ivoHtml += '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">Sair da banca</button></div>';
           panel.innerHTML = ivoHtml;
           paintPanelIcons();
           return;
         }
         if (S.shopId === "tomas") {
           ensureBagState();
-          var tomasHtml = '<div class="speaker">' + icoSvg("ancora") + 'BANCA DO TOMAS · ' + icoSvg("moeda", "ico-gold") + S.gold + ' DE OURO</div>';
+          var tomasHtml = '<div class="speaker">' + icoSvg("ancora") + 'Banca do Tomás · ' + icoSvg("moeda", "ico-gold") + S.gold + ' de ouro</div>';
           COSTA_SHOP.forEach(function (o) {
             var c = catalogItem(o.id);
             tomasHtml += shopRow(c.name, o.desc, o.price, "buy-costa-" + o.id, false,
               c.slot || "pocao", c.rarity, isRestorativeCatalogId(o.id));
           });
-          tomasHtml += '<div class="speaker" style="margin-top:8px">TOMAS COMPRA</div>';
+          tomasHtml += '<div class="speaker" style="margin-top:8px">Tomas compra</div>';
           var anySell = false;
           Object.keys(COSTA_SELL).forEach(function (id) {
             if (bagCount(id) <= 0) return;
@@ -530,26 +530,26 @@
             tomasHtml += '<div class="shop-row"><span class="shop-txt"><span class="item-name">' +
               catalogName(id) + ' ×' + bagCount(id) + '</span><br>' +
               '<span class="item-desc">Material da Costa.</span></span>' +
-              '<button class="act-btn gold buy" data-act="sell-costa-' + id + '" type="button">VENDER' +
+              '<button class="act-btn gold buy" data-act="sell-costa-' + id + '" type="button">Vender' +
               '<span class="price">' + icoSvg("moeda", "ico-gold") + COSTA_SELL[id] + '</span></button></div>';
           });
           if (!anySell)
             tomasHtml += '<div class="list-row">Tomas compra Casca Rígida, Fibra Costeira, Pena de Tempestade e Insígnia do Saqueador.</div>';
-          tomasHtml += sellSectionHtml("TOMAS TAMBÉM COMPRA DA MOCHILA");
-          tomasHtml += '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">SAIR DA BANCA</button></div>';
+          tomasHtml += sellSectionHtml("Tomas também compra da mochila");
+          tomasHtml += '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">Sair da banca</button></div>';
           panel.innerHTML = tomasHtml;
           paintPanelIcons();
           return;
         }
         var borinHtml =
-          '<div class="speaker">' + icoSvg("forja") + 'FORJA DO BORIN · ' + icoSvg("moeda", "ico-gold") + S.gold + ' DE OURO</div>' +
+          '<div class="speaker">' + icoSvg("forja") + 'Forja do Borin · ' + icoSvg("moeda", "ico-gold") + S.gold + ' de ouro</div>' +
           shopRow("Poção", "Cura " + AldenorCore.consumableEffectOf("pocao", effMaxHp(), effMaxMp()).hp + " de HP (35% do HP máx, mín. 16).", 15, "buy-pot", false, "pocao", 0, true) +
           shopRow("Essência de Mana", "Restaura " + AldenorCore.consumableEffectOf("essencia", effMaxHp(), effMaxMp()).mp + " de MP (50% do MP máx, mín. 10).", 12, "buy-ess", false, "essencia", 2, true) +
           shopRow("Espada de Aço", "ATK +3.", 60, "buy-sword", S.sword, "espada", 4) +
           shopRow("Armadura de Couro Batido", "DEF +2.", 45, "buy-armor", S.armor, "armadura", 1);
         if (fragmentProgress("fragmento_da_mare")) {
           ensureLootState(); ensureBagState();
-          borinHtml += '<div class="speaker" style="margin-top:8px">PREPARAÇÃO PARA AS MINAS</div>';
+          borinHtml += '<div class="speaker" style="margin-top:8px">Preparação para as Minas</div>';
           BORIN_STOCK.forEach(function (o) {
             var c = catalogItem(o.id);
             borinHtml += shopRow(c.name, o.desc, o.price, "buy-borin-" + o.id, false,
@@ -558,8 +558,8 @@
         }
         if (ceremonyDone()) {
           ensureLootState(); ensureBagState();
-          borinHtml += '<div class="speaker" style="margin-top:8px">REFORÇO DO BORIN · FIBRA COSTEIRA ×' +
-            bagCount("fibra_costeira") + ' · MINÉRIO DO AMANHECER ×' +
+          borinHtml += '<div class="speaker" style="margin-top:8px">Reforço do Borin · fibra costeira ×' +
+            bagCount("fibra_costeira") + ' · minério do amanhecer ×' +
             bagCount("minerio_das_minas") + '</div>';
           var eligible = S.inventory.filter(borinUpgradeEligible);
           if (!eligible.length)
@@ -571,12 +571,12 @@
               it.name + '</span><br><span class="item-desc">' + itemStatsText(it) +
               ' · reforço: ' + stat.toUpperCase() + ' +1 (uma vez, 1 ' + catalogName(mat) + ').</span></span>' +
               '<button class="act-btn gold buy" data-act="upgrade-costa-' + it.id + '" type="button"' +
-              (bagCount(mat) <= 0 ? " disabled" : "") + '>REFORÇAR' +
-              '<span class="price">1 ' + (mat === "fibra_costeira" ? "FIBRA" : "MINÉRIO") + '</span></button></div>';
+              (bagCount(mat) <= 0 ? " disabled" : "") + '>Reforçar' +
+              '<span class="price">1 ' + (mat === "fibra_costeira" ? "Fibra" : "Minério") + '</span></button></div>';
           });
         }
         if (fragmentProgress("fragmento_da_mare")) { // r176 receitas
-          borinHtml += '<div class="speaker" style="margin-top:8px">RECEITAS DA FORJA</div>';
+          borinHtml += '<div class="speaker" style="margin-top:8px">Receitas da forja</div>';
           FORGE_RECIPES.forEach(function (r) {
             var c = catalogItem(r.result);
             var matsTxt = Object.keys(r.mats).map(function (m) {
@@ -584,7 +584,7 @@
             }).join(" · ");
             borinHtml += '<div class="shop-row"><span class="shop-txt"><span class="item-name">' +
               c.name + '</span><br><span class="item-desc">' + r.desc + ' (' + matsTxt + ')</span></span>' +
-              '<button class="act-btn gold buy" data-act="craft-' + r.id + '" type="button">FORJAR' +
+              '<button class="act-btn gold buy" data-act="craft-' + r.id + '" type="button">Forjar' +
               '<span class="price">' + icoSvg("moeda", "ico-gold") + forgeRecipeGold(r) + '</span></button></div>';
           });
         }
@@ -594,10 +594,10 @@
               ? "Ativa neste ciclo: receitas com 20% de desconto."
               : "Cerimônia do Borin, 1× por ciclo: receitas com 20% de desconto.") +
             '</span></span><button class="act-btn gold buy" data-act="bencao-forja" type="button"' +
-            (bencaoForjaAtiva() ? " disabled" : "") + '>RECEBER</button></div>';
-        borinHtml += sellSectionHtml("BORIN COMPRA E DESMONTA · " + (S.fragments || 0) + " FRAGMENTOS", true);
+            (bencaoForjaAtiva() ? " disabled" : "") + '>Receber</button></div>';
+        borinHtml += sellSectionHtml("Borin compra e desmonta" + ((S.fragments||0)>0 ? " · " + S.fragments + " fragmentos" : ""), true);
         panel.innerHTML = borinHtml +
-          '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">SAIR DA LOJA</button></div>';
+          '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">Sair da loja</button></div>';
         paintPanelIcons();
         return;
       }
@@ -614,27 +614,27 @@
         if (seenLootRef.fragment) {
           revealHtml = '<div class="reveal-card">' +
             '<canvas width="44" height="44" data-icon="anel" data-rar="4" aria-hidden="true"></canvas>' +
-            '<div class="reveal-txt"><div class="reveal-title">FRAGMENTO DO AMANHECER</div>' +
+            '<div class="reveal-txt"><div class="reveal-title">Fragmento do amanhecer</div>' +
             'A peça repetida se desfez em 1 Fragmento (total: ' + seenLootRef.total + ').</div>' +
-            '<div class="reveal-actions"><button class="act-btn" data-act="reveal-close" type="button">FECHAR</button></div></div>';
+            '<div class="reveal-actions"><button class="act-btn" data-act="reveal-close" type="button">Fechar</button></div></div>';
         } else if (seenLootRef.item) {
           var rit = seenLootRef.item;
           var rsd = slotDef(rit.slot);
           var alreadyEq = S.equipped[rit.slot] === rit.id;
           revealHtml = '<div class="reveal-card rar-frame-' + rit.rarity + '">' +
             '<canvas width="44" height="44" data-icon="' + luaIconIdOf(rit) + '" data-rar="' + rit.rarity + '" aria-hidden="true"></canvas>' +
-            '<div class="reveal-txt"><div class="reveal-title">ITEM ENCONTRADO</div>' +
+            '<div class="reveal-txt"><div class="reveal-title">Item encontrado</div>' +
             '<b class="reveal-name"></b><br>' +
             RARITIES[rit.rarity].name + ' · ' + rsd.label + ' · Nv ' + rit.level + ' · ' + itemStatsText(rit) + '</div>' +
             '<div class="reveal-actions">' +
-            (alreadyEq ? '' : '<button class="act-btn gold" data-act="reveal-equip" type="button">EQUIPAR AGORA</button>') +
-            '<button class="act-btn" data-act="reveal-close" type="button">FECHAR</button></div></div>';
+            (alreadyEq ? '' : '<button class="act-btn gold" data-act="reveal-equip" type="button">Equipar agora</button>') +
+            '<button class="act-btn" data-act="reveal-close" type="button">Fechar</button></div></div>';
         }
       }
       if (postBattleCard) levelBannerLvl = 0; // D7: card já diz "subiu!"
       var levelHtml = levelBannerLvl
         ? '<div class="level-banner"><span>NÍVEL ' + levelBannerLvl + '! +1 ponto de talento no MENU.</span>' +
-          '<button class="act-btn" data-act="level-close" type="button">FECHAR</button></div>'
+          '<button class="act-btn" data-act="level-close" type="button">Fechar</button></div>'
         : "";
       // Retrato: sem painel permanente — a mensagem vira toast temporário
       // e só a revelação de loot/nível aparece como folha inferior.

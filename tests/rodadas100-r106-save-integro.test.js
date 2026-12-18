@@ -2,9 +2,10 @@
 // honesto, diálogo de fim acessível.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+import { createRequire } from 'node:module'; const { readTitle } = createRequire(import.meta.url)('./support/css.js');
 test('cleanName NFC sem bidi, corte por code point (2 cópias)',()=>{
-  for(const f of ['src/game/22-salvamento.js','src/title.js']){
-    assert.match(read(f),/normalize\("NFC"\)/); assert.match(read(f),/Array\.from/);
+  for(const srcTxt of [read('src/game/22-salvamento.js'),readTitle()]){
+    assert.match(srcTxt,/normalize\("NFC"\)/); assert.match(srcTxt,/Array\.from/);
   }
 });
 test('pagehide/visibility flush; copiar verificado; download nomeado',()=>{

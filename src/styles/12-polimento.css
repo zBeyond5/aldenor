@@ -1,0 +1,83 @@
+/* Polimento r3 — 10 rodadas incrementais (2026-12-18).
+   Conceito: a UI veste a noite do mundo. Cores amostradas das capturas:
+   cripta #2f2a4b, céu do título #3c4265, bronze do palco #b08d57.
+   Carvão puro desconectava do mapa índigo; painel vira índigo profundo
+   com luz de amanhecer no topo. Bronze e marfim permanecem. */
+
+/* Rodada 1 — cor e harmonia com o mundo */
+:root{--night-900:#14110d;--night-800:#1c1813;--night-700:#2a241b;
+  --dawn:#e8a56b;--bronze-world:#b08d57}
+.panel[data-mode]:has(>.menu-head){
+  background:linear-gradient(180deg,#211c15 0,#161310 220px,#100e0b 100%)!important}
+body[data-mode="battle"] .panel,body[data-mode="shop"] .panel{
+  background:linear-gradient(180deg,#1e1a14,#12100d)!important;
+  border-top:1px solid rgba(232,165,107,.35)!important}
+.panel[data-mode]:has(>.menu-head) .tabs{
+  
+  border-top:1px solid rgba(176,141,87,.3)!important}
+.panel[data-mode]:has(>.menu-head) .menu-head{
+  background:linear-gradient(180deg,#211c15,#1c1813)!important}
+
+/* Rodada 2 — tipografia: marfim legível, secundário lavanda do céu */
+.panel[data-mode]:has(>.menu-head){color:#ece5d3;font-size:15.5px;line-height:1.55}.panel[data-mode]:has(>.menu-head) .speaker{letter-spacing:.04em}
+.panel[data-mode]:has(>.menu-head) small,
+.panel[data-mode]:has(>.menu-head) .talent-state{color:#b8ab93}
+body[data-mode="battle"] .battle-log{color:#d9d2c2;font-size:14.5px;line-height:1.5}
+body[data-mode="battle"] .intent-line{font-size:15px}
+
+/* Rodada 3 — ritmo e bug do cabeçalho sobreposto ao rolar */
+.panel[data-mode]:has(>.menu-head) .menu-head{
+  position:sticky;top:0;z-index:5;padding-top:14px;padding-bottom:10px}
+.panel[data-mode]:has(>.menu-head) .tabs{z-index:5}
+
+/* Rodada 4 — slots como nichos na pedra índigo */
+.panel[data-mode]:has(>.menu-head) .slot-cell{
+  background:linear-gradient(180deg,#2b251c,#1a1712)!important;
+  border:1px solid rgba(176,141,87,.28)!important;border-radius:6px!important;
+  box-shadow:inset 0 1px 0 rgba(236,229,211,.06)}
+.panel[data-mode]:has(>.menu-head) .slot-state{color:#9a8c72}
+.panel[data-mode]:has(>.menu-head) .slot-label{color:#ece5d3}
+
+/* Rodada 5 — estados: amanhecer marca o que está vivo/selecionado */
+.panel[data-mode]:has(>.menu-head) .tab-btn{color:#a2937a}
+.panel[data-mode]:has(>.menu-head) .tab-btn.active{color:#f4ead2}
+.panel[data-mode]:has(>.menu-head) .subtab-btn.active{
+  border-bottom:2px solid var(--dawn)!important;color:#f4ead2}
+body[data-mode="battle"] .act-btn.gold{
+  background:linear-gradient(180deg,#e0b878,#c49a58)!important;color:#241a0e!important;
+  border:0!important;border-radius:6px!important}
+
+/* Rodada 6 — batalha: folha nasce do chão da cripta */
+body[data-mode="battle"] .panel{border-radius:14px 14px 0 0!important;
+  }body[data-mode="battle"] .intent-line{padding:9px 12px;border-radius:0 6px 6px 0}
+body[data-mode="battle"] .act-btn:not(.gold){
+  background:#241f18!important;border:1px solid rgba(176,141,87,.35)!important;
+  color:#ece5d3!important;border-radius:6px!important}
+
+/* Rodada 7 — título: menu sobre a cena sem caixa de app */
+#aldenorTitle nav.menu{
+  border:0!important;box-shadow:none!important}
+#aldenorTitle .menu-btn{color:#f0e7d2!important;font-size:17px}
+#aldenorTitle .menu-btn small{color:#cbbfa5!important}
+#aldenorTitle .at-subtitle{color:#f2d9b8}
+
+/* Rodada 8 — menu: números-herói e barras com vida */
+.panel[data-mode]:has(>.menu-head) .bar{height:5px;border-radius:3px;
+  background:rgba(236,229,211,.12)}
+.panel[data-mode]:has(>.menu-head) b{color:#f4ead2}
+
+/* Rodada 9 — HUD sobre o mundo e motion contido */
+.hud{color:#f0e7d2;text-shadow:0 1px 4px rgba(10,8,6,.9)}
+.objective-chip{color:#f0e7d2;text-shadow:0 1px 4px rgba(10,8,6,.9)}
+.panel[data-mode]:has(>.menu-head) .tab-btn{transition:color .18s ease}
+@media (prefers-reduced-motion:reduce){
+  .panel[data-mode]:has(>.menu-head) .tab-btn{transition:none}}
+
+/* Rodada 10 — coerência final: um só material em toda a interface */
+.panel[data-mode]:has(>.menu-head) .act-btn,
+.panel[data-mode]:has(>.menu-head) .coop-btn{
+  background:#241f18!important;border:1px solid rgba(176,141,87,.35)!important;
+  color:#ece5d3!important;border-radius:6px!important}
+.panel[data-mode]:has(>.menu-head) details.hist,
+.panel[data-mode]:has(>.menu-head) details.set-box{
+  border-top:1px solid rgba(176,141,87,.22)}

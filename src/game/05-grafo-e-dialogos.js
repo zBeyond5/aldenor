@@ -338,7 +338,7 @@
       if (!effects) return;
       effects.forEach(function (ef) {
         if (ef === "accept_main") {
-          if (!S.quest) { S.quest = true; var pot2 = grantRestorativeOrGold("potions", 2); sfx("coin"); S.msg = "Missão aceita: derrote Malachar na Fortaleza Negra, ao norte. Você recebeu " + (pot2.given ? pot2.given + " poção(ões) do ancião" : "ouro do ancião") + (pot2.gold ? " e " + pot2.gold + " de ouro pelo que não coube na bolsa cheia" : "") + "."; dialogChangedState = true; }
+          if (!S.quest) { S.quest = true; var pot2 = grantRestorativeOrGold("potions", 2); sfx("coin"); S.msg = "Missão aceita: derrote Malachar na Fortaleza Negra, ao norte. Você recebeu " + (pot2.given ? pot2.given + (pot2.given===1?" poção do ancião":" poções do ancião") : "ouro do ancião") + (pot2.gold ? " e " + pot2.gold + " de ouro pelo que não coube na bolsa cheia" : "") + "."; dialogChangedState = true; }
         } else if (ef === "accept_slimes") {
           if (S.quests.slimes === "none") { S.quests.slimes = "active"; S.msg = "Missão secundária aceita: Slimes demais! Derrote 4 slimes e volte para a Lia."; dialogChangedState = true; }
         } else if (ef === "accept_goblins") {

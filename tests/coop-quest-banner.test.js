@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import * as room from "../server/room.js";
 import { normalizeCampaign } from "../server/campaign.js";
 import "./support/coop.js";
+import { createRequire } from 'node:module'; const { readCss } = createRequire(import.meta.url)('./support/css.js');
 
 // Playtest humano 2026-12-14 22:01: "não consigo aceitar de longe;
 // as opções somem; os dois ficam com o diálogo travado na tela".
@@ -72,7 +73,7 @@ test("campanha travada no staging recupera: diálogo obsoleto some, proposta fic
 
 test("cliente: banner da proposta fora do #panel oculto + FECHAR local", () => {
   const src = readFileSync(new URL("../src/game/25-multiplayer-flag.js", import.meta.url), "utf8");
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const css = readCss();
   assert.match(src, /coop-quest-banner/);
   assert.match(src, /renderQuestBanner/);
   assert.match(css, /\.coop-quest-banner \{/);

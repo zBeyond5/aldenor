@@ -10,7 +10,7 @@ const {saveCodec} = require('../tests/support/save-codec.js');
 const codec = saveCodec();
 Object.assign(codec.S, {mapId: 'cripta', px: 15, py: 4, dir: 'up',
   dialogSeen: {'cripta.rei.1': true, 'cripta.rei.2': true}});
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--no-sandbox']}:{});
 let fails = 0, surfaces = 0;
 async function measure(page, label) {
   surfaces++;

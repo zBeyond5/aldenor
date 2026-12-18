@@ -1,0 +1,31 @@
+      /* 07 — estrutura e motion contido (r222: material brega removido;
+         blur/shine/glow/cascata mortos; restam navegação inferior,
+         entrada de folha e transições de toque, reduced-motion=fade) */
+      @keyframes ald-sheet-in{from{opacity:0;transform:translateY(24px)}
+        to{opacity:1;transform:none}}
+      @keyframes ald-fade{from{opacity:0}to{opacity:1}}
+      .panel{display:flex;flex-direction:column;
+        animation:ald-sheet-in 280ms cubic-bezier(.16,1,.3,1)}
+      .panel .tabs{order:98;position:sticky;bottom:0;z-index:5;
+        margin:14px -4px -4px;padding:10px 4px calc(6px + env(safe-area-inset-bottom,0px));
+        border-top:1px solid rgba(217,184,120,.35);border-bottom:0}
+      .tab-btn{transition:transform 160ms cubic-bezier(.16,1,.3,1),
+        background 160ms,color 160ms}
+      .tab-btn:active{transform:scale(.94)}
+      .char-head{padding:10px 2px 4px}
+      .char-head .portrait-frame{width:92px;height:92px;flex:0 0 92px}
+      .char-head .portrait-frame canvas{width:100%;height:100%}
+      .char-title{font-size:28px;line-height:1.05}
+      .char-sub{font-size:14px;margin-top:4px}
+      .bar .fill{transition:width 480ms cubic-bezier(.16,1,.3,1)}
+      .act-btn,.coop-btn,.subtab-btn{transition:transform 90ms cubic-bezier(.16,1,.3,1),
+        border-color 160ms,background 160ms}
+      .act-btn:active:not(:disabled){transform:translateY(2px)}
+      #aldenorTitle button{transition:transform 160ms cubic-bezier(.16,1,.3,1),
+        border-color 160ms,background 160ms}
+      #aldenorTitle button:active:not(:disabled){transform:scale(.985)}
+      .toast-card{animation:ald-fade 200ms linear}
+      @media (prefers-reduced-motion:reduce){
+        .panel,.toast-card{animation:ald-fade 120ms linear}
+        .bar .fill{transition:none}}
+      body.reduce-motion .panel{animation:ald-fade 120ms linear}

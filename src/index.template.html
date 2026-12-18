@@ -412,8 +412,8 @@
           <canvas class="end-art" id="endArt" width="240" height="160" aria-hidden="true"></canvas>
           <p id="endText"></p>
           <div class="end-stats" id="endStats"></div>
-          <button class="big-btn" id="btnEnd" type="button">CONTINUAR</button>
-          <button class="big-btn secondary" id="btnContinue" type="button" hidden>CONTINUAR EXPLORANDO</button>
+          <button class="big-btn" id="btnEnd" type="button">Continuar</button>
+          <button class="big-btn secondary" id="btnContinue" type="button" hidden>Continuar explorando</button>
         </section>
       <!-- Painel: caixa contextual / folha de RPG sobre o cenário -->
       <!-- r107 (L15-6): painel sem aria-live (anunciava a folha inteira); toasts e status anunciam a mensagem. -->
@@ -461,10 +461,10 @@
           var box = document.createElement("div");
           box.id = "fatalError"; box.setAttribute("role", "alertdialog");
           box.setAttribute("aria-label", "Algo deu errado");
-          box.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(23,18,16,.96);color:#f3e9d2;padding:24px;text-align:center;font-family:Georgia,serif";
+          box.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(23,18,16,.96);color:#f3e9d2;padding:24px;text-align:center;font-family:Cinzel,Georgia,serif";
           box.innerHTML = "<h2 style='margin:0;font-size:22px'>Algo deu errado</h2>" +
             "<p style='margin:0;max-width:320px;line-height:1.5'>O jogo encontrou um erro inesperado. Seu progresso salvo neste aparelho está preservado.</p>" +
-            "<button type='button' id='fatalReload' style='min-height:48px;padding:12px 28px;border:1px solid #b08d57;border-radius:10px;background:#2a2019;color:#f3e9d2;font-size:16px'>Recarregar o jogo</button>";
+            "<button type='button' id='fatalReload' style='min-height:48px;padding:12px 28px;border:1px solid #b08d57;border-radius:2px;background:#2a2019;color:#f3e9d2;font-size:16px'>Recarregar o jogo</button>";
           document.body.appendChild(box);
           var btn = document.getElementById("fatalReload");
           btn.addEventListener("click", function () { location.reload(); });
@@ -497,7 +497,7 @@
               var bar = document.createElement("button");
               bar.id = "swUpdate"; bar.type = "button";
               bar.textContent = "Nova versão do Aldenor — tocar para atualizar";
-              bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9998;min-height:48px;max-width:92vw;padding:12px 20px;border:1px solid #b08d57;border-radius:12px;background:rgba(42,32,25,.97);color:#f3e9d2;font-size:15px;font-family:Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.45)";
+              bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9998;min-height:48px;max-width:92vw;padding:12px 20px;border:1px solid #b08d57;border-radius:12px;background:rgba(42,32,25,.97);color:#f3e9d2;font-size:15px;font-family:Cinzel,Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.45)";
               bar.addEventListener("click", function () { location.reload(); });
               document.body.appendChild(bar);
             });

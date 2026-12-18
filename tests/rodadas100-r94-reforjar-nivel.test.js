@@ -36,5 +36,5 @@ test('solo: dois toques com antes→depois; recusas pt-BR',()=>{
   assert.match(s,/reforgeConfirmId/); assert.match(s,/Toque de novo para confirmar/);
   assert.match(s,/já está no seu nível/);
   const m=fs.readFileSync(new URL('../src/game/21-menu.js',import.meta.url),'utf8');
-  assert.match(m,/REFORJAR NÍVEL/);
+  assert.match(m,/Reforjar nível/);
 });

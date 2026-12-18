@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const { saveCodec } = require('../tests/support/save-codec.js');
 const codec = saveCodec();
 const code = codec.encodeSaveV4();
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--no-sandbox']}:{});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 await page.route('https://fonts.googleapis.com/**',
   (r) => r.fulfill({ contentType: 'text/css', body: '' }));

@@ -1,0 +1,227 @@
+      /* ============================================================
+         MENU INTERNO — códice noturno (rodada 2, 2026-12-18)
+         Direção do Christyan: profundo, imersivo, sofisticado,
+         claro e minimalista. Sem gradiente marrom, sem pílula
+         dourada, sem caixa alta decorativa, sem card para tudo.
+         Um material (carvão chapado), um acento (bronze em filete
+         e losango), hierarquia por tamanho/peso/espaço.
+         Escopo: .panel[data-mode]:has(>.menu-head) — só as páginas do menu.
+         ============================================================ */
+      .panel[data-mode]:has(>.menu-head){
+        --m-bg:#0E0C09; --m-ink:#EDE3CC; --m-dim:#A79B82; --m-faint:#6E6450;
+        --m-line:rgba(237,227,204,.13); --m-bronze:#C2A15C;
+        position:fixed!important; inset:0!important; width:auto; max-width:none; height:100dvh!important; max-height:none!important;
+        margin:0; padding:0 22px!important; box-sizing:border-box;
+         
+        border:0!important; border-radius:0; box-shadow:none;
+        -webkit-backdrop-filter:none; backdrop-filter:none;
+        overflow-y:auto; overscroll-behavior:contain;
+        font-family:"Alegreya Sans","Segoe UI",system-ui,sans-serif;
+         
+        animation:ald-fade 180ms ease-out;
+        }
+      .panel[data-mode]:has(>.menu-head)>*{animation:none}
+
+      /* Cabeçalho: título cerimonial pequeno, voltar discreto */
+      .panel[data-mode]:has(>.menu-head) .menu-head{
+        display:flex; align-items:center; justify-content:space-between;
+        padding:calc(18px + env(safe-area-inset-top,0px)) 0 0; }
+      .panel[data-mode]:has(>.menu-head) .menu-head .speaker{
+        font-family:Cinzel,"Times New Roman",serif; font-size:19px;
+        font-weight:700; letter-spacing:.06em; color:var(--m-ink);
+        text-transform:none}
+      .panel[data-mode]:has(>.menu-head) .menu-head .speaker::before{content:none}.panel[data-mode]:has(>.menu-head) .back-btn{box-shadow:none;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:8px 2px 8px 14px}
+      .panel[data-mode]:has(>.menu-head) .back-btn:active{transform:none; color:var(--m-ink)}
+
+      /* Sub-abas: texto com filete, sem caixa */
+      .panel[data-mode]:has(>.menu-head) .subtabs{
+        display:flex; gap:26px; padding:14px 0 0; margin:0 0 4px;
+        border-bottom:1px solid var(--m-line)}.panel[data-mode]:has(>.menu-head) .subtab-btn{background:none;border:0!important;border-radius:0;box-shadow:none;color:var(--m-faint);font:inherit;font-size:15px;font-weight:700;padding:8px 1px;position:relative}.panel[data-mode]:has(>.menu-head) .subtab-btn.active{background:none;box-shadow:inset 0 -2px 0 var(--m-bronze)}
+
+      /* Navegação inferior: barra chapada, ativa = marfim + losango */
+      .panel[data-mode]:has(>.menu-head) .tabs{
+        order:98; position:sticky; bottom:0; 
+        display:flex; gap:0; margin:34px -22px 0; padding:0 10px;
+         
+        -webkit-backdrop-filter:none; backdrop-filter:none}.panel[data-mode]:has(>.menu-head) .tab-btn{flex:1 1 0;padding:8px 2px calc(8px + env(safe-area-inset-bottom,0px));background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;font:inherit;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;position:relative;animation:none}.panel[data-mode]:has(>.menu-head) .tab-btn.active{background:none!important}
+      .panel[data-mode]:has(>.menu-head) .tab-btn.active::before{
+        content:"◆"; position:absolute; top:5px; left:50%;
+        transform:translateX(-50%); font-size:6px; color:var(--m-bronze)}
+      .panel[data-mode]:has(>.menu-head) .tab-btn:active{transform:none}
+
+      /* Seções: rótulo quieto, conteúdo no chão */
+      .panel[data-mode]:has(>.menu-head) .speaker{
+        font-family:inherit;  font-weight:800;
+         color:var(--m-dim); text-transform:none;
+        margin:26px 0 8px}
+      .panel[data-mode]:has(>.menu-head) .objective,.panel[data-mode]:has(>.menu-head) .list-row{
+        background:none; border:0!important; border-radius:0; box-shadow:none;
+        padding:10px 0; margin:0; color:var(--m-ink); font-size:15.5px}
+      .panel[data-mode]:has(>.menu-head) .objective b,.panel[data-mode]:has(>.menu-head) b{color:var(--m-ink)}
+      .panel[data-mode]:has(>.menu-head) .talent-state{color:var(--m-dim); font-size:14px}
+      .panel[data-mode]:has(>.menu-head) details.hist,.panel[data-mode]:has(>.menu-head) details.set-box{
+        background:none; border:0; border-top:1px solid var(--m-line);
+        border-radius:0; padding:12px 0; margin:8px 0}
+      .panel[data-mode]:has(>.menu-head) summary{
+        color:var(--m-dim); font-weight:700; font-size:15px;
+        min-height:44px; display:flex; align-items:center; cursor:pointer}
+
+      /* Botões: linha de texto com filete; primário marfim chapado */
+      .panel[data-mode]:has(>.menu-head) .act-btn,.panel[data-mode]:has(>.menu-head) .coop-btn{
+        background:none; border:1px solid var(--m-line); border-radius:3px;
+        box-shadow:none; color:var(--m-ink); font:inherit; font-size:14.5px;
+        font-weight:700; letter-spacing:0; text-transform:none;
+        min-height:48px; padding:11px 16px; text-align:left}
+      .panel[data-mode]:has(>.menu-head) .act-btn:active:not(:disabled){
+        transform:none; border-color:var(--m-bronze); background:rgba(194,161,92,.08)}
+      .panel[data-mode]:has(>.menu-head) .act-btn.gold{
+        background:var(--m-ink); border-color:var(--m-ink); color:#14110B;
+        box-shadow:none}
+      .panel[data-mode]:has(>.menu-head) .act-btn.gold::after{content:none; animation:none}
+      .panel[data-mode]:has(>.menu-head) .act-btn:disabled{
+        background:none; border-color:var(--m-line); color:var(--m-faint);
+        opacity:1; box-shadow:none}
+      .panel[data-mode]:has(>.menu-head) .menu-list{display:flex; flex-direction:column; gap:0}
+      .panel[data-mode]:has(>.menu-head) .menu-list .act-btn{
+        border:0; border-bottom:1px solid var(--m-line); border-radius:0;
+        padding:13px 2px; display:flex; justify-content:space-between}
+      .panel[data-mode]:has(>.menu-head) :focus-visible{outline:2px solid var(--m-bronze); outline-offset:2px}
+
+      /* Herói: retrato como gravura, números como tabela */
+      .panel[data-mode]:has(>.menu-head) .char-head{
+        display:flex; align-items:center; gap:18px; padding:22px 0 6px}
+      .panel[data-mode]:has(>.menu-head) .char-head .portrait-frame{
+        width:84px; height:84px; flex:0 0 84px; padding:0;
+        background:#171410!important; border:1px solid var(--m-line);
+        border-radius:2px; box-shadow:none}
+      .panel[data-mode]:has(>.menu-head) .char-title{
+        font-family:Cinzel,"Times New Roman",serif; font-size:27px;
+        font-weight:700; letter-spacing:.03em; color:var(--m-ink);
+        text-transform:none; line-height:1.1}
+      .panel[data-mode]:has(>.menu-head) .char-sub{color:var(--m-dim); font-size:14.5px; margin-top:5px}
+      .panel[data-mode]:has(>.menu-head) .char-bars{margin:18px 0 4px; display:flex;
+        flex-direction:column; gap:12px}
+      .panel[data-mode]:has(>.menu-head) .bar label{display:flex; justify-content:space-between;
+        font-size:13px; font-weight:800; color:var(--m-dim); margin-bottom:5px}
+      .panel[data-mode]:has(>.menu-head) .bar .num{color:var(--m-ink); font-variant-numeric:tabular-nums}
+      .panel[data-mode]:has(>.menu-head) .bar .track{display:block; height:3px; border:0;
+        border-radius:0; background:rgba(237,227,204,.14); box-shadow:none}
+      .panel[data-mode]:has(>.menu-head) .bar .fill{display:block; height:100%; border-radius:0}
+      .panel[data-mode]:has(>.menu-head) .bar .fill.hp{background:#B0555A}
+      .panel[data-mode]:has(>.menu-head) .bar .fill.mp{background:#8E7BA8}
+      .panel[data-mode]:has(>.menu-head) .bar .fill.xp{background:var(--m-bronze)}
+      .panel[data-mode]:has(>.menu-head) .stat-grid{
+        display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr));
+        gap:0; margin:14px 0 2px; border-top:1px solid var(--m-line)}
+      .panel[data-mode]:has(>.menu-head) .stat-card{
+        background:none; border:0!important; border-radius:0; box-shadow:none;
+        padding:14px 10px 12px 0; display:flex; flex-direction:column; gap:2px;
+        animation:none}
+      .panel[data-mode]:has(>.menu-head) .stat-card .k{
+        font-size:12.5px; font-weight:800; letter-spacing:.04em;
+        color:var(--m-faint); text-transform:uppercase}
+      .panel[data-mode]:has(>.menu-head) .stat-card .v{
+        font-size:26px; font-weight:800; color:var(--m-ink);
+        font-variant-numeric:tabular-nums; line-height:1.1}
+      .panel[data-mode]:has(>.menu-head) .stat-card svg{display:none}
+
+      /* Talentos: linhas, pips discretos, ação à direita */
+      .panel[data-mode]:has(>.menu-head) .talent-row{
+        display:flex; align-items:flex-start; justify-content:space-between;
+        gap:16px; padding:18px 0; border-bottom:1px solid var(--m-line);
+        background:none}
+      .panel[data-mode]:has(>.menu-head) .tname{font-size:17px; font-weight:800; color:var(--m-ink);
+        text-transform:none; letter-spacing:0}
+      .panel[data-mode]:has(>.menu-head) .pips{color:var(--m-bronze); font-size:11px; letter-spacing:3px}
+      .panel[data-mode]:has(>.menu-head) .tdesc{color:var(--m-dim); font-size:14.5px}
+      .panel[data-mode]:has(>.menu-head) .talent-row .act-btn{flex:0 0 auto; text-align:center}
+      .panel[data-mode]:has(>.menu-head) .chip{
+        background:none; border:1px solid var(--m-line); border-radius:999px;
+        color:var(--m-dim); font-size:12px; font-weight:700; padding:2px 9px}
+      .panel[data-mode]:has(>.menu-head) .chip.ready{border-color:var(--m-bronze); color:var(--m-bronze)}
+      .panel[data-mode]:has(>.menu-head) .chip.done{color:var(--m-faint)}
+
+      /* Mochila: grade de slots quieta, item como linha */
+      .panel[data-mode]:has(>.menu-head) .slot-grid{
+        display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:6px 0 4px}
+      .panel[data-mode]:has(>.menu-head) .slot-cell{
+          
+         padding:10px 4px 8px; text-align:center; animation:none}
+      .panel[data-mode]:has(>.menu-head) .slot-cell.empty{background:none; border-style:dashed;
+        border-color:rgba(237,227,204,.16)}.panel[data-mode]:has(>.menu-head) .slot-label{display:block;font-size:12.5px;font-weight:800;text-transform:none;margin-top:5px}.panel[data-mode]:has(>.menu-head) .slot-state{display:block;font-size:12px}
+      .panel[data-mode]:has(>.menu-head) .shop-row{
+        display:flex; align-items:center; justify-content:space-between; gap:14px;
+        padding:9px 0; border-bottom:1px solid var(--m-line)}
+      .panel[data-mode]:has(>.menu-head) .shop-row .act-btn{min-height:44px; padding:8px 14px}
+
+      /* Diário: missão como verbete, estado como texto */
+      .panel[data-mode]:has(>.menu-head) .quest-item{
+        background:none; border:0; border-bottom:1px solid var(--m-line);
+        border-radius:0; box-shadow:none; padding:16px 0; margin:0}
+      .panel[data-mode]:has(>.menu-head) .qname{
+        font-size:16.5px; font-weight:800; color:var(--m-ink);
+        text-transform:none; letter-spacing:0; margin-bottom:3px}
+      .panel[data-mode]:has(>.menu-head) .qdesc,.panel[data-mode]:has(>.menu-head) .qstatus{color:var(--m-dim); font-size:14.5px}
+      .panel[data-mode]:has(>.menu-head) .hline{padding:8px 0; border-bottom:1px solid var(--m-line);
+        color:var(--m-dim)}
+      .panel[data-mode]:has(>.menu-head) .hwho{color:var(--m-ink); font-weight:800; text-transform:none}
+
+      /* Salvar: slots como linhas, código como campo quieto */
+      .panel[data-mode]:has(>.menu-head) .save-row{
+        display:flex; align-items:center; justify-content:space-between; gap:12px;
+        padding:14px 0; border-bottom:1px solid var(--m-line); background:none}
+      .panel[data-mode]:has(>.menu-head) .save-row .act-btn{min-height:44px; padding:8px 14px}
+      .panel[data-mode]:has(>.menu-head) textarea,.panel[data-mode]:has(>.menu-head) input[type="text"]{
+        width:100%; box-sizing:border-box; background:#14110D;
+        border:1px solid var(--m-line); border-radius:3px; color:var(--m-ink);
+        font:inherit; font-size:14px; padding:12px; margin:8px 0}
+      .panel[data-mode]:has(>.menu-head) .log{color:var(--m-dim); font-size:14.5px; padding:6px 0}
+
+      /* Ajustes: interruptores como linhas, sliders finos */
+      .panel[data-mode]:has(>.menu-head) .vol-row{
+        display:grid; grid-template-columns:86px 1fr 44px; align-items:center;
+        gap:14px; padding:12px 0; border-bottom:1px solid var(--m-line)}
+      .panel[data-mode]:has(>.menu-head) .vol-row label{color:var(--m-ink); font-weight:700; font-size:14.5px}
+      .panel[data-mode]:has(>.menu-head) .vol-val{color:var(--m-dim); text-align:right;
+        font-variant-numeric:tabular-nums}
+      .panel[data-mode]:has(>.menu-head) input[type="range"]{accent-color:var(--m-bronze); height:44px}
+      .panel[data-mode]:has(>.menu-head) .a11y-note{color:var(--m-dim); font-size:14.5px; padding:6px 0}
+
+      /* Ajuda: texto corrido com respiro, termo em marfim */
+      .panel[data-mode="help"]:has(>.menu-head) ul{margin:10px 0; padding-left:18px}
+      .panel[data-mode="help"]:has(>.menu-head) li{margin:0 0 16px; color:var(--m-dim); line-height:1.6}
+      .panel[data-mode="help"]:has(>.menu-head) li b{color:var(--m-ink)}
+
+      @media (prefers-reduced-motion:reduce){
+        .panel[data-mode]:has(>.menu-head){animation:none}}
+      .panel[data-mode]:has(>.menu-head) .tabs{ width:100vw; margin-left:-22px;
+        box-sizing:border-box}
+      .panel[data-mode]:has(>.menu-head) .back-btn{background:none!important; border:0!important;
+        color:var(--m-dim)!important; text-transform:none}
+      .panel[data-mode]:has(>.menu-head) .hero-summary{margin-top:26px; border-top:1px solid var(--m-line)}
+      .panel[data-mode]:has(>.menu-head) .hero-summary>div{display:flex; justify-content:space-between; gap:18px;
+        padding:13px 0; border-bottom:1px solid var(--m-line); color:var(--m-dim)}
+      .panel[data-mode]:has(>.menu-head) .hero-summary b{color:var(--m-ink); font-variant-numeric:tabular-nums; text-align:right; max-width:62%}
+      .panel[data-mode]:has(>.menu-head) .loot-item{background:none; border:0;
+        border-bottom:1px solid var(--m-line); border-radius:0; box-shadow:none;
+        padding:6px 0}
+      .panel[data-mode]:has(>.menu-head) .loot-head{width:100%; display:flex; align-items:center; gap:14px;
+        background:none; border:0; color:var(--m-ink); font:inherit; text-align:left;
+        min-height:56px; padding:8px 0; cursor:pointer}
+      .panel[data-mode]:has(>.menu-head) .loot-head canvas{flex:0 0 36px}
+      .panel[data-mode]:has(>.menu-head) .lname{font-size:16px; font-weight:800; text-transform:none}
+      .panel[data-mode]:has(>.menu-head) .lmeta{color:var(--m-dim); font-size:13.5px}
+      .panel[data-mode]:has(>.menu-head) .lst{padding:2px 0 2px 50px}
+      .panel[data-mode]:has(>.menu-head) .loot-chev{margin-left:auto; color:var(--m-faint)}
+      .panel[data-mode]:has(>.menu-head) .lactions{display:flex; flex-wrap:wrap; gap:8px; padding:10px 0 12px 50px}
+      .panel[data-mode]:has(>.menu-head) .loot-flavor,.panel[data-mode]:has(>.menu-head) .lcmp{color:var(--m-dim);
+        font-size:14px; padding:4px 0 4px 50px}
+      .panel[data-mode]:has(>.menu-head) .actions{display:flex; flex-direction:column; gap:8px; margin-top:20px}
+      .panel[data-mode]:has(>.menu-head) .best-row{display:flex; gap:14px; align-items:flex-start;
+        padding:15px 0; border-bottom:1px solid var(--m-line); background:none}
+      .panel[data-mode]:has(>.menu-head) .best-name{font-size:16px; font-weight:800; color:var(--m-ink)}
+      .panel[data-mode]:has(>.menu-head) .best-meta{color:var(--m-dim); font-size:14px}
+      .panel[data-mode]:has(>.menu-head) .prog-track{display:block; height:3px; background:rgba(237,227,204,.14);
+        border-radius:0; margin:9px 0}
+      .panel[data-mode]:has(>.menu-head) .prog-fill{display:block; height:100%; background:var(--m-bronze)}
+      .panel[data-mode]:has(>.menu-head) summary{text-transform:none}      .panel[data-mode]:has(>.menu-head) .talent-row .act-btn{margin-left:auto}.panel[data-mode]:has(>.menu-head) .menu-head{margin:0 -22px;box-shadow:0 1px 0 var(--m-line)}

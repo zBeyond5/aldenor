@@ -57,9 +57,9 @@ function lightingVM() {
   game.load('game/09-canvas-e-camera.js', 'function rectVisible', '    var SCENE_RECT');
   game.load('game/09-canvas-e-camera.js', 'function hash(x', '    /* Preferências de apresentação');
   game.load(legacyFile, null, '    /* ---------- Partículas ambientais');
+  game.load('game/06-estado-e-equipamentos.js', '    function clockNow()', '    function phase()');
   game.load(paletteFile);
   game.load(renderFile);
-  game.evaluate('clockNow = function () { return S.clockSteps; }');
   return { ...game, images, calls, canvasCount: () => canvases };
 }
 

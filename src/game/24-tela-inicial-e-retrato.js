@@ -205,7 +205,7 @@
         var btnNg = document.getElementById("btnEnd");
         if (!endCap2.confirm) {
           endCap2.confirm = true;
-          btnNg.textContent = "CONFIRMAR NOVO JOGO+";
+          btnNg.textContent = "Confirmar novo jogo+";
           return;
         }
         if (endCap2.coop) {
@@ -217,7 +217,7 @@
         var ngResCap2 = commitNgPlus();
         if (!ngResCap2.ok) {
           endCap2.confirm = false;
-          btnNg.textContent = "NOVO JOGO+ — TIER " + (ngPlusTier() + 1);
+          btnNg.textContent = "Novo jogo+ — tier " + (ngPlusTier() + 1);
           document.getElementById("endText").textContent += " " +
             (ngResCap2.error || "Não foi possível iniciar o Novo Jogo+.");
           return;
@@ -354,10 +354,10 @@
       }
     }
     function updateToastTop() {
-      var top = 132;
+      var top = 142; /* 09-hud: objetivo termina em 132 */
       if (portraitPanelOpen === "objective") {
         var detail = document.getElementById("objectiveDetail");
-        if (detail && !detail.hidden) top = 132 + detail.offsetHeight + 8;
+        if (detail && !detail.hidden) top = 144 + detail.offsetHeight;
       }
       document.documentElement.style.setProperty("--toast-top", top + "px");
     }
@@ -395,10 +395,10 @@
        antigo; quando o espaço até a caixa de Kael não comporta outro,
        a mensagem espera na fila (máx. 3) e entra ao liberar espaço. */
     function toastTopCss() {
-      var top = 132;
+      var top = 142; /* 09-hud: objetivo termina em 132 */
       if (portraitPanelOpen === "objective") {
         var detail = document.getElementById("objectiveDetail");
-        if (detail && !detail.hidden) top = 132 + detail.offsetHeight + 8;
+        if (detail && !detail.hidden) top = 144 + detail.offsetHeight;
       }
       return measurePortraitMetrics().safeT + top;
     }

@@ -1,0 +1,442 @@
+      #titleScreen { width: min(640px, calc(100% - 20px)); margin: 10px auto calc(10px + var(--safe-b)); }
+      #gameUI { position: relative; display: block; flex: 1 1 auto; min-height: 0; }
+      .stage { position: absolute; inset: 0; display: flex; }.stage .frame{border:0;outline:0;border-radius:0;box-shadow:0 0 0 2px var(--ink-line), 0 18px 48px #00000080}
+      /* HUD integrado — canto superior esquerdo, sobre o cenário */
+      .hud {
+          top: 10px; left: 10px;
+          gap: 5px;
+          
+        
+      }
+      .hud-main { flex-direction: column; align-items: stretch; gap: 4px; }
+      .hud-id { display: flex; align-items: baseline; gap: 8px; }
+      .hud .who { max-width: 150px; }
+      .hud-bars { gap: 4px; }
+      .bar label { min-width: 74px; }
+      .track { height: 11px; }
+      .gold-chip::before { content: "● "; color: var(--gold); font-size: 11px; }
+      /* Minimapa + objetivo — canto superior direito */
+      .minimap-wrap {
+        position: absolute; z-index: 20; top: 10px; right: 10px;
+         display: flex; flex-direction: column; gap: 6px;
+        transition: width .22s ease;
+      }
+      .minimap-wrap.expanded { width: min(430px, 76vw); }.minimap-head{align-items:center;gap:4px;}.minimap-region{flex:1 1 auto;min-width:0;font-family:var(--font-pixel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-btn{flex:0 0 auto;height:40px;border-radius:6px;background:linear-gradient(180deg, var(--steel-hi), var(--steel));color:var(--parch);border:2px solid var(--ink-line);font-size:17px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center}
+      .map-btn:active { transform: translateY(1px); }#minimap{display:block;aspect-ratio:3 / 2;image-rendering:auto}
+      .minimap-wrap.collapsed #minimap{ display: none; }.objective-chip{line-height:1.3}.objective-chip .obj-side{font-weight:600;color:var(--muted);margin-top:2px}
+      /* Toasts contextuais — sobrepostos, somem sozinhos */
+      .toasts {
+          top: 12px; left: 50%; 
+        width: min(460px, calc(100% - 24px));   
+        
+      }
+      @keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+      /* Painel vira camada: caixa contextual / folha de RPG */
+      .panel {
+          left: 50%; 
+         max-height: 62vh; 
+         max-height: 62dvh; overflow-y: auto;
+          
+        
+        
+      }
+      body[data-mode="explore"] .panel { bottom: calc(176px + var(--safe-b)); }
+      body[data-mode="dialog"] .panel { bottom: calc(12px + var(--safe-b)); width: min(780px, calc(100% - 20px)); }
+      body[data-mode="shop"] .panel { bottom: calc(12px + var(--safe-b)); width: min(660px, calc(100% - 20px)); max-height: 84dvh; }
+      body[data-mode="menu"] .panel, body[data-mode="journal"] .panel,
+      body[data-mode="talents"] .panel, body[data-mode="bag"] .panel,
+      body[data-mode="bestiary"] .panel, body[data-mode="achv"] .panel,
+      body[data-mode="save"] .panel, body[data-mode="help"] .panel,
+      body[data-mode="settings"] .panel {
+         bottom: calc(10px + var(--safe-b)); max-height: none;
+         z-index: 35;
+      }
+      .panel .log { max-height: 3.2em; }body[data-mode="dialog"] .panel .log{max-height:5.6em}body[data-mode="explore"] .panel .log{color:var(--parch-dim)}
+      .explore-actions { margin-top: 8px; }.intent-line{margin-top:6px;}.status-line{margin-top:4px}.battle-log{margin-top:4px;max-height:3em}
+      /* Controles nos cantos inferiores, sobre o cenário */
+      .controls {
+        position: absolute; z-index: 20; left: 10px; right: 10px;
+        bottom: calc(10px + var(--safe-b));
+        display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+        pointer-events: none;
+      }
+      .controls > * { pointer-events: auto; }
+      .side-btns { flex: 0 0 auto; align-items: flex-end; gap: 8px; }
+      .side-btns .abtn { min-width: 108px; background: linear-gradient(180deg, rgba(66,89,107,.9), rgba(54,75,91,.9)); }
+      .side-btns .abtn.main {
+        width: 80px; height: 80px; min-width: 80px; min-height: 80px; border-radius: 50%;
+        font-size: 15px; line-height: 1.2; padding: 6px;
+        background: radial-gradient(circle at 35% 30%, #E4CD9C, var(--gold) 70%);
+      }
+      #btnSound { min-height: 44px; font-size: 13px; }
+      /* Quem aparece em cada modo (camadas, nunca fluxo) */
+      body[data-mode="battle"] .controls, body[data-mode="shop"] .controls,
+      body[data-mode="dialog"] .controls, body[data-mode="end"] .controls,
+      body[data-mode="menu"] .controls, body[data-mode="journal"] .controls,
+      body[data-mode="talents"] .controls, body[data-mode="bag"] .controls,
+      body[data-mode="bestiary"] .controls, body[data-mode="achv"] .controls,
+      body[data-mode="save"] .controls, body[data-mode="help"] .controls,
+      body[data-mode="settings"] .controls { display: none; }
+      body[data-mode="battle"] .minimap-wrap, body[data-mode="end"] .minimap-wrap,
+      body[data-mode="menu"] .minimap-wrap, body[data-mode="journal"] .minimap-wrap,
+      body[data-mode="talents"] .minimap-wrap, body[data-mode="bag"] .minimap-wrap,
+      body[data-mode="bestiary"] .minimap-wrap, body[data-mode="achv"] .minimap-wrap,
+      body[data-mode="save"] .minimap-wrap, body[data-mode="help"] .minimap-wrap,
+      body[data-mode="settings"] .minimap-wrap { display: none; }
+      body[data-mode="menu"] .hud, body[data-mode="journal"] .hud,
+      body[data-mode="talents"] .hud, body[data-mode="bag"] .hud,
+      body[data-mode="bestiary"] .hud, body[data-mode="achv"] .hud,
+      body[data-mode="save"] .hud, body[data-mode="help"] .hud,
+      body[data-mode="settings"] .hud { display: none; }
+      body[data-mode="menu"] .stage, body[data-mode="journal"] .stage,
+      body[data-mode="talents"] .stage, body[data-mode="bag"] .stage,
+      body[data-mode="bestiary"] .stage, body[data-mode="achv"] .stage,
+      body[data-mode="save"] .stage, body[data-mode="help"] .stage,
+      body[data-mode="settings"] .stage { display: flex; }
+      /* Menus de RPG: abas fixas no topo da folha, grade visual */
+      .menu-head { position: sticky;  z-index: 2;    }.tabs{position:sticky;z-index:2;grid-template-columns:repeat(auto-fit, minmax(92px, 1fr));margin-bottom:6px}
+      .act-btn:hover:not(:disabled), .tab-btn:hover, .map-btn:hover { filter: brightness(1.12); }
+      .char-bars { display: flex; flex-direction: column; gap: 5px; margin: 8px 0 4px; }
+      .char-bars .bar label { min-width: 92px; }
+      details.hist { margin-top: 10px; }
+      details.hist summary { cursor: pointer; font-weight: 800; font-size: 14px; letter-spacing: .06em;
+        text-transform: uppercase; color: var(--gold); min-height: 44px; display: flex; align-items: center; }
+      /* Paisagem/desktop: caixa de exploração entre os controles */
+      @media (min-width: 760px) {
+        body[data-mode="explore"] .panel { bottom: calc(14px + var(--safe-b)); width: min(580px, calc(100% - 360px)); }
+        .toasts { width: min(460px, calc(100% - 560px)); }
+        .minimap-wrap { width: 196px; }
+        .minimap-wrap.expanded { width: min(460px, 60vw); }
+      }
+      /* Retrato estreito: toasts abaixo de HUD/minimapa */
+      @media (max-width: 759px) {
+        .toasts { top: 222px; }
+        body[data-mode="explore"] .panel { bottom: calc(192px + var(--safe-b)); }
+        .hud { padding: 7px 9px 6px; }
+        .bar label { min-width: 66px; font-size: 12px; }
+        .bar label .num { font-size: 13px; }
+        .objective-chip { font-size: 13.5px; padding: 6px 8px; }
+        .side-btns .abtn { min-width: 96px; }
+        .side-btns .abtn.main { width: 72px; height: 72px; min-width: 72px; min-height: 72px; }
+      }
+      @media (max-height: 500px) {
+        .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+        .side-btns .abtn.main { width: 64px; height: 64px; min-width: 64px; min-height: 64px; font-size: 13px; }
+        .hud { width: min(280px, 40vw); }
+        .minimap-wrap { width: 158px; }
+        .minimap-wrap.expanded { width: min(400px, 62vw); }
+        body[data-mode="battle"] .panel { max-height: 72dvh; }
+        .battle-actions .act-btn { min-height: 44px; }
+      }
+      @keyframes panel-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }.hud .phase{top:8px;right:11px}
+      .hud-id { padding-right: 54px; }.minimap-region{font-size:12px}
+      .map-btn { width: 38px; }
+      body.reduce-motion .toast-card, body.reduce-motion .panel.panel-enter { animation: none; }
+      body.reduce-motion .minimap-wrap { transition: none; }
+      body.reduce-motion .toast-card.out { transition: none; }
+      @media (prefers-reduced-motion: reduce) {
+        .toast-card { animation: none; }
+        .minimap-wrap { transition: none; }
+      }
+
+      /* ============================================================
+         Aldenor 3.1 — CORREÇÃO MOBILE RETRATO (prioridade máxima)
+         Só retrato de celular (≤759px): desktop e paisagem intactos.
+         O palco vira uma grade de zonas fixas — HUD compacto,
+         objetivo + minimapa recolhido, cenário em largura total,
+         toasts, painel e controles — e nenhuma camada cobre o
+         cenário, o Kael ou os pontos de interação. Diálogo,
+         batalha e loja são folhas abaixo do quadro, com altura
+         máxima calculada para nunca invadi-lo; menus são tela
+         cheia com rolagem interna. Alturas fixas de HUD (56px) e
+         da fileira objetivo/minimapa (48px) mantêm o quadro na
+         mesma posição em todos os modos: texto, toast ou diálogo
+         nunca deslocam nem redimensionam a viewport de gameplay.
+         ============================================================ */
+      @media (max-width: 759px) and (orientation: portrait) {
+        :root {
+          --phud: 56px;
+          --pobj: 48px;
+          /* base do quadro: respiros + HUD + objetivo + quadro 3:2
+             (sem env() dentro da variável; o inset entra no uso) */
+          --ptop: calc(6px + var(--phud) + 6px + var(--pobj) + 6px + 66.667vw + 6px);
+          --psheet-max: calc(100dvh - var(--ptop) - env(safe-area-inset-top, 0px) - 6px - var(--safe-b));
+        }
+        body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .wrap { padding: 0; }
+        #titleScreen {
+          width: calc(100% - 16px);
+          margin: calc(8px + env(safe-area-inset-top, 0px)) auto calc(8px + var(--safe-b));
+          padding: 16px 14px 14px;
+        }
+        .screen h1 { font-size: clamp(26px, 9vw, 40px); }
+        .screen .intro { font-size: 16px; }
+        .big-btn { min-height: 54px; font-size: 12.5px; }
+
+        /* Grade de zonas: cada elemento tem seu lugar, sem sobrepor */
+        .stage {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+          grid-template-areas: "hud" "obj" "frame" "toasts" "panel" "controls";
+          padding:
+            calc(6px + env(safe-area-inset-top, 0px))
+            env(safe-area-inset-right, 0px)
+            calc(6px + var(--safe-b))
+            env(safe-area-inset-left, 0px);
+          touch-action: manipulation;
+        }
+        .stage .frame {
+          grid-area: frame; position: relative; z-index: 1;
+          width: 100%; margin: 6px 0 0;
+        }
+        .stage-fx { z-index: 2; }
+
+        /* HUD compacto em faixa única no topo (altura fixa) */
+        .hud {
+          grid-area: hud; position: relative; z-index: 20;
+          top: auto; left: auto; width: auto; height: var(--phud);
+          margin: 0 8px; padding: 6px 10px; gap: 4px; justify-content: center;
+        }
+        .hud-main { flex-direction: row; align-items: center; gap: 10px; }
+        .hud-id { flex: 0 1 auto; min-width: 0; padding-right: 0; gap: 6px; }
+        .hud .who { max-width: 76px; }
+        .hud .lvl { font-size: 12.5px; white-space: nowrap; }
+        .hud-bars { flex: 1 1 auto; flex-direction: row; gap: 10px; }
+        .hud .bar { flex: 1 1 auto; gap: 5px; }
+        .hud .bar label { min-width: 0; gap: 4px; font-size: 12px; }
+        .hud .bar label .num { font-size: 12.5px; }
+        .hud .track { min-width: 20px; height: 10px; }
+        .hud-sub { gap: 7px; }
+        .hud-sub .xp-txt, .hud-sub .phase { font-size: 12.5px; }
+        .hud .phase { position: static; }
+        .gold-chip { font-size: 13px; }
+
+        /* Objetivo em uma linha + minimapa recolhido (altura fixa) */
+        .minimap-wrap, .minimap-wrap.expanded {
+          grid-area: obj; position: relative; z-index: 25;
+          top: auto; right: auto; width: auto; height: var(--pobj);
+          margin: 6px 8px 0; flex-direction: row; align-items: stretch; gap: 6px;
+          transition: none;
+        }
+        .objective-chip {
+          order: 1; flex: 1 1 auto; min-width: 0;
+          display: flex; align-items: center; gap: 6px;
+          padding: 0 10px; font-size: 14px; cursor: pointer;
+        }
+        .objective-chip::after { content: "▾"; flex: 0 0 auto; color: var(--gold); font-size: 13px; }
+        .objective-chip.obj-open {
+          align-self: start; flex-wrap: wrap; min-height: var(--pobj);
+          padding: 8px 10px; background: var(--sheet-bg);
+        }
+        .objective-chip.obj-open::after { content: "▴"; }
+        #objectiveTxt { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .objective-chip.obj-open #objectiveTxt { white-space: normal; overflow: visible; }
+        .objective-chip .obj-side { display: none; }
+        .objective-chip.obj-open .obj-side { display: block; flex-basis: 100%; margin-top: 2px; }
+        .minimap-card { order: 2; flex: 0 0 auto; position: relative; overflow: visible; }
+        .minimap-head { height: 44px; min-height: 44px; padding: 0 2px 0 8px; gap: 2px; }
+        .minimap-region { max-width: 62px; }
+        #btnMapExpand { display: none; }
+        .map-btn { width: 44px; height: 44px; }
+        /* Minimapa aberto: pequeno, no canto, sem cobrir o centro/Kael */
+        #minimap {
+          position: absolute; top: calc(100% + 6px); right: 0;
+          width: min(168px, 47vw); height: auto;
+          border: 2px solid var(--gold-soft); border-radius: 8px;
+          box-shadow: 0 10px 26px #00000080; background: #D8C69E;
+        }
+
+        /* Toasts em área própria entre o quadro e o painel (máx. 2) */
+        .toasts {
+          grid-area: toasts; position: relative; z-index: 40;
+          top: auto; left: auto; transform: none; width: auto; margin: 0 8px;
+        }
+        .toast-card { margin-top: 6px; padding: 7px 10px; font-size: 14px; }
+
+        /* Painel: exploração preenche a zona livre e rola por dentro */
+        .panel {
+          grid-area: panel; position: relative; z-index: 30;
+          left: auto; transform: none; width: auto;
+          align-self: start; max-height: 100%;
+          margin: 6px 8px 0; padding: 8px 10px;
+        }
+        .panel .actions { position: sticky; bottom: -8px; background: var(--sheet-bg); padding: 6px 0 2px; }
+        body[data-mode="explore"] .panel { bottom: auto; }
+        body[data-mode="explore"] .panel .log { font-size: 14.5px; line-height: 1.35; max-height: 2.9em; }
+        .explore-actions .act-btn { min-height: 44px; font-size: 13px; }
+
+        /* Diálogo/loja: folha abaixo do quadro, nunca sobre ele */
+        body[data-mode="dialog"] .panel,
+        body[data-mode="shop"] .panel {
+          position: absolute; z-index: 30;
+          left: calc(8px + env(safe-area-inset-left, 0px));
+          right: calc(8px + env(safe-area-inset-right, 0px));
+          bottom: calc(6px + var(--safe-b));
+          width: auto; margin: 0; max-height: var(--psheet-max);
+        }
+        body[data-mode="dialog"] .panel .log { font-size: 16px; max-height: 5.2em; }
+        .dialog-wrap { gap: 10px; }
+        .portrait-frame { width: 48px; height: 48px; }
+        .panel .speaker { margin-bottom: 4px; }
+        .dialog-actions .act-btn { min-height: 48px; }
+
+        /* Batalha: só o painel útil da luta. D-pad e botão A somem
+           (voltam sozinhos ao sair do modo battle); a arena fica
+           livre no quadro e o painel ocupa toda a zona abaixo dela,
+           sem vão no meio — inimigo/intenção/registro no topo do
+           painel e as ações fixas na parte inferior dele. */
+        body[data-mode="battle"] .controls { display: none; }
+        body[data-mode="battle"] .minimap-wrap { display: flex; visibility: hidden; pointer-events: none; }
+        body[data-mode="battle"] .panel {
+          position: relative; left: auto; right: auto; bottom: auto;
+          width: auto; margin: 6px 8px 0; max-height: 100%;
+          align-self: stretch; padding: 8px 10px;
+          display: flex; flex-direction: column;
+        }
+        body[data-mode="battle"] .status-line:empty { display: none; }
+        .enemy-line .enemy-name { font-size: 16px; }
+        .enemy-hp-num { font-size: 13.5px; }
+        .intent-line { margin-top: 5px; padding: 4px 8px; font-size: 13.5px; line-height: 1.3; }
+        .status-line { margin-top: 3px; font-size: 12.5px; line-height: 1.3; }
+        .log-toggle { min-height: 44px; padding: 2px 10px; font-size: 12px; }
+        .battle-log { margin-top: 2px; font-size: 14px; max-height: 26dvh; }
+        .battle-log.collapsed { max-height: 1.4em; }
+        .battle-actions { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: auto; padding-top: 8px; }
+        .battle-actions .act-btn {
+          min-height: 44px; font-size: 12px; line-height: 1.15;
+          padding: 3px 2px; letter-spacing: .02em;
+        }
+
+        /* Loja compacta com SAIR sempre visível (ações fixas) */
+        .shop-row { padding: 6px 0; gap: 8px; }
+        .shop-row .shop-icon { width: 32px; height: 32px; }
+        .shop-row .item-name { font-size: 15.5px; }
+        .shop-row .item-desc { font-size: 13.5px; line-height: 1.3; }
+        .shop-row .buy { min-width: 98px; min-height: 48px; font-size: 13px; }
+
+        /* Menus em tela cheia: rolagem só dentro do painel, abas 5+4 */
+        body[data-mode="menu"] .panel, body[data-mode="journal"] .panel,
+        body[data-mode="talents"] .panel, body[data-mode="bag"] .panel,
+        body[data-mode="bestiary"] .panel, body[data-mode="achv"] .panel,
+        body[data-mode="save"] .panel, body[data-mode="help"] .panel,
+        body[data-mode="settings"] .panel {
+          position: absolute; z-index: 35;
+          top: calc(6px + env(safe-area-inset-top, 0px));
+          bottom: calc(6px + var(--safe-b));
+          left: calc(8px + env(safe-area-inset-left, 0px));
+          right: calc(8px + env(safe-area-inset-right, 0px));
+          width: auto; margin: 0; max-height: none; padding: 10px 12px;
+        }
+        .menu-head { top: -10px; margin: -10px 0 0; padding: 8px 0 6px; height: 58px; }
+        .menu-head .back-btn { min-height: 44px; padding: 6px 12px; }
+        .tabs {
+          top: 48px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;
+          padding: 6px 0 8px; margin-bottom: 4px;
+        }
+        .tab-btn {
+          min-height: 46px; font-size: 12px; line-height: 1.2; padding: 4px 0;
+          letter-spacing: 0; white-space: nowrap;
+          flex-direction: column; gap: 2px;
+        }
+        .tab-btn .ico { margin-right: 0; font-size: 15px; }
+        .stat-grid { grid-template-columns: repeat(2, 1fr); }
+        .slot-cell { min-height: 84px; }
+        .menu-list .act-btn { min-height: 48px; font-size: 14px; }
+        .vol-row { gap: 8px; }
+        .vol-row label { flex-basis: 76px; font-size: 15px; }
+        .vol-row input[type="range"] { min-width: 80px; }
+        .save-code { font-size: 16px; min-height: 72px; }
+
+        /* Controles nos cantos inferiores, toque ≥44px, sem sobrepor */
+        .controls {
+          grid-area: controls; position: relative; z-index: 20;
+          left: auto; right: auto; bottom: auto; margin: 6px 8px 0;
+          align-items: flex-end;
+        }
+        .dpad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; }
+        .dpad button { min-width: 48px; min-height: 48px; }
+        .side-btns {
+          display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto;
+          gap: 8px; align-items: center; max-width: none;
+        }
+        #btnInteract {
+          grid-row: 1 / 3; width: 76px; height: 76px;
+          min-width: 76px; min-height: 76px;
+        }
+        #btnMenu { grid-column: 2; grid-row: 1; min-width: 100px; min-height: 48px; }
+        #btnSound { grid-column: 2; grid-row: 2; min-width: 100px; min-height: 44px; font-size: 12.5px; }
+
+        #endScreen {
+          z-index: 50; width: calc(100% - 16px);
+          max-height: calc(100vh - 12px - var(--safe-b)); overflow-y: auto;
+          max-height: calc(100dvh - 12px - var(--safe-b)); overflow-y: auto;
+        }
+        @keyframes panel-in-p {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: none; }
+        }
+        .panel.panel-enter { animation-name: panel-in-p; }
+      }
+      /* Retrato baixo (ex.: 360×640): controles menores, ainda ≥44px */
+      @media (max-width: 759px) and (orientation: portrait) and (max-height: 700px) {
+        .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+        .dpad button { min-width: 44px; min-height: 44px; }
+        #btnInteract { width: 68px; height: 68px; min-width: 68px; min-height: 68px; }
+        #btnMenu { min-height: 44px; }
+      }
+      /* Retrato estreito (≤359px): tudo cabe sem encostar */
+      @media (max-width: 359px) and (orientation: portrait) {
+        .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+        .dpad button { min-width: 44px; min-height: 44px; }
+        #btnInteract { width: 64px; height: 64px; min-width: 64px; min-height: 64px; font-size: 13px; }
+        #btnMenu, #btnSound { min-width: 88px; }
+        .minimap-region { display: none; }
+      }
+
+      /* ============================================================
+         Aldenor — REFINAMENTO MOBILE EM RETRATO (Codex, revisado)
+         Só retrato ≤759px: o mundo sangra até a borda física
+         (100dvh) e HUD/objetivo/minimapa/toasts/controles são
+         sobreposições compactas com safe-area na camada de UI.
+         Desktop e paisagem não são tocados por este bloco.
+         Tokens: carvão #17212B 94% (88% botões), aço #364B5B,
+         ouro #C9A66B, pergaminho #E9D9B6, texto #F6ECD6,
+         HP compacto #BC696C, MP #79A0BE, XP ouro; raio 10px,
+         transições 160ms, foco #FFE0A2 2px.
+         ============================================================ */
+      .vignette, #joystick, #btnQuick, #quickBag, #objectiveDetail,
+      .menu-ico, .map-ico, .act-verb, #hudXpPct, .obj-chev { display: none; }
+      #safeProbe {
+        position: absolute; width: 0; height: 0; visibility: hidden; pointer-events: none;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))
+          env(safe-area-inset-left, 0px);
+      }
+      @media (max-width: 759px) and (orientation: portrait) {
+        :root {
+          --safe-t: env(safe-area-inset-top, 0px);
+          --safe-r: env(safe-area-inset-right, 0px);
+          --safe-l: env(safe-area-inset-left, 0px);
+          --coal94: rgba(23,33,43,.94);
+          --coal88: rgba(23,33,43,.88);
+          --gold54: rgba(201,166,107,.54);
+          --ink-txt: #F6ECD6;
+          --hudw: min(252px, calc(100vw - 128px - var(--safe-l) - var(--safe-r)));
+          --arena-h: calc(100vw * 2 / 3);
+          --sheet-shadow: 0 3px 10px rgba(16,26,35,.44);
+        }
+        body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .wrap { padding: 0; }
+        #gameUI { position: relative; height: 100%; }
+        .stage { position: absolute; inset: 0; display: block; padding: 0; overflow: hidden; }
+        .stage .frame { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
+        .stage .frame canvas { width: 100%; height: 100%; aspect-ratio: auto; }
+        .vignette {
+          display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+          background: linear-gradient(180deg, rgba(16,26,36,.63), transparent 27%, transparent 67%, rgba(16,25,27,.77));
+        }
+        .stage-fx { z-index: 4; }
+        .stage :focus-visible { outline: 2px solid #FFE0A2; outline-offset: 2px; }
+        @keyframes portrait-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+      } /* r242: fecha media portrait; 03-retrato reabre */

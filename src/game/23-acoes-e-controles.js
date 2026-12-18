@@ -227,6 +227,13 @@
           : "Reduzir flashes DESLIGADO: o clarão breve no alvo voltou (só no sprite atingido, nunca na tela inteira).";
         renderPanel();
       }
+      else if (act === "one-hand") {
+        setOneHand(!prefOneHand);
+        S.msg = prefOneHand
+          ? "Modo uma mão LIGADO: o joystick veio para a direita, mais rumo ao centro, para o polegar alcançar sem esticar; a mochila foi para a esquerda."
+          : "Modo uma mão DESLIGADO: joystick de volta à esquerda e mochila à direita.";
+        renderPanel();
+      }
       else if (act === "desafio-preset") {
         ensureDesafioState();
         var ordemPreset = DESAFIO_PRESET_IDS;
@@ -434,6 +441,7 @@
       }
       else if (act === "save-import") {
         var codeIn = document.getElementById("saveCode").value.trim();
+        if (!codeIn) { S.msg = "Cole um código de save na caixa acima antes de importar. Seu progresso atual não foi alterado."; S.mode = "save"; renderPanelKeepCode(codeIn); return; }
         var res = decodeSave(codeIn); // valida TUDO antes de tocar no estado
         if (!res.ok) {
           S.msg = res.error + " Seu progresso atual não foi alterado.";

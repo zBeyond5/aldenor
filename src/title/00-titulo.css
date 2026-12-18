@@ -1,0 +1,359 @@
+         névoa, vaga-lumes, logo dourado e menu de 4 itens. Todo o CSS
+         do módulo vive sob #aldenorTitle; ids/classes renomeados com
+         prefixo at- onde colidiam com o jogo. */
+      #aldenorTitle {
+        position: fixed; inset: 0; z-index: 80; overflow: hidden;
+        background: #101736; color: #f3e7cb;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #aldenorTitle[hidden] { display: none !important; }
+      #aldenorTitle canvas { width: auto; height: auto; aspect-ratio: auto; }
+
+      /* Aldenor — título: amanhecer (azul profundo/ardósia + dourado/âmbar + creme).
+         Unidade de layout: --u = 1% do lado curto (1vmin). Phone-first. */
+      #aldenorTitle {
+        --u: 1vmin;
+        --gold: #e8c476; --gold-bright: #ffe9b0; --amber: #f0a848;
+        --parchment: #f3e7cb; --muted: #c9c2ae;
+        --slate-1: #2b3350; --slate-2: #1a2138; --slate-3: #10162a;
+        --panel-line: rgba(232,196,118,.5);
+        --danger: #e8a08e; --ok: #a8d8a0;
+        --bottom-safe: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        --pad-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), clamp(16px, calc(var(--u) * 5), 44px));
+        --pad-top: max(env(safe-area-inset-top, 0px), clamp(14px, calc(var(--u) * 4), 36px));
+        --pad-bottom: max(var(--bottom-safe), clamp(16px, calc(var(--u) * 5), 40px));
+        --ease-out: cubic-bezier(.16,1,.3,1);
+      }
+
+      #aldenorTitle * { box-sizing: border-box; }
+
+      #aldenorTitle { height: 100%; }
+
+      #aldenorTitle {
+        margin: 0; overflow: hidden;  color: var(--parchment);
+        
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      #aldenorTitle button, #aldenorTitle input, #aldenorTitle textarea { font: inherit; }
+
+      #aldenorTitle button { cursor: pointer; }
+
+      #aldenorTitle :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+
+      #aldenorTitle #atScene {
+        position: fixed; inset: 0; width: 100%; height: 100dvh;
+        image-rendering: pixelated;
+        animation: sceneIn 2.2s var(--ease-out) both;
+      }
+
+      @keyframes sceneIn { from { opacity: .35; } to { opacity: 1; } }
+
+      /* Véus direcionados: vinheta radial + gradiente inferior + brilho atrás do logo */
+      #aldenorTitle .at-vignette {
+        position: fixed; inset: 0; pointer-events: none;
+        
+      }
+
+      #aldenorTitle .at-stage {
+        position: fixed; inset: 0; height: 100dvh;
+        display: flex; flex-direction: column; align-items: center;
+        padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
+        transition: opacity .45s ease, transform .45s ease;
+      }#aldenorTitle[data-panel] .at-stage{pointer-events:none}
+
+      /* Logo #1 na hierarquia; castelo #2, descentralizado no terço direito */
+      #aldenorTitle .logo-wrap {
+        position: relative; 
+        text-align: center; pointer-events: none;
+        
+      }
+
+      #aldenorTitle .logo-wrap::before {
+        content: ""; position: absolute; left: 50%; top: 52%;
+        width: 150%; height: 240%; transform: translate(-50%, -50%);
+        background: radial-gradient(50% 50% at 50% 50%, rgba(3,5,12,.52), rgba(3,5,12,0) 70%);
+        z-index: -1;
+      }#aldenorTitle h1.logo{margin:0;font-family:Cinzel, "Times New Roman", serif;line-height:1;position:relative}
+
+      #aldenorTitle h1.logo span { position: relative; z-index: 1; }
+
+      @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+        #aldenorTitle h1.logo span {
+          background: linear-gradient(180deg, #fff6d8 0%, #ffe9b0 32%, #e8c476 54%, #a67c3a 74%, #f4d98c 100%);
+          -webkit-background-clip: text; background-clip: text;
+          -webkit-text-fill-color: transparent; color: transparent;
+        }
+
+      }
+
+      #aldenorTitle h1.logo::before {
+        /* sombra dura + contorno: cópia escura atrás do degradê dourado */
+        content: attr(data-text); position: absolute; left: 0; right: 0; top: 0; z-index: 0;
+        text-align: center;
+        color: #241806; -webkit-text-fill-color: #241806;
+        transform: translateY(3px);
+        text-shadow: 2px 0 0 #241806, -2px 0 0 #241806, 0 -2px 0 #241806;
+      }#aldenorTitle .sword-divider{display:flex;align-items:center;justify-content:center}#aldenorTitle .sword-divider .rule{height:1px;}
+
+      #aldenorTitle .sword-divider .rule:last-child { background: linear-gradient(90deg, var(--gold), transparent); }
+
+      @keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+      /* Menu: um painel de ardósia chanfrado nos ~28% inferiores, sobre o véu */
+      #aldenorTitle nav.menu {
+        position: relative; margin-top: auto;
+        
+        
+        
+        
+        
+        
+        display: flex; flex-direction: column; 
+        
+      }
+
+      #aldenorTitle nav.menu::before {
+        content: ""; position: absolute; inset: 5px; pointer-events: none;
+        border: 1px solid rgba(232,196,118,.34);
+        clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 100%, 0 10px);
+      }#aldenorTitle .menu-cursor{position:absolute;top:0;z-index:2;line-height:1;transform:translateY(-50%);pointer-events:none}#aldenorTitle .menu-btn{position:relative;background:transparent;border:0;white-space:nowrap;}
+
+      #aldenorTitle .menu-btn:hover, #aldenorTitle .menu-btn:focus-visible, #aldenorTitle .menu-btn.at-active {
+        color: var(--amber);
+        background: linear-gradient(90deg, transparent, rgba(240,168,72,.13) 22%, rgba(240,168,72,.13) 78%, transparent);
+      }#aldenorTitle .menu-btn:disabled{cursor:not-allowed}#aldenorTitle .menu-btn small{opacity:.85}#aldenorTitle .at-build{text-align:center;margin:10px 0 0}
+
+      #aldenorTitle .menu-btn.pending, #aldenorTitle .at-act-btn.pending { opacity: .65; pointer-events: none; }
+
+      #aldenorTitle .atBackdrop { position: fixed; inset: 0;  opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+
+      #aldenorTitle[data-panel] .atBackdrop { opacity: 1; pointer-events: auto; }#aldenorTitle .sheet{position:fixed;overflow-y:auto;overscroll-behavior:contain;pointer-events:none;background:linear-gradient(180deg, rgba(232,196,118,.08), transparent 110px),
+          linear-gradient(180deg, rgba(43,51,80,.96) 0 30%, rgba(26,33,56,.97) 30% 66%, rgba(16,22,42,.98) 66% 100%);}#aldenorTitle .sheet.open{opacity:1;pointer-events:auto}
+
+      #aldenorTitle .sheet::before, #aldenorTitle .sheet::after {
+        content: "◆"; position: absolute; color: var(--gold); font-size: 12px;
+        text-shadow: 0 0 10px rgba(255,210,120,.8);
+      }
+
+      #aldenorTitle .sheet::before { top: 8px; left: 10px; }
+ #aldenorTitle .sheet::after { bottom: 8px; right: 10px; }
+
+      #aldenorTitle .sheet h2 {
+        margin: 0; text-align: center; font-family: Cinzel, serif; font-weight: 700;
+        font-size: clamp(20px, calc(var(--u) * 5.6), 27px); letter-spacing: .24em; text-indent: .24em;
+        text-transform: uppercase; color: var(--gold-bright); text-shadow: 0 2px 0 rgba(0,0,0,.7);
+      }
+
+      #aldenorTitle .sheet .sheet-rule { height: 1px; margin: 14px auto 20px; width: 72%; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+
+      #aldenorTitle .sheet .center { text-align: center; }
+
+      #aldenorTitle .btn-row { display: flex;   flex-wrap: wrap; }
+
+      #aldenorTitle .btn-row > * { flex: 1 1 150px; }
+
+      #aldenorTitle .at-act-btn {
+        min-height: 52px; padding: 13px 18px;
+        font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 19px;
+        letter-spacing: .16em; text-indent: .16em; text-transform: uppercase; color: #fff6d8; white-space: nowrap;
+        text-shadow: 0 2px 0 rgba(0,0,0,.6);
+        background: linear-gradient(180deg, #966f2c 0 46%, #6d4f1e 46% 100%);
+        border: 1px solid var(--gold);
+        clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 100%, 0 10px);
+        box-shadow: inset 0 1px 0 rgba(255,240,200,.55), inset 0 -1px 0 rgba(0,0,0,.55);
+        transition: filter .16s ease, transform .12s ease, opacity .16s ease;
+      }
+
+      #aldenorTitle .at-act-btn:hover:not(:disabled), #aldenorTitle .at-act-btn:focus-visible:not(:disabled) { filter: brightness(1.18); }
+
+      #aldenorTitle .at-act-btn:active:not(:disabled) { transform: scale(.96); }#aldenorTitle .at-act-btn:disabled{opacity:1;cursor:not-allowed} /* leva176 */
+
+      #aldenorTitle .at-act-btn.ghost {
+        background: linear-gradient(180deg, rgba(43,51,80,.95) 0 46%, rgba(22,29,50,.96) 46% 100%);
+        border-color: rgba(232,196,118,.45); color: var(--parchment);
+      }
+
+      #aldenorTitle .save-card { display: flex;  align-items: center; }#aldenorTitle .save-card canvas{image-rendering:pixelated;flex:0 0 auto;}#aldenorTitle .save-grid{display:grid;grid-template-columns:auto 1fr;margin:0}#aldenorTitle .save-grid dt{align-self:center}#aldenorTitle .save-grid dd{margin:0}#aldenorTitle .empty-sigil{text-align:center;font-size:36px;margin:6px 0 2px}
+      #aldenorTitle .empty-sigil .ico { margin-right: 0; }
+
+      #aldenorTitle .hero-stage {
+        flex: 0 0 148px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+        background: radial-gradient(90% 60% at 50% 88%, rgba(255,190,90,.2), transparent 70%),
+          linear-gradient(180deg, rgba(38,48,84,.55), rgba(10,13,24,.35));
+        border: 1px solid rgba(232,196,118,.35); padding: 12px 8px 10px;
+      }
+
+      #aldenorTitle .hero-stage canvas { width: 120px; height: 160px; image-rendering: pixelated; }
+
+      #aldenorTitle .hero-form { flex: 1 1 auto; min-width: 0; }#aldenorTitle .field-label{display:block;}#aldenorTitle .name-input{width:100%;padding:12px 16px;background:rgba(6,8,16,.72);color:#fff6d8;border:1px solid rgba(232,196,118,.5);font-family:Cinzel, serif}
+
+      #aldenorTitle .name-input:focus { outline: 2px solid var(--gold-bright); outline-offset: 2px; }#aldenorTitle .at-diff-group{display:grid;grid-template-columns:repeat(3, 1fr);margin-top:4px;position:relative}
+
+      #aldenorTitle .at-diff-group input { position: absolute; opacity: 0; pointer-events: none; }#aldenorTitle .at-diff-group label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;text-align:center;transition:background-color .16s ease, color .16s ease, transform .12s ease}#aldenorTitle .at-diff-group label small{font-family:"Cormorant Garamond", Georgia, serif;font-weight:500;letter-spacing:0;text-transform:none}
+
+      #aldenorTitle .at-diff-group label:active { transform: scale(.96); }
+
+      #aldenorTitle .at-diff-group input:focus-visible + label { outline: 2px solid var(--gold-bright); outline-offset: 2px; }#aldenorTitle .diff-desc{margin:12px 0 0}#aldenorTitle .fine-note{margin:10px 0 0;opacity:.88}#aldenorTitle .code-input{width:100%;resize:vertical;color:var(--parchment);border:1px solid rgba(232,196,118,.5);font-family:ui-monospace, "SF Mono", Menlo, monospace;font-size:13px;line-height:1.5;word-break:break-all}
+
+      #aldenorTitle .code-input:focus { outline: 2px solid var(--gold-bright); outline-offset: 2px; }#aldenorTitle .load-status{min-height:28px;margin:12px 0 0}
+
+      #aldenorTitle .file-btn {
+        position: relative; display: flex; align-items: center; justify-content: center;
+        min-height: 52px; padding: 13px 18px; cursor: pointer; text-align: center;
+        font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 19px;
+        letter-spacing: .16em; text-indent: .16em; text-transform: uppercase; white-space: nowrap;
+        background: linear-gradient(180deg, rgba(43,51,80,.95) 0 46%, rgba(22,29,50,.96) 46% 100%);
+        border: 1px solid rgba(232,196,118,.45); color: var(--parchment);
+        clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 100%, 0 10px);
+        transition: filter .16s ease, transform .12s ease;
+      }
+
+      #aldenorTitle .file-btn:hover { filter: brightness(1.16); }
+
+      #aldenorTitle .file-btn:active { transform: scale(.96); }
+
+      #aldenorTitle .file-btn input { position: absolute; opacity: 0; pointer-events: none; }
+
+      #aldenorTitle .file-btn:focus-within { outline: 2px solid var(--gold-bright); outline-offset: 3px; }#aldenorTitle .setting-row{display:flex;align-items:center;justify-content:space-between;}
+
+      #aldenorTitle .setting-row:last-of-type { border-bottom: none; }#aldenorTitle .setting-row .s-desc{margin-top:3px}#aldenorTitle .setting-row input[type="range"]{min-height:44px}#aldenorTitle .toggle{position:relative;flex:0 0 auto;transition:background-color .18s ease, transform .12s ease}#aldenorTitle .toggle::after{position:absolute;color:var(--muted);font-size:15px;}
+
+      #aldenorTitle .toggle:active { transform: scale(.96); }#aldenorTitle .toggle[aria-checked="true"]::after{color:#fff6d8}
+
+      #aldenorTitle .fade-veil { position: fixed; inset: 0; background: #04060e; opacity: 0; pointer-events: none; transition: opacity .9s ease; z-index: 40; }
+
+      #aldenorTitle .fade-veil.on { opacity: 1; pointer-events: auto; }
+
+      #aldenorTitle .chapter {
+        position: fixed; inset: 0; z-index: 41;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 24px; opacity: 0; pointer-events: none; visibility: hidden;
+        transition: opacity 1s ease .15s, visibility 0s linear 1.2s;
+      }
+
+      #aldenorTitle .chapter.on { opacity: 1; pointer-events: auto; visibility: visible; transition: opacity 1s ease .15s; }
+
+      #aldenorTitle .chapter[hidden] { display: none; }#aldenorTitle .chapter .ch-eyebrow{font-family:Cinzel, serif;letter-spacing:.5em;text-indent:.5em;font-size:12px}#aldenorTitle .chapter h2{margin:14px 0 0;font-family:Cinzel, serif;font-weight:900;font-size:clamp(34px, calc(var(--u) * 10), 64px);letter-spacing:.08em}
+
+      #aldenorTitle .chapter p { font-style: italic; font-size: clamp(19px, calc(var(--u) * 4.6), 24px); color: var(--muted); margin: 16px 0 0; max-width: 34ch; line-height: 1.45; }
+
+      #aldenorTitle .chapter .at-act-btn { margin-top: 38px; min-width: 240px; }
+
+      /* Retrato estreito: logo menor, menu em largura útil, painéis empilhados */
+      @media (max-width: 560px) {
+        #aldenorTitle .logo-wrap { margin-top: clamp(6px, 6dvh, 52px); }
+
+        #aldenorTitle h1.logo { font-size: clamp(44px, calc(var(--u) * 14.6), 64px); }
+
+        #aldenorTitle .at-subtitle { font-size: clamp(15px, calc(var(--u) * 4.3), 19px); letter-spacing: .26em; text-indent: .26em; }
+
+        #aldenorTitle nav.menu { width: 100%; }
+
+        #aldenorTitle .menu-btn { min-height: 52px; }
+
+        #aldenorTitle .sheet { padding: 22px 18px 20px; }
+
+        #aldenorTitle .hero-stage { flex: none; width: 100%; flex-direction: row; justify-content: center; gap: 14px; padding: 8px 12px; }
+
+        #aldenorTitle .hero-stage canvas { width: 84px; height: 112px; }
+
+        #aldenorTitle .hero-stage .hero-title { text-align: left; }
+
+        #aldenorTitle .hero-form { width: 100%; }
+
+        #aldenorTitle .save-card { flex-direction: column; text-align: center; }
+
+        #aldenorTitle .save-grid { text-align: left; }
+
+      }
+
+      /* Paisagem baixa: encolhe o logo antes de apertar o menu */
+      @media (max-height: 560px) {
+        #aldenorTitle .logo-wrap { margin-top: 0; }
+
+        #aldenorTitle h1.logo { font-size: clamp(38px, calc(var(--u) * 12), 58px); }
+
+        #aldenorTitle .at-subtitle { font-size: 15px; margin-top: 6px; }
+
+        #aldenorTitle .sword-divider { margin-top: 6px; }
+
+        #aldenorTitle nav.menu { padding: 8px 12px; }
+
+        #aldenorTitle .menu-btn { min-height: 48px; padding-top: 8px; padding-bottom: 8px; font-size: 18px; }
+
+      }
+
+      /* Criação de personagem: aparência só visual, linhas com
+         cicladore ◀ ▶ e amostras de cor (alvos ≥44px). */
+      #aldenorTitle #atSheet-new { width: min(640px, calc(100vw - 28px)); }
+      #aldenorTitle .creator-grid {  grid-template-columns: 164px minmax(0, 1fr); gap: 6px 20px; align-items: start; }
+      #aldenorTitle .creator-appearance { grid-column: 1 / -1; margin-top: 12px; }#aldenorTitle #atMiniCanvas{image-rendering:pixelated;}
+      #aldenorTitle .mini-label { font-size: 14px; color: var(--muted); margin-top: 4px; text-align: center; }
+      #aldenorTitle .creator-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      #aldenorTitle .creator-tools { display: flex; gap: 8px; flex-wrap: wrap; }#aldenorTitle .tool-btn{cursor:pointer;}
+      #aldenorTitle .tool-btn:hover, #aldenorTitle .tool-btn:focus-visible { filter: brightness(1.2); outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+      #aldenorTitle .tool-btn:active { transform: scale(.96); }#aldenorTitle .app-row{display:flex;align-items:center;gap:12px;}
+      #aldenorTitle .app-row:last-child { border-bottom: none; }#aldenorTitle .app-label{flex:0 0 124px}
+      #aldenorTitle .app-cycle { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }#aldenorTitle .cyc-btn{flex:0 0 auto;cursor:pointer;}
+      #aldenorTitle .cyc-btn:hover, #aldenorTitle .cyc-btn:focus-visible { filter: brightness(1.25); outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+      #aldenorTitle .cyc-btn:active { transform: scale(.94); }#aldenorTitle .cyc-val{flex:1;text-align:center;color:var(--parchment)}
+      #aldenorTitle .app-swatches { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }#aldenorTitle .swatch{padding:0;cursor:pointer;}
+      #aldenorTitle .swatch:hover, #aldenorTitle .swatch:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+      #aldenorTitle .look-summary { text-align: center; font-style: italic; margin: 12px 0 0; }
+      #aldenorTitle .creator-note { text-align: center; }
+      @media (max-width: 560px) {
+        #aldenorTitle .creator-grid { display: block; }
+        #aldenorTitle #atSheet-new .hero-stage {
+          position: sticky; top: -22px; z-index: 3; flex-direction: row; justify-content: center; gap: 12px;
+          padding: 8px 10px; background: linear-gradient(180deg, rgba(38,48,84,.97), rgba(16,22,42,.97));
+        }
+        #aldenorTitle #atSheet-new .hero-stage canvas#atKaelCanvas { width: 66px; height: 88px; }
+        #aldenorTitle #atMiniCanvas { width: 108px; height: 36px; margin-top: 0; }
+        #aldenorTitle #atSheet-new .mini-label, #aldenorTitle #atSheet-new .hero-title { display: none; }
+        #aldenorTitle .hero-form { margin-top: 14px; }
+        #aldenorTitle .app-label { flex-basis: 102px; }
+        #aldenorTitle .cyc-val { font-size: 18px; }
+        #aldenorTitle #atSheet-new .creator-actions {
+          bottom: -20px; margin: 16px -18px -20px;
+          padding: 12px 18px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+        #aldenorTitle #atSheet-new .creator-actions > * {
+          flex: 1 1 0; min-height: 52px; padding: 10px 6px;
+          font-size: 15px; letter-spacing: .08em; text-indent: .08em; white-space: normal;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #aldenorTitle #atScene, #aldenorTitle .logo-wrap, #aldenorTitle nav.menu { animation: none !important; }
+
+        #aldenorTitle .at-stage, #aldenorTitle .sheet, #aldenorTitle .atBackdrop, #aldenorTitle .fade-veil, #aldenorTitle .chapter, #aldenorTitle .menu-cursor { transition-duration: .15s; }
+
+      }
+
+    
+    
+      /* ============================================================
+         ALDENOR 3.5 — Renascimento Visual (Etapa 2D, fatia 1)
+         Uma identidade só: o ouro e a Cinzel da tela inicial entram
+         no jogo. Princípios: color script (Sea of Stars) — ouro é
+         acento raro, nunca fundo de tudo; hierarquia de batalha
+         (Chained Echoes) — cena > intenção > ação primária >
+         secundárias; moldura fina + sombra interna em vez de
+         bordas grossas de protótipo. Só apresentação: nenhum
+         seletor, regra ou save muda.
+         ============================================================ */
+      :root {
+        --gold: #E8C476;            /* o mesmo ouro do título */
+        --gold-hi: #FFE9B0;
+        --gold-soft: rgba(232,196,118,.55);
+        --font-display: Cinzel, "Times New Roman", serif;
+        --frame: 1px solid var(--gold-soft);
+        --frame-shadow: 0 10px 28px #00000066, inset 0 0 0 1px #00000088, inset 0 1px 0 rgba(255,233,176,.14);
+      }
+      /* Superfícies e molduras unificadas */
+      .hud, .panel, .objective-chip, .minimap-card {
+        border: var(--frame); border-radius: 10px; box-shadow: var(--frame-shadow);
+      }
+      .act-btn, .abtn, .tab-btn { border-radius: 8px; }

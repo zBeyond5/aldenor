@@ -18,12 +18,12 @@ test("jitter: chegadas comprimidas consomem orçamento, sem rejeição; média l
   const s = duo();
   // 5 passos chegando quase juntos (jitter comprimiu os intervalos)
   for (let i = 1; i <= 5; i++)
-    assert.equal(cmd(s, "a", "explore.move", { dx: 0, dy: -1, seq: i }, 10000 + i * 10).ok, true, "passo " + i);
+    assert.equal(cmd(s, "a", "explore.move", { dx: 1, dy: 0, seq: i }, 10000 + i * 10).ok, true, "passo " + i);
   // 6º imediato: orçamento esgotado
-  const r = cmd(s, "a", "explore.move", { dx: 0, dy: -1, seq: 6 }, 10060);
+  const r = cmd(s, "a", "explore.move", { dx: 1, dy: 0, seq: 6 }, 10060);
   assert.equal(r.ok, false); assert.match(r.error, /orçamento/);
   // após recarga canônica, o mesmo seq entra (retry sem snap-back)
-  assert.equal(cmd(s, "a", "explore.move", { dx: 0, dy: -1, seq: 6 }, 10210).ok, true);
+  assert.equal(cmd(s, "a", "explore.move", { dx: 1, dy: 0, seq: 6 }, 10210).ok, true);
 });
 
 test("aceite remoto: A propõe junto ao NPC, B aceita do outro lado do mapa", () => {

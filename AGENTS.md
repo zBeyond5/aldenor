@@ -36,21 +36,43 @@ https://aldenor-staging.pages.dev — é canal de teste, não release.
 
 1. Ler `docs/handoff/ESTADO-ATUAL.md` e `docs/handoff/BACKLOG.md`
    antes de escolher trabalho. Não repetir investigação já registrada.
-2. Fundamentar com evidência (reprodução, medição, captura em escala
+2. Interface: seguir `docs/handoff/DESIGN.md` (materiais, tokens, peso, estados, captura 390×844). Valor solto no CSS é defeito.
+3. Fundamentar com evidência (reprodução, medição, captura em escala
    de celular, simulação ou arquivo:linha). Sem evidência, sem mudança.
-3. Branch própria por tarefa; PR para `aldenor-multiplayer`. Commits
+4. Branch própria por tarefa; PR para `aldenor-multiplayer`. Commits
    locais granulares; um push agrupado por entrega fechada.
-4. Fatia jogável e completa: meia fatia não vai ao staging.
-5. Portões antes de publicar: `npm test`, `npm run typecheck:core`,
+5. Fatia jogável e completa: meia fatia não vai ao staging.
+6. Portões antes de publicar: `npm test`, `npm run typecheck:core`,
    `npm run typecheck:server`, `npm run test:smoke` e, se tocar
    catálogo/coop, `node server/gen-world-data.mjs --check` + contrato.
-6. Arte e UI: verificar com zoom/folha de contato e captura 390×844
+7. Arte e UI: verificar com zoom/folha de contato e captura 390×844
    no estado real de uso antes de pedir o olho dele. Animação prova
    membros articulando na batalha real, não balanço de corpo inteiro.
-7. Publicar só no staging e verificar o link exato (hash normalizado,
+8. Publicar só no staging e verificar o link exato (hash normalizado,
    bloco de build, `/health`). Ver `docs/handoff/FERRAMENTAS.md`.
-8. Relatório honesto: PASS/PARTIAL/FAIL, o que foi provado, o que
+9. Relatório honesto: PASS/PARTIAL/FAIL, o que foi provado, o que
    ficou fora e por quê. Falha declarada vale mais que sucesso maquiado.
+
+
+## Skills — quando usar cada uma
+
+Playbook, não autorização; em conflito, este arquivo manda.
+Índice completo: `docs/handoff/SKILLS.md`.
+
+| Skill | Usar quando |
+|---|---|
+| `aldenor_rodadas` | Toda rodada de trabalho no Aldenor: alvo, ferramentas do repo, armadilhas medidas |
+| `gamedev` | Fatia jogável, gameplay, gamefeel, playtest antes de declarar pronto |
+| `canvas_pixel_sprite_craft` | Sprite, ícone, tile ou VFX por código no Canvas; identidade 16×16 |
+| `pixelfx` | Referência de look para VFX pixel; efeito final reimplementado por código |
+| `pixel_art_studio` | Bancada de protótipo de forma/paleta; export nunca vira asset |
+| `cooperative_multiplayer_playability` | Coop: latência, sincronização, reconexão, playtest em aparelhos |
+| `quality_engineering` | Portões, regressão e critério de pronto proporcionais ao risco |
+| `independent_validation` | Segunda passada independente em conclusão de alto impacto |
+| `autonomous_workflows` | Trabalho longo autônomo: checkpoint, aceite, verificação |
+| `autonomous_improvement_missions` | Missões recorrentes em fatias com backlog e evidência |
+| `context_engineering` | Contexto longo, multiagente, checkpoint e recuperação pós-compactação |
+| `github_pages_publishing` | Publicar GitHub/Pages sem divergência; no Aldenor, produção só com o Christyan |
 
 ## Atualização automática do Notion (obrigatória)
 
@@ -75,6 +97,7 @@ ESTADO-ATUAL e declarar no relatório; nunca fingir que atualizou.
 | Estado vivo e pendências | `docs/handoff/ESTADO-ATUAL.md` |
 | Fila priorizada | `docs/handoff/BACKLOG.md` |
 | Skills do projeto | `docs/handoff/SKILLS.md` + `docs/handoff/skills/` |
+| Sistema de interface | `docs/handoff/DESIGN.md` — regra obrigatória de toda tela nova/alterada |
 | Referências e método visual | `docs/handoff/REFERENCIAS.md` |
 | Comandos, deploy e push | `docs/handoff/FERRAMENTAS.md` |
 | Recuperação de incidentes | `docs/handoff/RECUPERACAO.md` |

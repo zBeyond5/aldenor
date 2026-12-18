@@ -572,7 +572,7 @@
           : retorno
           ? "Malachar caiu de novo, Kael. Seu caminho continua o mesmo — a estrada do Capítulo II se abre outra vez."
           : "Malachar caiu, Kael. Pedraverde celebra. Antes de seguir viagem, escolha o caminho que quer trilhar.";
-        acts = '<button class="act-btn gold" data-act="cont" type="button">CONTINUAR ▸</button>';
+        acts = '<button class="act-btn gold" data-act="cont" type="button">Continuar ▸</button>';
       } else if (cer.step === "lista") {
         text = troca ? "Qual caminho você quer seguir?" : "Qual caminho você quer conhecer?";
         extra = '<div class="actions dialog-actions">' + CLASSES.map(function (c) {
@@ -583,7 +583,7 @@
             '<span class="cer-l2">' + ci.line2 + '</span></button>';
         }).join("") + '</div>';
         acts = '<button class="act-btn alt" data-act="cer-close" type="button">' +
-          (troca ? "MANTER MEU CAMINHO" : "AGORA NÃO") + '</button>';
+          (troca ? "Manter meu caminho" : "Agora não") + '</button>';
       } else if (cer.step === "previa" && info) {
         text = troca ? "Veja como será seu novo treino." : "Veja como será seu treino.";
         var scale = classPreviewScale(cer.classId);
@@ -627,7 +627,7 @@
             ? '<br>Arma equipada: ' + cer.equippedName + '.'
             : '<br>Nenhuma arma permitida equipada — veja a mochila no MENU.') +
           '</div></div>';
-        acts = '<button class="act-btn gold" data-act="cont" type="button">CONTINUAR ▸</button>';
+        acts = '<button class="act-btn gold" data-act="cont" type="button">Continuar ▸</button>';
       }
       panel.innerHTML =
         '<div class="dialog-wrap"><div class="portrait-frame">' +

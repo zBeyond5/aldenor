@@ -11,6 +11,10 @@ const template = readFileSync(join(src, 'index.template.html'), 'utf8');
    declarada, não alfabética implícita. Arquivo fora do manifesto
    ou manifesto apontando para arquivo ausente quebra o build. */
 const manifest = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8'));
+/* CSS modular: src/styles/ + src/title/, ordem declarada no manifesto;
+   concatenação exata preserva a cascata histórica. */
+const cssBundle = () => manifest.css.map((f) => readFileSync(join(src, f), 'utf8')).join('');
+const titleBundle = () => manifest.title.map((f) => readFileSync(join(src, f), 'utf8')).join('');
 const onDisk = readdirSync(game).filter((f) => f.endsWith('.js')).sort();
 const listed = [...manifest.game].sort();
 if (JSON.stringify(onDisk) !== JSON.stringify(listed)) {
@@ -54,9 +58,9 @@ const coopConfig = { environment: coopEnv, endpoint: coopEndpoint,
    config, fora do hash de propósito. */
 const buildId = createHash('sha256')
   .update(template)
-  .update(readFileSync(join(src, 'styles.css'), 'utf8'))
+  .update(cssBundle())
   .update(readFileSync(join(src, 'appearance.js'), 'utf8'))
-  .update(readFileSync(join(src, 'title.js'), 'utf8'))
+  .update(titleBundle())
   .update(readFileSync(join(src, 'manifest.json'), 'utf8'))
   .update(readFileSync(join(src, 'pwa', 'icon-192.png')))
   .update(readFileSync(join(src, 'pwa', 'icon-512.png')))
@@ -66,9 +70,9 @@ const buildId = createHash('sha256')
 coopConfig.buildId = buildId;
 const parts = {
   CONFIG_JS: 'window.__ALDENOR_BUILD__ = ' + JSON.stringify(coopConfig) + ';',
-  CSS: readFileSync(join(src, 'styles.css'), 'utf8'),
+  CSS: cssBundle(),
   APPEARANCE_JS: readFileSync(join(src, 'appearance.js'), 'utf8'),
-  TITLE_JS: readFileSync(join(src, 'title.js'), 'utf8'),
+  TITLE_JS: titleBundle(),
   GAME_JS: coreBundle() + manifest.game.map((file) => readFileSync(join(game, file), 'utf8')).join(''),
 };
 

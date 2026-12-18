@@ -1,8 +1,9 @@
 // Densidade visual (r96): cores/dominante do canvas na posição dada.
 // Uso: node tools/densidade.mjs <mapId> <x> <y> <out.png> (build antes)
 import {chromium} from 'playwright-core';
-const map=process.argv[2],x=+process.argv[3],y=+process.argv[4],out=process.argv[5];
-const b=await chromium.launch();const page=await b.newPage({viewport:{width:390,height:844}});
+const map=process.argv[2]||'vila',x=+(process.argv[3]??10),y=+(process.argv[4]??10),out=process.argv[5]||'/tmp/densidade.png';
+if(!Number.isFinite(x)||!Number.isFinite(y)){console.error('uso: node tools/densidade.mjs <mapId> <x> <y> <out.png>');process.exit(2);}
+const b=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--no-sandbox']}:{});const page=await b.newPage({viewport:{width:390,height:844}});
 const errs=[];page.on('pageerror',e=>errs.push(e.message));
 await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
 await page.goto(new URL('../dist/index.html',import.meta.url).href);

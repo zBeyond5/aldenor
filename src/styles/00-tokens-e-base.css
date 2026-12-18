@@ -1,0 +1,118 @@
+
+      /* ============================================================
+         Aldenor 3.1 — Fase 2: vertical slice de UI + arte (Pedraverde)
+         Tokens centralizados (§14): carvão/azul #17212B, painel aço
+         #364B5B, borda dourada gasta #C9A66B, texto pergaminho
+         #E9D9B6, HP vermelho #8D4145, cura verde #557653.
+         Derivados só para legibilidade (contraste medido):
+         pergaminho sobre aço 6,51:1 · pergaminho sobre painel
+         escuro 9,3:1 · ouro sobre carvão 7,1:1 (ouro NUNCA é texto
+         sobre aço: 3,95:1) · carvão sobre ouro 7,1:1.
+         Tipografia: pixel só em títulos/rótulos curtos; Alegreya
+         Sans (acentos pt-BR) em descrições, valores e botões.
+         ============================================================ */
+      :root {
+        color-scheme: dark;
+        --bg: #17212B;
+        --bg-deep: #101820;
+        --panel: #24333F;        /* aço escuro derivado: fundo dos painéis */
+        --panel-2: #1E2C38;      /* fundo de cartões dentro do painel */
+        --steel: #364B5B;        /* painel aço §14: botões e cartões */
+        --steel-hi: #42596B;
+        --steel-lo: #2A3B47;
+        --gold: #C9A66B;         /* borda dourada gasta §14 */
+        --gold-dark: #7A5C22;
+        --parch: #E9D9B6;        /* texto pergaminho §14 */
+        --parch-dim: #D8C69E;
+        --muted: #A9BCC7;        /* texto secundário sobre painel escuro */
+        --hp: #8D4145;           /* HP vermelho §14 */
+        --hp-hi: #B0555A;
+        --heal: #557653;         /* cura verde §14 */
+        --heal-hi: #93A478;
+        --mp: #69547C;
+        --mp-hi: #9B84B5;
+        --danger: #E09AA0;       /* texto de alerta sobre painel escuro */
+        --line-soft: #3E5468;
+        --ink-line: #0C1218;
+        --radius: 6px;
+        --font-pixel: "Press Start 2P", monospace;
+        --font-body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; padding: 0; height: 100%; }
+      html { overflow: hidden; }body{height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;background:radial-gradient(120% 90% at 50% 0%, #1E2C38 0%, var(--bg) 55%, var(--bg-deep) 100%);line-height:1.4}
+      button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+      /* Medidor de desempenho (Ajustes): só apresentação, nunca lê nem
+         altera regra alguma; desligado por padrão. */
+      #perfHud {
+        position: fixed; z-index: 120; pointer-events: none;
+        right: calc(8px + env(safe-area-inset-right, 0px));
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        background: rgba(12,18,24,.88); color: #E9D9B6;
+        border: 1px solid #C9A66B; border-radius: 6px;
+        font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+        max-width: calc(100vw - 16px); overflow: hidden;
+        padding: 6px 9px; white-space: pre; text-align: left;
+      }.wrap{height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden}
+
+      /* ---------- Botões ---------- */
+      .act-btn {
+           text-transform: uppercase;
+        line-height: 1.25; text-align: center;
+        
+        color: var(--parch); border: 2px solid var(--ink-line); 
+        
+         
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      }.act-btn:active:not(:disabled){box-shadow:0 1px 0 var(--ink-line)}.act-btn.gold{color:var(--bg);border-color:var(--gold-dark)}
+      .act-btn.gold:active:not(:disabled) { box-shadow: 0 1px 0 var(--gold-dark); }.act-btn:disabled{border-color:#141E27;box-shadow:none;transform:none}
+      .big-btn {
+        font-family: var(--font-pixel); font-size: 13px; line-height: 1.6;
+        background: linear-gradient(180deg, #D9BC85, var(--gold)); color: var(--bg);
+        border: 3px solid var(--gold-dark); border-radius: var(--radius);
+        box-shadow: 0 4px 0 var(--gold-dark); padding: 14px 18px; min-height: 56px;
+        width: min(360px, 100%);
+      }
+      .big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-dark); }
+      .big-btn.secondary {
+        background: linear-gradient(180deg, var(--steel-hi), var(--steel));
+        color: var(--parch); border-color: var(--ink-line); box-shadow: 0 4px 0 var(--ink-line);
+        min-height: 52px;
+      }
+      .big-btn.secondary:active { box-shadow: 0 1px 0 var(--ink-line); }
+
+      /* ---------- Telas (título / fim) ---------- */
+      .screen {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+        background: linear-gradient(180deg, #1E2C38, var(--bg) 60%);
+        border: 3px solid var(--gold); outline: 2px solid var(--ink-line);
+        border-radius: 8px; box-shadow: 0 12px 32px #00000066;
+        color: var(--parch); text-align: center;
+        padding: 22px 18px 18px; display: flex; flex-direction: column; align-items: center;
+      }
+      .screen .kicker {
+        font-family: var(--font-pixel); font-size: 12px; letter-spacing: 3px;
+        color: var(--gold); margin-bottom: 14px;
+      }
+      .screen h1 {
+        /* Título único, sem fantasma: uma sombra curta de apoio. */
+        font-family: var(--font-pixel); font-size: clamp(28px, 9vw, 46px);
+        margin: 0; color: var(--parch); text-shadow: 0 4px 0 #00000088;
+        line-height: 1.25; letter-spacing: 2px;
+      }
+      .screen h2 {
+        font-family: var(--font-pixel); font-size: clamp(16px, 5vw, 24px);
+        margin: 0 0 12px; color: var(--parch); text-shadow: 0 3px 0 #00000088; line-height: 1.5;
+      }
+      .screen p { margin: 0 auto 12px; font-size: 17px; line-height: 1.45; max-width: 46ch; }
+      .screen .intro { color: var(--parch-dim); }
+      #titleAutosave { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+      #autosaveInfo { margin: 0; font-size: 15.5px; color: var(--muted); }
+      #diffDesc { margin: 8px 0 0; font-size: 15.5px; color: var(--muted); min-height: 1.45em; text-align: left; }
+      #titleLoadBox { width: min(360px, 100%); text-align: left; margin-bottom: 12px; }
+      #titleLoadBox .actions { margin-top: 8px; }
+
+      /* ---------- Layout do jogo ---------- */
+      #gameUI {  flex-direction: column;   gap: 8px; }
+

@@ -22,7 +22,7 @@ if(args.lua){
   codec.S.equipped={espada:1,amuleto:2,elmo:3,armadura:4,escudo:5,anel:6};
   codec.S.nextItemId=10; code=codec.encodeSaveV4();
 }
-const browser=await chromium.launch();
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--no-sandbox']}:{});
 const page=await browser.newPage({viewport:{width,height}});
 const errors=[]; page.on('pageerror',e=>errors.push(e.message));
 await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));

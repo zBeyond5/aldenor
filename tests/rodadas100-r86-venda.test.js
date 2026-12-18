@@ -47,6 +47,6 @@ test("kit da cerimônia não vende; material só no Tomas", () => {
 
 test("solo: confirmação raro+/equipado e seção nas duas lojas", () => {
   assert.match(solo, /it\.rarity >= 2 \|\| equipped/);
-  assert.match(panel, /BORIN COMPRA E DESMONTA/);
-  assert.match(panel, /TOMAS TAMBÉM COMPRA DA MOCHILA/);
+  assert.match(panel, /Borin compra e desmonta/);
+  assert.match(panel, /Tomas também compra da mochila/);
 });

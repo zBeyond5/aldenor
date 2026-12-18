@@ -2347,7 +2347,7 @@
         return '<div class="log">◆ <b>' + esc(qp.proposedByName || "Companheiro") +
           '</b> propôs: <b>' + esc(qp.name) + '</b> — ' + esc(qp.objective || "") +
           '<div class="actions dialog-actions">' +
-          '<button class="act-btn gold" type="button" data-coop="quest-accept">ACEITAR MISSÃO</button>' +
+          '<button class="act-btn gold" type="button" data-coop="quest-accept">Aceitar missão</button>' +
           '<button class="act-btn alt" type="button" data-coop="quest-refuse">Recusar</button></div></div>';
       }
       function panelKey() {
@@ -2399,7 +2399,7 @@
               return '<button class="act-btn gold" type="button" data-coop-panel="choice" ' +
                 'data-choice="' + esc(ch.id) + '">' + esc(ch.label || ch.id) + "</button>";
             }).join("") +
-            '<button class="act-btn alt" type="button" data-coop-panel="dialogue-close">FECHAR</button></div>' +
+            '<button class="act-btn alt" type="button" data-coop-panel="dialogue-close">Fechar</button></div>' +
             '<p class="coop-status" role="status"></p>';
           renderStatus();
           return;
@@ -2418,8 +2418,8 @@
             "</div>" +
             recoveryCardHtml() +
             '<div class="actions dialog-actions">' +
-            '<button class="act-btn gold" type="button" data-coop-panel="close-menu">VOLTAR AO MUNDO</button>' +
-            '<button class="act-btn alt" type="button" data-coop-panel="leave">SAIR (GUARDAR IDENTIDADE)</button>' +
+            '<button class="act-btn gold" type="button" data-coop-panel="close-menu">Voltar ao mundo</button>' +
+            '<button class="act-btn alt" type="button" data-coop-panel="leave">Sair da dupla</button>' +
             "</div>";
           renderStatus();
           return;

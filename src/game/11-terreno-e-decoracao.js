@@ -64,6 +64,12 @@
             ctx.fillRect(px + 1, py + dyDuna, 6, 1);
             ctx.fillRect(px + 8, py + dyDuna + 1, 6, 1);
           }
+          // r225 grão hue-shift: sombra avermelhada + luz amarelada
+          ctx.fillStyle = "rgba(160,110,70,0.35)";
+          ctx.fillRect(px + Math.floor(hash2(x, y, 107) * 13), py + Math.floor(hash2(x, y, 109) * 13), 2, 1);
+          ctx.fillStyle = "rgba(240,220,170,0.4)";
+          ctx.fillRect(px + Math.floor(hash2(x, y, 113) * 13), py + Math.floor(hash2(x, y, 127) * 13), 2, 1);
+          if (hash2(x, y, 131) > 0.8) { ctx.fillStyle = "rgba(150,115,75,0.28)"; ctx.fillRect(px, py + 12, 16, 4); }
           if (h2 > 0.68) { ctx.fillStyle = "#E9D9B6"; ctx.fillRect(px + 10, py + 11, 2, 1); } // concha
           if (hash2(x, y, 101) > 0.9) { // estrela-do-mar suave
             ctx.fillStyle = "#C98A6B";
@@ -189,6 +195,12 @@
           ctx.fillRect(px + 3 + Math.floor(h * 9), py + 10 + Math.floor(h2 * 4), 2, 2);
           ctx.fillRect(px + 9 + Math.floor(h2 * 5), py + 3, 1, 1);
         }
+        // r233 grão hue-shift Minas: sombra fria violácea + cinza quente
+        ctx.fillStyle = "rgba(88,76,104,0.32)";
+        ctx.fillRect(px + Math.floor(hash2(x, y, 139) * 13), py + Math.floor(hash2(x, y, 141) * 13), 2, 1);
+        ctx.fillStyle = quente ? "rgba(232,164,110,0.34)" : "rgba(196,182,168,0.30)";
+        ctx.fillRect(px + Math.floor(hash2(x, y, 143) * 13), py + Math.floor(hash2(x, y, 145) * 13), 2, 1);
+        if (hash2(x, y, 147) > 0.82) { ctx.fillStyle = "rgba(52,44,58,0.30)"; ctx.fillRect(px, py + 12, 16, 4); }
         // cinza/fuligem e reflexo de brasa perto de fornalha/escória
         var pertoBrasa = ["F", "o"].indexOf(tileAt(x, y - 1)) >= 0 ||
           ["F", "o"].indexOf(tileAt(x, y + 1)) >= 0 ||
@@ -289,6 +301,11 @@
           ctx.fillStyle = "#5D5890"; ctx.fillRect(px + 4, py + 1, 8, 2); ctx.fillRect(px + 4, py + 13, 8, 2);
           ctx.fillStyle = "#35324E"; ctx.fillRect(px + 7, py + 3, 1, 10);
         }
+        // r243 grão hue-shift Cripta: sombra azul-violeta + luz de vela quente
+        ctx.fillStyle = "rgba(38,34,72,0.4)";
+        ctx.fillRect(px + Math.floor(hash2(x, y, 149) * 13), py + Math.floor(hash2(x, y, 151) * 13), 2, 1);
+        ctx.fillStyle = "rgba(232,197,150,0.28)";
+        ctx.fillRect(px + Math.floor(hash2(x, y, 153) * 13), py + Math.floor(hash2(x, y, 155) * 13), 2, 1);
         if (h > 0.78) { ctx.fillStyle = "#557653"; ctx.fillRect(px + 2 + Math.floor(h2 * 9), py + 11, 4, 3); } // musgo
         if (h2 > 0.85) { ctx.fillStyle = "#232038"; ctx.fillRect(px + 3, py + 3, 1, 5); ctx.fillRect(px + 4, py + 7, 3, 1); } // fissura
         if (isTorchTile(x, y)) { // tocha de parede com chama
@@ -357,6 +374,12 @@
           ctx.fillStyle = "#7A5C22"; ctx.fillRect(px + 2, py, 1, 16); ctx.fillRect(px + 13, py, 1, 16);
           if (h > 0.6) { ctx.fillStyle = "#3D2644"; ctx.fillRect(px + 5 + Math.floor(h2 * 5), py + 4, 3, 4); }
         }
+        // r243 grão hue-shift no piso: idem parede, alfa menor
+        ctx.fillStyle = "rgba(30,28,64,0.35)";
+        ctx.fillRect(px + Math.floor(hash2(x, y, 157) * 13), py + Math.floor(hash2(x, y, 159) * 13), 2, 1);
+        ctx.fillStyle = "rgba(217,184,120,0.22)";
+        ctx.fillRect(px + Math.floor(hash2(x, y, 161) * 13), py + Math.floor(hash2(x, y, 163) * 13), 2, 1);
+        if (hash2(x, y, 165) > 0.82) { ctx.fillStyle = "rgba(24,22,48,0.3)"; ctx.fillRect(px, py + 12, 16, 4); }
         if (h2 > 0.86) { ctx.fillStyle = "#232038"; ctx.fillRect(px + 3, py + 5, 6, 1); ctx.fillRect(px + 8, py + 6, 1, 4); } // fissura
         if (h > 0.84) { ctx.fillStyle = "#4E6E4B"; ctx.fillRect(px + 10, py + 11, 4, 3); } // musgo
         if (h > 0.93) { ctx.fillStyle = "#C9BFA5"; ctx.fillRect(px + 4, py + 12, 3, 1); ctx.fillRect(px + 5, py + 11, 1, 1); } // ossos
@@ -410,6 +433,11 @@
         if (tileAt(x, y + 1) !== "#") ctx.fillRect(px, py + 15, 16, 1);
         if (tileAt(x - 1, y) !== "#") ctx.fillRect(px, py, 1, 16);
         if (tileAt(x + 1, y) !== "#") ctx.fillRect(px + 15, py, 1, 16);
+        // r244 grão hue-shift do caminho: sombra marrom-avermelhada + poeira clara
+        ctx.fillStyle = forest ? "rgba(74,52,30,0.35)" : "rgba(122,84,48,0.32)";
+        ctx.fillRect(px + Math.floor(hash2(x, y, 167) * 13), py + Math.floor(hash2(x, y, 169) * 13), 2, 1);
+        ctx.fillStyle = forest ? "rgba(196,168,116,0.28)" : "rgba(240,220,170,0.34)";
+        ctx.fillRect(px + Math.floor(hash2(x, y, 171) * 13), py + Math.floor(hash2(x, y, 173) * 13), 2, 1);
         if (h2 > 0.82) { ctx.fillStyle = "#8B95A5"; ctx.fillRect(px + 2 + Math.floor(h * 11), py + 2, 2, 2); } // pedra da borda
         /* r155: os 3 gatilhos de estrada ganham arco+placa */
         if (S.mapId === "vila" && x === 5 && y === 18) drawExitArch(px, py, "costa");
@@ -484,6 +512,22 @@
         if (h > .82) {
           ctx.fillStyle = h > .93 ? "#C9A66B" : "#E9D9B6";
           ctx.fillRect(px + 4 + (x * 3) % 8, py + 5 + (y * 2) % 7, 2, 2);
+        }
+        /* r214: rampa com hue-shift (sombra puxa p/ azul-verde, luz
+           p/ amarelo-verde) + trevo/pedrinha esparsos por hash —
+           quebra o chapado noturno sem sair do 16x16 nem do bioma. */
+        if (hash2(x, y, 139) > 0.78) {
+          ctx.fillStyle = "#3C5A44";
+          ctx.fillRect(px + 1 + Math.floor(hash2(x, y, 141) * 12), py + 12, 3, 2);
+        }
+        if (hash2(x, y, 143) > 0.86) {
+          ctx.fillStyle = "#7FA36B";
+          var cx214 = px + 3 + Math.floor(hash2(x, y, 145) * 9), cy214 = py + 3 + Math.floor(hash2(x, y, 147) * 9);
+          ctx.fillRect(cx214, cy214, 2, 2); ctx.fillRect(cx214 + 2, cy214 + 1, 1, 1);
+        }
+        if (hash2(x, y, 149) > 0.94) {
+          ctx.fillStyle = "#8B95A5";
+          ctx.fillRect(px + 2 + Math.floor(hash2(x, y, 151) * 11), py + 6 + Math.floor(hash2(x, y, 153) * 7), 2, 1);
         }
       }
       if (t === "T") { // árvore: 3 tamanhos, silhueta por bioma

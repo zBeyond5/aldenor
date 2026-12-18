@@ -6,7 +6,7 @@ const fs = require("node:fs"); const path = require("node:path");
 const read = p => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
 test("solo descarta com confirmacao e protecao de equipado", () => {
   assert.match(read("src/game/06-estado-e-equipamentos.js"), /function discardItem[\s\S]{0,300}desequipe antes de descartar/);
-  assert.match(read("src/game/21-menu.js"), /CONFIRMAR DESCARTE/);
+  assert.match(read("src/game/21-menu.js"), /Confirmar descarte/);
   assert.match(read("src/game/23-acoes-e-controles.js"), /discardConfirmId === did\) discardItem/);
 });
 test("coop: botao, dois toques, servidor protege equipado, rotulo legivel", () => {

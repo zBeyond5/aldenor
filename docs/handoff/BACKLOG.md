@@ -9,6 +9,29 @@ evidência não entra. Caminhos `~/workspace/...` citados abaixo são
 do ambiente original do Luke — trate como referência histórica,
 não como caminho válido na sua máquina.
 
+- ✅ Lote 291–300 (2026-12-18): deck batalha sem altura fixa,
+  utilitária na dobra, itens 2 fileiras, 545/545.
+- ✅ Lote 281–290 (2026-12-18): auditoria batalha/loja/coop,
+  caixa de frase, fragmentos condicionais, guarda em teste.
+
+- ✅ Lote 271–280 (2026-12-18): bug restorative_cap + guarda,
+  aria-current sub-aba, plural epílogo, objetivo Herói.
+- ✅ Lote 261–270 (2026-12-18): 3 ReferenceError fechados + guarda
+  de identificadores, CSS sombreado, plural real, ESM core/server.
+- ✅ Lote 241–250 (2026-12-18): CSS sombreado/chaves/caixa de frase, grão Cripta+Vila, guarda de higiene.
+- ✅ Lote 231–240 (2026-12-18): estratos CSS mortos apagados,
+  sims reais, 526/526. Decisões: dificuldade endgame, economia nv3.
+- ✅ Lote 221–230 (2026-12-18): loja coop 2 navegadores, camada 07
+  estrutural, Herói preenchido, Costa hue-shift, 526/526. Sobras:
+  309 seletores CSS duplicados dos estratos, push/staging/Notion.
+- ✅ Lote 211–220 (2026-12-18): suíte 526/526, foco/FPS portões,
+  ícones PWA no git local. Sobras: prova visual loja coop 2
+  navegadores, remoção camada 07, MP minúsculo em toggles do menu.
+- ✅ Sistema de interface + menu 9→5 + CSS/title modulares
+  (2026-12-18, branch `aldenor-ui-system`, PARTIAL até playtest).
+  Próximo: playtest do Christyan; depois espalhar o sistema para
+  criação/batalha/coop e apagar estratos legados (fase 2).
+
 ---
 
 # Aldenor — backlog de melhorias significativas (rodadas autônomas)
@@ -189,3 +212,7 @@ Lua 181, ⚖ do prep16 intactos (push/main/produção dele).
 - Lote 18 B3 entregue PARTIAL (181-190); sobras graves levas131/136/139/141/142/144/145/146/147/148/149/150/151/152/154 abrem lote 19 antes do B4 pleno.
 
 - Lote 19 (191–200) B4 fechado PARTIAL d8ec569 staging 8d6b7125; sobras graves 156/160–175 p/ lote 20 (ver checkpoint-lote-19).
+
+## Propostas aguardando Christyan (r246, 2026-12-18)
+- Endgame fácil: sim-endgame fórmula real 75/75, pior HP 85% (r235). Proposta: subir ATK/HP dos chefes do Cap II ou gate de nível — decisão dele, não implementado.
+- Equipamento nv3 gated por missão: sem missões só 4% do ouro necessário (r236). Proposta: liberar compra nv3 por nível do herói ou reduzir preço — decisão dele, não implementado.

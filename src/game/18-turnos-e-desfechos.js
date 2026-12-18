@@ -1355,7 +1355,7 @@
         var mem = AldenorCore.memoriaBatalhaOf({ turnos: b.turn || 1,
           danoCausado: arenaInfo.hpFoe || 0,
           danoRecebido: Math.max(0, (arenaInfo.hpInicio || S.hp) - S.hp) });
-        lines.push("Arena: +" + recomp.fragmentos + " Fragmento(s) (teto da Arena). " + mem.texto + ".");
+        lines.push("Arena: +" + recomp.fragmentos + (recomp.fragmentos===1?" Fragmento (teto da Arena). ":" Fragmentos (teto da Arena). ") + mem.texto + ".");
         if (arenaInfo.duplo && arenaInfo.duplo.etapa === 1) {
           var respiro = Math.round(effMaxHp() * 0.25);
           S.hp = Math.min(effMaxHp(), S.hp + respiro);
@@ -1423,11 +1423,11 @@
       var blockers = opts.blockers || (opts.coop ? [] : ngPlusPendingBlockers());
       document.getElementById("endKicker").textContent =
         "CAPÍTULO II — OS FRAGMENTOS DO AMANHECER: CONCLUÍDO";
-      document.getElementById("endTitle").textContent = "DOIS DE TRÊS";
+      document.getElementById("endTitle").textContent = "Dois de três";
       var note = opts.pending
         ? " Bálsamo da Mina guardado com Eldrin — resgate falando com ele." : "";
       var ngNote = endCap2.tier >= NGPLUS_MAX_TIER
-        ? " Tier máximo do Novo Jogo+ alcançado."
+        ? " Tier máximo do novo jogo+ alcançado."
         : " O Novo Jogo+ mantém nível e equipamentos; monstros ficam mais fortes (HP ×" +
           String(ngPlusHpFactor(destino)).replace(".", ",") + ", dano ×" +
           String(ngPlusDmgFactor(destino)).replace(".", ",") +
@@ -1439,10 +1439,10 @@
       var btnEndEl = document.getElementById("btnEnd");
       btnEndEl.hidden = endCap2.tier >= NGPLUS_MAX_TIER;
       btnEndEl.disabled = blockers.length > 0 || !!opts.pending;
-      btnEndEl.textContent = "NOVO JOGO+ — TIER " + destino;
+      btnEndEl.textContent = "Novo jogo+ — tier " + destino;
       var btnCont = document.getElementById("btnContinue");
       btnCont.hidden = false;
-      btnCont.textContent = "CONTINUAR EXPLORANDO";
+      btnCont.textContent = "Continuar explorando";
       var es = document.getElementById("endScreen");
       es.hidden = false;
       /* r106 (L14-4): foco entra no diálogo de fim (derrota/vitória). */

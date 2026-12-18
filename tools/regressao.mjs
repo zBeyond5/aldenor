@@ -21,6 +21,7 @@ const gates = [
 ];
 if (!args.has('--rapida')) {
   gates.push(['foco', ['node', 'tools/auditoria-foco.mjs']]);
+  gates.push(['fps', ['node', 'tools/auditoria-fps.mjs']]); // r217 orçamento retrato
   gates.push(['prova-coop-loja', ['node', 'tools/prova-coop-loja.mjs']]);
 }
 if (args.has('--smoke')) {

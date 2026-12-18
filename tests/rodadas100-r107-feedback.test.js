@@ -1,6 +1,7 @@
 // r107 (L15-1/5/6 + L19-2): toast proporcional, toque longo,
 // aria-live granular, canvas contextlost.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { createRequire } from 'node:module'; const { readCss } = createRequire(import.meta.url)('./support/css.js');
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('toast duração por tamanho e fila 6',()=>{
   assert.match(read('src/game/19-loja-objetivos-e-minimapa.js'),/2600 \+ String\(text/);
@@ -13,5 +14,5 @@ test('contextlost/restored com preventDefault e caches limpos',()=>{
 });
 test('painel sem aria-live; toque longo sem seleção',()=>{
   assert.doesNotMatch(read('src/index.template.html'),/id="panel" aria-live/);
-  assert.match(read('src/styles.css'),/-webkit-touch-callout: none/);
+  assert.match(readCss(),/-webkit-touch-callout: none/);
 });

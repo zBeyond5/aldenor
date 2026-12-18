@@ -610,7 +610,7 @@
       var p = portraitFor(who);
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
-      g.fillStyle = "#1E2C38"; g.fillRect(0, 0, cv.width, cv.height);
+      g.fillStyle = "#201B14"; /* DESIGN.md: retrato em carvão, sem azul órfão */ g.fillRect(0, 0, cv.width, cv.height);
       var w = p.spr[0].length, h = p.spr.length;
       var scale = Math.max(1, Math.floor(Math.min(cv.width / w, cv.height / h)));
       var ox = Math.round((cv.width - w * scale) / 2), oy = Math.round((cv.height - h * scale) / 2);
@@ -640,7 +640,7 @@
       var g = cv.getContext("2d");
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
-      g.fillStyle = "#1E2C38"; g.fillRect(0, 0, cv.width, cv.height);
+      g.fillStyle = "#201B14"; /* DESIGN.md: retrato em carvão, sem azul órfão */ g.fillRect(0, 0, cv.width, cv.height);
       /* halo soft do acento atrás do herói (energia, não chama) */
       g.globalAlpha = 0.16; g.fillStyle = spec.accent;
       g.beginPath(); g.ellipse(cv.width / 2, cv.height / 2, 30, 26, 0, 0, Math.PI * 2); g.fill();
@@ -688,7 +688,7 @@
       var g = cv.getContext("2d");
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
-      g.fillStyle = "#1E2C38"; g.fillRect(0, 0, cv.width, cv.height);
+      g.fillStyle = "#201B14"; /* DESIGN.md: retrato em carvão, sem azul órfão */ g.fillRect(0, 0, cv.width, cv.height);
       if (!seen) {
         g.fillStyle = "#A9BCC7";
         g.font = "20px 'Press Start 2P', monospace";

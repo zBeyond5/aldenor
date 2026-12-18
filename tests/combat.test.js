@@ -122,7 +122,7 @@ test('RNG de combate repete a sequência para a mesma semente de relógio', () =
 test('RNGs visuais do mapa e do título repetem a sequência com a mesma semente', () => {
   const vm = gameVM();
   vm.load('game/09-canvas-e-camera.js', '    var visualSeed', '    function hash2(');
-  vm.load('title.js', '      function seeded(', '      var stars =');
+  vm.load('title/02-titulo-cena.js', '      function seeded(', '      var stars =');
   const { context } = vm;
   const sequence = random => Array.from({ length: 8 }, () => random());
   const seed = context.visualSeed;

@@ -209,13 +209,13 @@
       var tier = ngPlusTier();
       if (!doisDeTresDone()) {
         if (tier === 0) return "";
-        return '<div class="speaker" style="margin-top:14px">NOVO JOGO+</div>' +
+        return '<div class="speaker" style="margin-top:14px">Novo jogo+</div>' +
           '<div class="list-row">Tier ' + tier + ' em andamento (HP inimigo ×' +
           String(ngPlusHpFactor(tier)).replace(".", ",") + ', dano ×' +
           String(ngPlusDmgFactor(tier)).replace(".", ",") +
           '). Conclua o Capítulo II neste ciclo para avançar de tier.</div>';
       }
-      var head = '<div class="speaker" style="margin-top:14px">NOVO JOGO+</div>';
+      var head = '<div class="speaker" style="margin-top:14px">Novo jogo+</div>';
       if (tier >= NGPLUS_MAX_TIER)
         return head + '<div class="list-row"><b>Tier máximo alcançado</b> (tier ' +
           NGPLUS_MAX_TIER + '). A exploração continua disponível.</div>';
@@ -247,12 +247,12 @@
           ? AldenorCore.MUTADORES_NG.filter(function(m){return m.id===ensureEndgame().mutadorPendente;})[0].nome
           : "nenhum") + '</b> · ativos: ' +
         (ensureEndgame().mutadores.length ? ensureEndgame().mutadores.join(", ") : "nenhum") + '</div>' +
-        '<div class="menu-list"><button class="act-btn" data-act="ngplus-mutador" type="button">ESCOLHER MUTADOR DO CICLO</button></div>' +
+        '<div class="menu-list"><button class="act-btn" data-act="ngplus-mutador" type="button">Escolher mutador do ciclo</button></div>' +
         '<div class="menu-list">' +
         '<button class="act-btn gold" data-act="ngplus-confirm" type="button"' +
         (blockers.length || ngPlusCommitBusy ? " disabled" : "") +
         '>CONFIRMAR NOVO JOGO+ (TIER ' + destino + ')</button>' +
-        '<button class="act-btn" data-act="ngplus-cancel" type="button">CANCELAR</button>' +
+        '<button class="act-btn" data-act="ngplus-cancel" type="button">Cancelar</button>' +
         '</div>';
     }
 

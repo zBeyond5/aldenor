@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from 'node:module'; const { readCss } = createRequire(import.meta.url)('./support/css.js');
 
 // r149: declaração honesta — crítico real, Fragmentos, dvh (L46-4).
 test("r149: nenhuma tela promete % de crítico que o combate não lê", () => {
@@ -13,7 +14,7 @@ test("r149: nenhuma tela promete % de crítico que o combate não lê", () => {
 });
 
 test("r149/L46-4: todo dvh de altura tem fallback vh", () => {
-  const linhas = readFileSync("src/styles.css", "utf8").split("\n");
+  const linhas = readCss().split("\n");
   linhas.forEach((ln, i) => {
     if (/^\s*(height|max-height|min-height):[^;]*dvh/.test(ln)) {
       const antes = linhas[i - 1] || "";

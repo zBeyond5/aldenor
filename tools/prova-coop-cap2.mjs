@@ -44,7 +44,7 @@ srv = await startServer({ port: 0, dataDir, seed: 104 });
 base = `http://127.0.0.1:${srv.port}`;
 const a = new RemoteGameAdapter(base);
 await a.recover(created.campaignId, created.recovery);
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--no-sandbox']}:{});
 async function clientPage(recovery, playerId) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const errors = [];

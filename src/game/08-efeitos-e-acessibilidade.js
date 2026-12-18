@@ -79,6 +79,17 @@
     try {
       prefPixelLight = window.localStorage.getItem("aldenor.luz.aprimorada") !== "0";
     } catch (e) {}
+    var prefOneHand = false;
+    try { prefOneHand = window.localStorage.getItem("aldenor.controles.uma-mao") === "1"; } catch (e) {}
+    function applyOneHand() {
+      try { document.body.classList.toggle("one-hand", prefOneHand); } catch (e) {}
+    }
+    function setOneHand(v) {
+      prefOneHand = !!v;
+      try { window.localStorage.setItem("aldenor.controles.uma-mao", prefOneHand ? "1" : "0"); } catch (e) {}
+      applyOneHand();
+    }
+    applyOneHand();
     function setPixelLight(v) {
       prefPixelLight = !!v;
       try { window.localStorage.setItem("aldenor.luz.aprimorada", prefPixelLight ? "1" : "0"); } catch (e) {}

@@ -4,6 +4,107 @@ Atualizado em **2026-12-18** (pacote de handoff). **Regra:** quem
 entregar qualquer implementação atualiza este arquivo, o BACKLOG e a
 página central do Notion na mesma entrega, com data e commit.
 
+
+## Lote 291–300 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+Deck de batalha sem altura fixa: linha utilitária dentro da dobra
+(bottom 855→840 em 390×844), submenu de itens com duas fileiras,
+registro colapsado com duas linhas, 320×640 auditado, auditorias
+limpas, suíte 545/545. Relatórios em
+`~/workspace/aldenor-ui-audit/rodadas-291-300/`. Decisões
+endgame/gate equipamento seguem com Christyan. Notion: pendente
+do integrador na publicação.
+
+## Lote 281–290 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+Auditoria visual batalha/loja/coop rolando: deck de batalha mais
+compacto (borda utilitária ainda cortada ~11px, texto legível);
+loja em caixa de frase com nomes próprios; fragmentos só quando
+há; coop em caixa de frase; guarda em teste. Relatórios em
+`~/workspace/aldenor-ui-audit/rodadas-281-290/`. Decisões
+endgame/gate equipamento seguem com Christyan. Notion: pendente
+do integrador na publicação.
+
+## Lote 271–280 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+Objetivo do Herói sem colar no rótulo; caixa de frase no save
+automático; custo de fragmentos só com fragmentos; **bug
+`restorative_cap` indefinido na mochila cheia fechado** com guarda
+de concatenação na auditoria de identificadores; sub-aba ativa com
+`aria-current`; plural real no epílogo; guarda em teste; densidade
+com padrão/guarda. Mapas/quests/economia/latência auditados verdes.
+Relatórios em `~/workspace/aldenor-ui-audit/rodadas-271-280/`.
+Decisões endgame/gate equipamento seguem com Christyan.
+Notion: pendente do integrador na publicação.
+
+## Lote 261–270 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+Caixa de frase no coop; 34 declarações CSS sombreadas fora
+(build -881 bytes); **3 bugs ReferenceError fechados**
+(battle_consumable_limit, restorative_cap, fechamento_hook)
+com ferramenta/guarda de identificadores; nomes próprios no
+Diário; orçamento de build guardado; ESM declarado em core/
+server; plural real sem parênteses (captura 390×844).
+Relatórios em `~/workspace/aldenor-ui-audit/rodadas-261-270/`.
+Decisões endgame/gate equipamento seguem com Christyan.
+Notion: pendente do integrador na publicação.
+
+## Lote 251–260 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+Caixa de frase na cerimônia de classe; fuzz do código de save
+(aceito só payload idêntico); overlay fatal no sistema visual;
+latência coop local medida (p50 ~1,3ms, ferramenta nova);
+economia primeira hora guardada (ouro ~94,9, sem arbitragem);
+foco visível no ciclo da criação; mapas/densidade e animação
+articulada auditados verdes. Sem captura neste ambiente
+(Chromium indisponível) — prova visual PARTIAL. Decisões
+endgame/gate equipamento seguem com Christyan. Relatórios em
+`~/workspace/aldenor-ui-audit/rodadas-251-260/`. Notion:
+pendente do integrador na publicação.
+
+## Lote 241–250 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+CSS: 332 declarações parcialmente sombreadas removidas com
+getComputedStyle idêntico, chaves extraviadas 02/03/05/09 corrigidas
+(dvh dentro da regra), 20 regras vazias fora; guarda de higiene em
+teste. Cripta e caminho da Vila com grão hue-shift. Caixa de frase
+na fonte, sem hack lowercase. Propostas endgame/economia registradas
+no BACKLOG aguardando Christyan. Relatórios em
+`~/workspace/aldenor-ui-audit/rodadas-241-250/`. Notion: pendente do
+integrador na publicação.
+
+## Lote 231–240 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+CSS estratos: 115 regras + 338 declarações mortas apagadas com
+captura diff 0 (4345→3636 linhas). Minas hue-shift, caixa de
+frase, sims corrigidas p/ fórmulas reais, primeira hora 11,45s,
+regressão 526/526. Decisões p/ Christyan: endgame fácil (pior HP
+85%) e equipamento nv3 gated por missão (4% sem missões).
+Relatórios em `~/workspace/aldenor-ui-audit/rodadas-231-240/`.
+Notion: pendente do integrador na publicação.
+
+## Lote 221–230 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+Loja coop provada em 2 navegadores (221), camada 07 reduzida a
+estrutura (222), caixa de frase em Ajustes/loja (223/226), Herói
+preenchido (224), Costa com grão hue-shift 574→615 cores (225),
+save/foco/toque/contraste/FPS medidos (228/229), regressão
+526/526 (230). Relatórios em `~/workspace/aldenor-ui-audit/rodadas-221-230/`.
+Notion: pendente do integrador na publicação.
+
+## Lote 211–220 (2026-12-18, branch `aldenor-ui-system`, PARTIAL)
+Suíte **526/526** — falhas históricas fechadas: lighting VM carrega
+`mushroomAvailable` real (211) e jitter coop anda por caminho livre
+com bucket provado (212). Mochila sem cabeçalho repetido (213),
+grama hue-shift (214), ícones PWA versionados (215), foco visível
+0 falhas (216), FPS vira portão (217), shine/glow mortos (218),
+caixa de frase fora da batalha (219), regressão completa (220).
+Relatórios em `~/workspace/aldenor-ui-audit/rodadas-211-220/`.
+Notion: atualização pendente do integrador (pai) na publicação.
+
+## Sistema de interface (2026-12-18, branch `aldenor-ui-system`)
+
+Pesquisa + auditoria + arquitetura + protótipo (4 agentes) e 10
+rodadas de polimento: `docs/handoff/DESIGN.md` é a regra obrigatória
+de construção de interface; tokens canônicos carvão/bronze/marfim,
+menu 9→5 destinos com sub-abas, peso por importância, estados
+universais. `styles.css`/`title.js` modularizados em `src/styles/`
+e `src/title/` via manifesto. Skills declaradas no `AGENTS.md`.
+Validação: captura 390×844, contraste 19/19, toque 10/10 superfícies,
+suíte 524/526 (2 falhas conhecidas). PARTIAL até playtest; Publicado no staging em 2026-12-18 (build `c5d774f7`, hash normalizado conferido, /health ok) com aprovação dele; push/merge aguardam. PARTIAL até playtest.
+
 ## Links
 
 - Staging jogável (teste): https://aldenor-staging.pages.dev
