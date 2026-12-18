@@ -1,11 +1,50 @@
     /* Casas de Pedraverde: pedra quente, madeira, telhado de
        terracota, chaminé com fumaça, janelas que acendem ao
        entardecer, floreiras, bandeira e a forja do Borin. */
-    var ROOF_COLORS = ["#A85B3F", "#9C4F38", "#8A4632"];
+    /* r156: cor do telhado é fonte única (h.roof) — mundo e minimapa iguais */
+    /* r156 (leva74-4): torre partida do Farol na plataforma —
+       pedra em faixas, topo quebrado, lanterna (fonte da r154).
+       Não tapa caminho/colisão: desenho sobre a escada existente. */
+    function drawFarolTower(px, py) {
+      var top = py - 44;
+      ctx.fillStyle = "#6E7A82"; ctx.fillRect(px + 3, top + 10, 10, 34);
+      ctx.fillStyle = "#E4D6B2"; ctx.fillRect(px + 3, top + 18, 10, 5);
+      ctx.fillRect(px + 3, top + 30, 10, 5);
+      ctx.fillStyle = "#8D4145"; ctx.fillRect(px + 3, top + 24, 10, 3);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(px + 11, top + 10, 2, 34);
+      ctx.fillStyle = "#4B5860"; // topo partido (degraus irregulares)
+      ctx.fillRect(px + 3, top + 8, 4, 3); ctx.fillRect(px + 7, top + 6, 3, 5);
+      ctx.fillRect(px + 10, top + 9, 3, 2);
+      ctx.fillStyle = "#38291A"; ctx.fillRect(px + 6, top + 13, 4, 5); // janela
+      ctx.fillStyle = darknessAt().a > 0.05 ? "#F2C063" : "#5D6E76";
+      ctx.fillRect(px + 7, top + 14, 2, 3);
+      ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 7, top + 2, 2, 4); // lanterna
+      ctx.fillStyle = "#FFF3C4"; ctx.fillRect(px + 7, top + 3, 2, 2);
+      /* r161 feixe girando soft (pixelfx: cone de luz, rampa âmbar,
+         alfa baixo — não clareia a noite; parado c/ Reduzir Movimento) */
+      if (!prefReduceMotion && typeof mareBaixa === "function" && mareBaixa().ativa) {
+        ctx.fillStyle = "rgba(233,217,182,0.85)"; // r165 gaivotas (silhueta)
+        for (var gi = 0; gi < 3; gi++) {
+          var gx = px - 70 + ((Date.now() / 60 + gi * 53) % 150);
+          var gy = top - 6 + gi * 7 + Math.round(Math.sin(Date.now() / 400 + gi) * 2);
+          ctx.fillRect(gx, gy, 5, 1); ctx.fillRect(gx + 2, gy - 1, 1, 1);
+        }
+      }
+      if (darknessAt().a > 0.05 && !prefReduceFlash) {
+        var ang = prefReduceMotion ? -0.6 : (Date.now() / 9000) % (Math.PI * 2);
+        ctx.save(); ctx.translate(px + 8, top + 4); ctx.rotate(ang);
+        var grad = ctx.createLinearGradient(0, 0, 90, 0);
+        grad.addColorStop(0, "rgba(255,220,150,0.20)");
+        grad.addColorStop(1, "rgba(255,220,150,0)");
+        ctx.fillStyle = grad; ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(90, -13); ctx.lineTo(90, 13); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    }
     function drawHouse(h, staticOnly) {
       var px = h.x * TILE, py = h.y * TILE;
       var idx = HOUSES.indexOf(h);
-      var roof = ROOF_COLORS[Math.max(0, idx) % ROOF_COLORS.length];
+      var roof = h.roof;
       var dark = darknessAt().a;
       drawGroundShadow(px + 24, py + 33, 46);
       // parede de enxaimel sobre base de pedra quente
@@ -62,6 +101,14 @@
         ctx.fillStyle = "#8D4145"; ctx.fillRect(wx, py + 26, 2, 1); ctx.fillRect(wx + 3, py + 26, 2, 1);
         ctx.fillStyle = "#557653"; ctx.fillRect(wx + 1, py + 27, 3, 1);
       });
+      if (idx === 1) { // assinatura da casa do meio: janela redonda + trepadeira
+        ctx.fillStyle = "#38291A"; ctx.fillRect(px + 21, py + 8, 6, 6);
+        ctx.fillStyle = dark > 0.05 ? "#F2C063" : "#B9D6E8"; ctx.fillRect(px + 22, py + 9, 4, 4);
+        ctx.fillStyle = "#557653";
+        ctx.fillRect(px + 2, py + 16, 2, 10); ctx.fillRect(px + 4, py + 19, 2, 4);
+        ctx.fillRect(px + 1, py + 22, 2, 3); ctx.fillStyle = "#8D4145";
+        ctx.fillRect(px + 3, py + 18, 1, 1); ctx.fillRect(px + 2, py + 24, 1, 1);
+      }
       if (h.shop) { // forja: toldo, placa da bigorna e brilho do fogo
         ctx.fillStyle = "#5E2A2E"; ctx.fillRect(px + 14, py + 17, 20, 3);
         ctx.fillStyle = "#E9D9B6";
@@ -246,6 +293,7 @@
       { x: 14, y: 14, kind: "barrels" },
       { x: 18, y: 17, kind: "barrels" },
       { x: 17, y: 17, kind: "anvil" },
+      { x: 19, y: 16, kind: "memorial" }, // r177 pedra+flores soft
       { x: 5, y: 15, kind: "garden" },
       { x: 6, y: 15, kind: "garden" },
       { x: 19, y: 16, kind: "garden" },
@@ -256,9 +304,9 @@
     /* ============================================================
        CAMINHADA COM PESO (só apresentação)
        A posição lógica continua mudando de tile em tile na mesma
-       cadência (150 ms/passo), com a mesma colisão/encontros/RNG.
+       cadência (188 ms/passo, r142), com a mesma colisão/encontros/RNG.
        O que muda é o desenho: o sprite desliza de forma contínua
-       do tile anterior ao atual em ~168 ms com easing quase
+       do tile anterior ao atual em ~210 ms (168/0,8, r142) com easing quase
        linear (velocidade legível de caminhada, sem o salto inicial
        do ease-out antigo, que fazia 87% do caminho em 62 ms e
        lia como teleporte), pouso com squash leve, e o chão
@@ -276,13 +324,13 @@
       if (t === "f") return "grama";
       var b = biomeAt(x, y);
       if (b === "fortaleza") return "pedra";
-      if (b === "lago") return "areia";
+      if (b === "lago" || b === "costa") return "areia"; // r134: areia/água rasa da Costa
       for (var i = 0; i < VILLAGE_PROPS.length; i++)
         if (VILLAGE_PROPS[i].x === x && VILLAGE_PROPS[i].y === y) return "madeira";
       return "grama";
     }
     var WALK = {
-      active: false, fromX: 0, fromY: 0, toX: 0, toY: 0, start: 0, dur: 168,
+      active: false, fromX: 0, fromY: 0, toX: 0, toY: 0, start: 0, dur: 210, // r142: deslize acompanha a cadência, sem patinar
       mapId: null, foot: 0, prints: [], dust: [], rustles: [],
       printPool: [], dustPool: [], rustlePool: []
     };
@@ -476,12 +524,33 @@
         COSTA_NPCS.forEach(function (n) { add("costanpc", n.x, n.y, (n.y + 1) * TILE, n); });
         Object.keys(COSTA_ENCOUNTERS).forEach(function (id) {
           var e = COSTA_ENCOUNTERS[id];
+          if ((e.map || COSTA_MAP_ID) !== mapId) return; // r161
           add("costaenemy", e.x, e.y, (e.y + 1) * TILE, id);
         });
         Object.keys(COSTA_POINTS).forEach(function (pid) {
           var pt = COSTA_POINTS[pid];
           add("costapoint", pt.x, pt.y, (pt.y + 1) * TILE, pid);
         });
+      } else if (mapId === FAROL_MAP_ID) { // r161 entidades da subárea
+        FAROL_NPCS.forEach(function (n) { add("costanpc", n.x, n.y, (n.y + 1) * TILE, n); });
+        Object.keys(COSTA_ENCOUNTERS).forEach(function (id) {
+          var e = COSTA_ENCOUNTERS[id];
+          if (e.map === FAROL_MAP_ID) add("costaenemy", e.x, e.y, (e.y + 1) * TILE, id);
+        });
+        Object.keys(FAROL_POINTS).forEach(function (pid) {
+          var pt = FAROL_POINTS[pid];
+          add("costapoint", pt.x, pt.y, (pt.y + 1) * TILE, pid);
+        });
+      } else if (mapId === GALERIA_MAP_ID) { // r173
+        Object.keys(MINAS_ENCOUNTERS).forEach(function (id) {
+          var e = MINAS_ENCOUNTERS[id];
+          if (e.map === mapId) add("minasenemy", e.x, e.y, (e.y + 1) * TILE, id);
+        });
+        Object.keys(GALERIA_POINTS).forEach(function (pid) {
+          var pt = GALERIA_POINTS[pid];
+          add("galeriapoint", pt.x, pt.y, (pt.y + 1) * TILE, pid);
+        });
+        MARCOS_GALERIA.forEach(function (mk) { add("marco", mk.x, mk.y, (mk.y + 1) * TILE, mk); });
       } else if (mapId === MINAS_MAP_ID || mapId === CORACAO_MAP_ID) {
         if (mapId === MINAS_MAP_ID)
           MINAS_NPCS.forEach(function (n) { add("minasnpc", n.x, n.y, (n.y + 1) * TILE, n); });
@@ -497,7 +566,10 @@
           var pt = MINAS_POINTS[pid];
           if (pt.map === mapId) add("minaspoint", pt.x, pt.y, (pt.y + 1) * TILE, pid);
         });
+        (mapId === MINAS_MAP_ID ? MARCOS_MINAS : MARCOS_CORACAO)
+          .forEach(function (mk) { add("marco", mk.x, mk.y, (mk.y + 1) * TILE, mk); }); // r171
       } else {
+        MARCOS_CRIPTA.forEach(function (mk) { add("marco", mk.x, mk.y, (mk.y + 1) * TILE, mk); }); // r172
         add("cryptchest", CRYPT_CHEST.x, CRYPT_CHEST.y, (CRYPT_CHEST.y + 1) * TILE);
         add("king", KING_POS.x, KING_POS.y, (KING_POS.y + 1) * TILE);
       }
@@ -568,8 +640,63 @@
     }
     function drawNpc(n) {
       var base = n.id === "borin" ? BORIN : n.id === "lia" ? LIA_SPR
-        : n.id === "mira" ? MIRA_SPR : ELDER;
+        : n.id === "mira" ? MIRA_SPR : n.id === "sibila" ? SIBILA_SPR : n.id === "violeta" ? VIOLETA_SPR : n.id === "crianca" ? CRIANCA_SPR : ELDER;
       drawNpcLife(n, base);
+    }
+    /* r171/r172 marco de câmara/quadrante: forma legível 16×16,
+       paleta soft da região, sem colisão (orientação, não obstáculo). */
+    function drawMarco(mk, px, py) {
+      var k = mk.kind;
+      if (k === "vagonete" || k === "vagonete2") {
+        ctx.fillStyle = "#4a3421"; ctx.fillRect(px + 2, py + 6, 12, 6);
+        ctx.fillStyle = k === "vagonete" ? "#322e32" : "#d66d33";
+        ctx.fillRect(px + 4, py + 4, 8, 3);
+        ctx.fillStyle = "#89818a"; ctx.fillRect(px + 3, py + 12, 3, 3); ctx.fillRect(px + 10, py + 12, 3, 3);
+      } else if (k === "carvao") {
+        ctx.fillStyle = "#322e32"; ctx.fillRect(px + 3, py + 10, 10, 4);
+        ctx.fillRect(px + 5, py + 7, 6, 4); ctx.fillStyle = "#585556";
+        ctx.fillRect(px + 6, py + 8, 2, 1); ctx.fillRect(px + 9, py + 11, 2, 1);
+      } else if (k === "molde") {
+        ctx.fillStyle = "#585556"; ctx.fillRect(px + 3, py + 8, 10, 6);
+        ctx.fillStyle = "#17141a"; ctx.fillRect(px + 6, py + 9, 4, 4);
+        ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 7, py + 10, 2, 2);
+      } else if (k === "canal") {
+        ctx.fillStyle = "#17141a"; ctx.fillRect(px + 1, py + 10, 14, 4);
+        ctx.fillStyle = "#d66d33"; ctx.fillRect(px + 2, py + 11, 12, 1);
+        ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 6, py + 11, 3, 1);
+      } else if (k === "viga") {
+        ctx.fillStyle = "#61493A"; ctx.fillRect(px + 7, py + 1, 3, 14);
+        ctx.fillStyle = "#8A6F42"; ctx.fillRect(px + 3, py + 3, 11, 2);
+        ctx.fillStyle = "#E4D6B2"; ctx.fillRect(px + 8, py + 7, 1, 4);
+      } else if (k === "placa_turno" || k === "placa_galeria") {
+        ctx.fillStyle = "#61493A"; ctx.fillRect(px + 7, py + 7, 2, 8);
+        ctx.fillStyle = "#8A6F42"; ctx.fillRect(px + 2, py + 2, 12, 6);
+        ctx.fillStyle = "#7FB8C9"; ctx.fillRect(px + 4, py + 5, 8, 1);
+        ctx.fillStyle = "#E4D6B2"; ctx.fillRect(px + 4, py + 3, 5, 1);
+      } else if (k === "sarcofago") {
+        ctx.fillStyle = "#585556"; ctx.fillRect(px + 2, py + 5, 12, 9);
+        ctx.fillStyle = "#17141a"; ctx.fillRect(px + 4, py + 7, 8, 5);
+        ctx.fillStyle = "#E9D9B6"; ctx.fillRect(px + 6, py + 8, 4, 2);
+        ctx.fillStyle = "#69547C"; ctx.fillRect(px + 2, py + 3, 7, 3);
+      } else if (k === "estatua") {
+        ctx.fillStyle = "#89818a"; ctx.fillRect(px + 3, py + 11, 10, 3);
+        ctx.fillRect(px + 5, py + 8, 7, 3); ctx.fillRect(px + 11, py + 6, 3, 3);
+        ctx.fillStyle = "#585556"; ctx.fillRect(px + 6, py + 9, 4, 1);
+      } else if (k === "grade") {
+        ctx.fillStyle = "#3E4A52";
+        for (var gi = 0; gi < 4; gi++) ctx.fillRect(px + 3 + gi * 3, py + 3, 1, 11);
+        ctx.fillRect(px + 2, py + 5, 12, 1); ctx.fillRect(px + 2, py + 11, 12, 1);
+        ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 7, py + 8, 2, 2);
+      } else if (k === "velas") {
+        ctx.fillStyle = "#E4D6B2";
+        ctx.fillRect(px + 3, py + 9, 2, 5); ctx.fillRect(px + 7, py + 7, 2, 7); ctx.fillRect(px + 11, py + 10, 2, 4);
+        var vf = prefReduceFlash ? 1 : (Math.floor(tick / 9) % 2);
+        ctx.fillStyle = "#F2C063";
+        ctx.fillRect(px + 3, py + 7 + vf, 2, 2); ctx.fillRect(px + 7, py + 5, 2, 2); ctx.fillRect(px + 11, py + 8, 2, 2);
+      } else if (k === "tapete") {
+        ctx.fillStyle = "#5E2A3E"; ctx.fillRect(px, py + 4, 16, 8);
+        ctx.fillStyle = "#C9A66B"; ctx.fillRect(px, py + 5, 16, 1); ctx.fillRect(px, py + 10, 16, 1);
+      }
     }
     function drawEnt(e) {
       var px = e.x * TILE, py = e.y * TILE;
@@ -592,6 +719,13 @@
             else if (p.kind === "barrels") drawBarrels(p.x, p.y);
             else if (p.kind === "anvil") drawAnvil(p.x, p.y);
             else if (p.kind === "garden") drawGarden(p.x, p.y);
+            else if (p.kind === "memorial") { // r177
+              ctx.fillStyle = "#585556"; ctx.fillRect(px + 5, py + 4, 6, 10);
+              ctx.fillStyle = "#89818a"; ctx.fillRect(px + 6, py + 5, 4, 2);
+              ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 7, py + 9, 2, 2);
+              ctx.fillStyle = "#93A478"; ctx.fillRect(px + 2, py + 13, 12, 2);
+              ctx.fillStyle = "#E09AA0"; ctx.fillRect(px + 3, py + 12, 2, 2); ctx.fillRect(px + 11, py + 12, 2, 2);
+            }
           });
           if (p.kind === "well") drawFlame(px + 14, py + 6, false);
           break;
@@ -621,7 +755,7 @@
           break;
         case "mushroom": {
           var m = MUSHROOMS[e.ref];
-          if (S.mushTaken[e.ref]) break;
+          if (!mushroomAvailable(e.ref)) break;
           cachedEnt("mushroom" + e.ref, 20, 20, px - 2, py - 2, function () { drawMushroom(m, true); });
           var mglow = prefReduceFlash ? 0.7 : 0.45 + 0.4 * Math.abs(Math.sin(tick / 16 + m.x));
           ctx.globalAlpha = mglow;
@@ -641,7 +775,10 @@
         }
         case "npc": drawNpc(e.ref); break;
         case "costanpc":
-          drawNpcLife(e.ref, e.ref.id === "lucia" ? MIRA_SPR : VILLAGER);
+          drawNpcLife(e.ref, e.ref.id === "lucia" ? LUCIA_SPR
+            : e.ref.id === "maren" ? MAREN_SPR
+            : e.ref.id === "ivo" ? IVO_SPR
+            : e.ref.id === "tomas" ? TOMAS_SPR : VILLAGER);
           break;
         case "costaenemy": {
           if (!costaEncounterActive(e.ref)) break;
@@ -657,12 +794,13 @@
           break;
         }
         case "costapoint": {
-          var cp = COSTA_POINTS[e.ref];
+          var cp = COSTA_POINTS[e.ref] || FAROL_POINTS[e.ref]; // r161
           if (e.ref === "bau_casco") {
             ctx.fillStyle = "#61493A"; ctx.fillRect(px + 2, py + 6, 12, 8);
             ctx.fillStyle = "#75573F"; ctx.fillRect(px + 2, py + 4, 12, 3);
             ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 7, py + 7, 2, 3);
           } else if (e.ref === "escada" || e.ref === "retorno_topo") {
+            if (e.ref === "escada") drawFarolTower(px, py); // r156 silhueta
             ctx.fillStyle = "#4B5860"; ctx.fillRect(px + 2, py + 12, 12, 2);
             ctx.fillRect(px + 4, py + 8, 8, 2); ctx.fillRect(px + 6, py + 4, 4, 2);
             ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 7, py + 1, 2, 2);
@@ -683,13 +821,40 @@
           } else if (e.ref === "poleiro") {
             ctx.fillStyle = "#61493A"; ctx.fillRect(px + 7, py + 5, 2, 10);
             ctx.fillRect(px + 3, py + 4, 10, 2);
+          } else if (e.ref === "porta_farol") { // r161 porta anunciada
+            ctx.fillStyle = "#38291A"; ctx.fillRect(px + 3, py + 2, 10, 14);
+            ctx.fillStyle = "#5A3A1A"; ctx.fillRect(px + 4, py + 3, 8, 13);
+            ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 10, py + 9, 2, 2);
+            ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 6, py + 5, 4, 3);
+          } else if (e.ref === "placa_farol") {
+            ctx.fillStyle = "#61493A"; ctx.fillRect(px + 7, py + 7, 2, 8);
+            ctx.fillStyle = "#8A6F42"; ctx.fillRect(px + 3, py + 3, 10, 5);
+            ctx.fillStyle = "#E4D6B2"; ctx.fillRect(px + 5, py + 5, 6, 1);
+          } else if (e.ref === "lanterna_farol") { // marco único + fonte fixa
+            ctx.fillStyle = "#4B5860"; ctx.fillRect(px + 6, py + 8, 4, 8);
+            ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 4, py + 2, 8, 7);
+            ctx.fillStyle = "#FFF3C4"; ctx.fillRect(px + 6, py + 4, 4, 3);
+          } else if (e.ref === "bau_mare") { // r165 só aparece na maré
+            if (mareBaixa().ativa) {
+              ctx.fillStyle = "#61493A"; ctx.fillRect(px + 2, py + 7, 12, 7);
+              ctx.fillStyle = "#75573F"; ctx.fillRect(px + 2, py + 5, 12, 3);
+              ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 7, py + 8, 2, 3);
+              ctx.fillStyle = "rgba(240,244,238,0.6)"; ctx.fillRect(px + 1, py + 14, 14, 1);
+            }
+          } else if (e.ref === "rede_mare") { // r168 cordas da rede
+            if (mareBaixa().ativa) {
+              ctx.fillStyle = "#8A6F42";
+              ctx.fillRect(px + 2, py + 4, 1, 10); ctx.fillRect(px + 13, py + 4, 1, 10);
+              ctx.fillRect(px + 2, py + 6, 12, 1); ctx.fillRect(px + 2, py + 10, 12, 1);
+              ctx.fillStyle = "#E4D6B2"; ctx.fillRect(px + 6, py + 8, 4, 2);
+            }
           } else if (e.ref === "ponte") {
             ctx.fillStyle = "#61493A"; ctx.fillRect(px + 2, py + 6, 2, 9); ctx.fillRect(px + 12, py + 6, 2, 9);
           }
           break;
         }
         case "minasnpc":
-          drawNpcLife(e.ref, VILLAGER);
+          drawNpcLife(e.ref, e.ref.id === "brann" ? BRANN_SPR : VILLAGER);
           break;
         case "minasenemy":
         case "minasenemy2": {
@@ -709,7 +874,20 @@
           break;
         }
         case "minaspoint": {
-          if (e.ref === "placa_resgate" || e.ref === "placa_guincho") {
+          if (e.ref === "veio_tremor") { // r179 fissura pixelfx reimplementada
+            if (tremorMinas().ativa) {
+              var tp = prefReduceMotion ? 0 : Math.floor(tick / 12) % 2;
+              ctx.fillStyle = "#17141a"; ctx.fillRect(px + 2, py + 10 + tp, 12, 3);
+              ctx.fillStyle = "#d66d33"; ctx.fillRect(px + 4, py + 11 + tp, 8, 1);
+              ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 7, py + 8, 2, 3);
+              ctx.fillStyle = "rgba(233,217,182,0.5)"; ctx.fillRect(px + 3, py + 5 + tp, 2, 1);
+              ctx.fillRect(px + 11, py + 6, 2, 1); // poeira contida
+            } else {
+              ctx.fillStyle = "#454046"; ctx.fillRect(px + 3, py + 11, 10, 2);
+            }
+          }
+          else if (e.ref === "placa_galeria") { drawMarco({ kind: "placa_galeria" }, px, py); }
+          else if (e.ref === "placa_resgate" || e.ref === "placa_guincho") {
             ctx.fillStyle = "#61493A"; ctx.fillRect(px + 7, py + 7, 2, 8);
             ctx.fillStyle = "#8A6F42"; ctx.fillRect(px + 3, py + 3, 10, 5);
             ctx.fillStyle = "#d66d33"; ctx.fillRect(px + 5, py + 5, 6, 1);
@@ -737,6 +915,15 @@
           }
           break;
         }
+        case "galeriapoint": {
+          if (e.ref === "tocha_galeria") {
+            ctx.fillStyle = "#61493A"; ctx.fillRect(px + 7, py + 7, 2, 8);
+            ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 5, py + 2, 6, 6);
+            ctx.fillStyle = "#FFF3C4"; ctx.fillRect(px + 7, py + 4, 2, 3);
+          } else drawMarco({ kind: "placa_galeria" }, px, py);
+          break;
+        }
+        case "marco": drawMarco(e.ref, px, py); break; // r171/r172
         case "king":
           if (S.kingDead) break;
           drawGroundShadow(KING_POS.x * TILE + 8, (KING_POS.y + 1) * TILE, 13);
@@ -760,13 +947,23 @@
     /* Arma de classe em overlay (Fase 1): desenho simples ao lado do
        sprite base customizado, só depois da cerimônia e com arma
        equipada. (x,y) = centro/pé aproximado; u = unidade (px). */
-    function drawClassWeaponOverlay(x, y, u, flip, pose) {
+    function drawClassWeaponOverlay(x, y, u, flip, pose, pubEquip, pubWeaponType) {
       /* Fase 2: na batalha do Capítulo II o overlay é a arma ativa
          do encontro (a troca do Patrulheiro aparece na tela). */
-      var it = (S.battle && S.battle.chapter === 2)
+      var it = pubEquip
+        ? (pubEquip.espada ? { rarity: pubEquip.espada[0], luaArte: pubEquip.espada[1] } : null)
+        : (S.battle && S.battle.chapter === 2)
         ? activeWeaponItem(S.battle) : equippedItemForSlot("espada");
       if (!it) return;
-      var type = itemWeaponType(it), dir = flip ? -1 : 1;
+      var type = pubEquip ? (pubWeaponType || "espada") : itemWeaponType(it), dir = flip ? -1 : 1;
+      var luaArte = pubEquip ? it.luaArte : luaArteOf(it);
+      if (luaArte && LUA_WEAPONS[luaArte]) {
+        /* Arma da Lua: mapa próprio empunhado afastado do corpo,
+           seguindo a mão que balança; rosto livre. */
+        drawSprite(LUA_WEAPONS[luaArte], Object.assign({}, PAL, LUA_PAL),
+          x + dir * 6 * u - 8 * u, y - 18 * u + (pose ? Math.round(pose.aR) * u : 0), u, flip);
+        return;
+      }
       ctx.save();
       /* espada segue a mão que balança (pose do ciclo novo) */
       ctx.translate(x + dir * 7 * u, y - 8 * u + (pose ? Math.round(pose.aR) * u : 0));
@@ -875,26 +1072,48 @@
         var hx = 2 + Math.round(pose.aL);
         rows[9][hx] = "M"; rows[9][hx + 1] = "M";
         rows[10][hx] = "m"; rows[10][hx + 1] = "m";
+        /* batalha (idle articulado): luva da mão da arma segue o
+           handDy — antes só a de trás existia e a da frente ficava
+           na camada estática enquanto a mão subia/descia (r82) */
+        if (typeof pose.handDy === "number") {
+          var hy = 9 + Math.round(pose.handDy);
+          rows[hy][12] = "M"; rows[hy][13] = "M";
+          rows[hy + 1][12] = "m"; rows[hy + 1][13] = "m";
+        }
+      } else if (slot === "anel" && orient === "side" &&
+                 typeof pose.handDy === "number") {
+        rows[10 + Math.round(pose.handDy)][13] = "g";
       } else if (slot === "anel" && orient !== "side") {
         rows[10 + Math.round(pose.aR)][13] = "g";
       } else return null;
       return rows.map(function (r) { return r.join(""); });
     }
-    function drawEquipmentOverlay(x, y, u, flip, pose, orient, map) {
+    function drawEquipmentOverlay(x, y, u, flip, pose, orient, map, white, pubEquip) {
       // origem: centro do pé (x,y já trazem sway/bob da pose);
       // mapa 16x16 ocupa x-8u..x+8u, y-16u..y
       var order = ["escudo", "botas", "armadura", "luvas", "amuleto", "anel", "elmo"];
       for (var i = 0; i < order.length; i++) {
-        var it = equippedItemForSlot(order[i]);
+        var it = pubEquip
+          ? (pubEquip[order[i]] ? { rarity: pubEquip[order[i]][0], luaArte: pubEquip[order[i]][1] } : null)
+          : equippedItemForSlot(order[i]);
         if (!it) continue;
-        var pal = rarityRamp(RARITY_GEM[it.rarity] || "#C7CDD6");
+        var luaArte = pubEquip ? it.luaArte : luaArteOf(it);
+        var pal = white ? { M: "#fff", m: "#fff", d: "#fff", g: "#fff" }
+          : luaArte ? Object.assign({}, PAL, LUA_PAL,
+            { M: "#ff8a76", m: "#c23b4a", d: "#6e2233", g: "#ff5a6e" })
+          : rarityRamp(RARITY_GEM[it.rarity] || "#C7CDD6");
         var layer = pose ? equipPoseLayer(order[i], pose, orient, map) : null;
+        /* Camada própria da Lua; botas/luvas/anel em pose seguem
+           articulando (layer de pose com rampa carmesim acima). */
+        if (!layer && luaArte && LUA_LAYERS[luaArte]) layer = LUA_LAYERS[luaArte];
         /* escudo acompanha o braço esquerdo que balança */
         var dy = pose && order[i] === "escudo" ? Math.round(pose.aL) * u : 0;
         drawSprite(layer || EQUIP_LAYERS[order[i]], pal,
           x - 8 * u, y - 16 * u + dy, u, flip);
       }
-      var n = equippedCount();
+      var n = pubEquip
+        ? Object.keys(pubEquip).filter(function (k) { return !pubEquip[k][1]; }).length
+        : equippedCount();
       if (n >= 6) {
         ctx.save();
         ctx.strokeStyle = n >= 8 ? "rgba(242,192,99,0.9)" : "rgba(242,192,99,0.45)";
@@ -903,12 +1122,59 @@
         ctx.stroke(); ctx.restore();
       }
     }
+
+    /* Aura neon esfumaçada (decisão de Christyan): energia emanando,
+       só com Lendário (4) ou Mítico (5) equipado; brilho vermelho do
+       evento nos dois, Mítico mais intenso. Fumaça em espiral atrás e
+       na frente, piscina de luz no chão, sem chamas. */
+    function maxEquippedRarity() {
+      var best = -1, slots = ["espada","armadura","elmo","botas","luvas","escudo","amuleto","anel"];
+      for (var i = 0; i < slots.length; i++) {
+        var it = equippedItemForSlot(slots[i]);
+        if (it && it.rarity > best) best = it.rarity;
+      }
+      return best;
+    }
+    function drawNeonAura(x, footY, rarity, front, u) {
+      u = u || 1; // batalha: mesma receita em escala da arena (r82)
+      if (rarity < 4) return;
+      var mythic = rarity >= 5;
+      var inten = mythic ? 1.35 : 0.85;
+      var t = prefReduceMotion ? 0 : tick / 60;
+      var pulse = prefReduceFlash ? 0.6 : 0.75 + 0.25 * Math.sin(t * 3.1);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      if (!front) {
+        // piscina de luz difusa no chão
+        var pool = ctx.createRadialGradient(x, footY - u, u, x, footY - u, 13 * u);
+        pool.addColorStop(0, "rgba(255,60,60," + (0.30 * inten * pulse) + ")");
+        pool.addColorStop(1, "rgba(255,40,60,0)");
+        ctx.fillStyle = pool;
+        ctx.beginPath(); ctx.ellipse(x, footY - u, 13 * u, 4 * u, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // nuvens de fumaça neon subindo em espiral
+      var n = mythic ? 14 : 9;
+      for (var i = 0; i < n; i++) {
+        var life = ((t * 0.22 + i / n) % 1 + 1) % 1;
+        var side = i % 2 ? 1 : -1;
+        var wx = x + (side * (5 + 6 * life) + Math.sin(life * 9 + i * 2.4 + t * 2) * 2.2) * u;
+        var wy = footY - (2 + life * 19) * u;
+        var r = (2.5 + 5.5 * life) * u;
+        var a = (front ? 0.10 : 0.20) * inten * pulse * (1 - life * 0.75);
+        var g = ctx.createRadialGradient(wx, wy, 0, wx, wy, r);
+        g.addColorStop(0, life < 0.3 ? "rgba(255,110,95," + a + ")" : "rgba(190,30,55," + a + ")");
+        g.addColorStop(1, "rgba(140,15,40,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(wx, wy, r, r * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     function drawHeroExplore(now) {
-      // Ciclo novo guiado por manequim: 8 poses em ~468 ms quando
+      // Ciclo guiado por manequim: 8 poses em ~583 ms quando
       // andando; parado, quadro base com respiro idle ~233 ms.
       // "Reduzir movimento" desliga o ciclo (moving=false).
       // Origem no pé constante, sem tocar velocidade ou colisão.
-      var moving = !prefReduceMotion && (tick - AMB.lastMoveTick) < 16;
+      var moving = !prefReduceMotion && (tick - AMB.lastMoveTick) < 20; // r142: janela proporcional
       var orient = S.dir === "up" ? "up" : S.dir === "down" ? "down" : "side";
       var pose = moving ? WALK_POSES[walkPoseIndex(tick)] : null;
       var baseMap = orient === "up" ? KNIGHT_UP
@@ -925,6 +1191,8 @@
       var sway = pose && orient !== "side" ? pose.sway : 0;
       var sq = walkSquash(now);
       drawGroundShadow(cx, footY, 11 * (1 + sq * 0.8));
+      var auraRarity = maxEquippedRarity();
+      drawNeonAura(cx + sway, footY + bob + bobP, auraRarity, false);
       var hs = heroSprite(frameName, frameMap, orient);
       var spr = spriteCanvas(hs.map, hs.pal, 1, S.dir === "left");
       /* Squash de celebração (vitória/nível) soma ao do passo, em
@@ -946,4 +1214,5 @@
         S.dir === "left", pose, orient, frameMap);
       drawClassWeaponOverlay(cx + sway, footY + bob + bobP, 1,
         S.dir === "left", pose);
+      drawNeonAura(cx + sway, footY + bob + bobP, auraRarity, true);
     }

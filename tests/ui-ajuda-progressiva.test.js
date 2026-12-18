@@ -13,5 +13,5 @@ test('ajuda progressiva: Capítulo II só depois de descoberto', () => {
   assert.ok(help.indexOf('fragmentProgress("fragmento_da_mare")') < help.indexOf('Minas de Brasa'));
   // Relíquias/Elite são avançado: só após Malachar. Bolsa é básica: sempre.
   assert.ok(help.indexOf('S.bossDead') < help.indexOf('Relíquias de dificuldade'));
-  assert.ok(help.includes('5 consumíveis'));
+  assert.ok(help.includes('99 consumíveis'));
 });

@@ -117,22 +117,18 @@ test("diálogo/missão: efeito uma vez por destinatário, retry sem duplicar", (
   assert.equal(s.players.b.potions, 4);
 });
 
-test("baú coletivo atômico: bolsa cheia não abre nem paga parcialmente", () => {
+test("baú coletivo: bolsa cheia (99) abre e excedente vira ouro (r81)", () => {
   const s = fixtureCampaign(5, ["cavaleiro", "clerigo"], 3);
-  for (const p of Object.values(s.players)) { p.potions = 5; p.essences = 0; p.elixirs = 0; }
+  for (const p of Object.values(s.players)) { p.potions = 99; p.essences = 0; p.elixirs = 0; }
   place(s, "a", 19, 14);
   const gold = s.players.a.gold;
-  const r = cmd(s, "a", "explore.interact", { targetId: "bau_vila" });
-  assert.equal(r.ok, false);
-  assert.equal(s.world.flags.chestOpen, false);
-  assert.equal(s.players.a.gold, gold);
-  s.players.a.potions = 4; s.players.b.potions = 4;
   assert.equal(cmd(s, "a", "explore.interact", { targetId: "bau_vila" }).ok, true);
-  assert.equal(s.players.a.gold, gold + 30);
-  assert.equal(s.players.b.gold, gold + 30);
+  assert.equal(s.world.flags.chestOpen, true);
+  assert.equal(s.players.a.gold, gold + 37); // 30 + 7 da poção que não coube
+  assert.equal(s.players.b.gold, gold + 37);
   place(s, "b", 19, 14);
   assert.equal(cmd(s, "b", "explore.interact", { targetId: "bau_vila" }).ok, true);
-  assert.equal(s.players.a.gold, gold + 30); // não repaga
+  assert.equal(s.players.a.gold, gold + 37); // não repaga
 });
 
 test("loja/inventário/talentos/reroll/raridade/reforço/pendingLoot", () => {
@@ -174,7 +170,7 @@ test("loja/inventário/talentos/reroll/raridade/reforço/pendingLoot", () => {
   assert.ok(s.players.a.hp > 10);
   // pendingLoot: resgate só com espaço, uma vez
   s.world.region = world.costaId; place(s, "a", 24, 13); // Maren
-  s.players.a.potions = 5; s.players.a.essences = 0; s.players.a.elixirs = 0;
+  s.players.a.potions = 99; s.players.a.essences = 0; s.players.a.elixirs = 0;
   s.players.a.bag = {};
   s.players.a.pendingLoot = "tonico_salino";
   assert.equal(cmd(s, "a", "loot.claim", {}).ok, false);
@@ -288,12 +284,12 @@ test("Aperto: pausa em desconexão e bônus individual de quem optou", () => {
   assert.ok(s.players.a.xp >= xpA && s.players.b.xp >= xpB);
 });
 
-test("relógio de fase do servidor (steps coletivos, ciclo 150)", () => {
+test("relógio de fase do servidor (clockSteps coletivo, ciclo 300 r141)", () => {
   const s = newCoopCampaign(29);
-  s.world.steps = 69; assert.equal(phaseOf(s), "Dia");
-  s.world.steps = 70; assert.equal(phaseOf(s), "Entardecer");
-  s.world.steps = 95; assert.equal(phaseOf(s), "Noite");
-  s.world.steps = 150; assert.equal(phaseOf(s), "Dia");
+  s.world.clockSteps = 139; assert.equal(phaseOf(s), "Dia");
+  s.world.clockSteps = 140; assert.equal(phaseOf(s), "Entardecer");
+  s.world.clockSteps = 190; assert.equal(phaseOf(s), "Noite");
+  s.world.clockSteps = 300; assert.equal(phaseOf(s), "Dia");
   const snap = room.snapshot(s);
   assert.equal(snap.world.dayPhase, "Dia");
 });

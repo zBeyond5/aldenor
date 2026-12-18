@@ -22,6 +22,7 @@
          retoma ao voltar, se o som estiver ligado.
        ============================================================ */
     var audioCtx = null, soundOn = true;
+    try { soundOn = window.localStorage.getItem("aldenor.audio.mudo") !== "1"; } catch (e) {} // leva154
     var audioGestured = false, audioFailed = false;
     var BUS = null; // { master, music, musicFade, ambient, sfx, ui, comp }
     var audioVols = { master: 1, music: 0.55, ambient: 0.5, sfx: 1, ui: 1 };
@@ -86,12 +87,13 @@
           comp.attack.value = 0.003; comp.release.value = 0.25;
           comp.connect(audioCtx.destination);
           var master = audioCtx.createGain(); master.connect(comp);
-          var musicFade = audioCtx.createGain(); musicFade.connect(master);
+          var musicDuck = audioCtx.createGain(); musicDuck.connect(master);
+          var musicFade = audioCtx.createGain(); musicFade.connect(musicDuck);
           var music = audioCtx.createGain(); music.connect(musicFade);
           var ambient = audioCtx.createGain(); ambient.connect(master);
           var sfxB = audioCtx.createGain(); sfxB.connect(master);
           var ui = audioCtx.createGain(); ui.connect(master);
-          BUS = { master: master, music: music, musicFade: musicFade, ambient: ambient, sfx: sfxB, ui: ui, comp: comp };
+          BUS = { master: master, music: music, musicFade: musicFade, musicDuck: musicDuck, ambient: ambient, sfx: sfxB, ui: ui, comp: comp };
           applyVolumes();
           startAmbience();
           startMusicScheduler();
@@ -108,11 +110,17 @@
     });
     document.addEventListener("visibilitychange", function () {
       if (!audioCtx) return;
-      if (document.hidden) { try { audioCtx.suspend(); } catch (e) {} }
+      if (document.hidden) {
+        try { audioCtx.suspend(); } catch (e) {}
+        // vozes agendadas não estouram juntas na volta
+        voicePool.forEach(function (v) { try { v.osc.stop(); } catch (e) {} });
+        voicePool.length = 0;
+      }
       else if (audioGestured && soundOn && audioCtx.state === "suspended") { try { audioCtx.resume(); } catch (e) {} }
     });
     function setSoundOn(on) {
       soundOn = !!on;
+      try { window.localStorage.setItem("aldenor.audio.mudo", soundOn ? "0" : "1"); } catch (e) {}
       var btn = document.getElementById("btnSound");
       if (btn) { btn.textContent = soundOn ? "♪" : "♪̸"; btn.setAttribute("aria-label", soundOn ? "Som ligado" : "Som desligado"); btn.setAttribute("aria-pressed", soundOn ? "true" : "false"); }
       if (soundOn) ensureAudio();
@@ -203,6 +211,12 @@
         else tone(64 * pf, .045, "sine", .016);
       }
       if (name === "ui")    { tone(660, .05, "square", .03, 0, "ui"); }
+      /* r145/L44-5: a Lua soa nos três tempos, igual solo×coop —
+         sino grave no aviso, subida escura no nascimento, resolução
+         clara no amanhecer. Contido, abaixo do combate. */
+      if (name === "lua_aviso")  { tone(196, .5, "sine", .05); tone(147, .7, "sine", .04, .18); }
+      if (name === "lua_inicio") { tone(98, .8, "sawtooth", .035); tone(147, .8, "sine", .05, .1); tone(196, .9, "sine", .045, .25); }
+      if (name === "lua_fim")    { tone(392, .3, "sine", .04); tone(523, .4, "sine", .04, .14); tone(659, .5, "sine", .035, .3); }
     }
 
     /* ---------- Música adaptativa + ambiente (Etapa 4b) ---------- */
@@ -222,6 +236,14 @@
         batalha: { stepDur: .155, bassWave: "square", leadWave: "square", bassVol: .04, leadVol: .032,
           bass: [45,0,45,0, 45,0,48,0, 43,0,43,0, 43,0,50,0],
           lead: [69,72,76,72, 74,76,79,76, 81,79,76,74, 72,74,71,0] },
+        /* r187: noite/Lua derivados do motivo da Vila (sem tema novo ⚖):
+           noite = vila lenta/esparsa; lua = motivo transposto -4, sine. */
+        noite: { stepDur: .30, bassWave: "sine", leadWave: "triangle", bassVol: .04, leadVol: .03,
+          bass: [45,0,0,0, 41,0,0,0, 43,0,0,0, 41,0,0,0],
+          lead: [69,0,0,0, 0,0,72,0, 71,0,0,0, 69,0,0,0] },
+        lua: { stepDur: .28, bassWave: "sine", leadWave: "sine", bassVol: .05, leadVol: .035,
+          bass: [41,0,0,0, 37,0,0,0, 39,0,0,0, 37,0,0,0],
+          lead: [65,0,68,0, 72,0,68,0, 70,0,67,0, 65,0,0,0] },
         chefe: { stepDur: .14, bassWave: "square", leadWave: "sawtooth", bassVol: .045, leadVol: .026,
           bass: [45,45,0,45, 44,44,0,44, 43,43,0,43, 50,0,49,0],
           lead: [76,0,75,0, 76,0,79,0, 81,0,79,0, 76,74,71,0] }
@@ -251,6 +273,10 @@
         return;
       }
       var tr = MUSIC.tracks[MUSIC.scene] || MUSIC.tracks.vila;
+      /* r116 (A1 118): volta de aba oculta longa — scheduler estrangulado
+         não pode disparar rajada de notas atrasadas de uma vez. */
+      if (MUSIC.nextTime < audioCtx.currentTime - 0.25)
+        MUSIC.nextTime = audioCtx.currentTime + 0.06;
       while (MUSIC.nextTime < audioCtx.currentTime + 0.22) {
         var st = MUSIC.step, t = MUSIC.nextTime;
         if (tr.bass[st]) musicNote(mtof(tr.bass[st]), t, tr.stepDur * 1.8, tr.bassWave, tr.bassVol);
@@ -269,7 +295,10 @@
       if (titleEl && !titleEl.hidden) return "titulo";
       if (typeof S !== "undefined" && S) {
         if (S.battle) return S.battle.isBoss ? "chefe" : "batalha";
-        return (S.mapId === "cripta" || S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID) ? "cripta" : "vila";
+        if (S.mapId === "cripta" || S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID) return "cripta";
+        if (typeof luaExposta === "function" && luaExposta()) return "lua"; // r187 fora do refúgio
+        if (typeof phase === "function" && phase() === "Noite") return "noite";
+        return "vila";
       }
       return "titulo";
     }
@@ -285,6 +314,7 @@
       vila:      { f: 420, g: 0.045, drone: 0 },
       floresta:  { f: 300, g: 0.055, drone: 0 },
       lago:      { f: 540, g: 0.060, drone: 0 },
+      costa:     { f: 620, g: 0.065, drone: 0 }, // r67: mar, não vento de vila
       fortaleza: { f: 240, g: 0.050, drone: 0.012 },
       cripta:    { f: 160, g: 0.035, drone: 0.028 },
       minas:     { f: 200, g: 0.040, drone: 0.020 },
@@ -292,8 +322,29 @@
       batalha:   { f: 300, g: 0.040, drone: 0 },
       chefe:     { f: 220, g: 0.045, drone: 0.015 }
     };
+    var duckTarget = 1;
+    function applyDucking() {
+      // r134 (A3): ducking — música abaixa em diálogo (0,45) e no
+      // telegraph pesado/carga de chefe (0,6), volta suave (tau 0,25).
+      var want = 1;
+      if (typeof S !== "undefined" && S) {
+        if (S.mode === "dialog") want = 0.45;
+        else if (S.battle && S.battle.isBoss && S.battle.intent &&
+                 (S.battle.intent.type === "heavy" || S.battle.intent.type === "carga"))
+          want = 0.6;
+      }
+      if (Math.abs(want - duckTarget) < 0.01) return;
+      duckTarget = want;
+      if (audioCtx && BUS && BUS.musicDuck) {
+        try { BUS.musicDuck.gain.setTargetAtTime(want, audioCtx.currentTime, 0.25); }
+        catch (e) {}
+      }
+    }
     function setAudioScene(scene) {
-      var region = scene === "vila" ? regionAtHero() : scene;
+      applyDucking();
+      // r67: Minas/Coração usam o ambiente próprio (entradas
+      // minas/coracao eram mortas: cena "cripta" virava região).
+      var region = (scene === "vila" || scene === "cripta") ? regionAtHero() : scene;
       if (MUSIC.scene === scene && ambRegion === region) return;
       var sceneChanged = MUSIC.scene !== scene;
       MUSIC.scene = scene;
@@ -353,6 +404,11 @@
         var base = 2200 + Math.random() * 700;
         tone(base, .07, "sine", .010, 0, "ambiente");
         tone(base * 1.25, .06, "sine", .008, .09, "ambiente");
+      } else if (ambRegion === "costa" && r < 0.50) {
+        tone(120 + Math.random() * 30, 1.4, "sine", .012, 0, "ambiente"); // onda quebrando
+        tone(300 + Math.random() * 60, .8, "sine", .006, .35, "ambiente"); // espuma
+      } else if ((ambRegion === "minas" || ambRegion === "coracao") && r < 0.30) {
+        tone(1400 + Math.random() * 600, .03, "square", .004, 0, "ambiente"); // estalo de brasa
       } else if (ambRegion === "lago" && r < 0.45) {
         tone(170 + Math.random() * 40, .7, "sine", .010, 0, "ambiente"); // água suave
       } else if (ambRegion === "cripta" && r < 0.35) {
@@ -373,6 +429,7 @@
         region: function () { return ambRegion; },
         state: function () { return audioCtx ? audioCtx.state : "sem-contexto"; },
         voices: function () { return voicePool.length; },
+        duck: function () { return duckTarget; },
         ensure: ensureAudio
       };
     } catch (e) {}

@@ -11,7 +11,7 @@
     function lerp(a, b, t) { return a + (b - a) * t; }
     var DARK_CACHE = { key: "", val: null };
     function darknessAt() {
-      var dkey = S.mapId + ":" + S.steps + ":" + S.py;
+      var dkey = S.mapId + ":" + (typeof clockNow === "function" ? clockNow() : (S.steps || 0) * 2) + ":" + S.py;
       if (DARK_CACHE.key === dkey) return DARK_CACHE.val;
       var val = darknessCompute();
       DARK_CACHE.key = dkey; DARK_CACHE.val = val;
@@ -24,13 +24,18 @@
        visual). O fator cai ao entrar na faixa da vila. Devolve null
        quando não há evento ou o herói está em refúgio pleno. */
     function luaTintMix(c) {
-      var lua = AldenorCore.luaStatusOf(S.luaSangrenta, S.steps);
+      var lua = AldenorCore.luaStatusOf(S.luaSangrenta, (typeof clockNow === "function" ? clockNow() : (S.steps || 0) * 2));
       if (!lua.aviso && !lua.ativa) return null;
-      var exposicao = S.mapId === "vila"
-        ? Math.max(0, Math.min(1, (12 - S.py) / 3)) : 1;
+      /* r143: exposição ao sair do refúgio em 6 tiles (era 3: cada
+         passo mudava 1/3 do vermelho — fundo instável andando). */
+      var exposicao = (S.mapId === FAROL_MAP_ID || S.mapId === GALERIA_MAP_ID) ? 0.12
+        : S.mapId === "vila"
+        ? Math.max(0, Math.min(1, (12 - S.py) / 6))
+        : (S.mapId === "costa_do_naufragio" && S.py >= 14)
+          ? Math.max(0, Math.min(1, (S.px - 3) / 6)) : 1; // r181 acampamento refúgio, saída gradual
       var forca = lua.ativa
-        ? Math.min(1, (c - 95) / 10) * (c > 138 ? (150 - c) / 12 : 1)
-        : ((c - 70) / 25) * 0.9;
+        ? Math.min(1, (c - 190) / 20) * (c > 276 ? (300 - c) / 24 : 1)
+        : ((c - 140) / 50) * 0.9;
       var mistura = Math.max(0, Math.min(1, exposicao * forca));
       if (mistura <= 0) return null;
       return { mistura: mistura,
@@ -41,13 +46,15 @@
       if (S.mapId === "cripta") return { a: 0.52, r: 26, g: 22, b: 54 };
       if (S.mapId === MINAS_MAP_ID) return { a: 0.34, r: 40, g: 26, b: 24 };
       if (S.mapId === CORACAO_MAP_ID) return { a: 0.46, r: 36, g: 24, b: 26 };
-      var c = S.steps % 150; // mesmo ciclo de phase(): Dia<70, Entardecer<95, Noite
+      if (S.mapId === FAROL_MAP_ID) return { a: 0.18, r: 60, g: 44, b: 30 }; // leva194 interior refúgio
+      if (S.mapId === GALERIA_MAP_ID) return { a: 0.30, r: 24, g: 44, b: 52 };
+      var c = (typeof clockNow === "function" ? clockNow() : (S.steps || 0) * 2) % 300; // mesmo ciclo de phase(): Dia<140, Entardecer<190, Noite (r141)
       var a, r, g, b;
-      if (c < 55) { a = 0; r = 201; g = 120; b = 60; }
-      else if (c < 80) { var t1 = (c - 55) / 25; a = lerp(0, 0.17, t1); r = 201; g = 120; b = 60; }
-      else if (c < 100) { var t2 = (c - 80) / 20; a = lerp(0.17, 0.35, t2); r = lerp(201, 36, t2); g = lerp(120, 48, t2); b = lerp(60, 92, t2); }
-      else if (c < 138) { var t3 = (c - 100) / 38; a = lerp(0.35, 0.44, t3); r = 30; g = 42; b = 88; }
-      else { var t4 = (c - 138) / 12; a = lerp(0.44, 0.05, t4); r = lerp(30, 201, t4); g = lerp(42, 140, t4); b = lerp(88, 80, t4); }
+      if (c < 110) { a = 0; r = 201; g = 120; b = 60; }
+      else if (c < 160) { var t1 = (c - 110) / 50; a = lerp(0, 0.17, t1); r = 201; g = 120; b = 60; }
+      else if (c < 200) { var t2 = (c - 160) / 40; a = lerp(0.17, 0.35, t2); r = lerp(201, 36, t2); g = lerp(120, 48, t2); b = lerp(60, 92, t2); }
+      else if (c < 276) { var t3 = (c - 200) / 76; a = lerp(0.35, 0.44, t3); r = 30; g = 42; b = 88; }
+      else { var t4 = (c - 276) / 24; a = lerp(0.44, 0.05, t4); r = lerp(30, 201, t4); g = lerp(42, 140, t4); b = lerp(88, 80, t4); }
       var luaMix = luaTintMix(c);
       if (luaMix) {
         a = lerp(a, luaMix.alvo.a, luaMix.mistura);
@@ -143,6 +150,22 @@
         if (!S.kingDead) add(KING_POS.x * TILE + 8, KING_POS.y * TILE + 8, 30, "150,120,255", 0.5);
         add(CRYPT_CHEST.x * TILE + 8, CRYPT_CHEST.y * TILE + 8, 22, "255,200,100", 0.45);
         add(15 * TILE + 8, 18 * TILE + 4, 34, "255,220,160", 0.7); // luz da escada
+      } else if (S.mapId === FAROL_MAP_ID) { // r161 fonte fixa: lanterna
+        add(FAROL_POINTS.lanterna_farol.x * TILE + 8, FAROL_POINTS.lanterna_farol.y * TILE + 6, 42, "255,220,150", 0.75);
+        add(15 * TILE + 8, 18 * TILE + 4, 26, "255,200,110", 0.5);
+      } else if (S.mapId === GALERIA_MAP_ID) { // r173 fonte fixa: tocha
+        add(GALERIA_POINTS.tocha_galeria.x * TILE + 8, GALERIA_POINTS.tocha_galeria.y * TILE + 6, 40, "255,190,110", 0.7);
+        add(15 * TILE + 8, 18 * TILE + 4, 26, "255,200,110", 0.5);
+      } else if (S.mapId === COSTA_MAP_ID) {
+        /* r154: legado não vaza luz das casas da Vila p/ a Costa */
+        var lampC = Math.max(0, Math.min(1, dark.a / 0.3));
+        if (lampC > 0.03) {
+          add(5 * TILE + 8, 16 * TILE + 8, 36, "255,130,50", 0.35 + 0.55 * lampC);
+          add(24 * TILE + 14, 14 * TILE + 6, 24, "255,200,110", 0.55 * lampC);
+          add(COSTA_POINTS.escada.x * TILE + 8, COSTA_POINTS.escada.y * TILE + 4, 30, "255,220,160", 0.6 * lampC);
+          add(2 * TILE + 8, 18 * TILE + 8, 30, "255,200,110", 0.55 * lampC);
+          add(COSTA_POINTS.placa.x * TILE + 8, COSTA_POINTS.placa.y * TILE + 4, 22, "255,200,110", 0.45 * lampC);
+        }
       } else {
         var lamp = Math.max(0, Math.min(1, dark.a / 0.3)); // janelas acendem com a escuridão
         HOUSES.forEach(function (h) {
@@ -245,6 +268,7 @@
       if (type === "brasa") { p.vx = (vrnd() - 0.5) * 0.14; p.vy = -0.3 - vrnd() * 0.3; p.maxLife = 130; }
       if (type === "brasa_carmesim") { p.vx = (vrnd() - 0.5) * 0.1; p.vy = -0.22 - vrnd() * 0.22; p.maxLife = 190; }
       if (type === "nevoa") { p.vx = 0.05 + vrnd() * 0.06; p.vy = 0; p.maxLife = 520; }
+      if (type === "nevoa_carmesim") { p.vx = 0.04 + vrnd() * 0.05; p.vy = 0; p.maxLife = 560; }
       if (type === "gota") { p.vy = 1.6; p.maxLife = 26; }
       AMB.parts.push(p);
     }
@@ -302,13 +326,28 @@
         if (vrnd() < 0.012) { pos = ambRandomInView(); ambSpawn("nevoa", CAM.rx - 20, pos.y); }
       } else if (region === "fortaleza") {
         if (vrnd() < 0.16) ambSpawn("brasa", 15 * TILE + vrnd() * 32, 3 * TILE + vrnd() * 8);
+      } else if (region === "minas" || region === "coracao" || region === "galeria") {
+        // r173 tabela ambiente região×fase: Minas poeira/brasa rara,
+        // Coração brasa/névoa quente contida, Galeria gota/névoa fria.
+        // Cap 48/96 intacto (ambSpawn), Lua não dobra (guarda abaixo).
+        if (!luaExposta()) {
+          var ambTab = { minas: ["poeira", 0.05, "brasa", 0.012],
+            coracao: ["brasa", 0.07, "nevoa", 0.010],
+            galeria: ["gota", 0.06, "nevoa", 0.012] }[region];
+          if (vrnd() < ambTab[1]) { pos = ambRandomInView(); ambSpawn(ambTab[0], pos.x, pos.y); }
+          if (vrnd() < ambTab[3]) { pos = ambRandomInView(); ambSpawn(ambTab[2], pos.x, pos.y); }
+        }
       } else if (region === "cripta") {
         if (vrnd() < 0.014) { pos = ambRandomInView(); ambSpawn("nevoa", CAM.rx - 20, pos.y); }
         if (vrnd() < 0.05) { pos = ambRandomInView(); ambSpawn("gota", pos.x, pos.y - 14); }
       }
-      if (AldenorCore.luaStatusOf(S.luaSangrenta, S.steps).ativa &&
-          !AldenorCore.luaIsRefuge(S.mapId, S.py) && vrnd() < 0.12) {
+      if (luaExposta() && vrnd() < 0.20) { // r144: brasas subindo mais presentes
         pos = ambRandomInView(); ambSpawn("brasa_carmesim", pos.x, CAM.ry + CAM.viewH - 2);
+      }
+      // weather/fog da seleção PixelFX: névoa baixa avermelhada,
+      // só fora do refúgio (luaExposta) e rala para não esconder tile/trilha
+      if (luaExposta() && vrnd() < 0.016) {
+        pos = ambRandomInView(); ambSpawn("nevoa_carmesim", CAM.rx - 24, pos.y);
       }
       // forja: brasas discretas perto do Borin quando visível
       if (S.mapId === "vila" && rectVisible(17 * TILE, 17 * TILE, 16, 16, 8) && vrnd() < 0.05)
@@ -318,7 +357,7 @@
       if (!AMB.parts.length) return;
       for (var i = 0; i < AMB.parts.length; i++) {
         var p = AMB.parts[i];
-        var over = p.type === "vagalume" || p.type === "brasa" || p.type === "brasa_carmesim" || p.type === "nevoa";
+        var over = p.type === "vagalume" || p.type === "brasa" || p.type === "brasa_carmesim" || p.type === "nevoa" || p.type === "nevoa_carmesim";
         if ((layer === "over") !== over) continue;
         if (!rectVisible(p.x, p.y, 4, 4, 48)) continue;
         var fade = Math.min(1, p.life / 30, (p.maxLife - p.life) / 40);
@@ -350,7 +389,15 @@
         } else if (p.type === "brasa_carmesim") {
           ctx.globalAlpha = (prefReduceFlash ? 0.75 : 0.5 + 0.4 * Math.sin(tick / 4 + p.seed * 9)) * fade;
           ctx.fillStyle = p.seed > 5 ? "#C1273B" : "#E33F2E";
-          ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 2);
+          if (p.seed > 8) { // brasa maior com halo (profundidade)
+            ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
+            ctx.globalAlpha *= 0.25;
+            ctx.beginPath(); ctx.arc(p.x + 1, p.y + 1, 4, 0, Math.PI * 2); ctx.fill();
+          } else ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 2);
+        } else if (p.type === "nevoa_carmesim") {
+          ctx.globalAlpha = 0.07 * fade;
+          ctx.fillStyle = "#A63A44";
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, 38, 6, 0, 0, Math.PI * 2); ctx.fill();
         } else if (p.type === "nevoa") {
           ctx.globalAlpha = 0.055 * fade;
           ctx.fillStyle = S.mapId === "cripta" ? "#B7A6D9" : "#D8E4E8";
@@ -523,15 +570,20 @@
     function paintIcon(cv, iconId, rarityIdx) {
       if (!cv || !cv.getContext) return;
       var g = cv.getContext("2d");
-      var map = SLOT_ICONS[iconId] || SLOT_ICONS.espada;
+      var luaKey = typeof iconId === "string" && iconId.indexOf("lua:") === 0
+        ? iconId.slice(4) : null;
+      var map = (luaKey && LUA_ICONS[luaKey]) || SLOT_ICONS[iconId] || SLOT_ICONS.espada;
+      var dim = map[0].length;
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
-      var scale = Math.max(1, Math.floor(Math.min(cv.width, cv.height) / 12));
-      var ox = Math.round((cv.width - 12 * scale) / 2), oy = Math.round((cv.height - 12 * scale) / 2);
+      var scale = Math.max(1, Math.floor(Math.min(cv.width, cv.height) / dim));
+      var ox = Math.round((cv.width - dim * scale) / 2), oy = Math.round((cv.height - dim * scale) / 2);
       var pal;
       if (rarityIdx === null || rarityIdx === undefined) {
         pal = {};
         Object.keys(PAL).forEach(function (k) { pal[k] = "#3E5468"; });
+      } else if (luaKey) {
+        pal = Object.assign({}, PAL, LUA_PAL);
       } else {
         pal = Object.assign({}, PAL, { T: RARITY_GEM[rarityIdx] || PAL.T });
       }
@@ -570,6 +622,64 @@
         var rar = cv.dataset.rar;
         paintIcon(cv, cv.dataset.icon, rar === "" || rar === undefined ? null : parseInt(rar, 10));
       });
+    }
+    /* Pose da classe na cerimônia de Eldrin (r32): o herói real
+       (aparência do jogador) na pose de idle de batalha, com a
+       arma da classe empunhada afastada do corpo e rosto livre.
+       Fase e acento por classe; só apresentação. */
+    var CLASS_POSE = {
+      cavaleiro:   { phase: 0, weapon: "espada", accent: "#C9A66B" },
+      patrulheiro: { phase: 1, weapon: "arco",   accent: "#93A478" },
+      mago:        { phase: 2, weapon: "cajado", accent: "#B7A6D9" },
+      ladino:      { phase: 3, weapon: "adaga",  accent: "#E09AA0" },
+      clerigo:     { phase: 1, weapon: "maca",   accent: "#F2C063" }
+    };
+    function paintClassPose(cv, classId) {
+      if (!cv || !cv.getContext) return;
+      var spec = CLASS_POSE[classId] || CLASS_POSE.cavaleiro;
+      var g = cv.getContext("2d");
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = "#1E2C38"; g.fillRect(0, 0, cv.width, cv.height);
+      /* halo soft do acento atrás do herói (energia, não chama) */
+      g.globalAlpha = 0.16; g.fillStyle = spec.accent;
+      g.beginPath(); g.ellipse(cv.width / 2, cv.height / 2, 30, 26, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.10;
+      g.beginPath(); g.ellipse(cv.width / 2, cv.height / 2, 38, 32, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1;
+      var idle = battleIdleMap(spec.phase);
+      var hs = heroSprite("cerimonia" + spec.phase, idle.map, "side");
+      var scale = 4, ox = Math.round(cv.width / 2 - 8 * scale) - 8;
+      var oy = Math.round(cv.height / 2 - 8 * scale);
+      /* sombra de contato */
+      g.fillStyle = "rgba(10,16,22,0.4)";
+      g.beginPath(); g.ellipse(cv.width / 2 - 6, oy + 16 * scale - 2, 18, 4, 0, 0, Math.PI * 2); g.fill();
+      drawSpriteCtx(g, hs.map, hs.pal, ox, oy, scale, false);
+      /* arma afastada, na mão da frente (x≈13, y≈10+handDy) */
+      var hx = ox + 14 * scale, hy = oy + (10 + idle.handDy) * scale;
+      g.fillStyle = "#8B95A5";
+      if (spec.weapon === "espada") {
+        g.fillRect(hx, hy - 14, 3, 16); g.fillStyle = "#C9A66B"; g.fillRect(hx - 3, hy + 1, 9, 3);
+      } else if (spec.weapon === "adaga") {
+        g.fillRect(hx, hy - 7, 3, 9); g.fillStyle = "#C9A66B"; g.fillRect(hx - 2, hy + 1, 7, 2);
+      } else if (spec.weapon === "maca") {
+        g.fillStyle = "#61493A"; g.fillRect(hx + 1, hy - 8, 3, 12);
+        g.fillStyle = "#C9A66B"; g.fillRect(hx - 2, hy - 15, 9, 8);
+        g.fillStyle = "#F2C063"; g.fillRect(hx, hy - 13, 5, 4);
+      } else if (spec.weapon === "cajado") {
+        g.fillStyle = "#61493A"; g.fillRect(hx + 2, hy - 18, 3, 24);
+        g.globalAlpha = 0.35; g.fillStyle = spec.accent;
+        g.beginPath(); g.ellipse(hx + 3, hy - 20, 8, 8, 0, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1; g.fillStyle = "#E6DCFF"; g.fillRect(hx, hy - 23, 6, 6);
+      } else { /* arco */
+        g.strokeStyle = "#8A6F42"; g.lineWidth = 3;
+        g.beginPath(); g.arc(hx + 2, hy - 2, 13, -1.25, 1.25); g.stroke();
+        g.strokeStyle = "#E9D9B6"; g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(hx + 2 + 13 * Math.cos(-1.25), hy - 2 + 13 * Math.sin(-1.25));
+        g.lineTo(hx + 2 + 13 * Math.cos(1.25), hy - 2 + 13 * Math.sin(1.25));
+        g.stroke();
+      }
     }
     /* Miniatura do bestiário: sprite real se descoberto; "?" sem
        spoiler se ainda não encontrado. */

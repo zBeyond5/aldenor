@@ -21,6 +21,10 @@
     GUIDE_EXITS[MINAS_MAP_ID][CORACAO_MAP_ID] = { x: 28, y: 6 }; // portão (interagir ao lado)
     GUIDE_EXITS[CORACAO_MAP_ID] = {};
     GUIDE_EXITS[CORACAO_MAP_ID][MINAS_MAP_ID] = { x: 1, y: 17 };
+    GUIDE_EXITS[COSTA_MAP_ID][FAROL_MAP_ID] = { x: 27, y: 13 }; // leva157 porta do Farol
+    GUIDE_EXITS[FAROL_MAP_ID] = {}; GUIDE_EXITS[FAROL_MAP_ID][COSTA_MAP_ID] = { x: 15, y: 18 };
+    GUIDE_EXITS[MINAS_MAP_ID][GALERIA_MAP_ID] = { x: 7, y: 15 }; // placa/portão (interagir ao lado)
+    GUIDE_EXITS[GALERIA_MAP_ID] = {}; GUIDE_EXITS[GALERIA_MAP_ID][MINAS_MAP_ID] = { x: 15, y: 17 };
     var GUIDE_TERMINALS = {
       vila: { "5,18": 1, "13,18": 1, "15,2": 1, "16,2": 1 },
       cripta: { "15,18": 1 }
@@ -28,6 +32,8 @@
     GUIDE_TERMINALS[COSTA_MAP_ID] = { "2,18": 1, "2,8": 1 };
     GUIDE_TERMINALS[MINAS_MAP_ID] = { "1,3": 1, "1,9": 1 };
     GUIDE_TERMINALS[CORACAO_MAP_ID] = { "1,17": 1 };
+    GUIDE_TERMINALS[FAROL_MAP_ID] = { "15,18": 1 };
+    GUIDE_TERMINALS[GALERIA_MAP_ID] = { "15,17": 1 };
 
     function guideExitTile(from, to) {
       if (!from || !to || from === to) return null;
@@ -270,23 +276,47 @@
        Lago azul, Fortaleza ardósia-violeta, Costa salgada, Minas
        brasa; Cripta já tem violeta próprio no ambient. Só
        apresentação: nenhum estado, RNG ou colisão muda. */
-    function regionGrade() {
-      if (S.mapId === COSTA_MAP_ID) return "rgba(120,180,190,0.10)";
-      if (S.mapId === MINAS_MAP_ID) return "rgba(224,123,57,0.09)";
-      if (S.mapId === CORACAO_MAP_ID) return "rgba(224,90,40,0.11)";
-      if (S.mapId !== "vila") return null;
-      if (S.py <= 4) return "rgba(90,80,140,0.18)";            // Fortaleza
-      if (S.px >= 18 && S.py >= 9 && S.py <= 14)
-        return "rgba(70,130,180,0.14)";                        // Lago
-      if (S.py < 12) return "rgba(30,90,60,0.16)";             // Floresta
-      return "rgba(232,180,90,0.10)";                          // Pedraverde
+    /* r143 (playtest 23:27, bug fundo/luz): o véu era escolhido por
+       limiar discreto da posição do herói (py≤4 / px≥18 / py<12) e
+       pintava a TELA INTEIRA — andar poucos quadrados no mesmo mapa
+       trocava a cor do fundo de uma vez (medido: py12→11, cor média
+       (97,99,65)→(73,89,62) num passo, mesma hora). Agora o grade
+       mora no MUNDO: gradiente vertical Fortaleza→Floresta→
+       Pedraverde e halo radial do Lago, ancorados em coordenadas do
+       mapa. A cor de um ponto do mundo nunca muda ao andar; só o
+       relógio (suave, r141) e a Lua mudam a luz. Mapas de bioma
+       único (Costa/Minas/Coração) já eram constantes. */
+    var REGION_GRADE_CACHE = null;
+    function regionGradeVila() {
+      if (REGION_GRADE_CACHE) return REGION_GRADE_CACHE;
+      var base = ctx.createLinearGradient(0, 0, 0, ROWS * TILE);
+      base.addColorStop(0, "rgba(90,80,140,0.18)");          // Fortaleza
+      base.addColorStop(5.5 / ROWS, "rgba(30,90,60,0.16)");  // Floresta
+      base.addColorStop(9.5 / ROWS, "rgba(30,90,60,0.16)");
+      base.addColorStop(14.5 / ROWS, "rgba(232,180,90,0.10)"); // Pedraverde
+      base.addColorStop(1, "rgba(232,180,90,0.10)");
+      var lago = ctx.createRadialGradient(
+        23 * TILE, 11.5 * TILE, 2 * TILE, 23 * TILE, 11.5 * TILE, 8 * TILE);
+      lago.addColorStop(0, "rgba(70,130,180,0.14)");
+      lago.addColorStop(1, "rgba(70,130,180,0)");
+      REGION_GRADE_CACHE = { base: base, lago: lago };
+      return REGION_GRADE_CACHE;
     }
     function drawRegionGrade() {
-      var col = regionGrade();
-      if (!col) return;
+      var col = S.mapId === COSTA_MAP_ID ? "rgba(120,180,190,0.10)"
+        : S.mapId === MINAS_MAP_ID ? "rgba(224,123,57,0.09)"
+        : S.mapId === CORACAO_MAP_ID ? "rgba(224,90,40,0.11)" : null;
       ctx.save();
-      ctx.fillStyle = col;
-      ctx.fillRect(CAM.rx, CAM.ry, CAM.viewW, CAM.viewH);
+      if (col) {
+        ctx.fillStyle = col;
+        ctx.fillRect(CAM.rx, CAM.ry, CAM.viewW, CAM.viewH);
+      } else if (S.mapId === "vila") {
+        var g = regionGradeVila();
+        ctx.fillStyle = g.base;
+        ctx.fillRect(CAM.rx, CAM.ry, CAM.viewW, CAM.viewH);
+        ctx.fillStyle = g.lago;
+        ctx.fillRect(15 * TILE, 3.5 * TILE, 16 * TILE, 16 * TILE);
+      }
       ctx.restore();
     }
     try {
@@ -299,6 +329,112 @@
       };
     } catch (e) {}
 
+    /* r144 (playtest 23:28, Lua com profundidade I): a tintura era
+       um véu chapado sobre tudo ("camada vermelha por cima"). Agora
+       o chão responde por MATERIAL: grama absorve carmesim fundo,
+       caminho de terra menos, água reflete filete, copa escurece —
+       por tile visível, com exposição espacial (refúgio ao sul
+       limpo, norte exposto; não depende de onde o herói pisa).
+       Veias e poças discretas determinísticas por hash. Receitas
+       PixelFX reimplementadas por código: weather/fog (névoa baixa
+       parallax abaixo), shadow/eclipse e projectiles/flare já nos
+       eventos (08); rampa carmesim #7E1B2A→#C1273B→#E33F2E, seed
+       por coordenada (hash2), timing pelo tick visual. */
+    function luaForca() {
+      var lua = luaStatus();
+      if (!lua.aviso && !lua.ativa) return 0;
+      var c = clockNow() % 300;
+      return lua.ativa
+        ? Math.min(1, (c - 190) / 20) * (c > 276 ? (300 - c) / 24 : 1)
+        : ((c - 140) / 50) * 0.55;
+    }
+    function drawLuaGround() {
+      var forca = luaForca();
+      if (!forca || (S.mapId !== "vila" && S.mapId !== COSTA_MAP_ID)) return;
+      var x0 = Math.max(0, Math.floor(CAM.rx / TILE)), x1 = Math.min(COLS - 1, Math.ceil((CAM.rx + CAM.viewW) / TILE));
+      var y0 = Math.max(0, Math.floor(CAM.ry / TILE)), y1 = Math.min(ROWS - 1, Math.ceil((CAM.ry + CAM.viewH) / TILE));
+      var detalhe = !lowQuality();
+      for (var y = y0; y <= y1; y++) {
+        var expos = S.mapId === "vila" ? Math.max(0, Math.min(1, (12 - y) / 6)) : 1;
+        if (!expos) continue;
+        for (var x = x0; x <= x1; x++) {
+          var t = tileAt(x, y);
+          var a = t === "f" ? 0.20 : t === "T" ? 0.22 : t === "#" ? 0.10
+            : t === "W" ? 0.08 : t === "s" || t === "d" ? 0.12 : 0.15;
+          ctx.fillStyle = "rgba(120,18,30," + (a * forca * expos).toFixed(3) + ")";
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+          if (!detalhe) continue;
+          var h = hash2(x, y, 131);
+          if ((t === "f" || t === ".") && h > 0.93) { // poça que reflete a lua
+            ctx.fillStyle = "rgba(140,20,36," + (0.5 * forca * expos).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.ellipse(x * TILE + 8, y * TILE + 11, 5, 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,120,110," + (0.55 * forca * expos).toFixed(3) + ")";
+            ctx.fillRect(x * TILE + 5, y * TILE + 10, 4, 1);
+          } else if ((t === "f" || t === "#" || t === ".") && h > 0.84) { // veia no chão
+            ctx.strokeStyle = "rgba(90,10,24," + (0.55 * forca * expos).toFixed(3) + ")";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            var vx = x * TILE + 2 + hash2(x, y, 137) * 4, vy = y * TILE + 3;
+            ctx.moveTo(vx, vy);
+            ctx.lineTo(vx + 4, vy + 4); ctx.lineTo(vx + 2, vy + 8);
+            ctx.lineTo(vx + 6, vy + 12);
+            ctx.stroke();
+          }
+          if (t === "W" && h > 0.6) { // filete de reflexo carmesim na água
+            ctx.fillStyle = "rgba(227,63,46," + (0.35 * forca * expos).toFixed(3) + ")";
+            ctx.fillRect(x * TILE + 3 + Math.floor(h * 6), y * TILE + 7, 5, 1);
+          }
+        }
+      }
+    }
+    /* Névoa baixa em parallax: 3 faixas largas em velocidades
+       distintas (weather/fog do PixelFX por código), sobre a luz e
+       sob o grade; Reduzir Movimento congela, Flashes tira o pulso. */
+    function drawLuaFog() {
+      var forca = luaForca();
+      if (!forca || !luaExposta()) return;
+      var spr = glowSprite("166,58,68");
+      var bands = lowQuality() ? 1 : 3;
+      for (var b = 0; b < bands; b++) {
+        var span = CAM.viewW + 420;
+        var drift = prefReduceMotion ? (b * 211) % span
+          : (tick * (0.10 + b * 0.07) + b * 211) % span;
+        var cx = CAM.rx - 210 + drift;
+        var cy = CAM.ry + CAM.viewH * (0.30 + 0.24 * b) +
+          ((prefReduceMotion || prefReduceFlash) ? 0 : Math.sin(tick / 80 + b * 2.1) * 5);
+        var pulso = prefReduceFlash ? 0.8 : 0.85 + 0.15 * Math.sin(tick / 60 + b);
+        ctx.globalAlpha = (0.10 - b * 0.02) * forca * pulso;
+        ctx.drawImage(spr, cx - 230, cy - 26, 460, 52);
+      }
+      ctx.globalAlpha = 1;
+    }
+    /* r145 (Lua II): presença no céu e vinheta — brilho carmesim
+       vindo do alto (a lua fora do quadro top-down) e bordas que
+       fecham em vermelho escuro, sem esconder caminho/NPC/inimigo
+       no centro. Halo pulsante contido (SpriteJuice: presença por
+       respiro, sobre a articulação, nunca no lugar dela); Reduzir
+       Movimento/Flashes fixam o halo. */
+    function drawLuaSky() {
+      var forca = luaForca();
+      if (!forca || !luaExposta()) return;
+      var cx = CAM.rx + CAM.viewW / 2, cy = CAM.ry + CAM.viewH / 2;
+      var pulso = (prefReduceMotion || prefReduceFlash)
+        ? 1 : 0.88 + 0.12 * Math.sin(tick / 45);
+      var ceu = ctx.createRadialGradient(cx, CAM.ry - CAM.viewH * 0.25, 10,
+        cx, CAM.ry - CAM.viewH * 0.25, CAM.viewH * 0.95);
+      ceu.addColorStop(0, "rgba(193,39,59," + (0.26 * forca * pulso).toFixed(3) + ")");
+      ceu.addColorStop(1, "rgba(193,39,59,0)");
+      ctx.fillStyle = ceu;
+      ctx.fillRect(CAM.rx, CAM.ry, CAM.viewW, CAM.viewH);
+      var vin = ctx.createRadialGradient(cx, cy, Math.min(CAM.viewW, CAM.viewH) * 0.42,
+        cx, cy, Math.max(CAM.viewW, CAM.viewH) * 0.78);
+      vin.addColorStop(0, "rgba(26,4,10,0)");
+      vin.addColorStop(1, "rgba(26,4,10," + (0.34 * forca).toFixed(3) + ")");
+      ctx.fillStyle = vin;
+      ctx.fillRect(CAM.rx, CAM.ry, CAM.viewW, CAM.viewH);
+    }
     function drawExplore() {
       perfBegin();
       var now = performance.now();
@@ -313,8 +449,18 @@
       }
       if (prefPixelLight && S.mapId === "cripta") ctx.drawImage(PIXEL_CRYPT_ART, 0, 0);
       perfMark("tiles");
+      drawLuaGround(); // r144: material/veias/poças sob as entidades
       drawWalkGround(now); // pegadas e grama reagindo, sob as entidades
-      drawGuideTrail(); // traçado dourado: sobre o chão, sob personagens/objetos
+      drawGuideTrail();
+      if (S.mapId === "vila" && festivalAtual().ativa) { // r191 bandeirolas+barracas
+        var fc = ["#8D4145", "#C9A66B", "#557653", "#69547C"];
+        for (var fi = 0; fi < 24; fi++) { ctx.fillStyle = fc[fi % 4];
+          var sway = prefReduceMotion ? 0 : Math.round(Math.sin(tick / 20 + fi));
+          ctx.fillRect((5 + fi) * TILE / 1.6, 12 * TILE + 4 + (fi % 3) + sway, 4, 5); }
+        [[7, 18], [17, 18]].forEach(function (b) { ctx.fillStyle = "#8a5a2b";
+          ctx.fillRect(b[0] * TILE, b[1] * TILE + 8, 32, 6); ctx.fillStyle = "#E9D9B6";
+          ctx.fillRect(b[0] * TILE - 2, b[1] * TILE + 2, 36, 5); });
+      } // traçado dourado: sobre o chão, sob personagens/objetos
       // entidades ordenadas pelo pé; herói entra na sua altura
       // (coop ?coop=1: parceiro entra na mesma ordenação por
       // profundidade; sem flag __ALDENOR_COOP__ não existe e o
@@ -346,7 +492,9 @@
       if (prefPixelLight) drawPixelLighting();
       else drawLighting();
       drawDepthFog(); // névoa de profundidade (Cripta/Minas)
+      drawLuaFog(); // r144: névoa carmesim parallax (Lua)
       drawRegionGrade(); // 3.5: identidade regional por zona
+      drawLuaSky(); // r145: céu carmesim + vinheta (Lua)
       perfMark("light");
       drawAmbient("over");
       // coop ?coop=1: ping + seta do parceiro fora da câmera
@@ -461,8 +609,7 @@
       }
       // superfície: céu por fase do dia; na Lua Sangrenta fora do
       // refúgio, céu carmesim e disco de sangue no lugar da lua
-      var luaArena = AldenorCore.luaStatusOf(S.luaSangrenta, S.steps).ativa &&
-        !AldenorCore.luaIsRefuge(S.mapId, S.py);
+      var luaArena = luaExposta();
       var sky = luaArena ? ["#2A0E16", "#4A1420", "#6B1E28"]
         : ph === "Noite" ? ["#101C30", "#1B2C47", "#243A57"]
         : ph === "Entardecer" ? ["#7A4A52", "#C97E4A", "#E8B06B"]
@@ -472,12 +619,20 @@
       ctx.fillStyle = sky[2]; ctx.fillRect(0, 140, 480, 50);
       if (ph === "Noite") {
         ctx.fillStyle = luaArena ? "#C1273B" : "#E9D9B6";
-        ctx.beginPath(); ctx.arc(416, 44, luaArena ? 19 : 15, 0, Math.PI * 2); ctx.fill();
-        if (luaArena) { // crateras e filete escorrendo do disco
+        ctx.beginPath(); ctx.arc(340, 52, luaArena ? 21 : 15, 0, Math.PI * 2); ctx.fill();
+        if (luaArena) { // shadow/eclipse por código: coroa carmesim,
+          // disco de sangue com núcleo escuro e filete escorrendo
+          var corona = prefReduceMotion ? 0 : Math.sin(tick / 16) * 2;
+          ctx.globalAlpha = prefReduceFlash ? 0.3 : 0.45;
+          ctx.fillStyle = "#C1273B";
+          ctx.beginPath(); ctx.arc(340, 52, 28 + corona, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
           ctx.fillStyle = "#7E1B2A";
-          ctx.beginPath(); ctx.arc(408, 38, 4, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(424, 50, 3, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#C1273B"; ctx.fillRect(414, 62, 3, 12);
+          ctx.beginPath(); ctx.arc(332, 46, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(348, 58, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#2A0E16";
+          ctx.beginPath(); ctx.arc(340, 52, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#C1273B"; ctx.fillRect(338, 72, 3, 12);
         } else {
           ctx.fillStyle = sky[0]; ctx.beginPath(); ctx.arc(424, 38, 13, 0, Math.PI * 2); ctx.fill();
         }
@@ -491,8 +646,8 @@
         ctx.fillRect(300, 36, 64, 10); ctx.fillRect(322, 28, 36, 10); ctx.fillRect(120, 66, 48, 8);
       }
       // silhuetas de copas em duas camadas
-      var far = ph === "Noite" ? "#16263A" : "#3E5C3B";
-      var near = ph === "Noite" ? "#101E14" : "#2E4429";
+      var far = luaArena ? "#2A1420" : ph === "Noite" ? "#16263A" : "#3E5C3B";
+      var near = luaArena ? "#1E0E16" : ph === "Noite" ? "#101E14" : "#2E4429";
       ctx.fillStyle = far;
       for (var i = 0; i < 8; i++) {
         var tx = i * 64 - 10;
@@ -540,11 +695,11 @@
         ctx.fillRect(tx2 + 18, 140, 10, 72);
         ctx.beginPath(); ctx.arc(tx2 + 23, 122, 40, 0, Math.PI * 2); ctx.fill();
       });
-      ctx.fillStyle = ph === "Noite" ? "#1E3320" : "#3E5C3B";
+      ctx.fillStyle = luaArena ? "#33202A" : ph === "Noite" ? "#1E3320" : "#3E5C3B"; // r145
       ctx.fillRect(0, 210, 480, 110);
-      ctx.fillStyle = ph === "Noite" ? "#16281A" : "#32492F";
+      ctx.fillStyle = luaArena ? "#2A1A22" : ph === "Noite" ? "#16281A" : "#32492F";
       ctx.fillRect(0, 210, 480, 6);
-      ctx.fillStyle = ph === "Noite" ? "#2E4429" : "#557653";
+      ctx.fillStyle = luaArena ? "#5E2A32" : ph === "Noite" ? "#2E4429" : "#557653";
       for (var gi = 0; gi < 22; gi++) {
         var gx = Math.floor(hash(gi, 41) * 466), gy = 224 + Math.floor(hash(gi, 43) * 86);
         ctx.fillRect(gx, gy, 2, 6); ctx.fillRect(gx + 4, gy + 2, 2, 4);
@@ -563,7 +718,7 @@
        redesenha chamas/brilhos/ondulação (overlay animado). */
     var BACKDROP_CACHE = {};
     function battleBackdropCanvas(biome) {
-      var key = biome + ":" + phase();
+      var key = biome + ":" + phase() + (luaExposta() ? ":lua" : ""); // r145: noite comum não empresta backdrop à Lua
       var cv = BACKDROP_CACHE[key];
       if (!cv) {
         cv = document.createElement("canvas"); cv.width = 480; cv.height = 320;
@@ -617,6 +772,23 @@
           drawGlow(brx, 182, 66, "255,120,50", 0.22);
           ctx.restore();
         });
+      }
+      if (luaExposta() && biome !== "cripta" && biome !== "minas" && biome !== "fortaleza") {
+        // r145: halo da lua respirando + faixas de névoa carmesim
+        var pulso = (prefReduceMotion || prefReduceFlash)
+          ? 0.16 : 0.16 + 0.05 * Math.sin(tick / 45);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        drawGlow(340, 52, 86, "193,39,59", pulso);
+        ctx.restore();
+        var spr = glowSprite("166,58,68");
+        for (var b = 0; b < (lowQuality() ? 1 : 2); b++) {
+          var span = 900;
+          var drift = prefReduceMotion ? b * 300 : (tick * (0.25 + b * 0.15) + b * 300) % span;
+          ctx.globalAlpha = 0.10 - b * 0.03;
+          ctx.drawImage(spr, -210 + drift, 176 + b * 44, 460, 40);
+        }
+        ctx.globalAlpha = 1;
       } else if (biome === "lago") {
         ctx.fillStyle = "#3E8A99";
         var fr = prefReduceMotion ? 0 : Math.floor(tick / 9) % 6;
@@ -632,7 +804,7 @@
       for (var i = 0; i < n; i++) {
         var speed = 0.25 + hash(i, 51) * 0.5;
         var x, y;
-        if (biome === "fortaleza" || biome === "cripta" || biome === "minas") { // brasas/poeira subindo
+        if (biome === "fortaleza" || biome === "cripta" || biome === "minas" || biome === "coracao" || biome === "galeria") { // brasas/poeira subindo
           x = (hash(i, 53) * 480 + Math.sin(tick / 30 + i) * 8 + 480) % 480;
           y = 320 - ((tick * speed + hash(i, 57) * 320) % 320);
           ctx.globalAlpha = 0.35 + hash(i, 59) * 0.4;
@@ -666,16 +838,25 @@
        sustentado na intenção). Só apresentação; reduzir
        movimento congela no mapa base, com aura estática tênue
        nos bosses para a patente continuar legível. */
+    function mobSpriteOf(foe) {
+      // Golem de Sangue: o sprite é a fase de vida (Core decide o
+      // terço); vale no solo e no coop, que desenha pelo mesmo caminho.
+      if (foe.key === "golem_sangue" && typeof AldenorCore !== "undefined" &&
+          AldenorCore.golemSanguePhaseOf)
+        return [GOLEM_SANGUE_1, GOLEM_SANGUE_2, GOLEM_SANGUE_3]
+          [AldenorCore.golemSanguePhaseOf(foe.hp, foe.maxHp) - 1];
+      return foe.enemy.sprite;
+    }
     function mobPoseOf(foe, animT) {
       var prof = mobProfile(foe.key);
       var boss = !!foe.isBoss || !!prof.boss;
       if (prefReduceMotion)
-        return { map: foe.enemy.sprite, dx: 0, dy: 0, sx: 1, sy: 1,
+        return { map: mobSpriteOf(foe), dx: 0, dy: 0, sx: 1, sy: 1,
           glow: false, aura: boss ? prof.aura : null,
           auraTipo: prof.auraTipo || null, sombra: boss ? 1.3 : foe.elite ? 1.12 : 1,
           poeira: false, fam: prof.fam, boss: boss, elite: !!foe.elite };
       var tipo = foe.intent && foe.intent.type;
-      return mobLifePose(foe.key, foe.enemy.sprite, tick * 1000 / 60,
+      return mobLifePose(foe.key, mobSpriteOf(foe), tick * 1000 / 60,
         mobEstadoVisual(foe, animT),
         { elite: !!foe.elite, boss: boss,
           pesado: tipo === "heavy" || tipo === "carga" || tipo === "martelo" });
@@ -696,8 +877,15 @@
         fx.poeira = idade > 34;
         fx.intensidade = 0.5 + ease;
       }
-      var fase2 = foe.maxHp > 0 && foe.hp <= foe.maxHp / 2;
-      if (fase2 && !foe._mobPhase2) { foe._mobPhase2 = true; foe._mobPhaseFx = tick; }
+      // Golem de Sangue tem 3 fases (terços de HP); os demais
+      // chefes viram na metade. O fx dispara a cada virada.
+      var faseAtual = foe.key === "golem_sangue" &&
+          typeof AldenorCore !== "undefined" && AldenorCore.golemSanguePhaseOf
+        ? AldenorCore.golemSanguePhaseOf(foe.hp, foe.maxHp)
+        : (foe.maxHp > 0 && foe.hp <= foe.maxHp / 2 ? 2 : 1);
+      if (foe._mobPhase === undefined) foe._mobPhase = faseAtual;
+      if (faseAtual > foe._mobPhase) { foe._mobPhase = faseAtual; foe._mobPhaseFx = tick; }
+      var fase2 = faseAtual > 1;
       if (fase2) fx.intensidade = 1.45;
       if (!prefReduceMotion && foe._mobPhaseFx !== undefined &&
           tick - foe._mobPhaseFx < 70) {
@@ -763,7 +951,7 @@
       // dragão 5 pelo mapa maior).
       var boss = b.key === "harpia_rainha" || b.key === "forjador_cego";
       var es = b.key === "dragon" ? 5 : b.key === "king" ? 7 : b.key === "bat" ? 6
-        : boss ? 9 : b.elite ? 8 : 7;
+        : b.key === "golem_sangue" ? 8 : boss ? 9 : b.elite ? 8 : 7;
       var pose = mobPoseOf(b, b.eAnim ? b.eAnim.t : null);
       var spr = pose.map;
       var ew = spr[0].length * es, eH = spr.length * es;
@@ -772,6 +960,11 @@
       // sombra; voadores mantêm altura de voo explícita e menor.
       var anchor = spriteAnchorY(b.enemy.sprite);
       var hover = pose.fam === "voador" ? (pose.boss ? 12 : 26) : b.key === "dragon" ? 10 : 0;
+      /* r102 (L12-1): escala cede até a cabeça caber abaixo da placa
+         e do selo de intenção — chefe gigante não some atrás do HUD
+         a 320px nem a placa pousa na coroa. Piso 5 preserva patente. */
+      while (es > 5 && 202 - (anchor + 1) * es - hover < 62) es--;
+      ew = spr[0].length * es; eH = spr.length * es;
       var fx = mobBossFx(b, pose);
       return { es: es, spr: spr, ew: ew, eH: eH, ecx: ecx, pose: pose, fx: fx,
         ex: ecx - ew / 2 + (b.eLunge || 0) + pose.dx + fx.dx,
@@ -786,8 +979,39 @@
       var pal = b.enemy.pal || PAL;
       drawGroundShadow(ecx + (b.eLunge || 0) + g.pose.dx + g.fx.dx, 206,
         Math.min(170, ew * 0.8 * g.pose.sombra));
+      /* nature/toxic-puddle por código: poça de sangue visual sob
+         o Golem nas fases 2–3 (presença, não zona de dano). */
+      if (b.key === "golem_sangue" && typeof AldenorCore !== "undefined" &&
+          AldenorCore.golemSanguePhaseOf &&
+          AldenorCore.golemSanguePhaseOf(b.hp, b.maxHp) >= 2)
+        drawLuaPuddle(ecx + (b.eLunge || 0), 208, Math.min(86, ew * 0.55));
       drawMobAura(g.pose, ecx + (b.eLunge || 0) + g.pose.dx + g.fx.dx, 206,
         ew, eH, g.fx.intensidade);
+      /* SpriteJuice power charge aura (referência de timing):
+         anéis carmesim convergindo no telegraph pesado da Lua,
+         por cima da articulação — nunca no lugar dela. */
+      if ((b.key === "golem_sangue" || b.key === "vigia_carmesim") &&
+          b.intent && b.intent.type === "heavy" && !prefReduceMotion) {
+        ctx.save();
+        for (var cai = 0; cai < 3; cai++) {
+          var cprog = ((tick / 26) + cai / 3) % 1;
+          ctx.globalAlpha = (prefReduceFlash ? 0.25 : 0.5) * cprog;
+          ctx.strokeStyle = "#C1273B"; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(ecx, 206, ew * (0.85 - 0.4 * cprog),
+            16 * (1 - 0.5 * cprog), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (b.key === "verme_de_brasa" && b.intent && // r175 telegraph de chão
+          (b.intent.type === "heavy" || b.intent.type === "charge")) {
+        ctx.save();
+        ctx.globalAlpha = prefReduceFlash ? 0.35 : 0.55;
+        ctx.fillStyle = "#A34A50"; ctx.fillRect(ecx - ew * 0.7, 204, ew * 1.4, 3);
+        ctx.fillStyle = "#F2C063"; ctx.fillRect(ecx - ew * 0.7, 205, ew * 1.4, 1);
+        ctx.restore();
+      }
       if (g.pose.poeira || g.fx.poeira)
         drawMobDust(ecx + (b.eLunge || 0) + g.pose.dx + g.fx.dx, 206, ew);
       if (b.elite) { // anel dourado: elite se lê sem ler o nome
@@ -875,14 +1099,14 @@
         ctx.beginPath(); ctx.ellipse(ecx, 262, 86, 30, 0, 0, Math.PI * 2); ctx.stroke();
       }
       // faísca do golpe
-      if (b.spark > 0 && (!b.pAnim || b.pAnim.t >= 10)) {
+      if (b.spark > 0 && (!b.pAnim || b.pAnim.t >= 25)) {
         ctx.fillStyle = "#C9A66B";
         var sx = ecx, sy = ey + eH / 2, d = (6 - b.spark) * 3;
         ctx.fillRect(sx - d, sy, 3, 3); ctx.fillRect(sx + d, sy, 3, 3);
         ctx.fillRect(sx, sy - d, 3, 3); ctx.fillRect(sx, sy + d, 3, 3);
       }
       // rastro do corte (Espada / Corte Brutal) — só apresentação
-      if (b.slashT > 0 && (!b.pAnim || b.pAnim.t >= 10)) {
+      if (b.slashT > 0 && (!b.pAnim || b.pAnim.t >= 25)) {
         ctx.save();
         ctx.translate(ecx, ey + eH / 2); ctx.rotate(-0.45);
         ctx.fillStyle = "rgba(233,217,182,.9)"; ctx.fillRect(-58, -2, 116, 4);
@@ -905,37 +1129,65 @@
       else if (b.stormT > 0 || FX.projectiles.length) { heroSpr = KNIGHT_CAST; heroPose = "cast"; }
       else if ((b.pLunge || 0) > 0) { heroSpr = KNIGHT_ATK; heroPose = "atk"; }
       else if (b.heroDefending || b.stance > 0 || (b.shieldT || 0) > 0) { heroSpr = KNIGHT_DEF; heroPose = "def"; }
-      var heroBob = (!prefReduceMotion && heroSpr === KNIGHT_SIDE && Math.floor(tick / 14) % 2 === 0) ? -2 : 0;
-      drawGroundShadow(72 + (b.pLunge || 0), 300, 62);
+      /* Idle articulado (r21): substituí o bob do corpo inteiro por
+         respiração com membros; a arma acompanha a mão (handDy). */
+      var idle = heroPose === "side"
+        ? battleIdlePose(tick, S.player && S.player.class, prefReduceMotion) : null;
+      if (idle) { heroSpr = idle.map; heroPose = "idle" + idle.phase; }
+      var heroBob = 0;
+      drawGroundShadow(92 + (b.pLunge || 0), 300, 62);
       /* Squash e flash do herói sobre o sprite final composto,
          incluindo o overlay de equipamento da cerimônia. */
-      var squashP = juiceSquashOf("hero");
+      /* SpriteJuice por cima da articulação (r82): squash de
+         antecipação enquanto o herói recua/carrega (pAnim t<10),
+         contido e sem substituir os membros articulados. */
+      var anticSquash = (!prefReduceMotion && b.pAnim && b.pAnim.t < 20)
+        ? 0.045 * Math.sin(Math.PI * b.pAnim.t / 20) : 0;
+      var squashP = juiceSquashOf("hero") + anticSquash;
+      var heroAuraRarity = maxEquippedRarity();
+      if (heroPose !== "fallen")
+        drawNeonAura(90 + (b.pLunge || 0), 298 + heroBob, heroAuraRarity, false, 5);
       ctx.save();
       if (squashP > 0) {
-        ctx.translate(72 + (b.pLunge || 0), 298);
+        ctx.translate(92 + (b.pLunge || 0), 298);
         ctx.scale(1 + squashP, 1 - squashP);
-        ctx.translate(-(72 + (b.pLunge || 0)), -298);
+        ctx.translate(-(92 + (b.pLunge || 0)), -298);
       }
       var hsBattle = heroSprite(heroPose, heroSpr, heroPose === "fallen" ? "fallen" : "side");
-      drawSprite(hsBattle.map, hsBattle.pal, 30 + (b.pLunge || 0), 218 + heroBob, 5, false);
-      if (heroPose !== "fallen")
-        drawEquipmentOverlay(70 + (b.pLunge || 0), 298 + heroBob, 5, false);
-        drawClassWeaponOverlay(70 + (b.pLunge || 0), 298 + heroBob, 4, false);
+      drawSprite(hsBattle.map, hsBattle.pal, 50 + (b.pLunge || 0), 218 + heroBob, 5, false);
+      /* Equipamento segue a pose articulada (r82): antes o overlay
+         ia sem pose e luvas/botas/anel/escudo ficavam estáticos
+         enquanto o idle mexia os membros por baixo. */
+      var equipPose = idle ? { aL: idle.backDx, aR: idle.handDy, handDy: idle.handDy }
+        : { aL: 0, aR: 0, handDy: 0 };
+      if (heroPose !== "fallen") {
+        drawEquipmentOverlay(90 + (b.pLunge || 0), 298 + heroBob, 5, false,
+          equipPose, "side", heroSpr);
+        /* Arma na escala do corpo u=5 (r89, L6-7): âncora recuada
+           para a empunhadura ficar no mesmo ponto da mão. */
+        drawClassWeaponOverlay(83 + (b.pLunge || 0), 298 + heroBob, 5, false,
+          idle ? { aR: idle.handDy } : null);
+      }
       var flashP = juiceFlashOf("hero");
       if (flashP > 0) {
         ctx.globalAlpha = flashP;
-        drawSprite(hsBattle.map, whitePal(hsBattle.pal), 30 + (b.pLunge || 0), 218 + heroBob, 5, false);
+        drawSprite(hsBattle.map, whitePal(hsBattle.pal), 50 + (b.pLunge || 0), 218 + heroBob, 5, false);
+        if (heroPose !== "fallen")
+          drawEquipmentOverlay(90 + (b.pLunge || 0), 298 + heroBob, 5, false,
+            equipPose, "side", heroSpr, true);
         ctx.globalAlpha = 1;
       }
+      if (heroPose !== "fallen")
+        drawNeonAura(90 + (b.pLunge || 0), 298 + heroBob, heroAuraRarity, true, 5);
       ctx.restore();
-      if (b.healT > 0 && !prefReduceFlash) { ctx.fillStyle = "rgba(147,164,120,.16)"; ctx.fillRect(26 + (b.pLunge || 0), 210, 88, 92); }
+      if (b.healT > 0 && !prefReduceFlash) { ctx.fillStyle = "rgba(147,164,120,.16)"; ctx.fillRect(46 + (b.pLunge || 0), 210, 88, 92); }
       // Escudo visível de Defender / Postura de Ferro: o contorno vem
       // acompanhado do texto de status no painel — nunca só a cor.
       if (b.stance > 0 || b.heroDefending || (b.shieldT || 0) > 0) {
         ctx.strokeStyle = b.heroDefending ? "#9FB4C7" : "#C9A66B"; ctx.lineWidth = 2;
-        ctx.strokeRect(24 + (b.pLunge || 0), 212, 88, 88);
+        ctx.strokeRect(44 + (b.pLunge || 0), 212, 88, 88);
         ctx.fillStyle = b.heroDefending ? "#9FB4C7" : "#C9A66B";
-        ctx.fillRect(58 + (b.pLunge || 0), 204, 20, 6); ctx.fillRect(65 + (b.pLunge || 0), 201, 6, 12);
+        ctx.fillRect(78 + (b.pLunge || 0), 204, 20, 6); ctx.fillRect(85 + (b.pLunge || 0), 201, 6, 12);
       }
     }
     /* HUD da arena, fora da transformação de impacto: selo de
@@ -967,6 +1219,8 @@
       ctx.restore();
     }
     function drawFoePlate(foe, cx, headY, small) {
+      /* r102: fonte compensa a escala da arena p/ ler a 320px. */
+      var fs = Math.min(1.9, Math.max(1, 1 / (CAM.battleScale || 1)));
       var col = foePlateColors(foe);
       var name = foeName(foe).toUpperCase();
       /* Vida exibida segura até o contato do golpe e só então
@@ -977,19 +1231,19 @@
         foe._dispHp += Math.abs(dispDiff) < 0.6 ? dispDiff : dispDiff * 0.22;
       }
       var hpTxt = Math.max(0, Math.round(foe._dispHp)) + "/" + foe.maxHp;
-      ctx.font = "700 " + (small ? 10 : 11) + "px Cinzel, 'Times New Roman', serif";
+      ctx.font = "700 " + ((small ? 10 : 11) * fs) + "px Cinzel, 'Times New Roman', serif";
       var nameW = ctx.measureText(name).width;
-      ctx.font = "700 9px 'Alegreya Sans', sans-serif";
+      ctx.font = "700 " + (9 * fs) + "px 'Alegreya Sans', sans-serif";
       var hpW = ctx.measureText(hpTxt).width;
       var pw = Math.min(196, Math.max(small ? 84 : 104, nameW + 6, hpW + 58));
       var px = Math.max(4, Math.min(480 - pw - 4, cx - pw / 2));
-      var nameY = Math.max(12, headY - 14);
+      var nameY = Math.max(12 * fs, headY - 14 * fs);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.font = "700 " + (small ? 10 : 11) + "px Cinzel, 'Times New Roman', serif";
+      ctx.font = "700 " + ((small ? 10 : 11) * fs) + "px Cinzel, 'Times New Roman', serif";
       floatingText(name, px + pw / 2, nameY, col.name, pw);
       /* Barra fina flutuante: trilho escuro translúcido com fio
          de contorno, preenchimento na cor da patente. */
-      var barW = pw - hpW - 8, barX = px, barY = nameY + 8;
+      var barW = pw - hpW - 8, barX = px, barY = nameY + 8 * fs;
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
       ctx.fillStyle = "rgba(8,9,11,.55)";
@@ -1000,7 +1254,7 @@
       ctx.restore();
       ctx.strokeStyle = "rgba(8,9,11,.75)"; ctx.lineWidth = 1;
       ctx.strokeRect(barX - .5, barY - .5, barW + 1, 5);
-      ctx.font = "700 9px 'Alegreya Sans', sans-serif";
+      ctx.font = "700 " + (9 * fs) + "px 'Alegreya Sans', sans-serif";
       ctx.textAlign = "left";
       floatingText(hpTxt, barX + barW + 6, barY + 2, "#E9D9B6");
       ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
@@ -1074,7 +1328,8 @@
     function drawIntentBadge(b, cx, y) {
       var st = INTENT_STYLE[b.intent.type] || INTENT_STYLE.attack;
       var label = INTENT_BADGE[b.intent.type];
-      ctx.font = "700 11px Cinzel, 'Times New Roman', serif";
+      var fs2 = Math.min(1.9, Math.max(1, 1 / (CAM.battleScale || 1)));
+      ctx.font = "700 " + (11 * fs2) + "px Cinzel, 'Times New Roman', serif";
       var tw = ctx.measureText(label).width;
       var total = 14 + tw;
       var x = Math.max(6, Math.min(480 - total - 6, cx - total / 2));

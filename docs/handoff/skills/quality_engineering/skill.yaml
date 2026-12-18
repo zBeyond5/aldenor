@@ -1,0 +1,5 @@
+name: "quality_engineering"
+title: "Quality Engineering"
+description: "Use when building or verifying an app, document, or data product: preflight checks, quality gates, programmatic validation, data conventions, operational instrumentation, benchmark/regression suites, and the WCAG-vs-harness-probe distinction."
+category: "Work and knowledge"
+include_in_prompt: false

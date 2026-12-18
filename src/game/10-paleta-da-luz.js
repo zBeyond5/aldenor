@@ -10,6 +10,7 @@
         fogo: { outer: 0xC64D23, inner: 0xFFAA49, core: 0xFFF1BD },
         ambar: { outer: 0xC57536, inner: 0xFFCE7A, core: 0xFFF5CF }
       },
+      carmesim: { outer: 0x7E1B2A, inner: 0xC1273B, core: 0xFF8A7A },
       cool: {
         violeta: { outer: 0x6856C3, inner: 0xAA93FA, core: 0xEBE3FF },
         musgo: { outer: 0x438761, inner: 0x9DDEAC, core: 0xD9FFE2 }
@@ -19,21 +20,23 @@
 
     /* Passo, cor, opacidade. O último ponto também é o primeiro do
        ciclo seguinte. Os limites reproduzem os tetos do compositor antigo. */
+    /* r141: chaves dobradas com o ciclo de 300 (mesma curva, metade
+       do salto de luz por passo — transição suave do playtest). */
     var LIGHT_SURFACE_CYCLE = [
       [0, LIGHT_PALETTE.ambient.dia, 0],
-      [55, LIGHT_PALETTE.ambient.poente, 0],
-      [80, LIGHT_PALETTE.ambient.poente, 0.17],
-      [100, LIGHT_PALETTE.ambient.noite, 0.35],
-      [138, LIGHT_PALETTE.ambient.madrugada, 0.42],
-      [150, LIGHT_PALETTE.ambient.dia, 0]
+      [110, LIGHT_PALETTE.ambient.poente, 0],
+      [160, LIGHT_PALETTE.ambient.poente, 0.17],
+      [200, LIGHT_PALETTE.ambient.noite, 0.35],
+      [276, LIGHT_PALETTE.ambient.madrugada, 0.42],
+      [300, LIGHT_PALETTE.ambient.dia, 0]
     ];
     var LIGHT_COAST_CYCLE = [
       [0, LIGHT_PALETTE.ambient.costaDia, 0],
-      [55, LIGHT_PALETTE.ambient.costaPoente, 0],
-      [80, LIGHT_PALETTE.ambient.costaPoente, 0.14],
-      [100, LIGHT_PALETTE.ambient.costaNoite, 0.30],
-      [138, LIGHT_PALETTE.ambient.costaMadrugada, 0.40],
-      [150, LIGHT_PALETTE.ambient.costaDia, 0]
+      [110, LIGHT_PALETTE.ambient.costaPoente, 0],
+      [160, LIGHT_PALETTE.ambient.costaPoente, 0.14],
+      [200, LIGHT_PALETTE.ambient.costaNoite, 0.30],
+      [276, LIGHT_PALETTE.ambient.costaMadrugada, 0.40],
+      [300, LIGHT_PALETTE.ambient.costaDia, 0]
     ];
     var LIGHT_AMBIENT_SCRIPT = {
       surface: { cap: 0.44, keys: LIGHT_SURFACE_CYCLE },
@@ -49,7 +52,7 @@
 
     function sampleLightAmbient(script, steps) {
       var keys = script.keys;
-      var step = ((steps % 150) + 150) % 150;
+      var step = ((steps % 300) + 300) % 300;
       var from = keys[0], to = from, t = 0;
       for (var i = 1; i < keys.length; i++) {
         to = keys[i];

@@ -155,6 +155,8 @@ test("continuidade: sair/voltar e recuperação preservam identidade, presença 
   const rec = room.recover(s, "rb", "hb-novo", 500000);
   assert.equal(rec.ok, true);
   assert.equal(rec.playerId, "b");
+  assert.equal(s.phase, "paused"); // r14: recover não conecta sozinho
+  room.setConnected(s, "b", true); // hello do socket novo
   assert.equal(s.phase, "encounter");
   assert.equal(room.authenticate(s, "hb"), null); // token antigo morreu
   assert.equal(room.authenticate(s, "hb-novo").id, "b");
@@ -240,7 +242,8 @@ test("HTTP Node: health público, Origin, convite único, renovação, start, sa
     const rec = await b.recover(b.campaignId, joined.recovery);
     assert.equal(rec.ok, true);
     assert.equal(rec.playerId, joined.playerId);
-    assert.equal(rec.snapshot.phase, "active");
+    assert.equal(rec.snapshot.phase, "paused"); // r14: stream retoma
+    await b.refresh(); assert.equal(b.snapshot.phase, "active");
   } finally { await srv.close(); }
 });
 
@@ -277,6 +280,9 @@ function fakeCampaignRoom(env = {}) {
         store.receipts.set(params[0], params); return [];
       }
       if (query.startsWith("DELETE FROM receipts")) return [];
+      if (query.startsWith("SELECT command_id")) // r25: recibos reidratados da tabela
+        return [...store.receipts.entries()].map(([id, prm]) => ({
+          command_id: id, fingerprint: prm[1], result: prm[2], created_at: prm[4] }));
       throw new Error("SQL não simulado: " + query);
     },
   };
@@ -322,6 +328,14 @@ test("Worker estrutural: health, Origin produção, create/join/start e WS hiber
   const joined = await (await roomDO.fetch(
     req("/campaigns/camp-w/join", { invite: created.invite, name: "Aliada" }))).json();
   assert.equal(joined.ok, true, JSON.stringify(joined));
+  // Presença real (r14): pronto exige socket com hello, não só HTTP.
+  assert.equal((await roomDO.fetch(req("/campaigns/camp-w/ready", { ready: true }, created.token))).status, 409);
+  for (const tk of [created.token, joined.token]) {
+    const sk = fakeSocket(); sk.serializeAttachment({ campaignId: "camp-w", playerId: null, generation: 0 });
+    sockets.push(sk);
+    await roomDO.webSocketMessage(sk, JSON.stringify({ type: "hello", token: tk }));
+    assert.equal(sk.sent.at(-1).type, "welcome");
+  }
   assert.equal((await roomDO.fetch(req("/campaigns/camp-w/ready", { ready: true }, created.token))).status, 200);
   const rb = await (await roomDO.fetch(
     req("/campaigns/camp-w/ready", { ready: true }, joined.token))).json();
@@ -348,7 +362,7 @@ test("Worker estrutural: health, Origin produção, create/join/start e WS hiber
         { headers: { upgrade: "websocket" } })),
       /status/);
   } finally { delete globalThis.WebSocketPair; }
-  assert.equal(sockets[0], serverSocket);
+  assert.equal(sockets.at(-1), serverSocket);
   assert.equal(serverSocket.attachment.playerId, null);
   await roomDO.webSocketMessage(serverSocket, JSON.stringify({ type: "ping" }));
   assert.match(serverSocket.sent.at(-1).error, /hello/);
@@ -361,6 +375,9 @@ test("Worker estrutural: health, Origin produção, create/join/start e WS hiber
   await roomDO.webSocketMessage(serverSocket, "x".repeat(70000));
   assert.equal(serverSocket.closed.code, 1009); // tamanho validado
   roomDO.webSocketClose(serverSocket);
+  // O socket do hello inicial também fecha: sem nenhum vivo, pausa.
+  for (const sk of sockets) if (sk !== serverSocket && sk.attachment?.playerId === joined.playerId)
+    roomDO.webSocketClose(sk);
   const after = JSON.parse(store.state);
   assert.equal(after.players[joined.playerId].connected, false);
   assert.equal(after.phase, "paused"); // presença pausa, identidade fica

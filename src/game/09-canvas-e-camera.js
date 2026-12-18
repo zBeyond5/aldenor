@@ -1,5 +1,24 @@
     /* ---------- Canvas ---------- */
     var canvas = document.getElementById("game");
+    /* r107 (L19-2): reset de GPU não vira tela preta permanente —
+       preventDefault permite restaurar; na volta, caches de desenho
+       caem e o quadro é remedido/redesenhado sem recarregar. */
+    (function () {
+      var alvos = [canvas, document.getElementById("minimap")];
+      alvos.forEach(function (cv) {
+        if (!cv || !cv.addEventListener) return;
+        cv.addEventListener("contextlost", function (e) {
+          e.preventDefault();
+          try { pushToast("A tela piscou (contexto gráfico perdido). Restaurando…", "info"); } catch (err) {}
+        });
+        cv.addEventListener("contextrestored", function () {
+          try { BACKDROP_CACHE = {}; } catch (err) {}
+          try { minimapTerrain = {}; } catch (err) {}
+          try { resizeCanvas(true); } catch (err) {}
+          try { pushToast("Tela restaurada. Sua jornada continua.", "info"); } catch (err) {}
+        });
+      });
+    })();
     var ctx = canvas.getContext("2d");
     ctx.imageSmoothingEnabled = false;
     /* Canvas offscreen da exploração (correção 2 da Fase 1): o mundo
@@ -103,7 +122,7 @@
     function heroAnchor() { // centro do herói; âncora no pé é a base do sprite (ordenação Y)
       /* Fase 3 (Juice): a câmera segue a trajetória LINEAR entre os
          centros dos segmentos de deslocamento confirmados, com os
-         mesmos extremos e a mesma duração de 168 ms do deslize —
+         mesmos extremos e a mesma duração de 210 ms do deslize (r142) —
          nunca o tile lógico (salta 16 px por passo) nem o easing
          do sprite, que continua quase linear por conta própria.
          Segmentos confirmados emendam sem parar a câmera em cada
@@ -238,9 +257,9 @@
       } else {
         /* Filtro da Fase 3: deadzone 60×90, look-ahead até 80 px na
            direção da caminhada e suavização 1 − exp(−8·dt), sobre a
-           trajetória linear de 168 ms. */
+           trajetória linear de 210 ms. */
         var now = performance.now();
-        var moving = now - lastWalkStepAt < 240;
+        var moving = now - lastWalkStepAt < 300; // r142 proporcional à cadência
         juiceCamStep(CAM, heroAnchor(),
           moving ? { x: walkDirX, y: walkDirY } : { x: 0, y: 0 },
           now, dtMs || 16, CAM.viewW, CAM.viewH, WORLD_W, WORLD_H);
@@ -346,11 +365,11 @@
       // 16:9 (960–1920), redimensionando com o navegador.
       var bw = BACKING_W, bh = BACKING_H;
       if (portrait) {
-        var dpr = Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 2);
+        var dpr = Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 3); // r113: DPR 3 com teto de área abaixo
         bw = Math.max(1, Math.round(cssW * dpr));
         bh = Math.max(1, Math.round(cssH * dpr));
-        if (bw * bh > 1600000) {
-          var shrink = Math.sqrt(1600000 / (bw * bh));
+        if (bw * bh > 2400000) {
+          var shrink = Math.sqrt(2400000 / (bw * bh));
           bw = Math.max(1, Math.floor(bw * shrink));
           bh = Math.max(1, Math.floor(bh * shrink));
         }
@@ -400,6 +419,9 @@
     /* CAMERA-END */
     window.addEventListener("resize", function () { resizeCanvas(true); });
     window.addEventListener("orientationchange", function () { resizeCanvas(true); });
+    /* r113 (A1 115): barra do navegador/teclado virtual muda o
+       visualViewport sem disparar resize da janela em todo aparelho. */
+    try { if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { resizeCanvas(true); }); } catch (e) {}
     try {
       window.__ALDENOR_CAMERA__ = {
         cam: CAM, update: updateCamera, snap: snapCamera, setMode: setCameraMode,
@@ -411,10 +433,15 @@
       };
     } catch (e) {}
 
+    /* r31: a mistura final usava >> (sinal): o bit de sinal se
+       cancelava e o hash vivia em [0, 0.5) — todo limiar visual
+       acima de 0.5 (mancha de tile, copa grande, tocha/vela da
+       Cripta, flores, frutos) nunca disparava. >>> restaura
+       [0, 1) e a variação desenhada volta a existir. */
     function hash(x, y) {
       var n = (x * 374761393 + y * 668265263) | 0;
-      n = Math.imul(n ^ (n >> 13), 1274126177);
-      return ((n ^ (n >> 16)) >>> 0) / 4294967295;
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
     }
 
     /* ============================================================
@@ -471,9 +498,10 @@
        dos mesmos 2 mapas lógicos — nenhum tile muda de função. */
     function biomeAt(x, y, mapId) {
       if ((mapId || S.mapId) === "cripta") return "cripta";
-      if ((mapId || S.mapId) === COSTA_MAP_ID) return "costa";
+      if ((mapId || S.mapId) === COSTA_MAP_ID || (mapId || S.mapId) === FAROL_MAP_ID) return "costa"; // r161 subárea herda bioma/ambiente da Costa
       if ((mapId || S.mapId) === MINAS_MAP_ID) return "minas";
       if ((mapId || S.mapId) === CORACAO_MAP_ID) return "coracao";
+      if ((mapId || S.mapId) === GALERIA_MAP_ID) return "galeria"; // r173
       var t = (y >= 0 && y < ROWS && x >= 0 && x < COLS) ? MAP[y][x] : "T";
       if (t === "W") return "lago";
       if (y <= 2) return "fortaleza";
@@ -487,16 +515,25 @@
       return y < 12 ? "floresta" : "vila";
     }
     function regionAtHero() { return biomeAt(S.px, S.py); }
-    function tileOccupiedVisual(x, y) {
-      if (S.mapId !== "vila") return false;
-      for (var i = 0; i < HOUSES.length; i++) {
-        var h = HOUSES[i];
-        if (x >= h.x && x <= h.x + 2 && y >= h.y && y <= h.y + 1) return true;
+    /* r180/leva112 tabela ÚNICA de nome de lugar: todo mapa/subárea
+       tem nome próprio (Galeria/Farol não viram Pedraverde/Costa).
+       Minimapa, subtítulo do Herói, save e backup leem daqui. */
+    function placeNameOf(mapId, px, py) {
+      var byMap = {};
+      byMap["cripta"] = "Cripta Sombria";
+      byMap[COSTA_MAP_ID] = "Costa do Naufrágio";
+      byMap[FAROL_MAP_ID] = "Interior do Farol Partido";
+      byMap[MINAS_MAP_ID] = "Minas de Brasa";
+      byMap[CORACAO_MAP_ID] = "Coração da Mina";
+      byMap[GALERIA_MAP_ID] = "Galeria Inundada";
+      if (byMap[mapId]) return byMap[mapId];
+      if (typeof px === "number" && typeof py === "number") {
+        var byBiome = { vila: "Pedraverde", floresta: "Floresta", lago: "Lago",
+          fortaleza: "Fortaleza Negra", cripta: "Cripta Sombria",
+          costa: "Costa do Naufrágio", minas: "Minas de Brasa",
+          coracao: "Coração da Mina", galeria: "Galeria Inundada" };
+        return byBiome[biomeAt(px, py, mapId)] || "Pedraverde";
       }
-      if (x === CHEST.x && y === CHEST.y) return true;
-      if (x === CRYPT_DOOR.x && y === CRYPT_DOOR.y) return true;
-      for (var j = 0; j < NPCS.length; j++) if (NPCS[j].x === x && NPCS[j].y === y) return true;
-      for (var m = 0; m < MUSHROOMS.length; m++) if (!S.mushTaken[m] && MUSHROOMS[m].x === x && MUSHROOMS[m].y === y) return true;
-      return false;
+      return "Pedraverde";
     }
 

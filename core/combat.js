@@ -1,11 +1,14 @@
 // @ts-check
 import { damage } from "./rules.js";
 import { computeRewards, applyXp } from "./rewards.js";
-import { rollLoot, SLOT_DEFS } from "./loot.js";
+import { rollLoot, rollLuaLoot, LUA_DROP_CATALOG, SLOT_DEFS, consumableEffectOf } from "./loot.js";
 import { tier2RewardsOf, rollTier2LootOf, grantTier2LootOf, scriptedVictoryOf } from "./tier2.js";
 import { apertoBonusOf, openChargeLocksOf, chargeFactorOf } from "./desafio.js";
 import { WEAPON_RANGES, SKILLS, basicAttackErrorOf, recuarErrorOf, swapErrorOf, counterAttackAllowedOf, rangeAllowsOf } from "./classes.js";
 import { STATUS_DEFS_OF, WEAPON_ELEMENT_STATUS_OF, elementFactorOf, applyStatusEffectOf, removeStatusEffectOf, hasStatusOf, controlledByStatusOf, endPhaseStatusOf } from "./elements.js";
+import { golemSanguePhaseOf } from "./lua-sangrenta.js";
+/** Plural sem "(s)" (r88 solo, r99 D2 leva11 no Core). */
+export function turnosTextOf(n) { return n + (n === 1 ? " turno" : " turnos"); }
 /**
  * Motor de combate do Core (Missão 02). Sem DOM/Canvas/storage.
  * Cliente envia intenções (Command), Core decide e emite eventos.
@@ -16,18 +19,22 @@ import { STATUS_DEFS_OF, WEAPON_ELEMENT_STATUS_OF, elementFactorOf, applyStatusE
  *   status?:{poison?:number}, summon?:boolean, xp?:number, gold?:number, key?:string,
  *   intent?:{type:string, bruto?:number|null}, guardTurns?:number,
  *   dodgesLeft?:number, dodgeChance?:number, patternStep?:number, phase?:number }} Combatant
- * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, maxMp:number,
+ * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, consumablesUsed?:number, maxMp:number,
  *   level?:number, xp?:number, gold?:number, equippedPieces?:number,
  *   poison?:{turns:number,dmg:number,fresh:boolean}|null, magicAtk?:number,
  *   arcano?:number, stance?:number}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
- *   defeatedFoes?:Combatant[], ngDmgFactor?:number, chapter?:number,
+ *   defeatedFoes?:Combatant[], ngDmgFactor?:number, ngPlusTier?:number, chapter?:number,
  *   lootPools?:any, aperto?:any, scriptedBoss?:boolean,
  *   dropsDisabled?:boolean, settled?:boolean, tier2Turn?:boolean, desafio?:any,
  *   bossScript?:boolean, bossPhase?:number, bossStep?:string, bossThreshold?:number,
  *   summonTemplate?:any, instanceSeq?:number, encounterId?:string }} BattleState
  * Pity tem fonte única: player.pity (formato histórico do save v4).
  */
+
+/** Playtest 21:59 (r81): no máximo 3 consumíveis por batalha. */
+export const BATTLE_CONSUMABLE_LIMIT_OF = 3;
+export const BATTLE_CONSUMABLE_ERROR = "Limite de 3 consumíveis nesta batalha atingido.";
 
 /**
  * Intenção dos chefes Cap I (legado decideIntent, king/dragon).
@@ -55,6 +62,22 @@ export function decideBossIntent(f, rng) {
       ? { type: "heavy", bruto: f.atk + 5 + roll(), phase: 2 }
       : { type: "attack", bruto: f.atk + 2 + roll(), phase: 2 };
   }
+  if (f.key === "golem_sangue") {
+    // Boss da Lua Sangrenta, 3 fases de vida (decisão 2026-12-15):
+    // massa espinhenta lenta que se defende; forma com braços, garra
+    // pesada telegrafada; crânio de osso, pressão máxima. Fuga dele é
+    // permitida (boss opcional do evento) — ver applyBattleCommand.
+    const fase = golemSanguePhaseOf(f.hp, f.maxHp);
+    if (fase === 1) return step % 3 === 2
+      ? { type: "defend", bruto: Math.max(1, f.atk - 3) + roll(), phase: 1 }
+      : { type: "attack", bruto: f.atk + roll(), phase: 1 };
+    if (fase === 2) return step % 3 === 2
+      ? { type: "heavy", bruto: f.atk + 4 + roll(), phase: 2 }
+      : { type: "attack", bruto: f.atk + 1 + roll(), phase: 2 };
+    return step % 2 === 1
+      ? { type: "heavy", bruto: f.atk + 5 + roll(), phase: 3 }
+      : { type: "attack", bruto: f.atk + 2 + roll(), phase: 3 };
+  }
   return { type: "attack", bruto: f.atk + roll(), phase: 1 };
 }
 
@@ -77,7 +100,7 @@ export function applyBattleCommand(s, cmd, rng) {
     if (s.chapter === 2) {
       rewards = tier2RewardsOf(
         paid.map(f => ({ xp: f.xp || 0, gold: f.gold || 0, elite: !!f.elite })),
-        apertoBonusOf(s.aperto), s.player.equippedPieces || 0);
+        apertoBonusOf(s.aperto), s.player.equippedPieces || 0, s.ngPlusTier || 0);
       loot = s.dropsDisabled ? [] : paid.map(f => {
         // Legado: sem pool regional p/ o inimigo, cai no loot Cap I.
         if (s.lootPools && s.lootPools[f.key]) {
@@ -88,10 +111,10 @@ export function applyBattleCommand(s, cmd, rng) {
         return rollLoot(s.player, !!f.boss, rng);
       }).filter(Boolean);
     } else {
-      loot = paid.map(f => rollLoot(s.player, !!f.boss, rng)).filter(Boolean);
+      loot = paid.map(f => LUA_DROP_CATALOG[f.key] ? rollLuaLoot(s.player, f.key, rng) : rollLoot(s.player, !!f.boss, rng)).filter(Boolean);
       rewards = computeRewards(
         paid.map(f => ({ xp: f.xp || 0, gold: f.gold || 0, isBoss: !!f.boss, summon: !!f.summon })),
-        { level: s.player.level || 1, equippedPieces: s.player.equippedPieces || 0 });
+        { level: s.player.level || 1, equippedPieces: s.player.equippedPieces || 0, ngPlusTier: s.ngPlusTier || 0 });
     }
     s.player.gold = (s.player.gold || 0) + rewards.gold;
     events.push({ type: "rewards", data: { xp: rewards.xp, gold: rewards.gold, paidCount: paid.length } });
@@ -117,6 +140,9 @@ export function applyBattleCommand(s, cmd, rng) {
   if (action === "attack" && (foe.distance || 0) > reach0) {
     return { ok: false, error: "fora de alcance", events };
   }
+  if (["potion","essence","elixir"].includes(action) &&
+      (s.player.consumablesUsed || 0) >= BATTLE_CONSUMABLE_LIMIT_OF)
+    return { ok: false, error: BATTLE_CONSUMABLE_ERROR, events };
   if (action === "potion" && (s.player.potions <= 0 || s.player.hp >= s.player.maxHp)) {
     return { ok: false, error: s.player.potions <= 0 ? "sem poções" : "HP já está cheio", events };
   }
@@ -126,7 +152,9 @@ export function applyBattleCommand(s, cmd, rng) {
   if (action === "elixir" && (s.player.elixirs || 0) <= 0) {
     return { ok: false, error: "sem elixires", events };
   }
-  if (action === "flee" && s.foes.some(f => f.boss)) {
+  // Golem de Sangue é boss opcional do evento: fuga permitida dele,
+  // proibida dos demais chefes (estreia na 2ª noite, herói fraco).
+  if (action === "flee" && s.foes.some(f => f.boss && f.key !== "golem_sangue")) {
     return { ok: false, error: "não se foge de chefe", events };
   }
   if (action === "skill") {
@@ -231,23 +259,26 @@ export function applyBattleCommand(s, cmd, rng) {
     events.push({ type: "defend", actorId: cmd.actorId });
   } else if (action === "potion") {
     if (s.player.potions <= 0) return { ok: false, error: "sem poções", events };
+    s.player.consumablesUsed = (s.player.consumablesUsed || 0) + 1;
     s.player.potions--;
-    const healed = Math.min(16, s.player.maxHp - s.player.hp); 
+    const healed = Math.min(consumableEffectOf("pocao", s.player.maxHp, s.player.maxMp).hp, s.player.maxHp - s.player.hp); 
     s.player.hp += healed;
     events.push({ type: "heal", actorId: cmd.actorId, data: { healed } });
   } else if (action === "essence") {
+    s.player.consumablesUsed = (s.player.consumablesUsed || 0) + 1;
     s.player.essences--;
-    const restored = s.player.maxMp - s.player.mp;
-    s.player.mp = s.player.maxMp;
+    const restored = Math.min(consumableEffectOf("essencia", s.player.maxHp, s.player.maxMp).mp, s.player.maxMp - s.player.mp);
+    s.player.mp += restored;
     events.push({ type: "consumable", data: { item: "essence", mpRestored: restored } });
   } else if (action === "elixir") {
+    s.player.consumablesUsed = (s.player.consumablesUsed || 0) + 1;
     s.player.elixirs--;
     const hpRestored = s.player.maxHp - s.player.hp;
     const mpRestored = s.player.maxMp - s.player.mp;
     s.player.hp = s.player.maxHp; s.player.mp = s.player.maxMp;
     events.push({ type: "consumable", data: { item: "elixir", hpRestored, mpRestored } });
   } else if (action === "flee") {
-    if (s.foes.some(f => f.boss)) return { ok: false, error: "não se foge de chefe", events };
+    if (s.foes.some(f => f.boss && f.key !== "golem_sangue")) return { ok: false, error: "não se foge de chefe", events };
     if (rng.chance("combat", 0.6)) {
       s.phase = "fled";
       events.push({ type: "battle.fled" });
@@ -260,9 +291,15 @@ export function applyBattleCommand(s, cmd, rng) {
 
   if (victoryReached()) return finishVictory();
   for (const f of s.foes) {
-    if (f.boss && f.hp > 0 && f.hp <= f.maxHp / 2 && f.phase !== 2) {
-      f.phase = 2;
-      events.push({ type: "boss.phase", data: { target: f.id, phase: 2 } });
+    if (f.boss && f.hp > 0) {
+      // Golem de Sangue: 3 fases nos terços; demais chefes, na metade.
+      const fase = f.key === "golem_sangue"
+        ? golemSanguePhaseOf(f.hp, f.maxHp)
+        : (f.hp <= f.maxHp / 2 ? 2 : 1);
+      if (fase > (f.phase || 1)) {
+        f.phase = fase;
+        events.push({ type: "boss.phase", data: { target: f.id, phase: fase } });
+      }
     }
   }
 
@@ -279,13 +316,21 @@ export function applyBattleCommand(s, cmd, rng) {
     const intent = f.intent || { type: "attack" };
     const hitHero = (bruto, kind) => {
       let dmg = damage(bruto * (s.ngDmgFactor || 1), s.player.def + (s.player.stance || 0));
+      const wasDefending = s.defending;
       if (s.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); s.defending = false; }
       s.player.hp = Math.max(0, s.player.hp - dmg);
       events.push({ type: "damage", actorId: f.id, data: { target: s.player.id, dmg, kind } });
+      // Defender absorve e contra-ataca (metade do básico): sem isso
+      // defender era dominado por atacar (simulação 2026-12-17).
+      if (wasDefending && kind === "heavy" && s.player.hp > 0 && f.hp > 0) {
+        const cd = damage(s.player.atk + rng.int("combat", 0, 3), f.def);
+        f.hp = Math.max(0, f.hp - cd);
+        events.push({ type: "counter", actorId: s.player.id, data: { target: f.id, dmg: cd } });
+        if (f.hp === 0) events.push({ type: "foe.defeated", data: { target: f.id } });
+      }
     };
     const bruto = intent.bruto ?? (f.atk + rng.int("combat", 0, 2));
     if (intent.type === "prepare") {
-      s.defending = false;
       events.push({ type: "intent.prepare", actorId: f.id });
     } else if (intent.type === "interrupted") {
       events.push({ type: "intent.cancelled", actorId: f.id });
@@ -293,7 +338,6 @@ export function applyBattleCommand(s, cmd, rng) {
       f.guardTurns = 1;
       events.push({ type: "intent.defend", actorId: f.id });
       if (heroAttackedFoe === f.id) hitHero(bruto, "counter");
-      else s.defending = false;
     } else if (intent.type === "poison") {
       hitHero(bruto, "poison");
       s.player.poison = { turns: 3, dmg: 2, fresh: true };
@@ -348,11 +392,13 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
   const weaponMeta = p.weaponCatalogId ? WEAPON_ELEMENT_STATUS_OF[p.weaponCatalogId] || null : null;
 
   // ---- Validação integral antes de mutar ou consumir RNG ----
-  const consumables = ["potion", "essence", "elixir", "balsamo", "tonico", "rum"];
+  const consumables = ["potion", "potion_maior", "essence", "elixir", "balsamo", "tonico", "rum"];
   if (controlledByStatusOf(heroStatus) && action !== "incapacitado")
     return { ok: false, error: "Você está incapacitado e perde esta ação.", events };
   if (action === "incapacitado" && !controlledByStatusOf(heroStatus))
     return { ok: false, error: "Você não está incapacitado.", events };
+  if (consumables.includes(action) && (p.consumablesUsed || 0) >= BATTLE_CONSUMABLE_LIMIT_OF)
+    return { ok: false, error: BATTLE_CONSUMABLE_ERROR, events };
   if (reliquias.semPocoes && consumables.includes(action))
     return { ok: false, error: "Relíquia Sem Poções: consumíveis de HP/MP indisponíveis em combate.", events };
   if (action === "flee" && reliquias.semFuga)
@@ -426,6 +472,8 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     return { ok: true, events, freeTurn: true };
   }
 
+  // r122 (L34-1): guarda só cai com golpe; sem golpe, expira aqui,
+  // ao comprometer a ação da rodada seguinte (paridade coop).
   s.defending = false;
   let heroAttackedFoe = null;
   let interrupted = false;
@@ -434,6 +482,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
   const heroDamage = (raw, def) => {
     let d = damage(raw, def);
     if ((p.equippedPieces || 0) >= 2) d = Math.max(1, Math.round(d * 1.05));
+    else if (p.mareSet || p.minaSet) d = Math.max(1, Math.round(d * 1.03)); // r167/r176 ≤ Amanhecer
     return d;
   };
   const impactDamage = (f, raw, element, halfDef, abilityFactor) => {
@@ -452,7 +501,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     if (factor === 2) return ` (${label}: fraqueza ×2)`;
     if (factor === 0.5) return ` (${label}: resistido ×0,5)`;
     if (factor === 0.85) return ` (${label}: resistido ×0,85)`;
-    return ` (${label})`;
+    return ` (${label}: sem efeito elemental)`; // r138 neutro honesto
   };
   // hitEnemy legado: guarda, status, cadeados, derrotado auxiliar.
   const hitEnemy = (f, dmg, text, opts = {}) => {
@@ -476,7 +525,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       if (opts.statusId) {
         if (applyStatusEffectOf(f, opts.statusId, { isBoss: !!f.boss })) {
           appliedStatus = opts.statusId;
-          log(`${STATUS_DEFS_OF[opts.statusId].label} em ${foeName(f)} (${f.efeitos[opts.statusId]} turno(s)).`);
+          log(`${STATUS_DEFS_OF[opts.statusId].label} em ${foeName(f)} (${turnosTextOf(f.efeitos[opts.statusId])}).`);
           events.push({ type: "status.applied", data: { target: f.id, status: opts.statusId } });
         } else if (f.boss && f.statusUsados && f.statusUsados[opts.statusId]) {
           log(`${foeName(f)} já sofreu ${STATUS_DEFS_OF[opts.statusId].label.toLowerCase()} nesta luta.`);
@@ -534,27 +583,33 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     log("Não conseguiu fugir!");
     events.push({ type: "flee.failed" });
   } else if (consumables.includes(action)) {
+    p.consumablesUsed = (p.consumablesUsed || 0) + 1;
     const healHp = (n) => { const h = Math.min(n, p.maxHp - p.hp); p.hp += h; return h; };
     const healMp = (n) => { const m = Math.min(n, p.maxMp - p.mp); p.mp += m; return m; };
-    if (action === "potion") { p.potions--; const h = healHp(16);
+    if (action === "potion") { p.potions--; const h = healHp(consumableEffectOf("pocao", p.maxHp, p.maxMp).hp);
       log(`Você bebeu uma poção e recuperou ${h} de HP.`);
       events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h } }); }
-    else if (action === "essence") { p.essences--; p.mp = p.maxMp;
-      log("A essência restaura todo o seu MP.");
+    else if (action === "potion_maior") { p.potionsMaior = (p.potionsMaior || 0) - 1;
+      const h = healHp(consumableEffectOf("pocao_maior", p.maxHp, p.maxMp).hp);
+      log(`Você bebeu uma Poção Maior e recuperou ${h} de HP.`);
+      events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h } }); }
+    else if (action === "essence") { p.essences--;
+      const m = healMp(consumableEffectOf("essencia", p.maxHp, p.maxMp).mp);
+      log(`A essência restaura ${m} de MP.`);
       events.push({ type: "consumable", data: { item: "essence" } }); }
     else if (action === "elixir") { p.elixirs--; p.hp = p.maxHp; p.mp = p.maxMp;
       log("O Elixir restaura todo o seu HP e MP!");
       events.push({ type: "consumable", data: { item: "elixir" } }); }
     else if (action === "balsamo") { p.bag.balsamo_da_mina--;
-      const h = healHp(15), m = healMp(1);
+      const effB = consumableEffectOf("balsamo_da_mina", p.maxHp, p.maxMp); const h = healHp(effB.hp), m = healMp(effB.mp);
       log(`Você usou um Bálsamo da Mina: +${h} de HP e +${m} de MP.`);
       events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h } }); }
     else if (action === "tonico") { p.bag.tonico_salino--;
-      const m = healMp(6);
+      const m = healMp(consumableEffectOf("tonico_salino", p.maxHp, p.maxMp).mp);
       log(`Você bebeu um Tônico Salino e recuperou ${m} de MP.`);
       events.push({ type: "heal", actorId: cmd.actorId, data: { healed: m, mp: true } }); }
     else { p.bag.infusao_da_mare--;
-      const h = healHp(10), m = healMp(2);
+      const effR = consumableEffectOf("infusao_da_mare", p.maxHp, p.maxMp); const h = healHp(effR.hp), m = healMp(effR.mp);
       log(`Você bebeu um Rum de Cura: +${h} de HP e +${m} de MP.`);
       events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h } }); }
   } else if (action === "sig") {
@@ -576,6 +631,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
         if (sig.id === "tiro_potente" && f.counter && f.counter.id === "voador" &&
             typeof f.counter.rawMult === "number") raw *= f.counter.rawMult;
         if (f.counter && f.counter.id === "blindado") raw *= 0.75;
+        if (f.counter && f.counter.id === "anti_assinatura") raw *= 0.6; // r174 spam não domina
         const dmg = impactDamage(f, raw, element, false,
           sig.id === "tiro_potente" ? 1 : 0.6);
         hitEnemy(f, dmg, `${sigNames[sig.id]}! ${dmg} de dano no ${foeName(f)}!${elementNote(element, f)}`,
@@ -667,13 +723,12 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     log(hadSummon ? "A bigorna rachou. O Golem se desfez nas cinzas."
       : "A bigorna rachou. O Forjador ergue o martelo.");
     events.push({ type: "boss.phase", data: { target: main.id, phase: 2 } });
-    s.defending = false;
   }
 
   // ---- Turno inimigo na ordem de entrada ----
   const heroDef = () => Math.max(0, p.def + (p.stance || 0) -
     (hasStatusOf(heroStatus, "quebrar") ? 2 : 0));
-  const dealToHero = (f, bruto, prefixo, chargeFactor) => {
+  const dealToHero = (f, bruto, prefixo, chargeFactor, isHeavy) => {
     let raw = bruto * presetFactor * ngFactor *
       (hasStatusOf(f, "enfraquecer") ? 0.75 : 1) * (chargeFactor || 1);
     let d = damage(raw, heroDef());
@@ -686,6 +741,13 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     }
     log(`${prefixo}: você perde ${d} de HP.${wasDefending ? " (Defender: dano reduzido pela metade)" : ""}`);
     events.push({ type: "damage", actorId: f.id, data: { target: p.id, dmg: d } });
+    if (wasDefending && isHeavy && p.hp > 0 && f.hp > 0) {
+      const cd = damage(p.atk + rng.int("combat", 0, 3), f.def);
+      f.hp = Math.max(0, f.hp - cd);
+      log(`Contra-ataque da guarda: ${foeName(f)} perde ${cd} de HP.`);
+      events.push({ type: "counter", actorId: p.id, data: { target: f.id, dmg: cd } });
+      if (f.hp === 0) events.push({ type: "foe.defeated", data: { target: f.id } });
+    }
     return d;
   };
   const foesTurn = transitioned ? [] : s.foes.filter(f => f.hp > 0);
@@ -696,7 +758,6 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     if (it.type !== "carga" && controlledByStatusOf(f)) {
       log(`${foeName(f)}${hasStatusOf(f, "atordoamento")
         ? " está atordoado e perde a ação." : " está congelado/dormindo e perde a ação."}`);
-      s.defending = false;
     } else if (it.type === "avancar") {
       if (hasStatusOf(f, "lentidao")) log(`Lentidão impede o avanço de ${foeName(f)}.`);
       else {
@@ -704,10 +765,9 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
         log(`${foeName(f)} avança para distância ${f.distance} (${["Engajado", "Alcance", "Longe"][f.distance]}).`);
         events.push({ type: "distance", data: { target: f.id, distance: f.distance } });
       }
-      s.defending = false;
     } else if (f.bossScript && it.type === "preparar") {
       log("O Forjador Cego revira as brasas e prepara um molde.");
-      s.bossStep = "invocar"; s.defending = false;
+      s.bossStep = "invocar";
     } else if (f.bossScript && it.type === "invocar") {
       const t = s.summonTemplate;
       if (t) {
@@ -723,19 +783,19 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
         events.push({ type: "summon", data: { key: t.key } });
       }
       log("O molde se abre: um Golem de Cinza entra a distância 2 (Longe)!");
-      s.bossStep = "atacar"; s.defending = false;
+      s.bossStep = "atacar";
     } else if (f.bossScript && it.type === "sustentar") {
       const summonAlive = s.foes.some(x => x.summon && x.hp > 0);
       log(summonAlive ? "O Forjador Cego mantém o molde no fogo."
         : "O molde esfriou. O Forjador Cego revira as brasas de novo.");
-      s.bossStep = summonAlive ? "sustentar" : "preparar"; s.defending = false;
+      s.bossStep = summonAlive ? "sustentar" : "preparar";
     } else if (f.bossScript && it.type === "erguer") {
       log("O Forjador Cego ergue o martelo sobre a zona engajada.");
-      s.bossStep = "martelo"; s.defending = false;
+      s.bossStep = "martelo";
     } else if (f.bossScript && it.type === "martelo") {
-      if (f.distance === 0) dealToHero(f, it.bruto, "O martelo em área acerta a zona engajada");
+      if (f.distance === 0) dealToHero(f, it.bruto, "O martelo em área acerta a zona engajada", null, true);
       else log(`O martelo em área cai na zona engajada vazia — você estava a distância ${f.distance}.`);
-      s.bossStep = "erguer"; s.defending = false;
+      s.bossStep = "erguer";
     } else if (it.type === "carga") {
       const carga = it.carga;
       if (!carga || carga.restante === 0) {
@@ -747,20 +807,18 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
         const dealt = dealToHero(f, it.bruto,
           `${foeName(f)} usa ${carga.nomeAtaque}${carga.restante < carga.total
             ? ` (enfraquecido: ${carga.restante}/${carga.total} cadeados)` : ""}`,
-          chargeFactorOf(carga));
+          chargeFactorOf(carga), true);
         if (dealt > 0 && p.hp > 0 && defendia &&
             (carga.ataque.statusOnHit === "atordoamento" ||
              carga.ataque.statusOnHit === "congelar_dormir"))
           log(`Postura firme: você defendeu e não foi ${STATUS_DEFS_OF[carga.ataque.statusOnHit].label.toLowerCase()}.`);
         else if (dealt > 0 && p.hp > 0 &&
             applyStatusEffectOf(heroStatus, carga.ataque.statusOnHit, { isHero: true }))
-          log(`${STATUS_DEFS_OF[carga.ataque.statusOnHit].label} em você (${heroStatus.efeitos[carga.ataque.statusOnHit]} turno(s)).`);
+          log(`${STATUS_DEFS_OF[carga.ataque.statusOnHit].label} em você (${turnosTextOf(heroStatus.efeitos[carga.ataque.statusOnHit])}).`);
       }
-      s.defending = false;
     } else if (f.behavior === "corpo_a_corpo" && f.distance !== 0 && it.type !== "defend") {
       log(`Ataque de ${foeName(f)} fora de alcance.`);
       if (f.bossScript && s.bossPhase === 1 && it.type === "attack") s.bossStep = "sustentar";
-      s.defending = false;
     } else if (interrupted && it.type === "heavy" && heroAttackedFoe === f.id) {
       log(`Você interrompeu o golpe pesado de ${f.name} com o Corte Brutal! Ele perde o turno.`);
       interrupted = false;
@@ -775,7 +833,6 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       else {
         if (heroAttackedFoe === f.id)
           log(`O contra-ataque de ${f.name} não alcança você.`);
-        s.defending = false;
       }
     } else if (it.type === "status") {
       const defendia = s.defending;
@@ -785,12 +842,12 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
         log(`Postura firme: você defendeu e não foi ${STATUS_DEFS_OF[it.status].label.toLowerCase()}.`);
       else if (dealt > 0 && p.hp > 0 &&
           applyStatusEffectOf(heroStatus, it.status, { isHero: true }))
-        log(`${STATUS_DEFS_OF[it.status].label} em você (${heroStatus.efeitos[it.status]} turno(s)).`);
+        log(`${STATUS_DEFS_OF[it.status].label} em você (${turnosTextOf(heroStatus.efeitos[it.status])}).`);
     } else {
       dealToHero(f, it.bruto, `${foeName(f)} ataca`);
       if (f.bossScript && s.bossPhase === 1) s.bossStep = "sustentar";
     }
-    if (f.recuou && f.behavior === "a_distancia" && f.distance === 1 &&
+    if (f.recuou && f.distance === 1 && // r61: corpo a corpo também acompanha (kite)
         p.hp > 0 && f.hp > 0 && !interrupted &&
         !hasStatusOf(f, "lentidao") && !controlledByStatusOf(f)) {
       f.distance = 0;

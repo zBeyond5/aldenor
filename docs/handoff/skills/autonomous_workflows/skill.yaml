@@ -1,0 +1,5 @@
+name: "autonomous_workflows"
+title: "Autonomous Workflows"
+description: "Use when the user needs a complex request turned into a complete, tested, verified delivery from a single prompt: autonomous pipelines, one-shot project builds, interactive artifacts, persistent checkpoints, resume after interruption, and controlled automation with cron, hooks, tracking, and goals."
+category: "Work and knowledge"
+include_in_prompt: false

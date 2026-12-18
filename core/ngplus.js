@@ -19,6 +19,12 @@ export function ngPlusTierOf(st) {
 export function ngPlusHpFactorOf(tier) { return 1 + 0.4 * tier; }
 /** @param {number} tier */
 export function ngPlusDmgFactorOf(tier) { return 1 + 0.25 * tier; }
+/** Recompensa NG+ (r77, L3-6): +25% XP/ouro por tier — o ciclo
+ * repetido pagava igual com HP ×1,4/1,8/2,2. @param {number} tier */
+export function ngPlusRewardFactorOf(tier) {
+  const t = Number.isInteger(tier) ? Math.min(3, Math.max(0, tier)) : 0;
+  return 1 + 0.25 * t;
+}
 
 /**
  * Elegibilidade fiel ao legado. ctx: {state, doisDeTresDone, blockers}

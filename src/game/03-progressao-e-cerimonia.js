@@ -129,7 +129,11 @@
           catch (e) { /* save gravado; só a hora pode ficar antiga */ }
           refreshAutosavePanelNotes();
         }
+        var mutPendente = ensureEndgame().mutadorPendente;
         applySave(JSON.parse(JSON.stringify(candidate)));
+        if (mutPendente) { var egNg = ensureEndgame();
+          if (egNg.mutadores.indexOf(mutPendente) < 0) egNg.mutadores.push(mutPendente);
+          egNg.mutadorPendente = null; scheduleAutosave(); }
         lastValidSnapshot = snapshot();
         S.msg = "Novo Jogo+ — tier " + elig.destino + ": Aldenor recomeça com monstros mais fortes " +
           "(HP ×" + String(ngPlusHpFactor(elig.destino)).replace(".", ",") +
@@ -236,8 +240,14 @@
         '<div class="list-row"><b>Reiniciar no tier ' + destino + '?</b> Ficam: nível, XP, ouro, ' +
         'atributos, HP/MP, classe, talentos, aparência, equipamento, bolsa e os dois Fragmentos. ' +
         'Recomeçam: mapa e posição em Pedraverde, missões, encontros, lojas e marcas do ciclo — ' +
-        'a Costa e as Minas pedem as vitórias deste novo ciclo. Sem recompensas exclusivas de NG+.</div>' +
+        'a Costa e as Minas pedem as vitórias deste novo ciclo. XP e ouro de batalha +25% por tier de NG+.</div>' +
         blockerHtml + noticeHtml +
+        '<div class="list-row">Mutador deste ciclo (opcional, recompensa segue +25% por tier): <b>' +
+        (ensureEndgame().mutadorPendente
+          ? AldenorCore.MUTADORES_NG.filter(function(m){return m.id===ensureEndgame().mutadorPendente;})[0].nome
+          : "nenhum") + '</b> · ativos: ' +
+        (ensureEndgame().mutadores.length ? ensureEndgame().mutadores.join(", ") : "nenhum") + '</div>' +
+        '<div class="menu-list"><button class="act-btn" data-act="ngplus-mutador" type="button">ESCOLHER MUTADOR DO CICLO</button></div>' +
         '<div class="menu-list">' +
         '<button class="act-btn gold" data-act="ngplus-confirm" type="button"' +
         (blockers.length || ngPlusCommitBusy ? " disabled" : "") +
@@ -306,7 +316,8 @@
     }
     function mapById(mapId) {
       return mapId === "cripta" ? MAP2 : mapId === COSTA_MAP_ID ? MAP3
-        : mapId === MINAS_MAP_ID ? MAP4 : mapId === CORACAO_MAP_ID ? MAP5 : MAP;
+        : mapId === FAROL_MAP_ID ? MAP6 : mapId === MINAS_MAP_ID ? MAP4
+        : mapId === CORACAO_MAP_ID ? MAP5 : mapId === GALERIA_MAP_ID ? MAP7 : MAP;
     }
     /* Padrões do Capítulo II num estado/payload: preenche só o que
        falta, preservando campos e atributos já gravados. */
@@ -418,6 +429,9 @@
       if (!ceremonyDone() || questMark(S, CEREMONY_LEFT)) return false;
       if (!S.quests || typeof S.quests !== "object") S.quests = {};
       S.quests[CEREMONY_LEFT] = "done";
+      try { var nomeClasse = classById(S.player && S.player.class).name;
+        S.msg = "Classe selada: " + nomeClasse + ". A troca gratuita ficou em Pedraverde.";
+        pushToast(S.msg, "info"); anunciar(S.msg); } catch (e) {} // leva184
       return true;
     }
     /* Kits da cerimônia: nomes do BRIEF com os atributos das armas
@@ -455,7 +469,7 @@
                      questShort: "Recuperar o cofre de Tomas" },
       clerigo:     { line1: "Clérigo — curandeiro com maça.", line2: "Pode curar, mas causa menos dano físico.",
                      weaponLabel: "Maça do Amanhecer", signature: "cura",
-                     kit: ["maca_do_amanhecer"], consumable: { name: "Poção Maior", counter: "potions" },
+                     kit: ["maca_do_amanhecer"], consumable: { name: "Poção Maior", counter: "potionsMaior" },
                      quest: "Procure Irmã Lúcia e ajude-a a curar os feridos do naufrágio.",
                      questShort: "Curar os feridos com Irmã Lúcia" }
     };
@@ -502,7 +516,7 @@
     function derivedStats(st, classId) {
       var o = st || S;
       var base = { maxHp: o.maxHp, maxMp: o.maxMp, atk: o.atk, def: o.def, crit: null, magic: null };
-      if (!classId && !ceremonyDone(o)) {
+      if (!classId && !AldenorCore.classeAtivaOf(o)) { // leva170 A1: classe vale no NG+ Cap.I
         /* Encontro do Capítulo II sem cerimônia (ambiente de
            revisão): a arma ativa ainda fornece os bônus no lugar
            da equipada, sem multiplicadores de classe. */
@@ -547,17 +561,19 @@
     function effDef() { return derivedStats().def; }
     function effAtkDisp() { return Math.round(effAtk()); }
     function effDefDisp() { return Math.round(effDef()); }
-    function effCrit() { return derivedStats().crit; }
     function magicAtk() {
       var d = derivedStats();
       return d.magic !== null && d.magic !== undefined ? d.magic : d.atk;
     }
     function weaponAllowedForClass(it) {
-      if (!ceremonyDone() || !it || it.slot !== "espada") return true;
+      if (!AldenorCore.classeAtivaOf(S) || !it || it.slot !== "espada") return true;
       return classById(S.player && S.player.class).weapons.indexOf(itemWeaponType(it)) >= 0;
     }
     function costaHint() {
-      return "Costa do Naufrágio — nível recomendado: " + (S.lvl + 1) + ".";
+      // r64 (paralelo N1): recomendação fixa fundamentada na sim
+      // Cap. II (entrada vencível nv5, Rainha nv6-7). O antigo
+      // "seu nível + 1" nunca sinalizava pronto.
+      return "Costa do Naufrágio — nível recomendado: 5 (a Rainha pede 6–7).";
     }
     /* Commit da cerimônia: prepara kit e equipamento em memória e só
        então aplica classe + marcas + itens numa transição só. HP/MP
@@ -630,7 +646,7 @@
       /* --- aplicação (uma transição) --- */
       kitItems.forEach(function (it) { S.inventory.push(it); });
       S.nextItemId += kitItems.length;
-      if (primeira && info.consumable) S[info.consumable.counter] += 1;
+      var cerCons = (primeira && info.consumable) ? grantRestorativeOrGold(info.consumable.counter, 1) : null;
       if (best) S.equipped.espada = best.id; else delete S.equipped.espada;
       S.atk += dAtk; S.def += dDef; S.maxHp += dHp; S.maxMp += dMp;
       if (S.maxHp < 1) S.maxHp = 1;
@@ -647,7 +663,7 @@
         S.quests[CEREMONY_SWAP] = "done";
       }
       var kitNames = kitItems.map(function (it) { return it.name; });
-      if (primeira && info.consumable) kitNames.push(info.consumable.name);
+      if (cerCons) kitNames.push(cerCons.given ? info.consumable.name : info.consumable.name + " (" + cerCons.gold + " de ouro, bolsa cheia)");
       return { ok: true, kitNames: kitNames, equippedName: best ? best.name : null };
     }
 

@@ -1,0 +1,8 @@
+name: "autonomous_improvement_missions"
+title: "Autonomous Improvement Missions"
+description: "Use when setting up or running a recurring autonomous mission that improves a project in scheduled slices, such as a daily significant improvement with a prioritized backlog, evidence before and after, and a staging publish the user then playtests."
+category: "Work and knowledge"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

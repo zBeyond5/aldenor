@@ -1,0 +1,8 @@
+name: "github_pages_publishing"
+title: "GitHub Pages Publishing"
+description: "Use when publishing a branch, static site or browser game to GitHub or GitHub Pages through GitHub Actions, including complete remote tree checks, repository setup, workflow files, CI failures and verifying the live page."
+category: "Work and knowledge"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

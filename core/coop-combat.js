@@ -11,8 +11,11 @@
 import { damage } from "./rules.js";
 import { CLASSES, WEAPON_RANGES, SKILLS, classByIdOf, derivedStatsOf, rangeAllowsOf } from "./classes.js";
 import { computeRewards, applyXp } from "./rewards.js";
-import { rollLoot, SLOT_DEFS } from "./loot.js";
+import { rollLoot, rollLuaLoot, LUA_DROP_CATALOG, SLOT_DEFS, consumableEffectOf } from "./loot.js";
 import { decideBossIntent } from "./combat.js";
+import { vigiaIntentOf } from "./lua-sangrenta.js";
+import { golemSanguePhaseOf } from "./lua-sangrenta.js";
+import { openChargeLocksOf } from "./desafio.js";
 import { decideTier2IntentOf, decideScriptedBossIntentOf, nextBossStepOf,
   rollTier2LootOf, grantTier2LootOf, tier2RewardsOf,
   COSTA_LOOT_OF, MINAS_LOOT_OF } from "./tier2.js";
@@ -41,7 +44,8 @@ export const COOP_PARAMS = {
  */
 export let COOP_ENEMIES = {};
 const REQUIRED_FOES = ["slime", "goblin", "skeleton", "wolf", "bat", "spider",
-  "golem", "king", "dragon", "harpia_da_costa", "brigao_do_naufragio",
+  "golem", "king", "dragon", "enxame_olhos", "vigia_carmesim",
+  "tecela_carmesim", "golem_sangue", "harpia_da_costa", "brigao_do_naufragio",
   "arqueiro_renegado", "caranguejo_blindado", "afogado", "harpia_rainha",
   "golem_de_cinza", "salamandra_de_brasa", "cultista_da_forja",
   "morcego_de_fumaca", "capataz_possuido", "forjador_cego"];
@@ -62,7 +66,7 @@ const CLASS_WEAPON = { cavaleiro: "espada", patrulheiro: "arco", mago: "cajado",
 const CLASS_PRIORITY = { ladino: 30, patrulheiro: 25, mago: 20, clerigo: 15, cavaleiro: 10 };
 const SKILL_COSTS = { brutal: 3, storm: 7, mag: 4, healspell: 5, stance: 2, fireball: 4, heal: 5 };
 const SIG_BY_CLASS = { cavaleiro: "golpe_giratorio", patrulheiro: "tiro_potente", ladino: "golpe_furtivo", clerigo: "cura" };
-export const COOP_ACTIONS = ["attack", "defend", "protect", "potion", "essence", "elixir",
+export const COOP_ACTIONS = ["attack", "defend", "protect", "potion", "potion_maior", "essence", "elixir",
   "bag", "rescue", "skill", "sig", "recuar", "flee", "duo", "incapacitado", "wait"];
 
 /** Atributos efetivos do herói coop a partir do jogador da campanha. */
@@ -100,12 +104,15 @@ export function coopHeroStats(p) {
 function makeFoe(spec, battleId, index, ngHpFactor = 1) {
   const base = COOP_ENEMIES[spec.key];
   if (!base) throw new Error("inimigo coop desconhecido: " + spec.key);
-  const elite = !!spec.elite && !base.boss;
-  const hpFactor = (base.boss ? COOP_PARAMS.bossHpFactor : COOP_PARAMS.foeHpFactor) * (elite ? 1.5 : 1) * ngHpFactor;
+  // Elite nato (Vigia/Tecelã da Lua): a ficha já é de elite, o selo
+  // é visual. Só a promoção sorteada escala HP/ATK/DEF.
+  const promoted = !!spec.elite && !base.boss;
+  const elite = (promoted || !!base.elite) && !base.boss;
+  const hpFactor = (base.boss ? COOP_PARAMS.bossHpFactor : COOP_PARAMS.foeHpFactor) * (promoted ? 1.5 : 1) * ngHpFactor;
   const maxHp = Math.max(1, Math.round(base.hp * hpFactor));
   return {
     id: battleId + ":foe:" + index, key: spec.key, name: base.name,
-    hp: maxHp, maxHp, atk: base.atk + (elite ? 2 : 0), def: base.def + (elite ? 1 : 0),
+    hp: maxHp, maxHp, atk: base.atk + (promoted ? 2 : 0), def: base.def + (promoted ? 1 : 0),
     xp: base.xp, gold: base.gold, boss: !!base.boss, elite, summon: !!spec.summon,
     chapter: base.chapter, behavior: base.behavior || "corpo_a_corpo",
     status: base.status || null, counter: base.counter || null,
@@ -153,7 +160,7 @@ export function createCoopBattle({ id, chapter, region, foes, players, rng, fixt
       optIn: Object.fromEntries(players.map((p) => [p.id, !!p.desafioAperto])) },
     log: [],
   };
-  if (battle.foes.some((f) => f.elite))
+  if (specs.some((f) => f.elite))
     battle.log.push("Um " + battle.foes.find((f) => f.elite).name +
       " Elite surge: HP ×1,5, ATK +2, DEF +1 e drop garantido.");
   for (const p of players) {
@@ -165,7 +172,7 @@ export function createCoopBattle({ id, chapter, region, foes, players, rng, fixt
       atk: st.atk, def: st.def, magicAtk: st.magicAtk,
       weaponType: p.weaponType || CLASS_WEAPON[p.classId || "cavaleiro"],
       weaponCatalogId: p.weaponCatalogId || null,
-      equippedPieces: p.equippedPieces || 0,
+      equippedPieces: p.equippedPieces || 0, mareSet: !!p.mareSet, minaSet: !!p.minaSet,
       classChosen: p.classChosen !== false,
       talents: { poder: 0, vital: 0, arcano: 0, guarda: 0, ...(p.talents || {}) },
       bag: { ...(p.bag || {}) },
@@ -177,10 +184,10 @@ export function createCoopBattle({ id, chapter, region, foes, players, rng, fixt
         baseMaxHp: p.baseMaxHp, baseMaxMp: p.baseMaxMp,
         equipmentStats: { ...(p.equipmentStats || { atk: 0, def: 0, hp: 0, mp: 0 }) },
         equippedPieces: p.equippedPieces || 0 },
-      potions: p.potions ?? 2, essences: p.essences ?? 1, elixirs: p.elixirs ?? 0,
+      potions: p.potions ?? 2, potionsMaior: p.potionsMaior ?? 0, essences: p.essences ?? 1, elixirs: p.elixirs ?? 0,
       distances: {}, choice: null, defending: false, stance: 0,
       poison: null, heroStatus: { efeitos: {}, efeitosOrdem: [], statusUsados: {} },
-      rescuesUsed: 0, down: (p.hp ?? st.maxHp) <= 0,
+      rescuesUsed: 0, consumablesUsed: 0, down: (p.hp ?? st.maxHp) <= 0,
     };
     for (const f of battle.foes)
       battle.players[p.id].distances[f.id] =
@@ -229,8 +236,8 @@ export function decideCoopIntents(battle, rng) {
           enemy: { id: f.key, archetype: f.archetype, boss: f.boss, tier: 2, status: f.status } },
         battle.round, rng);
       f.chargeIdx = d.chargeIdx;
-    } else if (f.key === "king" || f.key === "dragon") {
-      d = decideBossIntent(f, rng);
+    } else if (f.key === "king" || f.key === "dragon" || f.key === "golem_sangue") {
+      d = decideBossIntent(f, rng); // Golem: 3 fases por HP, como no solo
     } else {
       const step = f.patternStep || 0, roll = rng.int("combat", 0, 2);
       if (f.key === "wolf") d = step % 2 === 0
@@ -238,6 +245,9 @@ export function decideCoopIntents(battle, rng) {
       else if (f.key === "skeleton") d = step % 3 === 2
         ? { type: "defend", bruto: Math.max(1, f.atk - 3) + roll } : { type: "attack", bruto: f.atk + roll };
       else if (f.key === "spider") d = step % 3 === 1
+        ? { type: "poison", bruto: Math.max(1, f.atk - 4) + roll } : { type: "attack", bruto: f.atk + roll };
+      else if (f.key === "vigia_carmesim") d = vigiaIntentOf(step, f.atk, roll); // r182 alvo declarado no label
+      else if (f.key === "tecela_carmesim") d = step % 3 === 1
         ? { type: "poison", bruto: Math.max(1, f.atk - 4) + roll } : { type: "attack", bruto: f.atk + roll };
       else if (f.key === "golem") d = step % 3 === 2
         ? { type: "heavy", bruto: f.atk + 5 + roll } : { type: "attack", bruto: f.atk + roll };
@@ -251,7 +261,7 @@ export function decideCoopIntents(battle, rng) {
       label: (INTENT_LABEL[d.type] || "Vai atacar") +
         (target ? " → " + target.name : ""),
       charge: d.charge ? { name: d.charge.name, locks: d.charge.locks,
-        statusOnHit: d.charge.statusOnHit, remaining: d.charge.locks.length } : null,
+        statusOnHit: d.charge.statusOnHit, remaining: d.charge.locks.length, opened: [] } : null,
     };
   }
 }
@@ -292,19 +302,24 @@ export function validateCoopChoice(battle, playerId, choice) {
     if (item === "elixir" && p.elixirs <= 0) return "sem elixires para resgatar";
     if (item !== "potion" && item !== "elixir") return "item de resgate inválido";
   }
+  if (["potion","potion_maior","essence","elixir","bag","rescue"].includes(choice.action) &&
+      (p.consumablesUsed || 0) >= 3)
+    return "limite de 3 consumíveis nesta batalha atingido";
   if (choice.action === "potion" && (p.potions <= 0 || p.hp >= p.maxHp)) return "poção indisponível";
+  if (choice.action === "potion_maior" && ((p.potionsMaior || 0) <= 0 || p.hp >= p.maxHp)) return "poção maior indisponível";
   if (choice.action === "essence" && (p.essences <= 0 || p.mp >= p.maxMp)) return "essência indisponível";
   if (choice.action === "elixir" && p.elixirs <= 0) return "sem elixires";
   if (choice.action === "bag") {
     // Consumíveis regionais em batalha (solo 20: tônico/rum/bálsamo)
-    const eff = { tonico_salino: { mp: 6 }, infusao_da_mare: { hp: 10, mp: 2 },
-      balsamo_da_mina: { hp: 15, mp: 1 } }[choice.item];
+    const eff = consumableEffectOf(choice.item, p.maxHp, p.maxMp);
     if (!eff) return "consumível da bolsa inválido";
     if (!((p.bag || {})[choice.item] > 0)) return "sem esse consumível na bolsa";
     if ((!eff.hp || p.hp >= p.maxHp) && (!eff.mp || p.mp >= p.maxMp))
       return "HP/MP já cheios para esse consumível";
   }
-  if (choice.action === "flee" && battle.foes.some((f) => f.boss && f.hp > 0))
+  // Golem de Sangue é boss opcional do evento: fuga permitida dele.
+  if (choice.action === "flee" &&
+      battle.foes.some((f) => f.boss && f.hp > 0 && f.key !== "golem_sangue"))
     return "não se foge de chefe";
   if (choice.action === "duo" && battle.synchrony < COOP_PARAMS.duoCost)
     return "sincronia insuficiente para o Golpe em Dupla";
@@ -410,6 +425,7 @@ function foeDefOf(f) {
 function heroDamageOf(p, raw, def) {
   let d = damage(raw, def);
   if (p.equippedPieces >= 2) d = Math.max(1, Math.round(d * 1.05));
+  else if (p.mareSet || p.minaSet) d = Math.max(1, Math.round(d * 1.03)); // r176 leva100-2: Maré/Mina valem no coop
   return d;
 }
 
@@ -476,6 +492,7 @@ export function resolveCoopRound(battle, rng, now) {
     const foe = battle.foes.find((f) => f.id === p.choice.targetId && f.hp > 0);
     if (foe && (p.distances[foe.id] ?? 0) === 0) {
       p.distances[foe.id] = 1;
+      (foe.recuouBy = foe.recuouBy || []).push(p.id); // r61 kite
       log(p.name + " recua de " + foe.name + " (distância 1).");
       events.push({ type: "distance", actorId: p.id, data: { target: foe.id, distance: 1 } });
     }
@@ -492,7 +509,12 @@ export function resolveCoopRound(battle, rng, now) {
     }
     const factor = elementFactorOf(opts.element || null,
       { id: foe.key, archetype: foe.archetype, boss: foe.boss, tier: foe.chapter });
-    if (factor === 0) { log(foe.name + " é imune!"); return 0; }
+    if (factor === 0) { log(foe.name + " é imune a " + opts.element + "! (" + opts.element + ": imune!)"); return 0; }
+    const elementNote = !opts.element ? ""
+      : factor === 2 ? " (" + opts.element + ": fraqueza ×2)"
+      : factor === 0.5 ? " (" + opts.element + ": resistido ×0,5)"
+      : factor === 0.85 ? " (" + opts.element + ": resistido ×0,85)"
+      : " (" + opts.element + ": sem efeito elemental)";
     let def = foeDefOf(foe);
     if (opts.halfDef) def = Math.floor(def / 2);
     const couraca = foe.boss && foe.chapter === 2 && opts.ability ? 0.6 : 1;
@@ -505,13 +527,39 @@ export function resolveCoopRound(battle, rng, now) {
     hitsByFoe[foe.id] = hitsByFoe[foe.id] || new Set();
     if (dmg > 0) hitsByFoe[foe.id].add(p.id);
     log((opts.label || p.name + " ataca") + ": " + dmg + " de dano em " + foe.name +
-      (opts.crit ? " (Crítico!)" : "") + (guarded ? " (guarda inimiga)" : "") + ".");
+      (opts.crit ? " (Crítico!)" : "") + (guarded ? " (guarda inimiga)" : "") + elementNote + ".");
     events.push({ type: "damage", actorId: p.id,
       data: { target: foe.id, dmg, crit: !!opts.crit, guarded, skill: opts.skill || null } });
+    let appliedStatus = null;
     if (foe.hp > 0 && dmg > 0 && opts.statusId &&
         applyStatusEffectOf(foe, opts.statusId, { isBoss: foe.boss })) {
+      appliedStatus = opts.statusId;
       log(STATUS_DEFS_OF[opts.statusId].label + " em " + foe.name + ".");
       events.push({ type: "status.applied", data: { target: foe.id, status: opts.statusId } });
+    }
+    // r131 (L40-1): cadeado de carga abre no coop como no solo —
+    // mesma função do Core; golpe de qualquer um dos dois conta.
+    const charge = foe.intent?.charge;
+    if (foe.hp > 0 && dmg > 0 && charge && charge.remaining > 0) {
+      const carga = { ataque: { locks: charge.locks }, total: charge.locks.length,
+        restante: charge.remaining,
+        abertos: Object.fromEntries((charge.opened || []).map((i) => [i, true])) };
+      const opened = openChargeLocksOf(carga,
+        { dmg, element: opts.element || null, appliedStatus });
+      if (opened.length) {
+        charge.opened = Object.keys(carga.abertos).map(Number);
+        charge.remaining = carga.restante;
+        const names = opened.map((i) => { const lock = charge.locks[i];
+          return lock.type === "dano" ? lock.value + "+ de dano"
+            : lock.type === "elemento" ? lock.value
+            : STATUS_DEFS_OF[lock.value].label; });
+        if (charge.remaining === 0) {
+          log("Cadeados abertos (" + names.join(" · ") + "): " + charge.name +
+            " de " + foe.name + " foi interrompido!");
+          events.push({ type: "intent.interrupted", data: { target: foe.id } });
+        } else log("Cadeado aberto (" + names.join(" · ") + "): " + charge.name +
+          " enfraquece — restam " + charge.remaining + "/" + charge.locks.length + ".");
+      }
     }
     if (foe.hp === 0) {
       log(foe.name + " caiu!");
@@ -549,19 +597,21 @@ export function resolveCoopRound(battle, rng, now) {
       if (ally && ally.hp <= 0) {
         const item = c.item || "potion";
         if (item === "potion") p.potions--; else p.elixirs--;
+        p.consumablesUsed = (p.consumablesUsed || 0) + 1;
         p.rescuesUsed++;
         ally.hp = Math.max(1, Math.round(ally.maxHp * COOP_PARAMS.rescueHpFactor[item]));
         ally.down = false; syncGain += 1;
         log(p.name + " resgata " + ally.name + " (" + ally.hp + " HP)!");
         events.push({ type: "rescue", actorId: p.id, data: { target: ally.id, hp: ally.hp } });
       }
-    } else if (c.action === "potion") { p.potions--; healAlly(p, 16, p.name + " bebe uma poção"); }
-    else if (c.action === "essence") { p.essences--; p.mp = p.maxMp; log(p.name + " restaura o MP."); }
-    else if (c.action === "elixir") { p.elixirs--; p.hp = p.maxHp; p.mp = p.maxMp; log(p.name + " usa um Elixir!"); }
+    } else if (c.action === "potion") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.potions--; healAlly(p, consumableEffectOf("pocao", p.maxHp, p.maxMp).hp, p.name + " bebe uma poção"); }
+    else if (c.action === "potion_maior") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.potionsMaior = (p.potionsMaior || 0) - 1; healAlly(p, consumableEffectOf("pocao_maior", p.maxHp, p.maxMp).hp, p.name + " bebe uma Poção Maior"); }
+    else if (c.action === "essence") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.essences--; p.mp = Math.min(p.maxMp, p.mp + consumableEffectOf("essencia", p.maxHp, p.maxMp).mp); log(p.name + " restaura MP com a essência."); }
+    else if (c.action === "elixir") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.elixirs--; p.hp = p.maxHp; p.mp = p.maxMp; log(p.name + " usa um Elixir!"); }
     else if (c.action === "bag") {
-      const eff = { tonico_salino: { mp: 6 }, infusao_da_mare: { hp: 10, mp: 2 },
-        balsamo_da_mina: { hp: 15, mp: 1 } }[c.item];
+      const eff = consumableEffectOf(c.item, p.maxHp, p.maxMp);
       if (eff && (p.bag[c.item] || 0) > 0) {
+        p.consumablesUsed = (p.consumablesUsed || 0) + 1;
         p.bag[c.item]--; if (!p.bag[c.item]) delete p.bag[c.item];
         if (eff.hp) healAlly(p, eff.hp, p.name + " usa um consumível da bolsa");
         if (eff.mp) { p.mp = Math.min(p.maxMp, p.mp + eff.mp);
@@ -575,7 +625,7 @@ export function resolveCoopRound(battle, rng, now) {
       p.mp -= 5;
       healAlly(c.allyId ? battle.players[c.allyId] : p, 18, p.name + " conjura Cura");
     } else if (c.action === "skill" && c.skill === "stance") {
-      p.mp -= SKILL_COSTS.stance; p.stance = 4;
+      if (!p.stance) p.mp -= SKILL_COSTS.stance; p.stance = 4; // r175 reuso 0 MP
       log(p.name + " assume Postura de Ferro (DEF +4).");
     }
   }
@@ -668,8 +718,11 @@ export function resolveCoopRound(battle, rng, now) {
         let raw = p.atk * sig.power * weak;
         if (sigId === "tiro_potente" && f.counter?.id === "voador") raw *= f.counter.rawMult || 1.5;
         if (f.counter?.id === "blindado") raw *= 0.75;
+      if (f.counter?.id === "anti_assinatura") raw *= 0.6; // r174
+        const meta = p.weaponCatalogId ? WEAPON_ELEMENT_STATUS_OF[p.weaponCatalogId] : null;
         hitFoe(p, f, raw, { phys: true, ability: sigId !== "tiro_potente",
-          statusId, label: p.name + " usa " + sigId.replace(/_/g, " "), skill: sigId });
+          element: meta?.element, statusId,
+          label: p.name + " usa " + sigId.replace(/_/g, " "), skill: sigId });
       }
     }
   }
@@ -692,13 +745,22 @@ export function resolveCoopRound(battle, rng, now) {
       : "A bigorna rachou. O Forjador ergue o martelo.");
     events.push({ type: "boss.phase", data: { target: scripted.id, phase: 2 } });
   }
-  for (const f of battle.foes)
-    if (f.boss && f.hp > 0 && f.hp <= f.maxHp / 2 && f.phase !== 2) {
-      f.phase = 2;
-      log(f.name + " entra na fase 2!");
-      events.push({ type: "boss.phase", data: { target: f.id, phase: 2 } });
+  for (const f of battle.foes) {
+    if (!f.boss || f.hp <= 0) continue;
+    // Golem de Sangue: 3 fases nos terços de HP; demais chefes, na metade.
+    const fase = f.key === "golem_sangue"
+      ? golemSanguePhaseOf(f.hp, f.maxHp)
+      : (f.hp <= f.maxHp / 2 ? 2 : 1);
+    if (fase > (f.phase || 1)) {
+      f.phase = fase;
+      log(f.name + " entra na fase " + fase + "!");
+      events.push({ type: "boss.phase", data: { target: f.id, phase: fase } });
     }
+  }
 
+  // leva202: status aplicado nesta fase nao tica na mesma rodada
+  const efeitosAntes = new Map(players.map((p) => [p.id,
+    new Set(Object.keys(p.heroStatus?.efeitos || {}))]));
   // 5) Uma única fase inimiga
   if (!transitioned) {
     for (const f of aliveFoes(battle).slice()) {
@@ -722,11 +784,20 @@ export function resolveCoopRound(battle, rng, now) {
           (hasStatusOf(receiver.heroStatus, "quebrar") ? 2 : 0));
         let dmg = damage(bruto * (battle.ngDmgFactor || 1) *
           (hasStatusOf(f, "enfraquecer") ? 0.75 : 1), def);
+        const wasDefending = receiver.defending;
+        if (wasDefending) (battle._posturaFirme ||= new Set()).add(receiver.id);
         if (receiver.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); receiver.defending = false; }
         if (mitigated) dmg = Math.max(1, Math.floor(dmg * COOP_PARAMS.protectMitigation));
         receiver.hp = Math.max(0, receiver.hp - dmg);
         log(label + ": " + receiver.name + " perde " + dmg + " de HP.");
         events.push({ type: "damage", actorId: f.id, data: { target: receiver.id, dmg, protected: mitigated } });
+        if (wasDefending && (it.type === "heavy" || it.type === "carga" || it.type === "martelo") && receiver.hp > 0 && f.hp > 0) {
+          const cd = damage(receiver.atk + rng.int("combat", 0, 3), f.def);
+          f.hp = Math.max(0, f.hp - cd);
+          log("Contra-ataque da guarda de " + receiver.name + ": " + f.name + " perde " + cd + " de HP.");
+          events.push({ type: "counter", actorId: receiver.id, data: { target: f.id, dmg: cd } });
+          if (f.hp === 0) events.push({ type: "foe.defeated", data: { target: f.id } });
+        }
         if (receiver.hp === 0) {
           receiver.down = true;
           log(receiver.name + " caiu! O companheiro pode resgatar.");
@@ -779,7 +850,7 @@ export function resolveCoopRound(battle, rng, now) {
           distTo(p) === 0 && ["espada", "adaga"].includes(p.weaponType));
         if (attacker) dealTo(attacker, it.bruto, f.name + " contra-ataca");
       } else if (f.behavior === "corpo_a_corpo" && distTo(target) !== 0 &&
-                 !["defend", "carga"].includes(it.type)) {
+                 it.type !== "defend") { // leva195 Recuar evita carga corpo a corpo (paridade solo)
         log("Ataque de " + f.name + " fora de alcance de " + target.name + ".");
       } else if (it.type === "carga") {
         const charge = it.charge;
@@ -789,6 +860,8 @@ export function resolveCoopRound(battle, rng, now) {
           const dealt = dealTo(target, it.bruto * factor,
             f.name + " usa " + (charge ? charge.name : "ataque grande"));
           if (dealt > 0 && target.hp > 0 && charge?.statusOnHit &&
+              !battle._posturaFirme?.has(target.id) && // leva197 postura firme
+
               applyStatusEffectOf(target.heroStatus, charge.statusOnHit, { isHero: true }))
             log(STATUS_DEFS_OF[charge.statusOnHit].label + " em " + target.name + ".");
         }
@@ -806,6 +879,19 @@ export function resolveCoopRound(battle, rng, now) {
         }
         if (f.bossScript && battle.bossPhase === 1) battle.bossStep = "sustentar";
       }
+      // r61: quem foi recuado acompanha na mesma rodada (paridade
+      // solo; no coop nem a_distancia acompanhava). Carga já
+      // resolveu fora de alcance antes. Salvo lentidão/controle.
+      for (const pid of f.recuouBy || []) {
+        const p = players.find((x) => x.id === pid);
+        if (p && p.hp > 0 && f.hp > 0 && (p.distances[f.id] ?? 0) === 1 &&
+            !hasStatusOf(f, "lentidao") && !controlledByStatusOf(f)) {
+          p.distances[f.id] = 0;
+          log(f.name + " acompanha o recuo de " + p.name + " e volta a ficar engajado.");
+          events.push({ type: "distance", actorId: f.id, data: { target: p.id, distance: 0 } });
+        }
+      }
+      f.recuouBy = [];
       f.patternStep = (f.patternStep || 0) + 1;
     }
   }
@@ -813,6 +899,9 @@ export function resolveCoopRound(battle, rng, now) {
   // 6) Ticks de status (heróis e inimigos), expiração
   for (const p of players) {
     if (p.hp <= 0) continue;
+    const frescos = {};
+    for (const id of Object.keys(p.heroStatus?.efeitos || {}))
+      if (!efeitosAntes.get(p.id)?.has(id)) { frescos[id] = p.heroStatus.efeitos[id]; delete p.heroStatus.efeitos[id]; }
     endPhaseStatusOf(p.heroStatus, 1, (dmg, statusId) => {
       p.hp = Math.max(0, p.hp - dmg);
       log(STATUS_DEFS_OF[statusId].label + ": " + p.name + " perde " + dmg + " de HP.");
@@ -820,6 +909,9 @@ export function resolveCoopRound(battle, rng, now) {
       if (p.hp === 0) { p.down = true; log(p.name + " caiu!"); }
       return p.hp > 0;
     });
+    Object.assign(p.heroStatus.efeitos, frescos);
+    for (const id of Object.keys(frescos))
+      if (!p.heroStatus.efeitosOrdem.includes(id)) p.heroStatus.efeitosOrdem.push(id);
     const pz = p.poison;
     if (pz && pz.turns > 0 && p.hp > 0) {
       if (pz.fresh) pz.fresh = false;
@@ -887,7 +979,9 @@ export function settleCoopBattle(battle, campaignPlayers, world, rng, opts = {})
     if (!bp) continue;
     // Sincroniza recursos mesmo em derrota/fuga.
     cp.hp = bp.hp; cp.mp = bp.mp;
-    cp.potions = bp.potions; cp.essences = bp.essences; cp.elixirs = bp.elixirs;
+    /* leva128: vitória com parceiro caído levanta com piso 25%. */
+    if (won && cp.hp <= 0) cp.hp = Math.max(1, Math.round((cp.maxHp || bp.maxHp || 32) * 0.25));
+    cp.potions = bp.potions; cp.potionsMaior = bp.potionsMaior || 0; cp.essences = bp.essences; cp.elixirs = bp.elixirs;
     cp.bag = { ...(bp.bag || {}) };
     if (!won) { perPlayer[cp.id] = { xp: 0, gold: 0, loot: [] }; continue; }
     let rewards, loot = [];
@@ -897,7 +991,7 @@ export function settleCoopBattle(battle, campaignPlayers, world, rng, opts = {})
         battle.aperto.elapsedMs <= battle.aperto.limitMs ? 1.25 : 1;
       rewards = tier2RewardsOf(
         paid.map((f) => ({ xp: f.xp, gold: f.gold, elite: f.elite })),
-        apertoBonus, cp.equippedPieces || 0);
+        apertoBonus, cp.equippedPieces || 0, battle.ngPlusTier || 0);
       const pools = opts.pools || { ...COSTA_LOOT_OF, ...MINAS_LOOT_OF };
       for (const f of paid) {
         if (pools[f.key]) {
@@ -906,16 +1000,16 @@ export function settleCoopBattle(battle, campaignPlayers, world, rng, opts = {})
           if (d) loot.push(opts.grantLoot ? opts.grantLoot(cp, d)
             : grantTier2LootOf(cp, d));
         } else {
-          const l = rollLoot(cp, f.boss, rng);
+          const l = LUA_DROP_CATALOG[f.key] ? rollLuaLoot(cp, f.key, rng) : rollLoot(cp, f.boss, rng);
           if (l) loot.push(l);
         }
       }
     } else {
       rewards = computeRewards(
         paid.map((f) => ({ xp: f.xp, gold: f.gold, isBoss: f.boss })),
-        { level: cp.level || 1, equippedPieces: cp.equippedPieces || 0 });
+        { level: cp.level || 1, equippedPieces: cp.equippedPieces || 0, ngPlusTier: battle.ngPlusTier || 0 });
       for (const f of paid) {
-        const l = rollLoot(cp, f.boss, rng);
+        const l = LUA_DROP_CATALOG[f.key] ? rollLuaLoot(cp, f.key, rng) : rollLoot(cp, f.boss, rng);
         if (l) loot.push(l);
       }
     }

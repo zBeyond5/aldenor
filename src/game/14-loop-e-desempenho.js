@@ -187,7 +187,7 @@
          vencimento dos 42 s só encerra a elegibilidade ao bônus. */
       if (S.mode === "battle" && S.battle && S.battle.chapter === 2 &&
           S.battle.aperto && S.battle.aperto.ativo && !S.battle.busy &&
-          !document.hidden && !prefSemCronometro) {
+          !FX.transition && !document.hidden && !prefSemCronometro) {
         var ap = S.battle.aperto;
         ap.tempoMs += dtMs;
         if (nowMs - ap.lastUi > 250) {
@@ -225,6 +225,15 @@
         FX.pendingCelebration = null;
         if (celebrate) celebrate();
       }
+      /* leva181: gate de desenho — simulação intacta, desenho ≤60/s
+         (120Hz não dobra fill) e ≤30/s atrás de folha/menu/diálogo. */
+      var folhaAberta = ["menu","journal","talents","bag","bestiary","achv","save","help","settings","dialog","shop"].indexOf(S.mode) >= 0;
+      var gateMs = folhaAberta ? 33 : 16;
+      if (FX.lastDrawMs && nowMs - FX.lastDrawMs < gateMs) {
+        if (PERF.on) perfFrame(dtMs, performance.now() - perfT0);
+        requestAnimationFrame(loop); return;
+      }
+      FX.lastDrawMs = nowMs;
       if (S.mode === "title") { // tela inicial integrada cobre a tela: nada de desenhar o mundo atrás
         if (PERF.on) perfFrame(dtMs, performance.now() - perfT0);
         requestAnimationFrame(loop);
@@ -277,16 +286,21 @@
              da zona — sem vão entre cena e folha. */
           var k = canvas.width / CAM.cssW; // backing por px CSS
           var regionH = CAM.battlePanelTop > 10 ? CAM.battlePanelTop : CAM.cssH * 0.62;
-          var s = Math.min(CAM.cssW / 361, 1.12, regionH / BATTLE_H);
-          var sceneY = Math.min(
-            Math.max(48, (regionH - BATTLE_H * s) / 2),
-            Math.max(0, regionH - BATTLE_H * s));
-          bk = s * k;
-          bX = (6 - 40 * s) * k;
-          bY = sceneY * k;
+          /* r102 (L12-1): reserva o topo p/ o HUD do DOM (68px CSS) e
+             corta 24px lógicos de céu vazio — a placa do chefe nasce
+             abaixo do HUD mesmo a 320×568, sem encolher além disso. */
+          var topReserve = 68, skyCrop = 24;
+          var s = Math.min(CAM.cssW / 361, 1.12,
+            Math.max(0.3, (regionH - topReserve) / (BATTLE_H - skyCrop)));
+          var sceneY = topReserve +
+            Math.max(0, (regionH - topReserve - (BATTLE_H - skyCrop) * s) / 2);
+          bk = s * k; CAM.battleScale = s;
+          bX = ((CAM.cssW - 361 * s) / 2 - 40 * s) * k;
+          bY = (sceneY - skyCrop * s) * k;
           drawBattlePortraitFill(battleBiome(), bX, BATTLE_W * bk,
-            bY, BATTLE_H * bk, regionH * k);
+            sceneY * k, (BATTLE_H - skyCrop) * bk, regionH * k);
         } else {
+          CAM.battleScale = 1;
           bk = Math.min(canvas.width / BATTLE_W, destH / BATTLE_H);
           bX = (canvas.width - BATTLE_W * bk) / 2;
           bY = destY + (destH - BATTLE_H * bk) / 2;
@@ -296,7 +310,7 @@
           Math.round(bX + (FX.shakeX - baseDX) * bk),
           Math.round(bY + (FX.shakeY - baseDY) * bk));
         perfBegin();
-        drawBattle(arenaBattle); drawFxParticles("battle"); drawFxProjectiles();
+        drawBattle(arenaBattle); drawLuaFx("battle"); drawFxParticles("battle"); drawFxProjectiles();
         ctx.setTransform(bk, 0, 0, bk,
           Math.round(bX - baseDX * bk), Math.round(bY - baseDY * bk));
         drawBattleHud(arenaBattle); drawFxNumbers("battle");
@@ -328,7 +342,7 @@
           ctx.fillStyle = "#17212B"; ctx.fillRect(0, 0, vw + 2, vh + 2); // margem neutra fora do mundo
           /* Exploração: offset de impacto sempre (0,0) — passo não treme. */
           ctx.setTransform(1, 0, 0, 1, 1 - CAM.rx, 1 - CAM.ry);
-          drawExplore(); drawFxParticles("explore"); drawFxNumbers("explore");
+          drawExplore(); drawLuaFx("explore"); drawFxParticles("explore"); drawFxNumbers("explore");
         } finally {
           ctx = mainCtx;
         }

@@ -42,6 +42,7 @@ const validName = (v) => v === undefined ||
   (typeof v === "string" && v.trim().length >= 1 && v.length <= 24);
 const validAppearanceField = (v) => v === undefined || room.isValidAppearance(v);
 
+/** @param {{port?:number,dataDir?:string,seed?:any,mapPath?:string,failPersist?:any,allowedOrigins?:any}} [opts] */
 export function startServer({ port = 8787, dataDir = join(process.cwd(), "server", "data"), seed, mapPath = DEFAULT_MAP_PATH, failPersist = null, allowedOrigins = null } = {}) {
   room.setWorldData(room.parseWorldData(readFileSync(mapPath, "utf8")));
   setSoloData(parseSoloData(Object.fromEntries(Object.entries(SOLO_SOURCES)
@@ -51,16 +52,41 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
   const listeners = new Map(); // id -> Map<res, {playerId, generation}>
   const generations = new Map(); // campaignId+playerId -> geração atual
   const file = (id) => join(dataDir, id.replace(/[^a-z0-9-]/gi, "") + ".json");
+  const receiptsFile = (id) =>
+    join(dataDir, id.replace(/[^a-z0-9-]/gi, "") + ".receipts.json");
+  const receiptsWritten = new Map(); // id -> assinatura já gravada
   function load(id) {
     if (campaigns.has(id)) return campaigns.get(id);
     if (!existsSync(file(id))) return null;
-    const s = room.normalizeState(JSON.parse(readFileSync(file(id), "utf8")));
+    const parsed = JSON.parse(readFileSync(file(id), "utf8"));
+    /* Recibos em arquivo próprio (r25): o blob de estado, gravado a
+       cada passo, não carrega a janela de até 500 recibos. Legado
+       com recibos embutidos continua carregando e migra no persist. */
+    if (existsSync(receiptsFile(id))) {
+      try {
+        const rec = JSON.parse(readFileSync(receiptsFile(id), "utf8"));
+        parsed.receipts = { ...(parsed.receipts || {}), ...rec };
+        receiptsWritten.set(id, receiptsSignature(parsed.receipts));
+      } catch { /* arquivo de recibos ilegível: segue com o blob */ }
+    }
+    const s = room.normalizeState(parsed);
     campaigns.set(id, s); return s;
+  }
+  function receiptsSignature(receipts) {
+    const keys = Object.keys(receipts || {});
+    return keys.length + ":" + (keys[keys.length - 1] || "");
   }
   function persist(state) {
     if (failPersist && failPersist()) throw new Error("falha de persistência (injetada)");
+    const sig = receiptsSignature(state.receipts);
+    if (receiptsWritten.get(state.id) !== sig) {
+      const rtmp = receiptsFile(state.id) + ".tmp";
+      writeFileSync(rtmp, JSON.stringify(state.receipts || {}));
+      renameSync(rtmp, receiptsFile(state.id));
+      receiptsWritten.set(state.id, sig);
+    }
     const tmp = file(state.id) + ".tmp";
-    writeFileSync(tmp, JSON.stringify(state));
+    writeFileSync(tmp, JSON.stringify({ ...state, receipts: undefined }));
     renameSync(tmp, file(state.id));
   }
   /**
@@ -71,7 +97,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
   function transact(state, fn) {
     const clone = structuredClone(state);
     const result = fn(clone);
-    if (result && result.duplicate) return { result, state };
+    if (result && (result.duplicate || result.noop)) return { result, state }; // r146
     // Recusa com persistAttempt (rate-limit de convite/recovery):
     // persiste SÓ o contador de tentativas do clone, nada mais muda.
     if (result && result.ok === false && !result.persistAttempt)
@@ -88,11 +114,18 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
     const now = Date.now();
     const hits = (ipHits.get(ip) || []).filter((t) => now - t < windowMs);
     hits.push(now); ipHits.set(ip, hits);
+    if (ipHits.size > 512) for (const [k, v] of ipHits)
+      if (!v.some((t) => now - t < windowMs)) ipHits.delete(k); // r153 poda
     return hits.length > limit;
   }
   function broadcast(id, msg) {
-    for (const res of (listeners.get(id) || new Map()).keys())
-      res.write(`data: ${JSON.stringify(msg)}\n\n`);
+    for (const [res, info] of (listeners.get(id) || new Map()).entries()) {
+      const { _snap, _snapCmd, ...rest } = msg;
+      const out = { ...rest };
+      if (_snap) out.snapshot = room.snapshot(_snap, { forPlayer: info.playerId });
+      if (_snapCmd) out.snapshot = room.snapshotForCommand(_snapCmd[0], _snapCmd[1], _snapCmd[2], info.playerId);
+      res.write(`data: ${JSON.stringify(out)}\n\n`);
+    }
   }
   // Origin: sem header (curl/Node) passa; com header, só origens
   // permitidas. Padrão local: localhost/127.0.0.1 qualquer porta e
@@ -114,7 +147,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
     "vary": "Origin",
   });
   const send = (res, code, obj, req) => {
-    res.writeHead(code, { "content-type": "application/json", ...(req ? corsFor(req) : {}) });
+    res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff", ...(req ? corsFor(req) : {}) });
     res.end(JSON.stringify(obj));
   };
 
@@ -133,7 +166,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
       let body = "", bytes = 0;
       for await (const chunk of req) {
         bytes += chunk.length;
-        if (bytes > MAX_BODY_BYTES) return reply(413, { ok: false, error: "payload grande" });
+        if (bytes > MAX_BODY_BYTES) return reply(413, { ok: false, error: "Pedido grande demais para o servidor. Recarregue o jogo e tente de novo." });
         body += chunk;
       }
       let data = {};
@@ -143,7 +176,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
       const parts = url.pathname.split("/").filter(Boolean);
 
       if (req.method === "POST" && url.pathname === "/campaigns") {
-        if (ipLimited(req)) return reply(429, { ok: false, error: "muitas tentativas" });
+        if (ipLimited(req)) return reply(429, { ok: false, error: "Muitas tentativas seguidas. Aguarde alguns segundos e tente de novo — nada foi perdido." });
         if (!validName(data.name) || !validAppearanceField(data.appearance))
           return reply(400, { ok: false, error: "schema inválido" });
         const id = randomUUID();
@@ -151,29 +184,30 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
         const playerId = "p-" + randomUUID().slice(0, 8);
         const token = secret(), recovery = secret(), inviteSecret = secret();
         room.addPlayer(state, { playerId, name: data.name,
-          appearance: data.appearance, tokenHash: hash(token), recoveryHash: hash(recovery) });
+          appearance: data.appearance, tokenHash: hash(token), recoveryHash: hash(recovery), connected: false });
         const inviteExpiresAt = Date.now() + room.INVITE_TTL_MS;
         room.setInvite(state, hash(inviteSecret), inviteExpiresAt);
         persist(state); campaigns.set(id, state);
         // invite = código único campanha+segredo (sem token/recovery).
         return reply(201, { ok: true, campaignId: id, playerId, token, recovery,
           invite: room.formatInviteCode(id, inviteSecret), inviteExpiresAt,
-          hostId: playerId, snapshot: room.snapshot(state) });
+          hostId: playerId, snapshot: room.snapshot(state, { forPlayer: playerId }) });
       }
       // Entrada só pelo código único: a campanha vem do próprio código.
       if (req.method === "POST" && url.pathname === "/join") {
         const parsed = room.parseInviteCode(data.invite);
-        if (!parsed) return reply(400, { ok: false, error: "código de convite inválido" });
+        if (!parsed) return reply(400, { ok: false, error: "Código de convite inválido — confira as letras e tente de novo." });
         parts.splice(0, parts.length, "campaigns", parsed.campaignId, "join");
         data = { ...data, inviteSecret: parsed.secret };
       }
       if (parts[0] !== "campaigns" || !parts[1]) return reply(404, { ok: false, error: "rota" });
+      if (!room.isValidCampaignId(parts[1])) return reply(400, { ok: false, error: "Código de campanha inválido — confira o convite e tente de novo." }); // r153
       let state = load(parts[1]);
-      if (!state) return reply(404, { ok: false, error: "campanha inexistente" });
+      if (!state) return reply(404, { ok: false, error: "Campanha não encontrada — confira o código do convite ou crie uma nova." });
       const action = parts[2];
 
       if (req.method === "POST" && action === "join") {
-        if (ipLimited(req)) return reply(429, { ok: false, error: "muitas tentativas" });
+        if (ipLimited(req)) return reply(429, { ok: false, error: "Muitas tentativas seguidas. Aguarde alguns segundos e tente de novo — nada foi perdido." });
         if (!validName(data.name) || !validAppearanceField(data.appearance) ||
             typeof data.invite !== "string" || data.invite.length > 256)
           return reply(400, { ok: false, error: "schema inválido" });
@@ -193,17 +227,17 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
         const t = transact(state, (clone) => room.joinWithInvite(clone,
           hash(inviteSecret), Date.now(),
           { playerId, name: data.name, appearance: data.appearance,
-            tokenHash: hash(token), recoveryHash: hash(recovery) }));
+            tokenHash: hash(token), recoveryHash: hash(recovery), connected: false }));
         if (!t.result.ok)
           return reply(t.result.lockedUntil ? 429 : 403,
             { ok: false, error: t.result.error, lockedUntil: t.result.lockedUntil || null });
         state = t.state;
-        broadcast(state.id, { type: "presence", playerId, connected: true, snapshot: room.snapshot(state) });
+        broadcast(state.id, { type: "presence", playerId, connected: false, _snap: state });
         return reply(200, { ok: true, campaignId: state.id, playerId, token, recovery,
-          hostId: state.hostId, snapshot: room.snapshot(state) });
+          hostId: state.hostId, snapshot: room.snapshot(state, { forPlayer: playerId }) });
       }
       if (req.method === "POST" && action === "recover") {
-        if (ipLimited(req)) return reply(429, { ok: false, error: "muitas tentativas" });
+        if (ipLimited(req)) return reply(429, { ok: false, error: "Muitas tentativas seguidas. Aguarde alguns segundos e tente de novo — nada foi perdido." });
         if (typeof data.recovery !== "string" || !data.recovery || data.recovery.length > 256)
           return reply(400, { ok: false, error: "schema inválido" });
         const token = secret();
@@ -213,15 +247,17 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
           return reply(t.result.lockedUntil ? 429 : 403,
             { ok: false, error: t.result.error, lockedUntil: t.result.lockedUntil || null });
         state = t.state;
-        broadcast(state.id, { type: "presence", playerId: t.result.playerId, connected: true, snapshot: room.snapshot(state) });
-        return reply(200, { ok: true, playerId: t.result.playerId, token, snapshot: room.snapshot(state) });
+        broadcast(state.id, { type: "presence", playerId: t.result.playerId, connected: false, _snap: state });
+        return reply(200, { ok: true, playerId: t.result.playerId, token, snapshot: room.snapshot(state, { forPlayer: t.result.playerId }) });
       }
       const player = room.authenticate(state, hash(String(req.headers["x-token"] || "")));
-      if (!player) return reply(401, { ok: false, error: "identidade inválida" });
+      if (!player) return reply(401, { ok: false, error: "Sessão expirada — recupere o acesso com seu código de recuperação." });
 
       if (req.method === "GET" && action === "snapshot")
-        return reply(200, { ok: true, playerId: player.id, snapshot: room.snapshot(state) });
+        return reply(200, { ok: true, playerId: player.id, snapshot: room.snapshot(state, { forPlayer: player.id }) });
       if (req.method === "GET" && action === "events") {
+        if ((listeners.get(state.id)?.size || 0) >= 8) // r153 teto sockets
+          return reply(429, { ok: false, error: "Muitas conexões nesta campanha. Feche uma aba e tente de novo." });
         res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", ...corsFor(req) });
         if (!listeners.has(state.id)) listeners.set(state.id, new Map());
         // Geração por jogador: conexão antiga que fecha depois não
@@ -230,9 +266,9 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
         const generation = (generations.get(genKey) || 0) + 1;
         generations.set(genKey, generation);
         listeners.get(state.id).set(res, { playerId: player.id, generation });
-        state = transact(state, (clone) => room.setConnected(clone, player.id, true)).state;
-        res.write(`data: ${JSON.stringify({ type: "welcome", playerId: player.id, snapshot: room.snapshot(state) })}\n\n`);
-        broadcast(state.id, { type: "presence", playerId: player.id, connected: true, snapshot: room.snapshot(state) });
+        state = transact(state, (clone) => room.setConnected(clone, player.id, true, Date.now(), req.headers["x-build"])).state;
+        res.write(`data: ${JSON.stringify({ type: "welcome", playerId: player.id, snapshot: room.snapshot(state, { forPlayer: player.id }) })}\n\n`);
+        broadcast(state.id, { type: "presence", playerId: player.id, connected: true, _snap: state });
         const beat = setInterval(() => res.write(": ping\n\n"), 200);
         res.on("close", () => {
           clearInterval(beat);
@@ -242,7 +278,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
           if (!current) return;
           try {
             const t = transact(current, (clone) => room.setConnected(clone, player.id, false));
-            broadcast(state.id, { type: "presence", playerId: player.id, connected: false, snapshot: room.snapshot(t.state) });
+            broadcast(state.id, { type: "presence", playerId: player.id, connected: false, _snap: t.state });
           } catch { /* persistência falhou: estado vivo permanece o confirmado */ }
         });
         return;
@@ -253,8 +289,8 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
         const t = transact(state, (clone) =>
           room.setReady(clone, player.id, data.ready !== false, Date.now()));
         state = t.state;
-        if (t.result.ok) broadcast(state.id, { type: "state", snapshot: room.snapshot(state) });
-        return reply(t.result.ok ? 200 : 409, { ...t.result, snapshot: room.snapshot(state) });
+        if (t.result.ok && !t.result.noop) broadcast(state.id, { type: "state", _snap: state });
+        return reply(t.result.ok ? 200 : 409, { ...t.result, snapshot: room.snapshot(state, { forPlayer: player.id }) });
       }
       // Renovação do convite: só anfitrião, invalida o código anterior.
       if (req.method === "POST" && action === "invite" && parts[3] === "renew") {
@@ -265,14 +301,14 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
         if (!t.result.ok) return reply(409, { ok: false, error: t.result.error });
         state = t.state;
         return reply(200, { ok: true, invite: room.formatInviteCode(state.id, inviteSecret),
-          inviteExpiresAt, generation: t.result.generation, snapshot: room.snapshot(state) });
+          inviteExpiresAt, generation: t.result.generation, snapshot: room.snapshot(state, { forPlayer: player.id }) });
       }
       // Sair sem apagar identidade: token/recovery seguem válidos.
       if (req.method === "POST" && action === "leave") {
         const t = transact(state, (clone) => room.leaveSession(clone, player.id, Date.now()));
         state = t.state;
-        broadcast(state.id, { type: "presence", playerId: player.id, connected: false, snapshot: room.snapshot(state) });
-        return reply(200, { ...t.result, snapshot: room.snapshot(state) });
+        broadcast(state.id, { type: "presence", playerId: player.id, connected: false, _snap: state });
+        return reply(200, { ...t.result, snapshot: room.snapshot(state, { forPlayer: player.id }) });
       }
       if (req.method === "POST" && action === "command") {
         if (data.actorId !== player.id) return reply(403, { ok: false, error: "ator forjado" });
@@ -283,8 +319,8 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
           return reply(500, { ok: false, error: "mutação em rejeição" });
         state = t.state;
         if (r.ok && !r.duplicate)
-          broadcast(state.id, { type: "events", revision: r.revision, events: r.events, snapshot: room.snapshotForCommand(state, data.type, r) });
-        return reply(r.ok ? 200 : 409, { ...r, snapshot: room.snapshotForCommand(state, data.type, r) });
+          broadcast(state.id, { type: "events", revision: r.revision, events: r.events, _snapCmd: [state, data.type, r] });
+        return reply(r.ok ? 200 : 409, { ...r, snapshot: room.snapshotForCommand(state, data.type, r, player.id) });
       }
       return reply(404, { ok: false, error: "rota" });
     } catch (e) {
@@ -293,7 +329,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
     }
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () =>
-    resolve({ server, port: server.address().port, close: () => new Promise((r) => { server.closeAllConnections?.(); server.close(r); }) })));
+    resolve({ server, port: /** @type {import("node:net").AddressInfo} */ (server.address()).port, close: () => new Promise((r) => { server.closeAllConnections?.(); server.close(r); }) })));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

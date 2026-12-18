@@ -73,11 +73,11 @@ test('habilidade consome MP; sem MP recusa sem consumir RNG', async () => {
   assert.equal(JSON.stringify(rng.serialize()), before);
 });
 
-test('paridade legado: poção 16 HP, HP cheio bloqueia, fuga 60%', async () => {
+test('poção escala 35% (r95): maxHp 62 cura 22, HP cheio bloqueia, fuga 60%', async () => {
   const { GameRng, applyBattleCommand, state } = await setup();
   const s = state(); s.player.hp = 10;
   const r = applyBattleCommand(s, cmd('potion'), new GameRng(1));
-  assert.equal(r.events.find(e => e.type === 'heal').data.healed, 16);
+  assert.equal(r.events.find(e => e.type === 'heal').data.healed, 22);
   const s2 = state();
   assert.equal(applyBattleCommand(s2, cmd('potion'), new GameRng(1)).ok, false);
 });

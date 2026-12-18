@@ -1,0 +1,8 @@
+name: "aldenor_rodadas"
+title: "Aldenor — Rodadas Incrementais"
+description: "Use when running incremental improvement rounds (rodadas) on the Aldenor game: one grounded target per round, evidence before/after, granular commit, report chained to the previous round, staging publish only with green gates."
+category: "Work and knowledge"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

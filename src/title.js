@@ -49,7 +49,11 @@
       }
       function cleanName(v) {
         if (typeof v !== "string") return "Kael";
-        var n = v.replace(/[<>&"'`]/g, "").trim().slice(0, 12);
+        /* r106 (L14-1): Unicode íntegro — NFC, sem controle/bidi/
+         zero-width, corte por code point (não parte emoji/acento). */
+      var n = Array.from(v.normalize("NFC")
+        .replace(/[<>&"'`\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+        .trim()).slice(0, 12).join("");
         return n || "Kael";
       }
 
@@ -104,16 +108,17 @@
           crc = CRC32_TABLE[(crc ^ bytes.charCodeAt(i)) & 0xFF] ^ (crc >>> 8);
         return (crc ^ 0xFFFFFFFF) >>> 0;
       }
-      function canonicalJSON(v) {
+      function canonicalJSON(v, prof) {
+        if ((prof || 0) > 64) throw new Error("profundidade"); // leva179
         if (v === null || typeof v !== "object") return JSON.stringify(v);
         if (Array.isArray(v)) {
           var parts = [];
-          for (var i = 0; i < v.length; i++) parts.push(canonicalJSON(v[i]));
+          for (var i = 0; i < v.length; i++) parts.push(canonicalJSON(v[i], (prof || 0) + 1));
           return "[" + parts.join(",") + "]";
         }
         var keys = Object.keys(v).sort(), out = [];
         for (var j = 0; j < keys.length; j++)
-          out.push(JSON.stringify(keys[j]) + ":" + canonicalJSON(v[keys[j]]));
+          out.push(JSON.stringify(keys[j]) + ":" + canonicalJSON(v[keys[j]], (prof || 0) + 1));
         return "{" + out.join(",") + "}";
       }
       function b64Decode(code) { return decodeURIComponent(escape(atob(code.replace(/\s+/g, "")))); }
@@ -298,6 +303,7 @@
       }
       function decodeSave(code) {
         function bad(msg) { return { ok: false, error: msg }; }
+        if (code && String(code).length > 512 * 1024) return bad("Código grande demais (limite 512 KB)."); // leva179 teto titulo
         if (!code || !String(code).trim())
           return bad("Nenhum código informado. Cole um código de save e tente de novo.");
         var text;
@@ -325,7 +331,8 @@
             return bad("Save recusado: o envelope não traz um payload válido.");
           if (typeof obj.checksum !== "number" || !isFinite(obj.checksum))
             return bad("Save recusado: o envelope não traz um checksum válido.");
-          if (crc32(canonicalJSON(obj.payload)) !== (obj.checksum >>> 0))
+          var sumT; try { sumT = crc32(canonicalJSON(obj.payload)); } catch (e) { return bad("Save recusado: conteúdo aninhado demais."); }
+          if (sumT !== (obj.checksum >>> 0))
             return bad("Save recusado: o checksum não confere — o código está corrompido ou foi alterado.");
           var valE = validateCore(obj.payload);
           if (!valE.ok) return valE;
@@ -370,9 +377,18 @@
         } catch (e) {
           return { ok: false, unavailable: true, error: "Save automático indisponível neste navegador ou modo de navegação. O save por código continua funcionando." };
         }
-        if (!raw) return { ok: false, empty: true };
-        var res = decodeSave(raw);
-        if (!res.ok) return { ok: false, error: "Save automático ignorado: " + res.error + " Nada foi apagado do seu progresso." };
+        var res = raw ? decodeSave(raw) : { ok: false, empty: true };
+        if (!res.ok) { // leva192: anel .bak1..3 como fallback do Continuar
+          for (var bi = 1; bi <= 3; bi++) {
+            var bak = null;
+            try { bak = window.localStorage.getItem("aldenor.autosave.v3.bak" + bi); } catch (e) {}
+            if (!bak) continue;
+            var rb = decodeSave(bak);
+            if (rb.ok) return { ok: true, payload: rb.payload, savedAt: when, recovered: true, backup: bi };
+          }
+          if (!raw) return { ok: false, empty: true };
+          return { ok: false, error: "Save automático ignorado: " + res.error + " Nada foi apagado do seu progresso." };
+        }
         return { ok: true, payload: res.payload, savedAt: when };
       }
       function saveSummary(p, savedAt) {
@@ -1168,7 +1184,14 @@
         root.dataset.panel = name;
         openSheet = name;
         if (name === "new") {
-          document.getElementById("atNewSaveNote").hidden = !readAutosave().ok;
+          /* r151 (leva72/64): Nova aventura nomeia a jornada que o
+             autosave guarda — começar substitui o autosave. */
+          var nota = document.getElementById("atNewSaveNote");
+          var ra = readAutosave();
+          nota.hidden = !ra.ok;
+          if (ra.ok) nota.textContent = "Jornada guardada: " +
+            saveSummary(ra.payload, ra.savedAt) +
+            ". Começar substitui esse autosave — ao iniciar, oferecemos guardá-la num slot livre.";
           updateCreator();
         }
         var first = name === "new"
@@ -1215,10 +1238,35 @@
          Link de convite (?convite=…) ou a flag legada ?coop=1 abrem
          direto a folha do Cooperativo, com o código já preenchido
          pelo cliente coop. */
+      /* r98 (L7-5): título honesto — Continuar sem save válido
+         nasce desabilitado com o motivo; build visível p/ playtest
+         citável (hash curto do conteúdo, injetado pela build). */
+      (function honestTitle() {
+        var contBtn = root.querySelector('[data-open="continue"]');
+        var saveOk = false;
+        try { saveOk = readAutosave().ok; } catch (e) {}
+        if (contBtn && !saveOk) {
+          contBtn.disabled = true;
+          contBtn.setAttribute("aria-disabled", "true");
+          contBtn.innerHTML = "Continuar<small>sem jornada guardada</small>";
+        }
+        var buildEl = document.getElementById("atBuild");
+        if (buildEl) {
+          var b = window.__ALDENOR_BUILD__ || {};
+          buildEl.textContent = "Aldenor · build " + (b.buildId || "dev") +
+            (b.environment && b.environment !== "local" ? " · " + b.environment : "");
+        }
+      })();
       var coopDeepLink = /[?&](convite|coop)=/.test(window.location.search);
-      setMenuActive(root.querySelector(
+      var initialBtn = root.querySelector(
         '[data-open="' + (coopDeepLink ? "coop"
-          : readAutosave().ok ? "continue" : "new") + '"]'));
+          : readAutosave().ok ? "continue" : "new") + '"]');
+      setMenuActive(initialBtn);
+      /* r105 (L12-7): foco real acompanha o cursor visual — teclado
+         e leitor de tela começam onde o olho começa. */
+      if (initialBtn && !coopDeepLink) {
+        try { initialBtn.focus({ preventScroll: true }); } catch (e) {}
+      }
       if (coopDeepLink) setTimeout(function () { showSheet("coop"); }, 420);
       window.addEventListener("resize", function () {
         moveMenuCursor(root.querySelector(".menu-btn.at-active"));
@@ -1453,6 +1501,24 @@
       });
       syncDesafioControls();
       document.getElementById("atBtnStartNew").addEventListener("click", function () {
+        /* r151: com autosave, confirma nomeando herói/nível/data;
+           slot livre guarda a jornada antiga (mesmo envelope v4);
+           sem slot, avisa a substituição. Cancelar não grava nada. */
+        var ra151 = readAutosave();
+        if (ra151.ok) {
+          var livre = -1;
+          try { for (var i151 = 0; i151 < 3; i151++)
+            if (!window.localStorage.getItem("aldenor.slot." + (i151 + 1))) { livre = i151; break; } } catch (e) {}
+          var msg151 = "Começar uma nova aventura? A jornada de " +
+            saveSummary(ra151.payload, ra151.savedAt) + " " +
+            (livre >= 0 ? "será guardada no slot " + (livre + 1) + " antes de o autosave ser substituído."
+                        : "será substituída no autosave (os 3 slots estão ocupados).");
+          if (!window.confirm(msg151)) return;
+          if (livre >= 0) { try {
+            window.localStorage.setItem("aldenor.slot." + (livre + 1),
+              window.localStorage.getItem("aldenor.autosave.v3"));
+          } catch (e) {} }
+        }
         var name = cleanName(document.getElementById("atHeroName").value);
         var checked = root.querySelector('input[name="at-diff"]:checked');
         var difficulty = checked ? checked.value : "normal";
@@ -1597,6 +1663,11 @@
       function setActive(v) {
         active = !!v;
         root.hidden = !active;
+        /* r34: tela inicial inativa fora da ordem de Tab e sem
+           foco preso em botão invisível (auditoria de foco). */
+        try { root.inert = !active; } catch (e) {}
+        if (!active && root.contains(document.activeElement))
+          document.activeElement.blur();
         if (!active) {
           closeSheet(true);
           syncSceneLoop(); // cancela o rAF do cenário

@@ -30,5 +30,28 @@ export function rollRarity(roll, pity) {
   return idx;
 }
 
+/**
+ * Maré Baixa (r165): relógio puro sobre o ciclo de 300 — em certas
+ * manhãs (dia % 3 === 1, fase Dia) a praia da Costa recua. Mesmo
+ * relógio solo/coop (clockSteps compartilhado), sem estado novo.
+ * @param {number} clock clockSteps
+ */
+export function mareBaixaOf(clock) {
+  const c = Math.max(0, Math.floor(clock || 0));
+  const dia = Math.floor(c / 300), fase = c % 300;
+  const ativa = dia % 3 === 1 && fase < 140;
+  const proximaEmDias = ativa ? 0 : ((1 - (dia % 3)) + 3) % 3 || 3;
+  return { ativa, dia, proximaEmDias };
+}
+
+/** Tremor nas Minas (r179): relógio puro modelo Maré Baixa —
+ * dia % 4 === 2, fase 140–219 abre veio temporário nas Minas.
+ * Sync coop pelo clockSteps compartilhado, sem estado novo. */
+export function tremorOf(clock) {
+  const c = Math.max(0, Math.floor(clock || 0));
+  const dia = Math.floor(c / 300), fase = c % 300;
+  const ativa = dia % 4 === 2 && fase >= 140 && fase < 220;
+  return { ativa, dia };
+}
 /** XP alvo por nível: nível × 25 (regra aprovada). */
 export function xpForLevel(level) { return level * 25; }

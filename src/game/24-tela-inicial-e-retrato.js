@@ -20,8 +20,8 @@
     if (window.AldenorTitle) {
       window.AldenorTitle.configure({
         settings: {
-          musicVolume: audioVols.music,
-          sfxVolume: audioVols.sfx,
+          musicVolume: soundOn ? audioVols.music * audioVols.master : 0, // leva154 titulo nao fura mudo/master
+          sfxVolume: soundOn ? audioVols.sfx * audioVols.master : 0,
           reduceMotion: prefReduceMotion,
           atmosphere: true
         },
@@ -36,6 +36,13 @@
             lastValidSnapshot = snapshot();
             S.msg = "Save automático carregado. Bem-vindo de volta, " + S.name + " (nível " + S.lvl + ")." +
               (rescuedAuto ? " " + SAVE_RESCUE_MSG : "");
+            try { /* r158/L76-2: rollback avisado, não silencioso */
+              var rb = window.localStorage.getItem("aldenor.rollback.aviso");
+              if (rb) { window.localStorage.removeItem("aldenor.rollback.aviso");
+                S.msg += " A sessão anterior fechou no meio de " +
+                  (rb === "batalha" ? "uma batalha" : "uma conversa") +
+                  ": você voltou ao último ponto seguro, e o que foi gasto nela foi devolvido."; }
+            } catch (e) {}
             updateHUD(); renderPanel();
           } catch (err) {
             backToTitle(); // nada foi apagado do progresso guardado
@@ -174,7 +181,15 @@
       if (!minimapState.collapsed) drawMinimap();
     });
     document.getElementById("btnContinue").addEventListener("click", function () {
+      var kindCont = document.getElementById("endScreen").dataset.kind;
       document.getElementById("endScreen").hidden = true;
+      if (kindCont === "cap2") {
+        document.getElementById("panel").style.display = "";
+        document.getElementById("controls").style.display = "";
+        S.mode = "explore"; S.grace = 5; S.msg = FECHAMENTO_HOOK;
+        updateHUD(); renderPanel(); scheduleAutosave();
+        return;
+      }
       document.getElementById("panel").style.display = "";
       document.getElementById("controls").style.display = "";
       S.mode = "explore"; S.grace = 5;
@@ -186,6 +201,33 @@
     });
     document.getElementById("btnEnd").addEventListener("click", function () {
       var kind = document.getElementById("endScreen").dataset.kind;
+      if (kind === "cap2") {
+        var btnNg = document.getElementById("btnEnd");
+        if (!endCap2.confirm) {
+          endCap2.confirm = true;
+          btnNg.textContent = "CONFIRMAR NOVO JOGO+";
+          return;
+        }
+        if (endCap2.coop) {
+          btnNg.disabled = true;
+          btnNg.textContent = "AGUARDANDO SEU COMPANHEIRO CONFIRMAR…";
+          if (typeof coopNgPlusRequest === "function") coopNgPlusRequest();
+          return;
+        }
+        var ngResCap2 = commitNgPlus();
+        if (!ngResCap2.ok) {
+          endCap2.confirm = false;
+          btnNg.textContent = "NOVO JOGO+ — TIER " + (ngPlusTier() + 1);
+          document.getElementById("endText").textContent += " " +
+            (ngResCap2.error || "Não foi possível iniciar o Novo Jogo+.");
+          return;
+        }
+        document.getElementById("endScreen").hidden = true;
+        document.getElementById("panel").style.display = "";
+        document.getElementById("controls").style.display = "";
+        updateHUD(); renderPanel();
+        return;
+      }
       document.getElementById("endScreen").hidden = true;
       document.getElementById("panel").style.display = "";
       document.getElementById("controls").style.display = "";
@@ -203,7 +245,7 @@
         S.gold = Math.max(0, S.gold - 10);
         S.hp = effMaxHp(); S.mp = effMaxMp();
         S.mapId = "vila";
-        S.px = 5; S.py = 17; S.dir = "down"; S.grace = 5;
+        S.px = 5; S.py = 17; S.dir = "up"; // r155 S.grace = 5;
         S.mode = "explore";
         snapCamera(); // renascimento: câmera encaixada na vila, sem panorâmica
         S.msg = "Você acordou na vila, cuidado pela Mira. HP e MP restaurados — a floresta continua lá fora.";
@@ -298,10 +340,10 @@
       var label = objectiveTarget().label;
       chip.setAttribute("aria-label", "Objetivo atual: " + label + ". Toque para ver detalhes");
       var side = S.mapId === "vila" ? sideObjective() : null;
-      var key = objectiveText() + "|" + (side ? side.label : "");
+      var key = objectiveText() + "|" + (side ? side.label : "") + "|" + objectiveWhere();
       if (detail.dataset.key !== key) {
         detail.dataset.key = key;
-        detail.textContent = objectiveText();
+        detail.textContent = objectiveText() + " " + objectiveWhere();
         if (side) {
           var span = document.createElement("span");
           span.className = "obj-side-line";
@@ -379,7 +421,7 @@
       if (!box) return;
       if (box.children.length >= 2 && toastFitCount() >= 2) removeToast(box.firstChild);
       toastQueue.push({ text: text, kind: kind });
-      while (toastQueue.length > 3) toastQueue.shift();
+      while (toastQueue.length > 6) toastQueue.shift();
       tryShowToasts();
     }
     function tryShowToasts() {
@@ -404,7 +446,7 @@
           break;
         }
         (function (toastEl) {
-          toastEl._timer = setTimeout(function () { dismissToast(toastEl); }, 3200);
+          toastEl._timer = setTimeout(function () { dismissToast(toastEl); }, toastDurationMs(item.text));
         })(el);
       }
     }
@@ -483,6 +525,9 @@
           return h.shop ? { verb: "Entrar", label: "Entrar na forja do Borin" }
                         : { verb: "Examinar", label: "Examinar a casa" };
       }
+      var prop = villagePropAt(f); // r119 (L30-3): rótulo = despacho
+      if (prop && PROP_TEXT[prop.kind])
+        return { verb: "Examinar", label: "Examinar " + PROP_TEXT[prop.kind][0] };
       return null;
     }
     function syncActionButton() {
@@ -654,6 +699,30 @@
     } catch (e) {}
     document.body.dataset.input = inputModePref;
     document.body.dataset.panel = "";
+    /* leva182: canal anunciador único + descoberta do direcional.
+       Provisório: Tab/teclado de navegação liga o direcional (padrão
+       para todos é decisão dele); dica 1x no primeiro uso retrato. */
+    function anunciar(texto) { if (window.__anunciar) window.__anunciar(texto); }
+    window.__anunciar = function (texto) {
+      var el = document.getElementById("anunciador");
+      if (el) { el.textContent = ""; setTimeout(function () { el.textContent = String(texto || ""); }, 30); }
+    };
+    try {
+      window.addEventListener("keydown", function (e) {
+        if ((e.key === "Tab" || e.key.indexOf("Arrow") === 0) && inputModePref !== "dpad" && isPortrait()) {
+          setInputMode("dpad");
+          if (S) { S.msg = "Direcional ligado para navegação por teclado/foco. Volte ao joystick em MENU → Ajustes → Controle de Movimento."; renderPanel(); }
+          anunciar("Direcional ligado. Use as setas do direcional para andar, um passo por toque.");
+        }
+      });
+      if (isPortrait() && inputModePref !== "dpad" &&
+          !window.localStorage.getItem("aldenor.dicaDirecional")) {
+        window.localStorage.setItem("aldenor.dicaDirecional", "1");
+        setTimeout(function () { if (S && S.mode === "explore") {
+          S.msg = "Dica: em MENU → Ajustes → Controle de Movimento há um direcional de um passo por toque, melhor para leitor de tela e teclado.";
+          renderPanel(); } }, 4000);
+      }
+    } catch (e) {}
     try {
       window.__ALDENOR_PORTRAIT__ = {
         isPortrait: isPortrait, anchor: portraitAnchorCss, kaelBox: kaelBoxCss,

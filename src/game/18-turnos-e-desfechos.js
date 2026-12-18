@@ -13,6 +13,7 @@
         }
         renderPanel(); return;
       }
+      battleCmdOpen = null; // ação escolhida: deck volta à página principal (r83)
       /* Fase 5: Kael incapacitado (atordoamento/congelar) perde a
          ação e os comandos; a rodada prossegue com "incapacitado".
          Sem Poções e Sem Fuga valem no menu e em qualquer atalho,
@@ -32,7 +33,7 @@
         renderPanel(); return;
       }
       if (b.chapter === 2 && b.desafio && b.desafio.reliquias.semPocoes &&
-          ["pot", "ess", "elixir", "tonico", "rum", "balsamo"].indexOf(act) >= 0) {
+          ["pot", "potmaior", "ess", "elixir", "tonico", "rum", "balsamo"].indexOf(act) >= 0) {
         battleLog("Relíquia Sem Poções: consumíveis de HP/MP indisponíveis em combate.");
         renderPanel(); return;
       }
@@ -45,6 +46,9 @@
         battleLog("Ação não suportada neste encontro."); renderPanel(); return;
       }
       if (coreDelegable(act, b)) { b._coreResolver = "core"; coreBattleAct(act); return; }
+      /* r122 (L34-1): a guarda só cai com golpe (paridade coop/core);
+         sem golpe ela expira ao comprometer a ação da rodada seguinte. */
+      if (act !== "swap-weapon") b.heroDefending = false;
       b.heroAttacked = false;
       /* Fase 2 — Trocar arma (Patrulheiro): gratuito, 1× por turno,
          não avança o turno nem recalcula a intenção publicada. */
@@ -84,9 +88,9 @@
         sfx("heal"); updateHUD(); enemyTurn(); return;
       }
       if (act === "flee") {
-        if (b.isBoss) { battleLog(b.chapter === 2 ? "Não há fuga deste chefe!" : "Não há fuga de Malachar!"); renderPanel(); return; }
+        if (b.isBoss && b.key !== "golem_sangue") { battleLog(b.chapter === 2 ? "Não há fuga deste chefe!" : "Não há fuga de Malachar!"); renderPanel(); return; }
         if (combatRandom() < 0.6) {
-          battleLog("Você fugiu da batalha…");
+          battleLog("Você fugiu da batalha…"); ensureEndgame().fugas++;
           S.battle = null; S.mode = "explore"; S.grace = 5; juiceExitBattle();
         battleTransition("fuga", "VOCÊ ESCAPOU", "", 850);
           battleTransition("fuga", "VOCÊ ESCAPOU", "", 850);
@@ -101,26 +105,41 @@
         battleLog("Não conseguiu fugir!");
         enemyTurn(); return;
       }
+      if (["pot","potmaior","ess","elixir","balsamo","tonico","rum"].indexOf(act) >= 0 &&
+          battleConsumablesLeft(b) <= 0) {
+        battleLog("Limite de 3 consumíveis nesta batalha atingido.");
+        renderPanel(); return;
+      }
       if (act === "pot") {
         if (S.potions <= 0) { battleLog("Você não tem poções!"); renderPanel(); return; }
         if (S.hp >= effMaxHp()) { battleLog("Seu HP já está cheio."); renderPanel(); return; }
-        S.potions--; var heal = Math.min(16, effMaxHp() - S.hp); S.hp += heal;
+        b.consumablesUsed = (b.consumablesUsed || 0) + 1; S.potions--; var heal = Math.min(AldenorCore.consumableEffectOf("pocao", effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += heal;
         battleLog("Você bebeu uma poção e recuperou " + heal + " de HP.");
         presentHeal(heal, false);
         sfx("heal"); updateHUD(); enemyTurn(); return;
       }
+      if (act === "potmaior") {
+        if ((S.potionsMaior || 0) <= 0) { battleLog("Você não tem Poções Maiores!"); renderPanel(); return; }
+        if (S.hp >= effMaxHp()) { battleLog("Seu HP já está cheio."); renderPanel(); return; }
+        b.consumablesUsed = (b.consumablesUsed || 0) + 1; S.potionsMaior--;
+        var healM = Math.min(AldenorCore.consumableEffectOf("pocao_maior", effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += healM;
+        battleLog("Você bebeu uma Poção Maior e recuperou " + healM + " de HP.");
+        presentHeal(healM, false);
+        sfx("heal"); updateHUD(); enemyTurn(); return;
+      }
+      if (act === "ess" && ensureEndgame().reliquias.semMp) { battleLog("Relíquia Sem consumível de MP: essência recusada nesta luta."); renderPanel(); return; }
       if (act === "ess") {
         if (S.ess <= 0) { battleLog("Você não tem essências de mana!"); renderPanel(); return; }
         if (S.mp >= effMaxMp()) { battleLog("Seu MP já está cheio."); renderPanel(); return; }
-        S.ess--; S.mp = effMaxMp();
-        battleLog("A essência restaura todo o seu MP.");
+        b.consumablesUsed = (b.consumablesUsed || 0) + 1; S.ess--; var mpEss = Math.min(AldenorCore.consumableEffectOf("essencia", effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mpEss;
+        battleLog("A essência restaura " + mpEss + " de MP.");
         feedback("pequeno", battleHeroPos(), { noShake: true, noFlash: true, colors: ["#9FB4C7", "#E9D9B6"], count: 6, up: true });
-        floatText(battleHeroPos().x, battleHeroPos().y - 42, "MP CHEIO", "info");
+        floatText(battleHeroPos().x, battleHeroPos().y - 42, "+" + mpEss + " MP", "info");
         sfx("heal"); updateHUD(); enemyTurn(); return;
       }
       if (act === "elixir") {
         if (S.elixirs <= 0) { battleLog("Você não tem elixires!"); renderPanel(); return; }
-        S.elixirs--; S.hp = effMaxHp(); S.mp = effMaxMp();
+        b.consumablesUsed = (b.consumablesUsed || 0) + 1; S.elixirs--; S.hp = effMaxHp(); S.mp = effMaxMp();
         battleLog("O Elixir restaura todo o seu HP e MP!");
         presentHeal(null, false);
         floatText(battleHeroPos().x, battleHeroPos().y - 42, "HP E MP CHEIOS", "info");
@@ -129,9 +148,9 @@
       if (act === "balsamo") {
         if (bagCount("balsamo_da_mina") <= 0) { battleLog("Você não tem Bálsamo da Mina."); renderPanel(); return; }
         if (S.hp >= effMaxHp() && S.mp >= effMaxMp()) { battleLog("Seu HP e MP já estão cheios."); renderPanel(); return; }
-        addBag("balsamo_da_mina", -1);
-        var hpBal = Math.min(15, effMaxHp() - S.hp); S.hp += hpBal;
-        var mpBal = Math.min(1, effMaxMp() - S.mp); S.mp += mpBal;
+        b.consumablesUsed = (b.consumablesUsed || 0) + 1; addBag("balsamo_da_mina", -1);
+        var hpBal = Math.min(AldenorCore.consumableEffectOf("balsamo_da_mina", effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += hpBal;
+        var mpBal = Math.min(AldenorCore.consumableEffectOf("balsamo_da_mina", effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mpBal;
         battleLog("Você usou um Bálsamo da Mina: +" + hpBal + " de HP e +" + mpBal + " de MP.");
         presentHeal(hpBal, false);
         sfx("heal"); updateHUD(); enemyTurn(); return;
@@ -141,14 +160,14 @@
         if (bagCount(bagId) <= 0) { battleLog("Você não tem " + catalogName(bagId) + "."); renderPanel(); return; }
         if (act === "tonico" && S.mp >= effMaxMp()) { battleLog("Seu MP já está cheio."); renderPanel(); return; }
         if (act === "rum" && S.hp >= effMaxHp() && S.mp >= effMaxMp()) { battleLog("Seu HP e MP já estão cheios."); renderPanel(); return; }
-        addBag(bagId, -1);
+        b.consumablesUsed = (b.consumablesUsed || 0) + 1; addBag(bagId, -1);
         if (act === "tonico") {
-          var mpT = Math.min(6, effMaxMp() - S.mp); S.mp += mpT;
+          var mpT = Math.min(AldenorCore.consumableEffectOf("tonico_salino", effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mpT;
           battleLog("Você bebeu um Tônico Salino e recuperou " + mpT + " de MP.");
           presentHeal(mpT, true);
         } else {
-          var hpR = Math.min(10, effMaxHp() - S.hp); S.hp += hpR;
-          var mpR = Math.min(2, effMaxMp() - S.mp); S.mp += mpR;
+          var hpR = Math.min(AldenorCore.consumableEffectOf("infusao_da_mare", effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += hpR;
+          var mpR = Math.min(AldenorCore.consumableEffectOf("infusao_da_mare", effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mpR;
           battleLog("Você bebeu um Rum de Cura: +" + hpR + " de HP e +" + mpR + " de MP.");
           presentHeal(hpR, false);
         }
@@ -234,6 +253,7 @@
         sfx("heal"); updateHUD(); enemyTurn(); return;
       }
       if (act === "stance") {
+        if (b.stance) { battleLog("Postura de Ferro já está ativa (DEF +" + b.stance + ") — reusar não consome MP nem turno. Defender vence no golpe pesado; Recuar, no alcance."); renderPanel(); return; } // r175 L53-4
         if (S.mp < 2) { battleLog("MP insuficiente para Postura de Ferro (custa 2)."); renderPanel(); return; }
         S.mp -= 2; b.stance = 4;
         battleLog("Postura de Ferro! Sua DEF aumenta em 4 até o fim da batalha.");
@@ -365,7 +385,7 @@
           id: "kael", hp: S.hp, maxHp: effMaxHp(), mp: S.mp, maxMp: effMaxMp(),
           atk: effAtk(), def: typeof effDef === "function" ? effDef() : heroEffDef(b) - (b.stance || 0), magicAtk: typeof magicAtk === "function" ? magicAtk() : effAtk(),
           arcano: (S.talents && S.talents.arcano) || 0, stance: b.stance || 0,
-          potions: S.potions,
+          potions: S.potions, potionsMaior: S.potionsMaior || 0, consumablesUsed: b.consumablesUsed || 0,
           essences: S.ess, elixirs: S.elixirs, level: S.lvl, xp: S.xp,
           gold: S.gold, talentPts: S.talentPts,
           equippedPieces: equippedCount(), pity: S.pity,
@@ -415,6 +435,7 @@
             def: f.enemy.def, xp: f.enemy.xp, gold: f.enemy.gold, key: f.key,
             elite: !!f.elite, boss: !!f.isBoss, summon: !!f.summon };
         }),
+        luaGolemVitorias: S.luaGolemVitorias || 0,
         turn: b.turn || 1, phase: "player", defending: !!b.heroDefending,
         chapter: b.chapter || 1, lootPools: b.lootPools || null,
         aperto: b.aperto || null, scriptedBoss: !!b.bossScript,
@@ -439,7 +460,7 @@
       var skillActs = ["brutal", "storm", "mag", "healspell", "stance"];
       var action = skillActs.indexOf(act) >= 0 ? "skill"
         : { atk: "attack", defend: "defend", pot: "potion",
-            ess: "essence", elixir: "elixir", flee: "flee", sig: "sig",
+            potmaior: "potion_maior", ess: "essence", elixir: "elixir", flee: "flee", sig: "sig",
             recuar: "recuar", "swap-weapon": "swap-weapon",
             balsamo: "balsamo", tonico: "tonico", rum: "rum",
             incapacitado: "incapacitado" }[act];
@@ -485,9 +506,12 @@
         renderPanel(); return;
       }
       S.rng = rng.serialize();
+      if (typeof state.luaGolemVitorias === "number")
+        S.luaGolemVitorias = state.luaGolemVitorias;
       var p = state.player, lvlBefore = S.lvl;
       var levels = (p.level || S.lvl) - S.lvl;
-      S.hp = p.hp; S.mp = p.mp; S.potions = p.potions;
+      S.hp = p.hp; S.mp = p.mp; S.potions = p.potions; S.potionsMaior = p.potionsMaior || 0;
+      b.consumablesUsed = p.consumablesUsed || 0;
       S.ess = p.essences; S.elixirs = p.elixirs;
       S.xp = p.xp; S.gold = p.gold; S.talentPts = p.talentPts;
       S.fragments = p.fragments; S.nextItemId = p.nextItemId;
@@ -607,6 +631,16 @@
           b.pFlash = prefReduceFlash ? 0 : 6;
           enemyAttackAnim(-18);
           b.pSquashT = 7; b.pSquashMax = 7;
+          /* Assinatura PixelFX do golpe da Lua (só apresentação):
+             olhar do Vigia no pesado, garrada nos ataques,
+             impacto de chão no pesado do Golem. */
+          if (b.key === "vigia_carmesim" && b.intent && b.intent.type === "heavy")
+            (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("beam", battleEnemyPos().x, battleEnemyPos().y,
+              "battle", battleHeroPos().x, battleHeroPos().y - 30);
+          else if (b.key === "golem_sangue" && b.intent && b.intent.type === "heavy")
+            (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("slam", battleHeroPos().x, 300, "battle");
+          else if (b.key === "vigia_carmesim" || b.key === "golem_sangue" || b.key === "tecela_carmesim")
+            (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("claw", battleHeroPos().x, battleHeroPos().y - 34, "battle");
           battleLog(b.enemy.name + " ataca: você perde " + d.dmg + " de HP." +
             (act === "defend" ? " (Defender: dano reduzido pela metade)" : ""));
           feedback(null, battleHeroPos(), {
@@ -615,7 +649,7 @@
           floatText(battleHeroPos().x, battleHeroPos().y - 46, d.dmg, "dmgHero");
           sfx("hurt");
         } else if (ev.type === "dodge") {
-          battleLog("O Morcego da Cripta desviou do seu ataque! (" + d.dodgesLeft + " esquiva(s) restante(s))");
+          battleLog("O Morcego da Cripta desviou do seu ataque! (" + d.dodgesLeft + (d.dodgesLeft===1?" esquiva restante)":" esquivas restantes)"));
           floatText(battleEnemyPos().x, battleEnemyPos().y - 48, "DESVIOU!", "info");
         } else if (ev.type === "intent.prepare") {
           battleLog(b.enemy.name + " está se preparando para um golpe forte…");
@@ -624,7 +658,7 @@
         } else if (ev.type === "poison.applied") {
           battleLog("Você foi envenenado! 2 de dano por turno, por 3 turnos.");
         } else if (ev.type === "poison.tick") {
-          battleLog("Veneno: você perde " + d.dmg + " de HP. (Veneno: " + d.turnsLeft + " turno(s) restante(s))");
+          battleLog("Veneno: você perde " + d.dmg + " de HP. (Veneno: " + turnosText(d.turnsLeft) + (d.turnsLeft === 1 ? " restante" : " restantes") + ")");
           floatText(battleHeroPos().x, battleHeroPos().y - 30, d.dmg + " VENENO", "poison");
         } else if (ev.type === "defend") {
           b.shieldT = 16;
@@ -637,8 +671,13 @@
           floatText(battleHeroPos().x, battleHeroPos().y - 42, "DEF +4", "info");
           sfx("heal");
         } else if (ev.type === "boss.phase") {
+          if (b.key === "golem_sangue") (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("summon", 240, 206, "battle");
           battleLog(b.key === "dragon"
             ? "Malachar enfurecido (HP abaixo de 50%)!"
+            : b.key === "golem_sangue"
+            ? (d.phase === 3
+              ? "O Golem de Sangue racha: crânio de osso — fase 3!"
+              : "O Golem de Sangue se ergue com braços — fase 2!")
             : "Fase 2 do Rei: ele está mais agressivo!");
         } else if (ev.type === "intent.interrupted") {
           floatText(battleEnemyPos().x, battleEnemyPos().y - 82, "INTERROMPIDO!", "info");
@@ -648,9 +687,9 @@
             : "Você bebeu uma poção e recuperou " + d.healed + " de HP.");
           presentHeal(d.healed, false); sfx("heal");
         } else if (ev.type === "consumable" && d.item === "essence") {
-          battleLog("A essência restaura todo o seu MP.");
+          battleLog("A essência restaura MP.");
           feedback("pequeno", battleHeroPos(), { noShake: true, noFlash: true, colors: ["#9FB4C7", "#E9D9B6"], count: 6, up: true });
-          floatText(battleHeroPos().x, battleHeroPos().y - 42, "MP CHEIO", "info");
+          floatText(battleHeroPos().x, battleHeroPos().y - 42, "+" + mpEss + " MP", "info");
           sfx("heal");
         } else if (ev.type === "consumable" && d.item === "elixir") {
           battleLog("O Elixir restaura todo o seu HP e MP!");
@@ -663,6 +702,11 @@
           b.coreCredited = true;
           b.coreRewards = { xp: d.xp, gold: d.gold, lootLines: [], levelLines: [] };
         } else if (ev.type === "loot") {
+          if (b.key === "golem_sangue" || b.key === "vigia_carmesim" ||
+              b.key === "tecela_carmesim" || b.key === "enxame_olhos") {
+            (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("dissolve", 240, 206, "battle");
+            (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("lootbeam", 240, 206, "battle");
+          } // leva135 pilar só drop da Lua
           if (b.coreRewards) {
             if (d.pending) b.coreRewards.lootLines.push(
               "Sua bolsa/mochila está cheia: " + catalogName(d.pick) +
@@ -697,14 +741,14 @@
       b.turn++; b.heroAttacked = false;
       if (dead) S.hp = 0;
       updateHUD();
-      b._released = false; b._releaseAt = Date.now() + 900;
+      b._released = false; b._releaseAt = Date.now() + (prefReduceMotion ? 250 : 1150);
       b._release = function () {
         if (b._released) return;
         b._released = true;
         if (b._releaseTimer) { clearTimeout(b._releaseTimer); b._releaseTimer = null; }
         if (S.battle !== b || S.mode !== "battle") return;
         if (dead) {
-          battleTransition("derrota", "KAEL CAIU", "", 900);
+          battleTransition("derrota", (S.name || "Kael").toUpperCase() + " CAIU", "", 900);
           setTimeout(function () { if (S.battle === b) gameOver(); },
             prefReduceMotion ? 150 : 820);
           return;
@@ -714,7 +758,7 @@
         b.swapped = false; b.busy = false;
         renderPanel();
       };
-      b._releaseTimer = setTimeout(b._release, 900);
+      b._releaseTimer = setTimeout(b._release, prefReduceMotion ? 250 : 1150);
       renderPanel();
     }
     function hitEnemy(dmg, text, kind, opts, foe) {
@@ -726,7 +770,7 @@
       // Esquiva do Morcego: limitada e anunciada na intenção; só ataques físicos.
       if (kind === "phys" && foe.key === "bat" && b.batDodgesLeft > 0 && combatRandom() < b.batDodgeChance) {
         b.batDodgesLeft--;
-        battleLog("O Morcego da Cripta desviou do seu ataque! (" + b.batDodgesLeft + " esquiva(s) restante(s))");
+        battleLog("O Morcego da Cripta desviou do seu ataque! (" + b.batDodgesLeft + (b.batDodgesLeft===1?" esquiva restante)":" esquivas restantes)"));
         floatText(battleEnemyPos().x, battleEnemyPos().y - 48, "DESVIOU!", "info");
         feedback("pequeno", battleEnemyPos(), { noShake: true, noFlash: true, count: 3 });
         renderPanel();
@@ -781,7 +825,7 @@
           if (applyStatusEffect(foe, opts.statusId, foe.isBoss)) {
             appliedStatus = opts.statusId;
             battleLog(STATUS_DEFS[opts.statusId].label + " em " + foeName(foe) +
-              " (" + foe.efeitos[opts.statusId] + " turno(s)).");
+              " (" + turnosText(foe.efeitos[opts.statusId]) + ").");
           } else if (foe.isBoss && foe.statusUsados && foe.statusUsados[opts.statusId]) {
             battleLog(foeName(foe) + " já sofreu " +
               STATUS_DEFS[opts.statusId].label.toLowerCase() + " nesta luta.");
@@ -836,11 +880,12 @@
          que os inimigos entraram. O setTimeout no fim só segura a
          animação/pausa visual; nenhum valor de combate depende dele. */
       var wasDefending = b.heroDefending;
-      function dealToHero(bruto, prefixo, foe, chargeFactor) {
+      function dealToHero(bruto, prefixo, foe, chargeFactor, isHeavy) {
         var raw = bruto;
         if (b.chapter === 2) raw = raw * enemyRawFactor(b, foe) * (chargeFactor || 1);
         else if (typeof b.ngDmgFactor === "number") raw = raw * b.ngDmgFactor;
         var d = calcDamage(raw, heroEffDef(b));
+        var defendiaEste = b.heroDefending;
         if (b.heroDefending) { d = Math.max(1, Math.floor(d / 2)); b.heroDefending = false; }
         S.hp -= d; b.pFlash = prefReduceFlash ? 0 : 6;
         /* Dano direto positivo acorda congelar/dormir antes de
@@ -850,6 +895,13 @@
           battleLog("Você acordou com o impacto.");
         }
         enemyAttackAnim(-18);
+        if (foe && foe.key === "vigia_carmesim" && foe.intent && foe.intent.type === "heavy")
+          (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("beam", battleEnemyPos().x, battleEnemyPos().y,
+            "battle", battleHeroPos().x, battleHeroPos().y - 30);
+        else if (foe && foe.key === "golem_sangue" && foe.intent && foe.intent.type === "heavy")
+          (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("slam", battleHeroPos().x, 300, "battle");
+        else if (foe && (foe.key === "vigia_carmesim" || foe.key === "golem_sangue" || foe.key === "tecela_carmesim"))
+          (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("claw", battleHeroPos().x, battleHeroPos().y - 34, "battle");
         battleLog(prefixo + ": você perde " + d + " de HP." + (wasDefending && bruto !== null ? " (Defender: dano reduzido pela metade)" : ""));
         b.pSquashT = 7; b.pSquashMax = 7;
         feedback(null, battleHeroPos(), {
@@ -858,6 +910,16 @@
         });
         floatText(battleHeroPos().x, battleHeroPos().y - 46, d, "dmgHero");
         sfx("hurt");
+        /* r62 paridade: Defender contra-ataca golpe pesado/carga/
+           martelo, como core/combat e coop já faziam — o solo
+           legado não tinha contra nenhum e a Ajuda prometia. */
+        if (defendiaEste && isHeavy && S.hp > 0 && foe && foe.hp > 0) {
+          var cd = calcDamage(effAtk() + crnd(4), foe.enemy.def);
+          foe.hp = Math.max(0, foe.hp - cd);
+          if (foe === b) b.hp = foe.hp;
+          battleLog("Contra-ataque da guarda: " + foeName(foe) + " perde " + cd + " de HP.");
+          floatText(battleEnemyPos().x, battleEnemyPos().y - 46, cd, "dmg");
+        }
         return d;
       }
       /* Fase 5: fim da fase de Kael (inclusive pulada por
@@ -892,7 +954,6 @@
         battleLog(hadSummon
           ? "A bigorna rachou. O Golem se desfez nas cinzas."
           : "A bigorna rachou. O Forjador ergue o martelo.");
-        if (b.heroDefending) b.heroDefending = false;
       }
       var foes = transitioned ? [] : allFoes(b).filter(function (f) { return f.hp > 0; });
       foes.forEach(function (foe) {
@@ -904,7 +965,6 @@
           battleLog(foeName(foe) + (hasStatus(foe, "atordoamento")
             ? " está atordoado e perde a ação."
             : " está congelado/dormindo e perde a ação."));
-          if (b.heroDefending) b.heroDefending = false;
         } else if (foe.chapter === 2 && it.type === "avancar") {
           if (hasStatus(foe, "lentidao")) {
             battleLog("Lentidão impede o avanço de " + foeName(foe) + ".");
@@ -913,11 +973,9 @@
             battleLog(foeName(foe) + " avança para distância " + foe.distance +
               " (" + DISTANCE_LABELS[foe.distance] + ").");
           }
-          if (b.heroDefending) b.heroDefending = false;
         } else if (foe.bossScript && it.type === "preparar") {
           battleLog("O Forjador Cego revira as brasas e prepara um molde.");
           b.bossStep = "invocar";
-          if (b.heroDefending) b.heroDefending = false;
         } else if (foe.bossScript && it.type === "invocar") {
           var gbase = tier2ById("golem_de_cinza");
           S.seen[gbase.id] = true;
@@ -942,23 +1000,19 @@
           });
           battleLog("O molde se abre: um Golem de Cinza entra a distância 2 (Longe)!");
           b.bossStep = "atacar";
-          if (b.heroDefending) b.heroDefending = false;
         } else if (foe.bossScript && it.type === "sustentar") {
           var summonAlive = (b.allies || []).some(function (f) { return f.summon && f.hp > 0; });
           battleLog(summonAlive
             ? "O Forjador Cego mantém o molde no fogo."
             : "O molde esfriou. O Forjador Cego revira as brasas de novo.");
           b.bossStep = summonAlive ? "sustentar" : "preparar";
-          if (b.heroDefending) b.heroDefending = false;
         } else if (foe.bossScript && it.type === "erguer") {
           battleLog("O Forjador Cego ergue o martelo sobre a zona engajada.");
           b.bossStep = "martelo";
-          if (b.heroDefending) b.heroDefending = false;
         } else if (foe.bossScript && it.type === "martelo") {
-          if (foe.distance === 0) dealToHero(it.bruto, "O martelo em área acerta a zona engajada", foe);
+          if (foe.distance === 0) dealToHero(it.bruto, "O martelo em área acerta a zona engajada", foe, null, true);
           else battleLog("O martelo em área cai na zona engajada vazia — você estava a distância " + foe.distance + ".");
           b.bossStep = "erguer";
-          if (b.heroDefending) b.heroDefending = false;
         } else if (foe.chapter === 2 && it.type === "carga") {
           var carga = it.carga;
           if (!carga || carga.restante === 0) {
@@ -975,7 +1029,7 @@
               (carga.restante < carga.total
                 ? " (enfraquecido: " + carga.restante + "/" + carga.total + " cadeados)"
                 : ""),
-              foe, chargeFactor);
+              foe, chargeFactor, true);
             if (dealtCharge > 0 && S.hp > 0 && defendiaCarga &&
                 (carga.ataque.statusOnHit === "atordoamento" ||
                  carga.ataque.statusOnHit === "congelar_dormir"))
@@ -984,21 +1038,17 @@
             else if (dealtCharge > 0 && S.hp > 0 &&
                 applyStatusEffect(b.heroStatus, carga.ataque.statusOnHit, false))
               battleLog(STATUS_DEFS[carga.ataque.statusOnHit].label +
-                " em você (" + b.heroStatus.efeitos[carga.ataque.statusOnHit] +
-                " turno(s)).");
+                " em você (" + turnosText(b.heroStatus.efeitos[carga.ataque.statusOnHit]) + ").");
           }
-          if (b.heroDefending) b.heroDefending = false;
         } else if (foe.chapter === 2 && foe.behavior === "corpo_a_corpo" &&
             foe.distance !== 0 && it.type !== "defend") {
           battleLog("Ataque de " + foeName(foe) + " fora de alcance.");
           if (foe.bossScript && b.bossPhase === 1 && it.type === "attack") b.bossStep = "sustentar";
-          if (b.heroDefending) b.heroDefending = false;
         } else if (b.interrupted && it.type === "heavy" && b.heroAttackedFoe === foe) {
           battleLog("Você interrompeu o golpe pesado de " + foe.enemy.name + " com o Corte Brutal! Ele perde o turno.");
           b.interrupted = false;
         } else if (it.type === "prepare") {
           battleLog(foe.enemy.name + " está se preparando para um golpe forte…");
-          if (b.heroDefending) b.heroDefending = false;
         } else if (it.type === "defend") {
           foe.enemyGuardTurns = 1;
           battleLog(foe.enemy.name + " se defende (guarda por 1 turno).");
@@ -1007,7 +1057,6 @@
           else {
             if (b.heroAttacked && b.heroAttackedFoe === foe && foe.chapter === 2)
               battleLog("O contra-ataque de " + foe.enemy.name + " não alcança você.");
-            if (b.heroDefending) b.heroDefending = false;
           }
         } else if (it.type === "status") {
           var defendiaStatus = b.heroDefending;
@@ -1019,20 +1068,22 @@
           else if (dealtStatus > 0 && S.hp > 0 &&
               applyStatusEffect(b.heroStatus, it.status, false))
             battleLog(STATUS_DEFS[it.status].label + " em você (" +
-              b.heroStatus.efeitos[it.status] + " turno(s)).");
+              turnosText(b.heroStatus.efeitos[it.status]) + ").");
         } else if (it.type === "poison") {
           dealToHero(it.bruto, foe.enemy.name + " cospe veneno", foe);
           b.poisonTurns = 3; b.poisonDmg = 2; b.poisonFresh = true;
           battleLog("Você foi envenenado! 2 de dano por turno, por 3 turnos.");
         } else if (it.type === "heavy") {
-          dealToHero(it.bruto, foe.enemy.name + " usa golpe pesado", foe);
+          dealToHero(it.bruto, foe.enemy.name + " usa golpe pesado", foe, null, true);
         } else {
           dealToHero(it.bruto, foeName(foe) + " ataca", foe);
           if (foe.bossScript && b.bossPhase === 1) b.bossStep = "sustentar";
         }
-        /* Inimigo a distância acompanha o Recuar na mesma rodada,
-           salvo lentidão ou controle. */
-        if (foe.chapter === 2 && foe.recuou && foe.behavior === "a_distancia" &&
+        /* Quem foi recuado acompanha na mesma rodada (r61, kite):
+           sem isso o corpo a corpo nunca alcançava o arco. Recuar
+           continua fugindo da carga já anunciada, que resolveu fora
+           de alcance antes do acompanhamento. Salvo lentidão/controle. */
+        if (foe.chapter === 2 && foe.recuou &&
             foe.distance === 1 && S.hp > 0 && foe.hp > 0 && !b.interrupted &&
             !hasStatus(foe, "lentidao") && !controlledByStatus(foe)) {
           foe.distance = 0;
@@ -1073,7 +1124,7 @@
           var poisonTick = Math.max(1, Math.round(b.poisonDmg *
             (typeof b.ngDmgFactor === "number" ? b.ngDmgFactor : 1)));
           S.hp -= poisonTick; b.poisonTurns--;
-          battleLog((b.poisonLabel || "Veneno") + ": você perde " + poisonTick + " de HP. (" + (b.poisonLabel || "Veneno") + ": " + b.poisonTurns + " turno(s) restante(s))");
+          battleLog((b.poisonLabel || "Veneno") + ": você perde " + poisonTick + " de HP. (" + (b.poisonLabel || "Veneno") + ": " + turnosText(b.poisonTurns) + (b.poisonTurns === 1 ? " restante" : " restantes") + ")");
           floatText(battleHeroPos().x, battleHeroPos().y - 30, poisonTick + " VENENO", "poison");
           feedback("pequeno", battleHeroPos(), { noShake: true, noFlash: true, colors: ["#B7A6D9"], count: 4 });
           sfx("hurt");
@@ -1089,14 +1140,14 @@
       /* Liberação idempotente do turno (timer, PULAR ANIMAÇÃO ou
          retorno da aba chamam uma vez só). */
       b._released = false;
-      b._releaseAt = Date.now() + 900;
+      b._releaseAt = Date.now() + (prefReduceMotion ? 250 : 1150);
       b._release = function () {
         if (b._released) return;
         b._released = true;
         if (b._releaseTimer) { clearTimeout(b._releaseTimer); b._releaseTimer = null; }
         if (S.battle !== b || S.mode !== "battle") return;
         if (dead) {
-          battleTransition("derrota", "KAEL CAIU", "", 900);
+          battleTransition("derrota", (S.name || "Kael").toUpperCase() + " CAIU", "", 900);
           setTimeout(function () { if (S.battle === b) gameOver(); },
             prefReduceMotion ? 150 : 820);
           return;
@@ -1107,7 +1158,7 @@
         b.busy = false;
         renderPanel();
       };
-      b._releaseTimer = setTimeout(b._release, 900);
+      b._releaseTimer = setTimeout(b._release, prefReduceMotion ? 250 : 1150);
       renderPanel();
     }
     function checkBattleEnd() {
@@ -1139,7 +1190,7 @@
         var t2 = AldenorCore.tier2RewardsOf(
           paidFoes.map(function (f) {
             return { xp: f.enemy.xp, gold: f.enemy.gold, elite: !!f.elite };
-          }), apertoBonus, equippedCount());
+          }), apertoBonus, equippedCount(), ngPlusTier());
         xp = t2.xp; gold = t2.gold;
       } else {
         // Checkpoint C5: recompensas do Capítulo I são do Core.
@@ -1147,7 +1198,7 @@
           paidFoes.map(function (f) {
             return { xp: f.enemy.xp, gold: f.enemy.gold, isBoss: !!f.isBoss };
           }),
-          { level: S.lvl, equippedPieces: equippedCount() });
+          { level: S.lvl, equippedPieces: equippedCount(), ngPlusTier: ngPlusTier() });
         xp = coreRewards.xp;
         gold = coreRewards.gold;
       }
@@ -1269,8 +1320,59 @@
       battleTransition("vitoria", "VITÓRIA",
         "+" + xp + " XP · +" + gold + " DE OURO", 1250);
       var wasKey = key;
+      if (wasKey !== "dragon") {
+        var lvlFrom = b.lvlStart || lvlBefore;
+        postBattleCard = {
+          xp: xp, gold: gold,
+          drops: lines.slice(1), // aperto/loot/região/missão/nível: card é o canal único
+          lvlFrom: lvlFrom, lvlTo: S.lvl,
+          pctFrom: Math.min(100, Math.round(((b.xpStart || 0) / (lvlFrom * 25)) * 100)),
+          pctTo: Math.min(100, Math.round((S.xp / xpNeed()) * 100))
+        };
+      }
+      /* r183: onda da vigília vencida paga fragmento e avança. */
+      if (typeof b.vigiliaOnda === "number" && S.luaVigilia) {
+        var vgOnda = AldenorCore.vigiliaOndaOf(b.vigiliaOnda);
+        if (vgOnda) { S.fragments = (S.fragments || 0) + vgOnda.fragmentos;
+          S.luaVigilia.onda = b.vigiliaOnda + 1;
+          if (S.luaVigilia.onda >= 2) { S.luaVigilia.feitas = (S.luaVigilia.feitas || 0) + 1;
+            if (!S.luaTalisma) { S.luaTalisma = true; ensureLootState();
+              S.inventory.push({ id: S.nextItemId++, slot: "amuleto", rarity: 2, level: S.lvl,
+                name: "Talismã da Vigília", atk: 0, def: 0, hp: 0, mp: 0, talismaVigilia: true });
+              lines.push("Eldrin entrega o Talismã da Vigília: sem bônus de atributos — ele avisa a Lua um entardecer antes."); } }
+          lines.push("Vigília: onda " + (b.vigiliaOnda + 1) + "/2 guardada — +" + vgOnda.fragmentos + " Fragmento do Amanhecer."); }
+      }
+      var arenaInfo = b.arena || null;
       S.battle = null; S.grace = 4;
       updateHUD();
+      if (arenaInfo) { // r201/r204: recorde, teto de fragmentos, memória
+        var egA = ensureEndgame();
+        var recAntes = egA.arena[arenaInfo.eco];
+        var recomp = AldenorCore.arenaRecompensaOf(recAntes);
+        S.endgame = AldenorCore.registrarEcoOf(egA, arenaInfo.eco, b.turn || 1);
+        S.fragments = (S.fragments || 0) + recomp.fragmentos;
+        S.endgame.ecoArma = true; // r205 overlay cosmético destravado
+        var mem = AldenorCore.memoriaBatalhaOf({ turnos: b.turn || 1,
+          danoCausado: arenaInfo.hpFoe || 0,
+          danoRecebido: Math.max(0, (arenaInfo.hpInicio || S.hp) - S.hp) });
+        lines.push("Arena: +" + recomp.fragmentos + " Fragmento(s) (teto da Arena). " + mem.texto + ".");
+        if (arenaInfo.duplo && arenaInfo.duplo.etapa === 1) {
+          var respiro = Math.round(effMaxHp() * 0.25);
+          S.hp = Math.min(effMaxHp(), S.hp + respiro);
+          S.mode = "explore";
+          S.msg = lines.join(" ") + " Respiro do eco duplo: +" + respiro +
+            " HP. O segundo eco aguarda no Diário (fugir dele mantém este registro).";
+          S.endgame.duploPendente = { etapa: 2, eco2: arenaInfo.duplo.eco2, mutador2: arenaInfo.duplo.mutador2, turnos1: b.turn || 1 }; renderPanel(); tryAutosave(); return true;
+        }
+        if (arenaInfo.duplo && arenaInfo.duplo.etapa === 2) {
+          S.endgame.duplo.vitorias++;
+          var tt = (arenaInfo.duplo.turnos1 || 0) + (b.turn || 1);
+          if (!S.endgame.duplo.melhorTurnos || tt < S.endgame.duplo.melhorTurnos)
+            S.endgame.duplo.melhorTurnos = tt;
+          lines.push("Eco duplo vencido em " + tt + " turnos totais. Título: Eco de Aldenor.");
+        }
+        S.mode = "explore"; S.msg = lines.join(" "); renderPanel(); tryAutosave(); return true;
+      }
       if (wasKey === "king") {
         S.kingDead = true; unlock("king");
         S.mode = "explore";
@@ -1281,7 +1383,7 @@
         victory(lines.join("\n"));
       } else {
         S.mode = "explore";
-        S.msg = lines.join(" ");
+        S.msg = postBattleCard ? "" : lines.join(" ");
         renderPanel();
       }
       tryAutosave();
@@ -1290,10 +1392,11 @@
     function rnd(n) { return Math.floor(gameRng("combat") * n); }
 
     function gameOver() {
+      try { ensureEndgame().derrotas++; } catch (e) {}
       S.battle = null; S.mode = "end"; juiceExitBattle();
       sfx("lose");
-      showEnd("derrota", "KAEL CAIU…",
-        "Os monstros vencem desta vez — mas Pedraverde ainda acredita em você. Renasça na vila, descanse com a Mira e tente de novo. (Você perde 10 de ouro.)");
+      showEnd("derrota", (S.name || "Kael").toUpperCase() + " CAIU…",
+        "Os monstros vencem desta vez — mas Pedraverde ainda acredita em você. Renasça na vila, descanse com a Mira e tente de novo. (Você perde " + Math.min(10, S.gold) + " de ouro.)");
     }
     function victory(extra) {
       S.mode = "end";
@@ -1309,6 +1412,80 @@
         "Volte a Pedraverde e fale com Eldrin." +
         (lootNote ? " " + lootNote : ""));
     }
+    /* r91 (L7-1): conclusão do Capítulo II — mesma tela do Cap. I,
+       resumo da jornada e CTA NG+ (antes só card no diálogo). */
+    var endCap2 = { coop: false, confirm: false, tier: 0 };
+    function showEndCap2(opts) {
+      opts = opts || {};
+      endCap2 = { coop: !!opts.coop, confirm: false,
+        tier: typeof opts.tier === "number" ? opts.tier : ngPlusTier() };
+      var destino = endCap2.tier + 1;
+      var blockers = opts.blockers || (opts.coop ? [] : ngPlusPendingBlockers());
+      document.getElementById("endKicker").textContent =
+        "CAPÍTULO II — OS FRAGMENTOS DO AMANHECER: CONCLUÍDO";
+      document.getElementById("endTitle").textContent = "DOIS DE TRÊS";
+      var note = opts.pending
+        ? " Bálsamo da Mina guardado com Eldrin — resgate falando com ele." : "";
+      var ngNote = endCap2.tier >= NGPLUS_MAX_TIER
+        ? " Tier máximo do Novo Jogo+ alcançado."
+        : " O Novo Jogo+ mantém nível e equipamentos; monstros ficam mais fortes (HP ×" +
+          String(ngPlusHpFactor(destino)).replace(".", ",") + ", dano ×" +
+          String(ngPlusDmgFactor(destino)).replace(".", ",") +
+          ") e pagam +25% de XP e ouro.";
+      document.getElementById("endText").textContent =
+        "A Rainha caiu, as forjas se calaram e os dois Fragmentos repousam sobre a mesa de Eldrin. " +
+        "Seus veios formam um círculo — com um trecho vazio. " + FECHAMENTO_HOOK + note + ngNote +
+        (blockers.length ? " " + blockers.join(" ") : "");
+      var btnEndEl = document.getElementById("btnEnd");
+      btnEndEl.hidden = endCap2.tier >= NGPLUS_MAX_TIER;
+      btnEndEl.disabled = blockers.length > 0 || !!opts.pending;
+      btnEndEl.textContent = "NOVO JOGO+ — TIER " + destino;
+      var btnCont = document.getElementById("btnContinue");
+      btnCont.hidden = false;
+      btnCont.textContent = "CONTINUAR EXPLORANDO";
+      var es = document.getElementById("endScreen");
+      es.hidden = false;
+      /* r106 (L14-4): foco entra no diálogo de fim (derrota/vitória). */
+      try { btnCont.focus({ preventScroll: true }); } catch (e) {} es.dataset.kind = "cap2"; // leva182 kind inexistente corrigido
+      anunciar("Capítulo II concluído. " + document.getElementById("endText").textContent);
+      try {
+        var art = document.getElementById("endArt");
+        if (art && art.getContext) {
+          var g = art.getContext("2d");
+          g.imageSmoothingEnabled = false;
+          g.fillStyle = "#241C22"; g.fillRect(0, 0, 240, 160);
+          g.fillStyle = "#2E2A33"; g.fillRect(0, 104, 240, 56);
+          g.fillStyle = "#5A4232"; g.fillRect(58, 92, 124, 10);
+          g.fillStyle = "#463325"; g.fillRect(66, 102, 8, 34); g.fillRect(166, 102, 8, 34);
+          // círculo de veios: 2/3 aceso (bronze), 1/3 vazio (cinza)
+          for (var ci = 0; ci < 36; ci++) {
+            var ang = ci / 36 * Math.PI * 2;
+            g.fillStyle = ci < 24 ? "#C9A66B" : "#4A4A52";
+            g.fillRect(Math.round(120 + Math.cos(ang) * 42), Math.round(58 + Math.sin(ang) * 30), 3, 3);
+          }
+          g.fillStyle = "#7FB2C9"; g.fillRect(88, 80, 10, 12); // Fragmento da Maré
+          g.fillStyle = "#D98A4A"; g.fillRect(142, 80, 10, 12); // Fragmento da Brasa
+          g.fillStyle = "#E9D9B6"; g.fillRect(91, 77, 4, 4); g.fillRect(145, 77, 4, 4);
+          var hsCap2 = heroSprite("atk", KNIGHT_ATK, "side");
+          drawSpriteCtx(g, hsCap2.map, hsCap2.pal, 24, 78, 4, false);
+        }
+        var st = opts.stats || {
+          lvl: S.lvl, classe: classById(S.player && S.player.class).name,
+          kills: S.kills, conjunto: equippedCount(),
+          regioes: Object.keys(S.visitedMaps || {}).length,
+          gold: S.gold, ciclo: endCap2.tier };
+        document.getElementById("endStats").innerHTML =
+          '<div class="stat-card"><span class="k">Nível · Classe</span><span class="v">' + st.lvl + ' · ' + st.classe + '</span></div>' +
+          '<div class="stat-card"><span class="k">Monstros derrotados</span><span class="v">' + st.kills + '</span></div>' +
+          '<div class="stat-card"><span class="k">Conjunto Amanhecer</span><span class="v">' + st.conjunto + '/8</span></div>' +
+          '<div class="stat-card"><span class="k">Regiões visitadas</span><span class="v">' + (st.regioes == null ? '—' : st.regioes + '/5') + '</span></div>' +
+          '<div class="stat-card"><span class="k">Ouro</span><span class="v">' + st.gold + '</span></div>' +
+          '<div class="stat-card"><span class="k">Ciclo</span><span class="v">' + (st.ciclo ? "NG+" + st.ciclo : "Original") + '</span></div>';
+      } catch (e) {}
+      document.getElementById("panel").style.display = "none";
+      document.getElementById("controls").style.display = "none";
+      try { btnCont.focus(); } catch (e) {}
+    }
     function showEnd(kind, title, text) {
       document.getElementById("endKicker").textContent = kind === "vitoria"
         ? "CAPÍTULO I — A LÂMINA DO AMANHECER: CONCLUÍDO" : "DERROTA";
@@ -1316,6 +1493,7 @@
       document.getElementById("endText").textContent = text;
       var btnEndEl = document.getElementById("btnEnd");
       btnEndEl.textContent = "RENASCER NA VILA";
+      btnEndEl.disabled = false;
       btnEndEl.hidden = kind === "vitoria"; // NG+ é no menu, após o Capítulo II
       var btnCont = document.getElementById("btnContinue");
       btnCont.hidden = kind !== "vitoria";
@@ -1323,6 +1501,9 @@
       var es = document.getElementById("endScreen");
       es.hidden = false;
       es.dataset.kind = kind;
+      // leva182 G5: foco de entrada + anúncio do resultado
+      try { (kind === "vitoria" ? btnCont : btnEndEl).focus({ preventScroll: true }); } catch (e) {}
+      anunciar(title + ". " + text);
       // Fase 3: arte e estatísticas da tela de fim (apresentação)
       try {
         var art = document.getElementById("endArt");

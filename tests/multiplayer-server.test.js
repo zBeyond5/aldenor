@@ -148,7 +148,7 @@ const DIRS = { U: { dx: 0, dy: -1 }, D: { dx: 0, dy: 1 }, L: { dx: -1, dy: 0 }, 
 async function walk(client, dirs) {
   let last;
   for (const d of dirs) {
-    await sleep(135); // rate limit do servidor: 120ms entre passos
+    await sleep(195); // orcamento do servidor: 181ms/passo (r142), burst 5
     last = await client.command("explore.move", DIRS[d]);
     assert.equal(last.ok, true, "passo " + d + ": " + JSON.stringify(last.error));
   }
@@ -283,7 +283,10 @@ test("coop HTTP: dois clientes caminham, NPC, ping, travessia, encontro, pausa, 
   assert.equal((await a.command("explore.move", DIRS.U)).ok, false);
   const rec = await b.recover(b.campaignId, joined.recovery);
   assert.equal(rec.ok, true);
-  assert.equal(rec.snapshot.phase, "encounter");
+  // r14: recover sozinho não conecta; o stream do adapter retoma.
+  assert.equal(rec.snapshot.phase, "paused");
+  await b.refresh();
+  assert.equal(b.snapshot.phase, "encounter");
   assert.equal(rec.snapshot.world.encounter.id, encounterId);
   const revisionBeforeRestart = rec.snapshot.revision;
   const posBeforeRestart = posOf(rec.snapshot, a.playerId);

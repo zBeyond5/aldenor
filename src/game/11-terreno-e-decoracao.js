@@ -10,54 +10,212 @@
        decoração determinística por coordenada (hash), nunca o RNG
        do jogo. Colisão/interação continuam da grade lógica.
        ============================================================ */
+    /* Base de tile sem xadrez: tom único + mancha por bloco 2x2 via
+       hash (quebra a grade alternada em área grande, 16-bit). */
+    function patchTone(x, y, a, b) {
+      return hash2(x >> 1, y >> 1, 7) > 0.58 ? b : a;
+    }
+    /* Vizinho é água? Fora do mapa da Costa o mar continua (r78,
+       L4-1): tileAt devolve "T" fora dos limites e cada tile de
+       mar externo desenhava margem bege nos 4 lados — xadrez
+       azul/bege ocupando 20–25% da tela no Farol. */
+    function aguaVizinho(x, y) {
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS)
+        return S.mapId === COSTA_MAP_ID;
+      return tileAt(x, y) === "W";
+    }
+    /* r155 (leva74-1/2): saída anunciada no chão — arco de postes +
+       placa com símbolo do destino (forma, não só cor): casa =
+       Pedraverde, onda = Costa, brasa = Minas. */
+    function drawExitArch(px, py, destino) {
+      ctx.fillStyle = "#5A3A1A";
+      ctx.fillRect(px + 1, py + 2, 2, 13); ctx.fillRect(px + 13, py + 2, 2, 13);
+      ctx.fillStyle = "#96602C"; ctx.fillRect(px + 1, py + 1, 14, 3);
+      ctx.fillStyle = "#E9D9B6"; ctx.fillRect(px + 5, py + 4, 6, 6);
+      ctx.fillStyle = "#38291A";
+      if (destino === "vila") { // casa: telhado + corpo
+        ctx.fillRect(px + 7, py + 5, 2, 1); ctx.fillRect(px + 6, py + 6, 4, 1);
+        ctx.fillRect(px + 6, py + 7, 4, 2);
+      } else if (destino === "costa") { // onda
+        ctx.fillRect(px + 6, py + 6, 2, 1); ctx.fillRect(px + 8, py + 5, 2, 1);
+        ctx.fillRect(px + 6, py + 8, 2, 1); ctx.fillRect(px + 8, py + 7, 2, 1);
+      } else { // brasa: losango
+        ctx.fillRect(px + 7, py + 5, 2, 1); ctx.fillRect(px + 6, py + 6, 4, 2);
+        ctx.fillRect(px + 7, py + 8, 2, 1);
+      }
+    }
     function drawTile(x, y, t, staticOnly) {
       var px = x * TILE, py = y * TILE, h = hash(x, y), h2 = hash2(x, y, 3);
       var biome = biomeAt(x, y);
       var frame = prefReduceMotion ? 0 : Math.floor(tick / 9) % 6; // água: 6 quadros
       if (biome === "costa" && (t === "s" || t === "d" || t === "p" || t === "r" || t === "V")) {
-        if (t === "s" || t === "d") { // areia seca / úmida
-          ctx.fillStyle = t === "s" ? ((x + y) % 2 === 0 ? "#C9AC74" : "#C2A36C") : "#A48D65";
+        if (t === "s" || t === "d") { // areia seca / úmida (r96 densidade)
+          ctx.fillStyle = t === "s"
+            ? (hash2(Math.floor(x / 3), Math.floor(y / 3), 91) > 0.72 ? "#D2B47E"
+              : patchTone(x, y, "#C9AC74", "#C2A36C"))
+            : (hash2(Math.floor(x / 3), Math.floor(y / 3), 93) > 0.7 ? "#AC956B" : "#A48D65");
           ctx.fillRect(px, py, 16, 16);
           ctx.fillStyle = t === "s" ? "#B3965E" : "#8F7A55";
-          if (h > 0.4) ctx.fillRect(px + 3 + Math.floor(h2 * 9), py + 5 + Math.floor(h * 7), 3, 1);
-          if (h2 > 0.75) ctx.fillRect(px + 10, py + 11, 2, 1); // concha
+          if (h > 0.35) ctx.fillRect(px + 3 + Math.floor(h2 * 9), py + 5 + Math.floor(h * 7), 3, 1);
+          // ondulação de duna: linha fina deslocada por hash
+          if (t === "s" && hash2(x, y, 97) > 0.55) {
+            ctx.fillStyle = "rgba(217,190,138,0.8)";
+            var dyDuna = 3 + Math.floor(hash2(x, y, 99) * 9);
+            ctx.fillRect(px + 1, py + dyDuna, 6, 1);
+            ctx.fillRect(px + 8, py + dyDuna + 1, 6, 1);
+          }
+          if (h2 > 0.68) { ctx.fillStyle = "#E9D9B6"; ctx.fillRect(px + 10, py + 11, 2, 1); } // concha
+          if (hash2(x, y, 101) > 0.9) { // estrela-do-mar suave
+            ctx.fillStyle = "#C98A6B";
+            ctx.fillRect(px + 4, py + 9, 3, 1); ctx.fillRect(px + 5, py + 8, 1, 3);
+          }
+          if (t === "s" && hash2(x, y, 103) > 0.86) { // capim de praia
+            ctx.fillStyle = "#7E8F5A";
+            ctx.fillRect(px + 12, py + 8, 1, 4); ctx.fillRect(px + 13, py + 9, 1, 3);
+            ctx.fillRect(px + 11, py + 10, 1, 2);
+          }
+          if (t === "s" && S.mapId === COSTA_MAP_ID && mareBaixa().ativa &&
+              hash2(x, y, 111) > 0.45) { // r165 faixa úmida/poça da maré
+            ctx.fillStyle = "rgba(110,147,168,0.35)";
+            ctx.fillRect(px + 2 + Math.floor(h * 6), py + 10, 8, 2);
+            ctx.fillStyle = "rgba(240,244,238,0.55)";
+            ctx.fillRect(px + 3 + Math.floor(h * 6), py + 10, 5, 1);
+          }
+          if (t === "d") { // sal e brilho na areia úmida
+            if (hash2(x, y, 105) > 0.6) {
+              ctx.fillStyle = "rgba(240,244,238,0.5)";
+              ctx.fillRect(px + 2 + Math.floor(h * 10), py + 3 + Math.floor(h2 * 9), 3, 1);
+            }
+            if (aguaVizinho(x, y + 1) || aguaVizinho(x, y - 1) ||
+                aguaVizinho(x + 1, y) || aguaVizinho(x - 1, y)) {
+              ctx.fillStyle = "rgba(240,244,238,0.65)";
+              ctx.fillRect(px + Math.floor(h * 8), py + 13, 7, 1); // espuma fina
+            }
+          }
         } else if (t === "p" || t === "V") { // tábuas de naufrágio / portal
           ctx.fillStyle = "#61493A"; ctx.fillRect(px, py, 16, 16);
           ctx.fillStyle = "#75573F";
           ctx.fillRect(px, py + 1, 16, 3); ctx.fillRect(px, py + 6, 16, 3); ctx.fillRect(px, py + 11, 16, 3);
           ctx.fillStyle = "#4A3628";
           ctx.fillRect(px, py + 4, 16, 1); ctx.fillRect(px, py + 9, 16, 1); ctx.fillRect(px, py + 14, 16, 1);
-          if (t === "V") { ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 6, py + 5, 4, 6); }
-        } else { // pedra molhada de passagem
-          ctx.fillStyle = ((x + y) % 2 === 0) ? "#4B5860" : "#44525A";
+          if (t === "V") drawExitArch(px, py, S.mapId === FAROL_MAP_ID ? "costa" : "vila"); // leva157 destino real
+        } else { // pedra molhada de passagem (r96)
+          ctx.fillStyle = hash2(Math.floor(x / 2), Math.floor(y / 2), 107) > 0.75
+            ? "#525F68" : patchTone(x, y, "#4B5860", "#44525A");
           ctx.fillRect(px, py, 16, 16);
           ctx.fillStyle = "#5D6E76"; ctx.fillRect(px, py, 16, 2);
           ctx.fillStyle = "#39464E"; ctx.fillRect(px, py + 15, 16, 1); ctx.fillRect(px + 15, py, 1, 16);
-          if (h > 0.7) { ctx.fillStyle = "#7FA3B8"; ctx.fillRect(px + 4 + Math.floor(h2 * 7), py + 9, 4, 1); }
+          if (hash2(x, y, 109) > 0.62) { // fissura fina
+            ctx.fillStyle = "#333F47";
+            ctx.fillRect(px + 3 + Math.floor(h * 8), py + 4, 1, 5);
+            ctx.fillRect(px + 4 + Math.floor(h * 8), py + 8, 3, 1);
+          }
+          if (h > 0.62) { // poça com reflexo de céu
+            ctx.fillStyle = "#6E93A8";
+            ctx.fillRect(px + 3 + Math.floor(h2 * 6), py + 9, 6, 2);
+            ctx.fillStyle = "#A8C4D4";
+            ctx.fillRect(px + 4 + Math.floor(h2 * 6), py + 9, 3, 1);
+          }
+          if (aguaVizinho(x, y + 1) || aguaVizinho(x + 1, y)) { // alga/cracas
+            ctx.fillStyle = "#5F7F6A";
+            ctx.fillRect(px + 2, py + 13, 5, 2); ctx.fillRect(px + 10, py + 14, 4, 1);
+            ctx.fillStyle = "#D8CDB4";
+            ctx.fillRect(px + 3, py + 12, 1, 1); ctx.fillRect(px + 12, py + 13, 1, 1);
+          }
         }
         return;
       }
-      if (biome === "minas" || biome === "coracao") {
+      if (biome === "galeria" && t === "a") { // r173 água rasa, reflexo soft
+        ctx.fillStyle = "#2E4A56"; ctx.fillRect(px, py, 16, 16);
+        ctx.fillStyle = "#3E6474"; ctx.fillRect(px, py + 3 + frame % 3, 16, 1);
+        ctx.fillStyle = "rgba(242,192,99,0.35)";
+        ctx.fillRect(px + 5 + (frame % 3), py + 8, 6, 1); // reflexo de tocha
+        ctx.fillStyle = "rgba(168,196,212,0.5)"; ctx.fillRect(px + 2, py + 12, 5, 1);
+        return;
+      }
+      if (biome === "minas" || biome === "coracao" || biome === "galeria") {
+        // r97: Minas cinza-fria × Coração quente — distinguíveis pelo chão
+        var quente = biome === "coracao";
         if (t === "C") { // parede de carvão
-          ctx.fillStyle = "#322e32"; ctx.fillRect(px, py, 16, 16);
-          ctx.fillStyle = "#282428"; ctx.fillRect(px, py + 7, 16, 1); ctx.fillRect(px, py + 15, 16, 1);
+          ctx.fillStyle = quente
+            ? (hash2(Math.floor(x / 2), Math.floor(y / 2), 121) > 0.72 ? "#3A2E30" : "#342B2E")
+            : (hash2(Math.floor(x / 2), Math.floor(y / 2), 121) > 0.72 ? "#363338" : "#322e32");
+          ctx.fillRect(px, py, 16, 16);
+          ctx.fillStyle = quente ? "#2A2124" : "#282428";
+          ctx.fillRect(px, py + 7, 16, 1); ctx.fillRect(px, py + 15, 16, 1);
           ctx.fillRect(px + ((y % 2) ? 4 : 10), py, 1, 7);
-          ctx.fillStyle = "#454046"; ctx.fillRect(px, py, 16, 1);
-          if (h > 0.82) { ctx.fillStyle = "#d66d33"; ctx.fillRect(px + 3 + Math.floor(h2 * 8), py + 11, 2, 1); }
+          ctx.fillStyle = quente ? "#4A3A38" : "#454046"; ctx.fillRect(px, py, 16, 1);
+          ctx.fillStyle = quente ? "rgba(122,84,66,0.55)" : "rgba(93,98,110,0.5)"; // estrato
+          ctx.fillRect(px, py + 4 + (y % 3), 16, 1);
+          if (hash2(x, y, 123) > 0.78) { // bloco claro ocasional
+            ctx.fillStyle = quente ? "#443638" : "#3E3B42";
+            ctx.fillRect(px + 2 + Math.floor(h * 7), py + 2, 5, 4);
+          }
+          if (hash2(x, y, 125) > 0.8) { // fissura
+            ctx.fillStyle = "#1E1A1E";
+            ctx.fillRect(px + 4 + Math.floor(h2 * 8), py + 3, 1, 6);
+            ctx.fillRect(px + 5 + Math.floor(h2 * 8), py + 8, 3, 1);
+          }
+          if (h > (quente ? 0.68 : 0.86)) { ctx.fillStyle = "#d66d33"; ctx.fillRect(px + 3 + Math.floor(h2 * 8), py + 11, 2, 1); }
+          // viga de suporte + lanterna determinística (piso abaixo)
+          var abaixo = (y + 1 < ROWS) ? tileAt(x, y + 1) : "C";
+          if ((abaixo === "m" || abaixo === "n" || abaixo === "u") &&
+              (x * 3 + y * 5) % 11 === 0) {
+            ctx.fillStyle = "#4A3628"; ctx.fillRect(px + 1, py, 3, 16);
+            ctx.fillRect(px + 12, py, 3, 16); ctx.fillRect(px, py, 16, 3);
+            ctx.fillStyle = "#61493A"; ctx.fillRect(px + 1, py, 1, 16); ctx.fillRect(px + 12, py, 1, 16);
+            ctx.fillStyle = "#38291A"; ctx.fillRect(px + 7, py + 3, 2, 3);
+            if (!staticOnly) drawFlame(px + 8, py + 8, true);
+            else { ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 7, py + 6, 2, 3); }
+          }
           return;
         }
         // piso de cinza (m), trilhos (n), fumaça (u), portal (P), portão (D)
-        ctx.fillStyle = ((x + y) % 2 === 0) ? "#585556" : "#514e51";
+        ctx.fillStyle = quente
+          ? (hash2(Math.floor(x / 3), Math.floor(y / 3), 127) > 0.7 ? "#5E4F4C"
+            : patchTone(x, y, "#584A48", "#514442"))
+          : (hash2(Math.floor(x / 3), Math.floor(y / 3), 127) > 0.7 ? "#5E5B5E"
+            : patchTone(x, y, "#585556", "#514e51"));
         ctx.fillRect(px, py, 16, 16);
-        ctx.fillStyle = "#484549";
-        if (h > 0.45) ctx.fillRect(px + 2 + Math.floor(h2 * 10), py + 4 + Math.floor(h * 8), 3, 1);
+        if (t === "V") drawExitArch(px, py, "minas"); // leva157 saida da Galeria legivel
+        // juntas de placa 2×2
+        ctx.fillStyle = quente ? "rgba(42,33,36,0.55)" : "rgba(40,36,40,0.55)";
+        if (x % 2 === 1) ctx.fillRect(px + 15, py, 1, 16);
+        if (y % 2 === 1) ctx.fillRect(px, py + 15, 16, 1);
+        ctx.fillStyle = quente ? "#4A3E3C" : "#484549";
+        if (h > 0.4) ctx.fillRect(px + 2 + Math.floor(h2 * 10), py + 4 + Math.floor(h * 8), 3, 1);
+        if (hash2(x, y, 129) > 0.62) { // cascalho/carvão
+          ctx.fillStyle = quente ? "#3A2E2C" : "#3C383E";
+          ctx.fillRect(px + 3 + Math.floor(h * 9), py + 10 + Math.floor(h2 * 4), 2, 2);
+          ctx.fillRect(px + 9 + Math.floor(h2 * 5), py + 3, 1, 1);
+        }
+        // cinza/fuligem e reflexo de brasa perto de fornalha/escória
+        var pertoBrasa = ["F", "o"].indexOf(tileAt(x, y - 1)) >= 0 ||
+          ["F", "o"].indexOf(tileAt(x, y + 1)) >= 0 ||
+          ["F", "o"].indexOf(tileAt(x - 1, y)) >= 0 ||
+          ["F", "o"].indexOf(tileAt(x + 1, y)) >= 0;
+        if (pertoBrasa) {
+          ctx.fillStyle = "rgba(214,109,51,0.20)"; ctx.fillRect(px, py, 16, 16);
+          ctx.fillStyle = "rgba(30,26,30,0.35)";
+          ctx.fillRect(px + 2 + Math.floor(h * 8), py + 6, 5, 2);
+        }
+        if (quente && hash2(x, y, 131) > 0.9) { // fissura de piso com brasa rara
+          ctx.fillStyle = "#2A2124"; ctx.fillRect(px + 3, py + 11, 8, 1);
+          ctx.fillStyle = "#E07B39"; ctx.fillRect(px + 5 + Math.floor(h * 5), py + 11, 2, 1);
+        }
         if (t === "n") { // trilhos assentados
           ctx.fillStyle = "#3a3438"; ctx.fillRect(px, py + 3, 16, 2); ctx.fillRect(px, py + 11, 16, 2);
           ctx.fillStyle = "#89818a"; ctx.fillRect(px, py + 3, 16, 1); ctx.fillRect(px, py + 11, 16, 1);
           ctx.fillStyle = "#61493A"; ctx.fillRect(px + 2, py + 2, 2, 12); ctx.fillRect(px + 11, py + 2, 2, 12);
-        } else if (t === "u") { // fumaça: camada visual sobre o piso
-          ctx.fillStyle = "rgba(137,129,138,0.55)";
+          ctx.fillStyle = "#75573F"; // dormente gasto variado
+          if (hash2(x, y, 133) > 0.5) ctx.fillRect(px + 2, py + 5, 2, 3);
+          if (hash2(x, y, 135) > 0.6) ctx.fillRect(px + 11, py + 8, 2, 3);
+        } else if (t === "u") { // fumaça em camadas de alfa variado (r97)
+          var alfaFum = 0.4 + hash2(x, y, 137) * 0.3;
+          ctx.fillStyle = "rgba(137,129,138," + alfaFum.toFixed(2) + ")";
           ctx.fillRect(px + 2, py + 4, 10, 3); ctx.fillRect(px + 5, py + 9, 9, 3);
+          ctx.fillStyle = "rgba(160,152,160," + (alfaFum * 0.6).toFixed(2) + ")";
+          ctx.fillRect(px + 4 + Math.floor(h * 5), py + 2, 6, 2);
           ctx.fillStyle = "rgba(137,129,138,0.35)"; ctx.fillRect(px + 1, py + 12, 12, 2);
         } else if (t === "F") { // fornalha acesa
           ctx.fillStyle = "#322e32"; ctx.fillRect(px + 1, py + 2, 14, 13);
@@ -70,10 +228,8 @@
           ctx.fillStyle = "#d66d33";
           ctx.fillRect(px + 3, py + 7, 4, 2); ctx.fillRect(px + 9, py + 10, 4, 2);
           ctx.fillStyle = "#F2C063"; ctx.fillRect(px + 5, py + 7, 2, 1); ctx.fillRect(px + 10, py + 10, 2, 1);
-        } else if (t === "P") { // portal de saída
-          ctx.fillStyle = "#61493A"; ctx.fillRect(px + 2, py + 1, 2, 14); ctx.fillRect(px + 12, py + 1, 2, 14);
-          ctx.fillRect(px + 2, py + 1, 12, 2);
-          ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 6, py + 6, 4, 5);
+        } else if (t === "P") { // portal de saída c/ destino (r155)
+          drawExitArch(px, py, S.mapId === CORACAO_MAP_ID ? "minas" : y === 3 ? "costa" : "vila");
         } else if (t === "D") { // portão fechado (estado no overlay animado)
           ctx.fillStyle = "#322e32"; ctx.fillRect(px, py, 16, 16);
           ctx.fillStyle = "#585556";
@@ -84,11 +240,21 @@
         return;
       }
       if (t === "W") { // lago/mar: ondulações e brilho
+        // r96: profundidade por vizinhança na Costa (raso claro na
+        // margem, fundo escuro longe dela), só camada estática
+        var vizAgua = (aguaVizinho(x, y - 1) ? 1 : 0) + (aguaVizinho(x, y + 1) ? 1 : 0) +
+          (aguaVizinho(x - 1, y) ? 1 : 0) + (aguaVizinho(x + 1, y) ? 1 : 0);
         ctx.fillStyle = biome === "costa"
-          ? ((x + y) % 2 === 0 ? "#294C60" : "#244456")
-          : ((x + y) % 2 === 0) ? "#25606E" : "#215664";
+          ? (vizAgua <= 2 ? "#326076" : vizAgua === 3 ? "#2B5268"
+            : hash2(Math.floor(x / 3), Math.floor(y / 3), 111) > 0.7 ? "#224254"
+            : patchTone(x, y, "#294C60", "#244456"))
+          : patchTone(x, y, "#25606E", "#215664");
         ctx.fillRect(px, py, 16, 16);
-        if (h > 0.72) { ctx.fillStyle = "#1A4250"; ctx.fillRect(px + 2, py + 9, 9, 5); }
+        if (h > 0.66) { ctx.fillStyle = biome === "costa" ? "#1E3E50" : "#1A4250"; ctx.fillRect(px + 2, py + 9, 9, 5); }
+        if (biome === "costa" && hash2(x, y, 113) > 0.8) { // brilho de sol esparso
+          ctx.fillStyle = "rgba(207,232,228,0.55)";
+          ctx.fillRect(px + 3 + Math.floor(h2 * 9), py + 4 + Math.floor(h * 8), 3, 1);
+        }
         if (!staticOnly) { // ondulação/brilho: overlay animado (drawTileAnim)
           ctx.fillStyle = "#3E8A99";
           var rx1 = px + 1 + ((Math.floor(h * 10) + frame * 2) % 8);
@@ -99,15 +265,15 @@
         }
         // margem clara + espuma onde a água encontra a terra
         ctx.fillStyle = "#D8C69E";
-        if (tileAt(x, y - 1) !== "W") ctx.fillRect(px, py, 16, 2);
-        if (tileAt(x, y + 1) !== "W") ctx.fillRect(px, py + 14, 16, 2);
-        if (tileAt(x - 1, y) !== "W") ctx.fillRect(px, py, 2, 16);
-        if (tileAt(x + 1, y) !== "W") ctx.fillRect(px + 14, py, 2, 16);
+        if (!aguaVizinho(x, y - 1)) ctx.fillRect(px, py, 16, 2);
+        if (!aguaVizinho(x, y + 1)) ctx.fillRect(px, py + 14, 16, 2);
+        if (!aguaVizinho(x - 1, y)) ctx.fillRect(px, py, 2, 16);
+        if (!aguaVizinho(x + 1, y)) ctx.fillRect(px + 14, py, 2, 16);
         if (!staticOnly) {
           ctx.fillStyle = "rgba(233,217,182,0.75)";
           var foam = frame % 2;
-          if (tileAt(x, y - 1) !== "W") ctx.fillRect(px + foam, py + 2, 14, 1);
-          if (tileAt(x - 1, y) !== "W") ctx.fillRect(px + 2 + foam, py, 1, 16);
+          if (!aguaVizinho(x, y - 1)) ctx.fillRect(px + foam, py + 2, 14, 1);
+          if (!aguaVizinho(x - 1, y)) ctx.fillRect(px + 2 + foam, py, 1, 16);
         }
         return;
       }
@@ -132,13 +298,20 @@
         }
         return;
       }
-      if (t === "C" && biome === "costa") { // pedra molhada e casco de naufrágio
-        ctx.fillStyle = "#3E4A52"; ctx.fillRect(px, py, 16, 16);
+      if (t === "C" && biome === "costa") { // pedra molhada e casco (r96)
+        ctx.fillStyle = hash2(Math.floor(x / 2), Math.floor(y / 2), 115) > 0.72 ? "#44525C" : "#3E4A52";
+        ctx.fillRect(px, py, 16, 16);
         ctx.fillStyle = "#4B5860"; ctx.fillRect(px, py, 16, 3);
         ctx.fillStyle = "#323E46";
         ctx.fillRect(px, py + 8, 16, 1); ctx.fillRect(px + ((y % 2) ? 5 : 11), py, 1, 8);
-        if (h > 0.72) { ctx.fillStyle = "#61493A"; ctx.fillRect(px + 2, py + 10, 9, 3); } // tábua do casco
-        if (h2 > 0.85) { ctx.fillStyle = "#7FA3B8"; ctx.fillRect(px + 3, py + 13, 5, 1); }
+        ctx.fillStyle = "rgba(93,110,118,0.7)"; // estrato horizontal
+        ctx.fillRect(px, py + 5 + (y % 3), 16, 1);
+        if (h > 0.62) { ctx.fillStyle = "#61493A"; ctx.fillRect(px + 2, py + 10, 9, 3); } // tábua do casco
+        if (h2 > 0.78) { ctx.fillStyle = "#7FA3B8"; ctx.fillRect(px + 3, py + 13, 5, 1); }
+        if (hash2(x, y, 117) > 0.6) { // alga/musgo na base
+          ctx.fillStyle = "#4E6E5A";
+          ctx.fillRect(px + 1, py + 14, 6, 2); ctx.fillRect(px + 10, py + 15, 5, 1);
+        }
         return;
       }
       if (t === "C") { // muro da Fortaleza Negra: basalto e metal
@@ -175,7 +348,7 @@
         return;
       }
       if (t === "c") { // piso da Cripta: lajes frias, tapete, sarcófagos
-        ctx.fillStyle = ((x + y) % 2 === 0) ? "#35324A" : "#3B3854";
+        ctx.fillStyle = patchTone(x, y, "#35324A", "#3B3854");
         ctx.fillRect(px, py, 16, 16);
         ctx.fillStyle = "#2A2840";
         ctx.fillRect(px, py + 15, 16, 1); ctx.fillRect(px + 15, py, 1, 16);
@@ -238,10 +411,14 @@
         if (tileAt(x - 1, y) !== "#") ctx.fillRect(px, py, 1, 16);
         if (tileAt(x + 1, y) !== "#") ctx.fillRect(px + 15, py, 1, 16);
         if (h2 > 0.82) { ctx.fillStyle = "#8B95A5"; ctx.fillRect(px + 2 + Math.floor(h * 11), py + 2, 2, 2); } // pedra da borda
+        /* r155: os 3 gatilhos de estrada ganham arco+placa */
+        if (S.mapId === "vila" && x === 5 && y === 18) drawExitArch(px, py, "costa");
+        else if (S.mapId === "vila" && x === 13 && y === 18) drawExitArch(px, py, "minas");
+        else if (S.mapId === COSTA_MAP_ID && x === 2 && y === 8) drawExitArch(px, py, "minas");
         return;
       }
       if (t === "f") { // chão da floresta: verde profundo e serapilheira
-        ctx.fillStyle = ((x + y) % 2 === 0) ? "#2E4429" : "#32492F";
+        ctx.fillStyle = patchTone(x, y, "#2E4429", "#32492F");
         ctx.fillRect(px, py, 16, 16);
         ctx.fillStyle = "#24371F";
         ctx.fillRect(px + 2 + (x * 5) % 10, py + 3 + (y * 7) % 9, 1, 3);
@@ -265,14 +442,14 @@
       }
       // grama e pátios por bioma
       if (biome === "fortaleza") { // pátio de basalto
-        ctx.fillStyle = ((x + y) % 2 === 0) ? "#2E333F" : "#333947";
+        ctx.fillStyle = patchTone(x, y, "#2E333F", "#333947");
         ctx.fillRect(px, py, 16, 16);
         ctx.fillStyle = "#22262F"; ctx.fillRect(px, py + 15, 16, 1); ctx.fillRect(px + 15, py, 1, 16);
         if (h > 0.75) { ctx.fillStyle = "#1B1F27"; ctx.fillRect(px + 3, py + 6, 7, 1); }
         if (h2 > 0.85) { ctx.fillStyle = "#E07B39"; ctx.fillRect(px + 5 + Math.floor(h * 6), py + 11, 1, 1); } // brasa
       } else if (biome === "lago") { // margem clara
         var nearWater = tileAt(x, y - 1) === "W" || tileAt(x, y + 1) === "W" || tileAt(x - 1, y) === "W" || tileAt(x + 1, y) === "W";
-        ctx.fillStyle = nearWater ? "#CBB98A" : (((x + y) % 2 === 0) ? "#6B8A63" : "#62805C");
+        ctx.fillStyle = nearWater ? "#CBB98A" : (patchTone(x, y, "#6B8A63", "#62805C"));
         ctx.fillRect(px, py, 16, 16);
         if (nearWater) {
           ctx.fillStyle = "#B39B6B";
@@ -284,16 +461,23 @@
           if (h > 0.8) { ctx.fillStyle = "#E9D9B6"; ctx.fillRect(px + 6, py + 7, 2, 2); }
         }
       } else if (biome === "floresta") { // clareira
-        ctx.fillStyle = ((x + y) % 2 === 0) ? "#3E5C3B" : "#38543A";
+        ctx.fillStyle = patchTone(x, y, "#3E5C3B", "#38543A");
         ctx.fillRect(px, py, 16, 16);
         ctx.fillStyle = "#2E4429";
         ctx.fillRect(px + 2 + (x * 5) % 10, py + 3 + (y * 7) % 9, 1, 3);
         if (h > 0.7) { ctx.fillStyle = "#557653"; ctx.fillRect(px + 5, py + 10, 3, 2); }
         if (h2 > 0.9) { ctx.fillStyle = "#C9A66B"; ctx.fillRect(px + 9, py + 5, 2, 2); }
       } else { // Pedraverde: grama quente com tufos e flores
-        ctx.fillStyle = ((x + y) % 2 === 0) ? "#557653" : "#4E6E4B";
+        /* r31: terceiro tom em mancha 3x3 (hash2) quebra o
+           tabuleiro 2x2; tufo extra só onde o hash é esparso. */
+        ctx.fillStyle = hash2(x >> 1, y >> 1, 61) > 0.82 ? "#5F7F58"
+          : patchTone(x, y, "#557653", "#4E6E4B");
         ctx.fillRect(px, py, 16, 16);
         ctx.fillStyle = "#435F3B";
+        if (hash2(x, y, 63) > 0.68) {
+          ctx.fillRect(px + 2 + Math.floor(hash2(x, y, 67) * 11), py + 11, 1, 3);
+          ctx.fillRect(px + 4 + Math.floor(hash2(x, y, 67) * 11), py + 12, 1, 2);
+        }
         ctx.fillRect(px + 2 + (x * 5) % 10, py + 3 + (y * 7) % 9, 1, 3);
         ctx.fillRect(px + 12 - (y * 3) % 8, py + 9 - (x * 4) % 6, 1, 3);
         if (h > .55) { ctx.fillStyle = "#6B8A63"; ctx.fillRect(px + 4 + (x * 7) % 8, py + 10 - (y * 3) % 6, 2, 1); }
@@ -309,12 +493,18 @@
           : biome === "floresta"
           ? { dark: "#1E3019", mid: "#2E4429", hi: "#3E5C3B", shine: "#557653" }
           : { dark: "#2E4429", mid: "#3E5C3B", hi: "#557653", shine: "#93A478" };
-        drawGroundShadow(px + 8, py + 16, 12);
-        ctx.fillStyle = "#4A2E14"; ctx.fillRect(px + 7, py + 10, 3, 6);
-        ctx.fillRect(px + 5, py + 14, 3, 2); ctx.fillRect(px + 9, py + 14, 3, 2);
-        ctx.fillStyle = "#6B4423"; ctx.fillRect(px + 8, py + 10, 1, 5);
+        /* r31: copa desloca -1/0/+1, acento alterna entre dois
+           tons e um entalhe assimétrico recorta a silhueta —
+           3 tamanhos x 3 deslocamentos x 2 acentos x 2 entalhes
+           = 36 silhuetas por bioma (antes 3), determinístico. */
+        var lean = Math.floor(hash2(x, y, 71) * 3) - 1;
+        var accent = hash2(x, y, 73) > 0.5 ? pal.shine : pal.hi;
+        drawGroundShadow(px + 8 + lean, py + 16, 12);
+        ctx.fillStyle = "#4A2E14"; ctx.fillRect(px + 7 + lean, py + 10, 3, 6);
+        ctx.fillRect(px + 5 + lean, py + 14, 3, 2); ctx.fillRect(px + 9 + lean, py + 14, 3, 2);
+        ctx.fillStyle = "#6B4423"; ctx.fillRect(px + 8 + lean, py + 10, 1, 5);
         var cw = [10, 13, 16][size], chh = [8, 10, 12][size];
-        var cx0 = px + Math.round((16 - cw) / 2), cy0 = py + 13 - chh;
+        var cx0 = px + Math.round((16 - cw) / 2) + lean, cy0 = py + 13 - chh;
         ctx.fillStyle = pal.dark;
         ctx.fillRect(cx0 + 2, cy0, cw - 4, 3);
         ctx.fillRect(cx0, cy0 + 3, cw, chh - 5);
@@ -325,9 +515,13 @@
         ctx.fillStyle = pal.hi;
         ctx.fillRect(cx0 + 3, cy0 + 2, Math.max(3, cw - 9), 3);
         ctx.fillRect(cx0 + cw - 6, cy0 + 5, 4, 2);
-        ctx.fillStyle = pal.shine;
+        ctx.fillStyle = accent;
         ctx.fillRect(cx0 + 4, cy0 + 2, 2, 1);
         ctx.fillRect(cx0 + cw - 5, cy0 + 5, 2, 1);
+        /* entalhe: recorta um canto da copa com o tom do chão */
+        ctx.fillStyle = biome === "floresta" ? "#2E4429" : biome === "lago" ? "#62805C" : "#4E6E4B";
+        if (hash2(x, y, 79) > 0.5) ctx.fillRect(cx0, cy0 + 3, 2, 2);
+        else ctx.fillRect(cx0 + cw - 2, cy0 + 3, 2, 2);
         if (biome === "lago") { // salgueiro: fios pendentes sobre a margem
           ctx.fillStyle = pal.mid;
           for (var wi = 0; wi < 4; wi++) ctx.fillRect(cx0 + 1 + wi * 4, cy0 + chh - 3, 1, 4 + (wi % 2));
@@ -349,10 +543,10 @@
         if (hash2(x + frame, y, 5) > 0.93) { ctx.fillStyle = "#CFE8E4"; ctx.fillRect(px + 3 + Math.floor(h * 9), py + 6, 2, 1); }
         ctx.fillStyle = "rgba(233,217,182,0.75)";
         var foam = frame % 2;
-        if (tileAt(x, y - 1) !== "W") ctx.fillRect(px + foam, py + 2, 14, 1);
-        if (tileAt(x, y + 1) !== "W") ctx.fillRect(px + 1 - foam, py + 13, 14, 1);
-        if (tileAt(x - 1, y) !== "W") ctx.fillRect(px + 2 + foam, py, 1, 16);
-        if (tileAt(x + 1, y) !== "W") ctx.fillRect(px + 13 - foam, py, 1, 16);
+        if (!aguaVizinho(x, y - 1)) ctx.fillRect(px + foam, py + 2, 14, 1);
+        if (!aguaVizinho(x, y + 1)) ctx.fillRect(px + 1 - foam, py + 13, 14, 1);
+        if (!aguaVizinho(x - 1, y)) ctx.fillRect(px + 2 + foam, py, 1, 16);
+        if (!aguaVizinho(x + 1, y)) ctx.fillRect(px + 13 - foam, py, 1, 16);
       } else if (t === "G") {
         ctx.globalAlpha = (prefReduceFlash || prefReduceMotion) ? 0.7 : 0.45 + 0.4 * Math.abs(Math.sin(tick / 14));
         ctx.fillStyle = "#E07B39"; ctx.fillRect(px + 6, py + 13, 4, 2);
@@ -784,7 +978,15 @@
         for (var y = -TILE_MARGIN; y < ROWS + TILE_MARGIN; y++)
           for (var x = -TILE_MARGIN; x < COLS + TILE_MARGIN; x++) {
             var inside = x >= 0 && y >= 0 && x < COLS && y < ROWS;
-            drawTile(x, y, inside ? M[y][x] : (mapId === "vila" ? "T" : mapId === COSTA_MAP_ID ? "W" : "C"), true);
+            /* r44: fora da vila não é grade infinita de árvores —
+               anel de 1 tile mantém a borda legível; além, blocos
+               2x2 alternam copa, chão de floresta e clareira
+               (62/23/15), quebrando a repetição do retrato alto. */
+            var outside = mapId !== "vila" ? (mapId === COSTA_MAP_ID ? "W" : "C")
+              : (x === -1 || y === -1 || x === COLS || y === ROWS) ? "T"
+              : (function () { var bh = hash2(x >> 1, y >> 1, 83);
+                  return bh < 0.62 ? "T" : bh < 0.85 ? "f" : "."; })();
+            drawTile(x, y, inside ? M[y][x] : outside, true);
           }
         drawMapPolish(mapId); // bordas/detalhes autotile sobre o chão base
       } finally { ctx = main; }

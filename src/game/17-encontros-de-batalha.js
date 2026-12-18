@@ -50,11 +50,15 @@
       caranguejo_blindado: function () { return CARANGUEJO; },
       afogado: function () { return AFOGADO; },
       harpia_rainha: function () { return RAINHA; },
+      sentinela_do_farol: function () { return SENTINELA_FAROL; },
+      enguia_de_vidro: function () { return ENGUIA_VIDRO; },
       golem_de_cinza: function () { return GOLEM_CINZA; },
       salamandra_de_brasa: function () { return SALAMANDRA; },
       cultista_da_forja: function () { return CULTISTA; },
-      morcego_de_fumaca: function () { return BAT; },
+      morcego_de_fumaca: function () { return MORCEGO_FUMACA; },
       capataz_possuido: function () { return CAPATAZ; },
+      mineira_afogada: function () { return MINEIRA_AFOGADA; },
+      verme_de_brasa: function () { return VERME_BRASA; },
       forjador_cego: function () { return FORJADOR; }
     };
     var TIER2_PALS = {
@@ -62,11 +66,15 @@
       caranguejo_blindado: COSTA_PALS.caranguejo,
       afogado: COSTA_PALS.afogado,
       harpia_rainha: COSTA_PALS.rainha,
+      sentinela_do_farol: COSTA_PALS.sentinela,
+      enguia_de_vidro: COSTA_PALS.enguia,
       golem_de_cinza: MINAS_PALS.golem_de_cinza,
       salamandra_de_brasa: MINAS_PALS.salamandra_de_brasa,
       cultista_da_forja: MINAS_PALS.cultista_da_forja,
       morcego_de_fumaca: MINAS_PALS.morcego_de_fumaca,
       capataz_possuido: MINAS_PALS.capataz_possuido,
+      mineira_afogada: COSTA_PALS.mineira,
+      verme_de_brasa: COSTA_PALS.verme,
       forjador_cego: MINAS_PALS.forjador_cego
     };
     /* Alvos do encontro: o inimigo principal é a própria batalha;
@@ -206,13 +214,13 @@
       if (factor === 2) return " (" + ELEMENT_LABELS[element].toLowerCase() + ": fraqueza ×2)";
       if (factor === 0.5) return " (" + ELEMENT_LABELS[element].toLowerCase() + ": resistido ×0,5)";
       if (factor === 0.85) return " (" + ELEMENT_LABELS[element].toLowerCase() + ": resistido ×0,85)";
-      return " (" + ELEMENT_LABELS[element].toLowerCase() + ")";
+      return " (" + ELEMENT_LABELS[element].toLowerCase() + ": sem efeito elemental)";
     }
     /* Assinatura da classe (nível 4, tabela SKILLS). A Bola de Fogo
        do Mago é a ação nativa "mag" — no Capítulo II ela ganha
        elemento fogo e queimadura; as demais ganham botão próprio. */
     function signatureSkill() {
-      if (!ceremonyDone() || !S.player || S.player.class === "mago") return null;
+      if (!AldenorCore.classeAtivaOf(S) || !S.player || S.player.class === "mago") return null; // leva170 A1
       var id = CLASS_CEREMONY[S.player.class].signature;
       for (var i = 0; i < SKILLS.length; i++) if (SKILLS[i].id === id) return SKILLS[i];
       return null;
@@ -307,11 +315,10 @@
           var seq = S.battle ? (S.battle.intentSeq = (S.battle.intentSeq || 0) + 1) : 1;
           b.intent = { type: "carga", label: "Vai usar " + d.charge.name,
             bruto: d.bruto,
-            extra: "Ataque grande de " +
-              (d.affinity ? ELEMENT_LABELS[d.affinity].toLowerCase() : "elemento neutro") +
-              ": cadeados " + chargeLockText(d.charge) +
-              ". Abra todos para interromper; cada cadeado aberto enfraquece o golpe." +
-              " Se acertar, causa " + STATUS_DEFS[d.charge.statusOnHit].label.toLowerCase() + ".",
+            extra: (d.affinity ? ELEMENT_LABELS[d.affinity] : "Neutro") +
+              " · cadeados " + chargeLockText(d.charge) +
+              " — abra todos p/ interromper (cada um enfraquece); acerto: " +
+              STATUS_DEFS[d.charge.statusOnHit].label.toLowerCase() + ".",
             carga: { idIntencao: "intencao-" + seq, idAlvo: b.instanceId || b.key,
               nomeAtaque: d.charge.name, total: d.charge.locks.length,
               restante: d.charge.locks.length, estado: "Preparando",
@@ -344,7 +351,8 @@
       }
       var phase2 = (key === "king" || key === "dragon") && b.hp <= b.maxHp / 2;
       // Missão 04: intenção dos chefes Cap I é decidida pelo Core.
-      if ((key === "king" || key === "dragon") &&
+      // O Golem de Sangue entra no mesmo caminho: 3 fases por HP.
+      if ((key === "king" || key === "dragon" || key === "golem_sangue") &&
           typeof AldenorCore !== "undefined" && AldenorCore.decideBossIntent) {
         ensureRng();
         var coreRng = AldenorCore.GameRng.deserialize(S.rng);
@@ -353,6 +361,11 @@
         S.rng = coreRng.serialize();
         var labels = { attack: "Vai atacar", heavy: "Vai usar golpe pesado", defend: "Vai se defender" };
         var extras = {
+          golem_sangue: ci.phase === 1
+            ? "Fase 1 — massa espinhenta: lenta e defensiva. Boss opcional da Lua: a fuga é permitida."
+            : ci.phase === 2
+            ? "Fase 2 — braços de sangue: garra pesada telegrafada. A fuga continua permitida."
+            : "Fase 3 — crânio de osso: pressão máxima. Fuja se precisar — é permitido.",
           king: ci.phase === 2
             ? (ci.type === "heavy" ? "Fase 2 do Rei: golpe telegrafado — defenda ou interrompa com Corte Brutal." : "Fase 2: o Rei está mais agressivo.")
             : (ci.type === "defend" ? "Se você atacar, ele contra-ataca; a guarda dele reduz o próximo dano." : ""),
@@ -376,10 +389,18 @@
         if (step % 3 === 2) it = { type: "defend", label: "Vai se defender", bruto: Math.max(1, b.atk - 3) + crnd(3), extra: "Se você atacar, ele contra-ataca; a guarda dele reduz o próximo dano." };
         else it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "" };
       } else if (key === "bat") {
-        it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: b.batDodgesLeft > 0 ? "Esquiva anunciada: pode desviar de ataques físicos (" + Math.round(b.batDodgeChance * 100) + "%), " + b.batDodgesLeft + "x restante(s)." : "Ele já usou as esquivas — não desvia mais." };
+        it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: b.batDodgesLeft > 0 ? "Esquiva anunciada: pode desviar de ataques físicos (" + Math.round(b.batDodgeChance * 100) + "%), " + b.batDodgesLeft + "x " + (b.batDodgesLeft===1?"restante":"restantes") + "." : "Ele já usou as esquivas — não desvia mais." };
       } else if (key === "spider") {
         if (step % 3 === 1) it = { type: "poison", label: "Vai aplicar veneno", bruto: Math.max(1, b.atk - 4) + crnd(3), extra: "Veneno: 2 de dano por turno, por 3 turnos." };
         else it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "" };
+      } else if (key === "vigia_carmesim") {
+        var vi = AldenorCore.vigiaIntentOf(step, b.atk, crnd(3)); // r182 feixe marcado
+        it = vi.type === "prepare" ? { type: "prepare", label: "Marca você com o olhar", bruto: null, extra: "Feixe marcado: no próximo turno vem o pesado — defenda, interrompa ou fuja." }
+          : vi.type === "heavy" ? { type: "heavy", label: "Feixe carmesim marcado", bruto: vi.bruto, extra: "O feixe marcado dispara — Defender corta metade e contra-ataca." }
+          : { type: "attack", label: "Vai atacar", bruto: vi.bruto, extra: "A pupila procura você sem piscar." };
+      } else if (key === "tecela_carmesim") {
+        if (step % 3 === 1) it = { type: "poison", label: "Vai tecer a teia", bruto: Math.max(1, b.atk - 4) + crnd(3), extra: "Teia carmesim: veneno de 2 de dano por turno, por 3 turnos." };
+        else it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "Oito olhos, nenhum piscando." };
       } else if (key === "golem") {
         if (step % 3 === 2) it = { type: "heavy", label: "Vai usar golpe pesado", bruto: b.atk + 5 + crnd(3), extra: "Golpe telegrafado: defenda ou interrompa com Corte Brutal." };
         else it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "" };
@@ -430,7 +451,7 @@
       var hpB = Math.max(1, Math.round((base.hp + bonus) * mult * ngPlusHpFactor(ngTier)));
       S.seen[key] = true;
       S.battle = {
-        key: key, isBoss: isBoss, stance: 0,
+        key: key, isBoss: isBoss, elite: !!base.elite, stance: 0,
         /* Roteamento da Fase 2: encontro do Capítulo I é legado
            integral (menu e resolvedor de sempre, distância 0
            implícita), mesmo após a cerimônia. */
@@ -447,7 +468,7 @@
         eSquashT: 0, eSquashMax: 8, pSquashT: 0, pSquashMax: 7,
         slashT: 0, stormT: 0, healT: 0, shieldT: 0,
         _release: null, _releaseTimer: null, _releaseAt: 0, _released: false,
-        turn: 1, patternStep: 0, intent: null,
+        turn: 1, patternStep: 0, intent: null, xpStart: S.xp, lvlStart: S.lvl, xpStart: S.xp, lvlStart: S.lvl,
         heroDefending: false, heroAttacked: false, interrupted: false,
         poisonTurns: 0, poisonDmg: 2, poisonFresh: false,
         enemyGuardTurns: 0,
@@ -456,9 +477,18 @@
           ? "Malachar abre as asas e ruge — a batalha final começou!"
           : key === "king"
           ? "O Rei Esqueleto se ergue do trono de pedra!"
+          : key === "golem_sangue"
+          ? "O Golem de Sangue se ergue sob a Lua Sangrenta! Boss opcional — a fuga é permitida."
+          : key === "tecela_carmesim"
+          ? "A Tecelã Carmesim desce pela teia vermelha!"
           : "Um " + base.name + " selvagem aparece!"]
       };
       S.mode = "battle";
+      /* Surgimento PixelFX por código: fenda para os mobs do
+         evento, círculo de invocação para o Golem. */
+      if (key === "golem_sangue") (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("summon", 240, 206, "battle");
+      else if (key === "enxame_olhos" || key === "vigia_carmesim" || key === "tecela_carmesim")
+        (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("portal", 240, 206, "battle");
       juiceEnterBattle();
       decideIntent(S.battle);
       tone(isBoss ? 98 : 196, .2, "sawtooth", .05);
@@ -519,7 +549,7 @@
          normal na ordem nativa, uma instância por encontro. */
       var allBases = [base].concat(allyBases.map(function (a) { return a.base; }));
       var eliteIdx = -1;
-      if (allBases.every(function (r) { return !r.boss; }) && combatRandom() < 0.125)
+      if (allBases.every(function (r) { return !r.boss && !r.elite; }) && combatRandom() < AldenorCore.eliteChanceOf(ensureEndgame().mutadores)) // r202 mutador elites; r175 nato não promove
         eliteIdx = 0;
       var instanceSeq = 0;
       function initFoeInstance(foe, rec, isElite) {
@@ -532,11 +562,11 @@
           ? Math.floor(combatRandom() * ch.charges.length) : 0;
         /* Elite, Vigor e NG+ compõem sobre a ficha-base antes de
            um único arredondamento; HP atual começa no máximo. */
-        var hpMax = Math.round(rec.hp * (isElite ? 1.5 : 1) *
+        var hpMax = Math.round(rec.hp * (isElite && !rec.elite ? 1.5 : 1) * // r175 nato já escalado
           (cfgDesafio.reliquias.vigor ? 1.25 : 1) * ngHpF);
         foe.hp = hpMax; foe.maxHp = hpMax;
-        foe.atk = rec.atk + (isElite ? 2 : 0);
-        if (isElite) foe.enemy.def = (foe.enemy.def || 0) + 1;
+        foe.atk = rec.atk + (isElite && !rec.elite ? 2 : 0);
+        if (isElite && !rec.elite) foe.enemy.def = (foe.enemy.def || 0) + 1;
         return foe;
       }
       var enemy = makeTier2Enemy(base);
@@ -591,9 +621,8 @@
       /* Couraça de chefe anunciada no registro: o jogador lê a
          regra antes da primeira escolha, sem número escondido. */
       if (base.boss && base.tier === 2)
-        S.battle.log.push("Couraça de chefe: sem fraqueza elemental, resistência ×0,85 " +
-          "e habilidades ×0,6 (o Tiro Potente perfura). O ataque básico não é atenuado.");
-      initFoeInstance(S.battle, base, eliteIdx === 0);
+        S.battle.log.push("Couraça de chefe: sem fraqueza, resistência ×0,85, habilidades ×0,6 (Tiro Potente perfura); básico intacto.");
+      initFoeInstance(S.battle, base, eliteIdx === 0 || !!base.elite); // r175 ficha já é elite (sem ×1,5)
       S.battle.instanceSeq = instanceSeq;
       if (eliteIdx >= 0) {
         var eliteFoe = eliteIdx === 0 ? S.battle : allies[eliteIdx - 1];
@@ -611,4 +640,5 @@
     function battleLog(t) {
       S.battle.log.push(t);
       if (S.battle.log.length > 4) S.battle.log.shift();
+      try { anunciar(t); } catch (e) {} // leva182 A1 log/dano anunciado
     }

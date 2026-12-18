@@ -91,5 +91,5 @@ test("texto nítido: overlay pós-blit + DPR 2, sprites intactos", () => {
   assert.match(coop, /drawHiOverlay/);
   assert.match(loop, /drawHiOverlay\(performance\.now\(\)/);
   assert.match(loop, /hiTexts/);
-  assert.match(cam, /devicePixelRatio\) \|\| 1, 2\)/);
+  assert.match(cam, /devicePixelRatio\) \|\| 1, 3\)/);
 });

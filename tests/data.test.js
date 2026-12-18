@@ -17,8 +17,7 @@ test('os cinco mapas preservam as dimensões gravadas no jogo', () => {
     assert.equal(map.length, data.ROWS, name);
     for (const [index, row] of map.entries()) {
       assert.equal(typeof row, 'string', `${name}, linha ${index + 1}`);
-      // O Coração da Mina tem uma linha de 28 caracteres no original.
-      const width = name === 'MAP5' && index === 12 ? 28 : data.COLS;
+      const width = data.COLS;
       assert.equal(row.length, width, `${name}, linha ${index + 1}`);
     }
   }

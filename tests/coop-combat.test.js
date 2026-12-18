@@ -228,11 +228,16 @@ test("simulações: 15 combinações classificam vitória/derrota/fuga/timeout (
           else if (p.classId === "clerigo" && ally.hp > 0 && ally.hp < ally.maxHp * 0.45 && p.mp >= 5) {
             action = "sig"; extra = { allyId: ally.id };
           } else if (b.synchrony >= 3) { action = "duo"; }
-          else if (p.weaponType === "arco" && (p.distances[foe.id] ?? 0) === 0) { action = "recuar"; }
+          else if (p.weaponType === "arco" && (p.distances[foe.id] ?? 0) === 0) {
+            // r61: kite fechado (inimigo acompanha o Recuar); a
+            // política ensinada troca p/ adaga quando encostado.
+            cmd(s, id, "battle.swap", { battleId: b.id || s.world.encounter.id, roundId: b.round });
+            action = "attack"; extra = { targetId: foe.id };
+          }
           else if (p.classId === "mago" && p.mp >= 4) { action = "skill"; extra = { skill: "mag", targetId: foe.id }; }
           const r = choose(s, id, action, extra);
           if (!r.ok) { // fallback seguro da política de simulação
-            const fb = choose(s, id, p.hp > 0 ? "defend" : "wait");
+            const fb = choose(s, id, /incapacitado/.test(r.error||"") || p.hp <= 0 ? "incapacitado" : p.hp <= 0 ? "wait" : "defend"); // leva202 controle dura
             assert.equal(fb.ok, true, ids[i] + "+" + ids[j] + " " + action + ": " + r.error);
           }
         }
@@ -257,7 +262,7 @@ const DIRS = { U: { dx: 0, dy: -1 }, D: { dx: 0, dy: 1 }, L: { dx: -1, dy: 0 }, 
 async function walk(client, dirs) {
   let last;
   for (const d of dirs) {
-    await sleep(135);
+    await sleep(190); // r142: cadência nova 181 ms no servidor
     last = await client.command("explore.move", DIRS[d]);
     assert.equal(last.ok, true, "passo " + d + ": " + JSON.stringify(last.error));
   }
@@ -327,6 +332,10 @@ test("HTTP: encontro real, batalha coop, recompensas, persistência e falha sem 
   srv = await startServer({ port: 0, dataDir });
   const a2 = new RemoteGameAdapter(`http://127.0.0.1:${srv.port}`);
   a2.campaignId = created.campaignId; a2.token = created.token; a2.playerId = created.playerId;
+  const b2 = new RemoteGameAdapter(`http://127.0.0.1:${srv.port}`);
+  b2.campaignId = created.campaignId; b2.token = b.token; b2.playerId = b.playerId;
+  // r14: reinício não ressuscita presença; os dois reconectam o stream.
+  await a2.connectEvents(); await b2.connectEvents();
   const after = await a2.refresh();
   assert.equal(after.snapshot.phase, "active");
   assert.equal(after.snapshot.players[a.playerId].gold, goldAfter[0]);

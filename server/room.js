@@ -10,7 +10,7 @@
 // hospedeiro injeta via setWorldData()/setSoloData(). Sem dados
 // injetados, comandos de campanha são rejeitados — nunca inventam.
 import { GameRng } from "../core/rng.js";
-import { luaAdvance, luaStatusOf, luaIsRefuge } from "../core/lua-sangrenta.js";
+import { luaAdvance, luaStatusOf, luaIsRefuge, luaEncounterOf, luaEclipseOf, luaTaxaEncontroOf, LUA_CYCLE_STEPS } from "../core/lua-sangrenta.js";
 import { createCoopBattle, chooseCoopAction, coopReadyToResolve,
   resolveCoopRound, settleCoopBattle, swapCoopWeapon, COOP_ACTIONS }
   from "../core/coop-combat.js";
@@ -20,8 +20,8 @@ import {
   gateInteract, fixedEncounterAt, fixedEncounterStatus, fixedEncounterSpec,
   applyEncounterVictory, travelRoutes, routeRegion, npcsOfRegion,
   pointsOfRegion, shopBuy, shopSell, shopOffers, inventoryEquip,
-  inventoryUnequip, inventoryUse, inventoryDiscard, inventoryReroll, inventoryUpgradeRarity,
-  inventoryBorinUpgrade, talentSpend, claimPendingLoot, chooseCeremony,
+  inventoryUnequip, inventoryUse, inventoryDiscard, inventoryDismantle, inventoryLock, inventoryReroll, inventoryUpgradeRarity, inventoryReforgeLevel,
+  inventoryBorinUpgrade, inventoryCraftRecipe, talentSpend, claimPendingLoot, chooseCeremony,
   ngPlusBlockers, applyNgPlus, restoreCheckpoint, lootPools,
   grantLootDecision, mark, clearDialogue, clearAllDialogues,
   respondQuestProposal, cancelQuestProposal,
@@ -29,11 +29,17 @@ import {
 
 export const PROTOCOL_VERSION = 2; // v2 (Missão 05): convite único + session.*
 // Orçamento de movimento (Missão 07.1): token bucket por jogador.
-// Recarga na cadência canônica do solo (~150ms/passo) com rajada
+// Recarga na cadência canônica do solo (~188ms/passo, r142) com rajada
 // limitada: jitter que comprime chegadas consome tokens acumulados
 // em vez de rejeitar; velocidade média nunca passa da canônica.
-export const MOVE_RATE_MS = 145;
+export const MOVE_RATE_MS = 181; // 145/0,8 (r142 −20%)
 export const MOVE_BURST = 5;
+// r146/L54-3: teto de comandos autenticados que não são movimento.
+// Rajada legítima de menu/batalha/loja cabe (20), sustentado 5/s —
+// spam de 200 no mesmo instante para no teto em vez de inflar
+// revisão/recibos e forçar escrita+broadcast por comando.
+export const CMD_RATE_MS = 200;
+export const CMD_BURST = 20;
 export const QUEST_PROPOSAL_TTL_MS = 10 * 60 * 1000;
 export const INVITE_TTL_MS = 15 * 60 * 1000;
 export const INVITE_MAX_ATTEMPTS = 5;      // tentativas erradas por janela
@@ -57,6 +63,7 @@ export const RECEIPT_MIN_KEEP = 500;
 export const INVITE_PREFIX = "ALD1";
 const INVITE_SECRET_RE = /^[A-Za-z0-9_-]{32,128}$/;
 const CAMPAIGN_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
+export const isValidCampaignId = (id) => CAMPAIGN_ID_RE.test(String(id || "")); // r153
 export function formatInviteCode(campaignId, secret) {
   if (!CAMPAIGN_ID_RE.test(String(campaignId || "")) ||
       !INVITE_SECRET_RE.test(String(secret || "")))
@@ -79,13 +86,13 @@ export function parseWorldData(src) {
   if (!colsM || !rowsM) throw new Error("COLS/ROWS não encontrados no arquivo de mapas");
   const cols = Number(colsM[1]), rows = Number(rowsM[1]);
   const env = {};
-  for (const name of ["COSTA_MAP_ID", "MINAS_MAP_ID", "CORACAO_MAP_ID"])
+  for (const name of ["COSTA_MAP_ID", "FAROL_MAP_ID", "MINAS_MAP_ID", "CORACAO_MAP_ID", "GALERIA_MAP_ID"])
     env[name] = extractVar(src, name, env);
   const data = { cols, rows };
-  for (const name of ["MAP", "MAP2", "MAP3", "MAP4", "MAP5", "HOUSES", "NPCS", "CHEST",
-    "CRYPT_DOOR", "KING_POS", "CRYPT_CHEST", "MUSHROOMS", "COSTA_NPCS", "COSTA_POINTS",
-    "MINAS_NPCS", "MINAS_POINTS"]) data[name] = extractVar(src, name, env);
-  for (const name of ["MAP", "MAP2", "MAP3", "MAP4", "MAP5"]) {
+  for (const name of ["MAP", "MAP2", "MAP3", "MAP4", "MAP5", "MAP6", "MAP7", "HOUSES", "NPCS", "CHEST",
+    "CRYPT_DOOR", "KING_POS", "CRYPT_CHEST", "MUSHROOMS", "COSTA_NPCS", "COSTA_POINTS", "FAROL_NPCS", "FAROL_POINTS",
+    "MINAS_NPCS", "MINAS_POINTS", "GALERIA_POINTS"]) data[name] = extractVar(src, name, env);
+  for (const name of ["MAP", "MAP2", "MAP3", "MAP4", "MAP5", "MAP6", "MAP7"]) {
     const map = data[name];
     if (!Array.isArray(map) || map.length !== rows ||
         map.some((r) => typeof r !== "string" || r.length > cols))
@@ -95,7 +102,7 @@ export function parseWorldData(src) {
     // o vazio como andável. Nenhuma outra linha diverge de 30.
     data[name] = map.map((r) => r.padEnd(cols, "T"));
   }
-  for (const name of ["NPCS", "COSTA_NPCS", "MINAS_NPCS"])
+  for (const name of ["NPCS", "COSTA_NPCS", "FAROL_NPCS", "MINAS_NPCS"])
     for (const n of data[name])
       if (!n || typeof n.id !== "string" || !Number.isInteger(n.x) || !Number.isInteger(n.y))
         throw new Error("NPC inválido em " + name);
@@ -114,11 +121,13 @@ export function parseWorldData(src) {
     vila: { id: "vila", map: data.MAP, npcs: data.NPCS },
     cripta: { id: "cripta", map: data.MAP2, npcs: [] },
     [env.COSTA_MAP_ID]: { id: env.COSTA_MAP_ID, map: data.MAP3, npcs: data.COSTA_NPCS },
+    [env.FAROL_MAP_ID]: { id: env.FAROL_MAP_ID, map: data.MAP6, npcs: data.FAROL_NPCS },
     [env.MINAS_MAP_ID]: { id: env.MINAS_MAP_ID, map: data.MAP4, npcs: data.MINAS_NPCS },
     [env.CORACAO_MAP_ID]: { id: env.CORACAO_MAP_ID, map: data.MAP5, npcs: [] },
+    [env.GALERIA_MAP_ID]: { id: env.GALERIA_MAP_ID, map: data.MAP7, npcs: [] }, // r173
   };
-  data.costaId = env.COSTA_MAP_ID; data.minasId = env.MINAS_MAP_ID;
-  data.coracaoId = env.CORACAO_MAP_ID;
+  data.costaId = env.COSTA_MAP_ID; data.farolId = env.FAROL_MAP_ID; data.minasId = env.MINAS_MAP_ID;
+  data.coracaoId = env.CORACAO_MAP_ID; data.galeriaId = env.GALERIA_MAP_ID;
   return data;
 }
 
@@ -149,12 +158,15 @@ export function isBlockedIn(regionId, x, y, flags = {}) {
   const t = tileAt(regionId, x, y);
   if (t === "T" || t === "W" || t === "C") return true;
   if (!WORLD) return true;
-  if (regionId === WORLD.minasId || regionId === WORLD.coracaoId) {
+  if (regionId === WORLD.minasId || regionId === WORLD.coracaoId || regionId === WORLD.galeriaId) {
     if (t === "F" || t === "o" || t === "D") return true;
     if (regionId === WORLD.minasId)
       for (const n of WORLD.MINAS_NPCS) if (n.x === x && n.y === y) return true;
     for (const pt of Object.values(WORLD.MINAS_POINTS))
       if (pt.map === regionId && pt.x === x && pt.y === y) return true;
+    if (regionId === WORLD.galeriaId)
+      for (const pt of Object.values(WORLD.GALERIA_POINTS))
+        if (pt.x === x && pt.y === y) return true;
     return false;
   }
   if (regionId === "cripta") {
@@ -165,6 +177,11 @@ export function isBlockedIn(regionId, x, y, flags = {}) {
   if (regionId === WORLD.costaId) {
     for (const n of WORLD.COSTA_NPCS) if (n.x === x && n.y === y) return true;
     for (const pt of Object.values(WORLD.COSTA_POINTS)) if (pt.x === x && pt.y === y) return true;
+    return false;
+  }
+  if (regionId === WORLD.farolId) { // r161
+    for (const n of WORLD.FAROL_NPCS) if (n.x === x && n.y === y) return true;
+    for (const pt of Object.values(WORLD.FAROL_POINTS)) if (pt.x === x && pt.y === y) return true;
     return false;
   }
   // Pedraverde (vila)
@@ -202,10 +219,17 @@ const SPAWNS = {
 const TUNICS = ["#364B5B", "#69547C"];
 const GRACE_STEPS = 5;
 
-function canonical(v) {
+function canonical(v, prof = 0) {
+  if (prof > 64) throw new Error("profundidade"); // leva179 antes do schema
   if (v === null || typeof v !== "object") return JSON.stringify(v);
-  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
-  return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
+  if (Array.isArray(v)) return "[" + v.map((x) => canonical(x, prof + 1)).join(",") + "]";
+  return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k], prof + 1)).join(",") + "}";
+}
+export function cleanCoopName(v) { // leva179: equivalente solo, teto 24 mantido (12 é decisão dele)
+  const n = Array.from(String(v || "Herói").normalize("NFC")
+    .replace(/[<>&"'`\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+    .trim()).slice(0, 24).join("");
+  return n || "Herói";
 }
 export const fingerprintOf = (cmd) => canonical([cmd.actorId, cmd.type, cmd.payload || null]);
 
@@ -239,8 +263,8 @@ export function isValidAppearance(appearance) {
 export const configFingerprint = (player) =>
   canonical({ name: player.name, appearance: player.appearance });
 export const isHost = (state, playerId) =>
-  !!playerId && (state.hostId === playerId ||
-    Object.values(state.players).find((p) => p.slot === 0)?.id === playerId);
+  !!playerId && (state.hostId ? state.hostId === playerId
+    : Object.values(state.players).find((p) => p.slot === 0)?.id === playerId);
 /** Prune de recibos pela janela documentada (união idade × contagem). */
 export function pruneReceipts(state, now = Date.now()) {
   const entries = Object.entries(state.receipts || {});
@@ -302,6 +326,29 @@ export function normalizeState(state) {
     if (!Number.isInteger(p.connectionGeneration)) p.connectionGeneration = 0;
   }
   normalizeCampaign(state);
+  // leva192 G3: posicao cercada apos update de mapa nao soft-locka
+  for (const p of Object.values(state.players || {})) {
+    if (!p.pos) continue;
+    const region = state.world.region || "vila";
+    const cercado = [[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy]) =>
+      isBlockedIn(region, p.pos.x + dx, p.pos.y + dy, state.world.flags || {}));
+    if (cercado || isBlockedIn(region, p.pos.x, p.pos.y, state.world.flags || {})) {
+      // tile livre mais proximo (BFS curto) na mesma regiao
+      const seen = new Set([p.pos.x + "," + p.pos.y]);
+      let fila = [{ ...p.pos }], destino = null;
+      while (fila.length && !destino) {
+        const prox = [];
+        for (const c of fila) for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = c.x + dx, ny = c.y + dy, k = nx + "," + ny;
+          if (seen.has(k)) continue; seen.add(k);
+          if (!isBlockedIn(region, nx, ny, state.world.flags || {})) { destino = { x: nx, y: ny }; break; }
+          prox.push({ x: nx, y: ny });
+        }
+        fila = prox.slice(0, 400);
+      }
+      if (destino) { p.pos = destino; p.resgatado = true; }
+    }
+  }
   return state;
 }
 
@@ -315,15 +362,15 @@ const manhattan = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
  * teste declaram classe depois, explicitamente). classId de entrada é
  * ignorado de propósito.
  */
-export function addPlayer(state, { playerId, name, tokenHash, recoveryHash, appearance }) {
+export function addPlayer(state, { playerId, name, tokenHash, recoveryHash, appearance, connected = true }) {
   if (playerCount(state) >= 2) return err("campanha cheia (dupla privada)");
   if (state.players[playerId]) return err("jogador já existe");
   const slot = playerCount(state);
   const spawn = SPAWNS.vila[slot];
   state.players[playerId] = {
-    id: playerId, slot, name: String(name || "Herói").slice(0, 24),
+    id: playerId, slot, name: cleanCoopName(name),
     ready: false, readyAt: null, readyConfig: null,
-    connected: true, connectionGeneration: 0, tokenHash, recoveryHash,
+    connected: !!connected, connectionGeneration: 0, tokenHash, recoveryHash,
     pos: { x: spawn.x, y: spawn.y }, dir: spawn.dir,
     appearance: sanitizeAppearance(appearance, slot),
     presence: "explore", lastMoveAt: null,
@@ -411,7 +458,10 @@ export function recover(state, recoveryHash, newTokenHash, now = Date.now()) {
       ...guardFailure(guard, now, RECOVERY_MAX_ATTEMPTS,
         RECOVERY_WINDOW_MS, RECOVERY_LOCK_MS) };
   guard.attempts = 0; guard.lockedUntil = null;
-  p.tokenHash = newTokenHash; p.connected = true;
+  // Presença fantasma: recuperar rotaciona o token e revoga o socket
+  // antigo (geração+1), mas conectado só volta com hello/SSE novo.
+  p.tokenHash = newTokenHash; p.connected = false;
+  if (!state.sessionStarted) { p.ready = false; p.readyAt = null; p.readyConfig = null; }
   p.connectionGeneration = (p.connectionGeneration || 0) + 1;
   refreshPhase(state);
   return { ok: true, playerId: p.id, phase: state.phase };
@@ -437,6 +487,8 @@ export function setReady(state, playerId, ready = true, now = Date.now()) {
   if (!p) return err("jogador desconhecido");
   if (state.sessionStarted) return err("sessão já iniciada");
   if (ready && !p.connected) return err("jogador desconectado");
+  if (p.ready === !!ready && (!ready || p.readyConfig === configFingerprint(p)))
+    return { ok: true, noop: true, revision: state.revision, phase: state.phase, ready: p.ready }; // r146
   p.ready = !!ready;
   p.readyAt = ready ? now : null;
   p.readyConfig = ready ? configFingerprint(p) : null;
@@ -484,7 +536,7 @@ export function startSession(state, actorId, now = Date.now()) {
  * Sair/voltar NUNCA apaga identidade, posição, presença (explore/menu)
  * nem inventário; no lobby, desconectar invalida a prontidão.
  */
-export function setConnected(state, playerId, connected, now = Date.now()) {
+export function setConnected(state, playerId, connected, now = Date.now(), buildId = null) {
   const p = state.players[playerId];
   if (!p) return err("jogador desconhecido");
   const battle = state.world.encounter?.battle;
@@ -498,6 +550,10 @@ export function setConnected(state, playerId, connected, now = Date.now()) {
       battle.aperto.planStartedAt = now;
   }
   p.connected = connected;
+  // r147/L47-2: build de cada aparelho viaja no snapshot p/ o lobby
+  // avisar versões diferentes (protocolo incompatível já é barrado).
+  if (connected && typeof buildId === "string" && buildId)
+    p.buildId = buildId.slice(0, 32);
   if (connected) p.connectionGeneration = (p.connectionGeneration || 0) + 1;
   if (!connected && !state.sessionStarted) {
     p.ready = false; p.readyAt = null; p.readyConfig = null;
@@ -528,6 +584,8 @@ const SCHEMAS = {
     (pl.name === undefined || (str(pl.name, 24) && pl.name.trim().length >= 1)) &&
     (pl.appearance === undefined || isValidAppearance(pl.appearance)),
   "session.leave": (pl) => pl === undefined || exactKeys(pl, []),
+  "session.kick": (pl) => exactKeys(pl, ["playerId"]) && str(pl.playerId, 80),
+  "session.transfer": (pl) => exactKeys(pl, ["playerId"]) && str(pl.playerId, 80),
   "explore.move": (pl) => optKeys(pl, ["dx", "dy", "seq"]) && Number.isInteger(pl.dx) &&
     Number.isInteger(pl.dy) && Math.abs(pl.dx) + Math.abs(pl.dy) === 1 &&
     (pl.seq === undefined || (Number.isInteger(pl.seq) && pl.seq >= 1)),
@@ -550,7 +608,7 @@ const SCHEMAS = {
   "presence.set": (pl) => exactKeys(pl, ["presence"]) &&
     (pl.presence === "menu" || pl.presence === "explore"),
   "shop.buy": (pl) => exactKeys(pl, ["shopId", "itemId"]) && str(pl.shopId, 20) && str(pl.itemId),
-  "shop.sell": (pl) => exactKeys(pl, ["shopId", "itemId"]) && str(pl.shopId, 20) && str(pl.itemId),
+  "shop.sell": (pl) => exactKeys(pl, ["shopId", "itemId"]) && str(pl.shopId, 20) && (str(pl.itemId) || Number.isInteger(pl.itemId)),
   "inventory.equip": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
   "inventory.unequip": (pl) => exactKeys(pl, ["slot"]) && str(pl.slot, 20),
   "inventory.use": (pl) => exactKeys(pl, ["itemId"]) && str(pl.itemId),
@@ -558,6 +616,10 @@ const SCHEMAS = {
   "inventory.reroll": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
   "inventory.upgradeRarity": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
   "inventory.borinUpgrade": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
+  "inventory.craftRecipe": (pl) => exactKeys(pl, ["recipeId"]) && str(pl.recipeId, 30),
+  "inventory.dismantle": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
+  "inventory.reforgeLevel": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
+  "inventory.lock": (pl) => exactKeys(pl, ["itemId"]) && Number.isInteger(pl.itemId),
   "talent.spend": (pl) => exactKeys(pl, ["talentId"]) && str(pl.talentId, 20),
   "loot.claim": (pl) => pl === undefined || exactKeys(pl, []),
   "ceremony.choose": (pl) => exactKeys(pl, ["classId"]) && str(pl.classId, 20),
@@ -582,17 +644,19 @@ const SCHEMAS = {
 const EXPLORE_COMMANDS = new Set(["explore.move", "travel.request", "travel.confirm", "travel.cancel",
   "npc.interact", "quest.propose", "explore.interact", "shop.buy", "shop.sell", "inventory.equip",
   "inventory.unequip", "inventory.use", "inventory.discard", "inventory.reroll",
-  "inventory.upgradeRarity", "inventory.borinUpgrade", "talent.spend",
+  "inventory.upgradeRarity", "inventory.borinUpgrade", "inventory.craftRecipe", "inventory.dismantle", "inventory.reforgeLevel", "inventory.lock", "talent.spend",
   "loot.claim", "ceremony.choose", "campaign.aperto", "ngplus.request",
   "ngplus.restore", "ngplus.confirm", "ngplus.cancel"]);
 const NEEDS_WORLD = new Set([...EXPLORE_COMMANDS, "explore.ping", "battle.choose", "battle.swap", "quest.respond", "quest.cancel"]);
 // Comandos de sessão (Missão 05): válidos no lobby; leave/presence
 // também em pausa (sair/voltar sem apagar identidade).
 const SESSION_COMMANDS = new Set(["session.start", "session.ready",
-  "session.configure", "session.leave"]);
+  "session.configure", "session.leave", "session.kick", "session.transfer"]);
+/* r33: só ação de mundo exige presença "explore". Loja, reforço,
+   resgate e cerimônia vivem no menu (presence "menu") — exigi-los
+   em "explore" tornava a loja coop impossível de usar. */
 const NEEDS_PRESENCE_EXPLORE = new Set(["explore.move", "travel.request",
-  "travel.confirm", "npc.interact", "explore.interact", "shop.buy", "shop.sell",
-  "inventory.borinUpgrade", "loot.claim", "ceremony.choose"]);
+  "travel.confirm", "npc.interact", "explore.interact"]);
 
 function nearNpc(state, player, npcId) {
   const npc = npcsOfRegion(state.world.region, WORLD).find((n) => n.id === npcId);
@@ -631,8 +695,13 @@ function startEncounter(state, spec, triggeredBy, events, nextRevision, now, rng
 export function applyCommand(state, cmd, now = Date.now()) {
   if (!cmd || typeof cmd.id !== "string" || !cmd.id || cmd.id.length > 128)
     return err("comando sem id válido");
-  const fp = fingerprintOf(cmd);
-  const prior = state.receipts[cmd.id];
+  // Ids reservados quebrariam o mapa de recibos (prototype pollution
+  // / recibo fantasma): recusar antes de qualquer leitura.
+  if (["__proto__", "constructor", "prototype"].includes(cmd.id) ||
+      ["__proto__", "constructor", "prototype"].includes(cmd.actorId))
+    return err("id reservado");
+  let fp; try { fp = fingerprintOf(cmd); } catch { return err("payload aninhado demais"); }
+  const prior = Object.hasOwn(state.receipts, cmd.id) ? state.receipts[cmd.id] : null;
   if (prior) {
     if (prior.fingerprint !== fp) return err("id reutilizado com payload diferente");
     return { ...prior.result, duplicate: true };
@@ -640,9 +709,9 @@ export function applyCommand(state, cmd, now = Date.now()) {
   if (state.world.questProposal?.expiresAt && now > state.world.questProposal.expiresAt &&
       cmd.type !== "quest.respond")
     state.world.questProposal = null; // expiração proativa, sem esperar clique
-  const player = typeof cmd.actorId === "string" ? state.players[cmd.actorId] : null;
+  const player = typeof cmd.actorId === "string" && Object.hasOwn(state.players, cmd.actorId) ? state.players[cmd.actorId] : null;
   if (!player) return err("ator desconhecido");
-  if (!SCHEMAS[cmd.type] || !SCHEMAS[cmd.type](cmd.payload)) return err("schema inválido");
+  if (!Object.hasOwn(SCHEMAS, cmd.type) || !SCHEMAS[cmd.type](cmd.payload)) return err("schema inválido");
   const battleCtxOk = (cmd.type === "battle.choose" || cmd.type === "battle.swap") &&
     state.world.encounter?.battle &&
     cmd.payload.battleId === state.world.encounter.id &&
@@ -657,7 +726,7 @@ export function applyCommand(state, cmd, now = Date.now()) {
   // estável; parceiro andando sobe a revisão e não pode invalidar
   // o clique. proposalId divergente continua recusado abaixo.
   const ctxOk = ["npc.interact", "explore.interact", "explore.ping",
-    "presence.set", "dialogue.close", "inventory.use", "travel.cancel",
+    "presence.set", "dialogue.close", "travel.cancel", // leva195 inventory.use exige revisão (duplo-toque)
     "ngplus.cancel"].includes(cmd.type);
   const questCtxOk = (cmd.type === "quest.respond" || cmd.type === "quest.cancel") &&
     !!state.world.questProposal &&
@@ -672,7 +741,8 @@ export function applyCommand(state, cmd, now = Date.now()) {
     return err("revisão obsoleta: " + state.revision);
   if (!player.connected) return err("jogador desconectado");
   if (cmd.type === "session.start" || cmd.type === "session.ready" ||
-      cmd.type === "session.configure") {
+      cmd.type === "session.configure" || cmd.type === "session.kick" ||
+      cmd.type === "session.transfer") {
     if (state.sessionStarted || state.phase !== "lobby")
       return err("comando de lobby após o início da sessão");
   } else if (cmd.type === "session.leave" || cmd.type === "presence.set" ||
@@ -695,12 +765,38 @@ export function applyCommand(state, cmd, now = Date.now()) {
     return err("jogador no menu (presence.set explore para agir)");
 
   const pl = cmd.payload || {};
+  /* r146/L54-3: no-op declarado não sobe revisão, não grava recibo,
+     não persiste nem broadcast (hospedeiro honra result.noop) — e
+     não consome o teto de comandos abaixo. */
+  const noop = () => ({ ok: true, noop: true, commandId: cmd.id,
+    revision: state.revision, events: [] });
+  if (cmd.type === "presence.set" && player.presence === pl.presence) return noop();
+  if (cmd.type === "session.ready" && player.ready === pl.ready &&
+      (!pl.ready || player.readyConfig === configFingerprint(player))) return noop();
+  if (cmd.type === "session.configure" && !player.ready &&
+      (pl.name === undefined || pl.name.trim().slice(0, 24) === player.name) &&
+      (pl.appearance === undefined || JSON.stringify(sanitizeAppearance(
+        { ...player.appearance, ...pl.appearance }, player.slot)) ===
+        JSON.stringify(player.appearance))) return noop();
+  // Teto conferido sem mutar: comando recusado não muda estado
+  // nenhum (contrato "falha sem mutação"); o token só é gasto no
+  // sucesso, em finish() — spam que só erra não infla nada.
+  let cmdBucket = null;
+  if (cmd.type !== "explore.move") {
+    const prev = player.cmdBucket || { tokens: CMD_BURST, at: now };
+    const tokens = Math.min(CMD_BURST,
+      prev.tokens + Math.max(0, now - prev.at) / CMD_RATE_MS);
+    if (tokens < 1)
+      return err("comandos rápidos demais; aguarde um instante e tente de novo");
+    cmdBucket = { tokens: tokens - 1, at: now };
+  }
   const world = state.world;
   const events = [];
   const nextRevision = state.revision + 1;
   const rng = GameRng.deserialize(state.rng);
   let rngUsed = false;
   const finish = () => {
+    if (cmdBucket) player.cmdBucket = cmdBucket;
     if (rngUsed) state.rng = rng.serialize();
     state.revision = nextRevision;
     const result = { ok: true, commandId: cmd.id, revision: state.revision, events };
@@ -715,7 +811,7 @@ export function applyCommand(state, cmd, now = Date.now()) {
 
   if (SESSION_COMMANDS.has(cmd.type)) {
     if (cmd.type === "session.configure") {
-      if (pl.name !== undefined) player.name = pl.name.trim().slice(0, 24);
+      if (pl.name !== undefined) player.name = cleanCoopName(pl.name);
       if (pl.appearance !== undefined)
         player.appearance = sanitizeAppearance(
           { ...player.appearance, ...pl.appearance }, player.slot);
@@ -740,6 +836,28 @@ export function applyCommand(state, cmd, now = Date.now()) {
       if (!r.ok) return err(r.error);
       events.push({ type: "session.started", by: player.id,
         startedAt: r.startedAt, phase: state.phase });
+      return finish();
+    }
+    if (cmd.type === "session.kick" || cmd.type === "session.transfer") {
+      // Lobby (backlog 3): só anfitrião, só antes do início. Expulsar
+      // apaga a identidade do convidado e libera a vaga (convite novo
+      // via renovação); transferir troca quem inicia e desfaz prontidões.
+      if (!isHost(state, player.id)) return err("só o anfitrião faz isso no lobby");
+      const target = state.players[pl.playerId];
+      if (!target || target.id === player.id) return err("jogador inválido para o lobby");
+      if (cmd.type === "session.kick") {
+        delete state.players[target.id];
+        if (state.world.dialogues) delete state.world.dialogues[target.id];
+        player.ready = false; player.readyAt = null; player.readyConfig = null;
+        events.push({ type: "session.kicked", playerId: target.id, by: player.id });
+      } else {
+        state.hostId = target.id;
+        for (const p of Object.values(state.players)) {
+          p.ready = false; p.readyAt = null; p.readyConfig = null;
+        }
+        events.push({ type: "session.host_transferred", playerId: target.id, by: player.id });
+      }
+      refreshPhase(state);
       return finish();
     }
     // session.leave: desconecta preservando identidade/presença/batalha.
@@ -974,18 +1092,23 @@ export function applyCommand(state, cmd, now = Date.now()) {
     player.moveBucket = bucket;
     if (Number.isInteger(pl.seq)) player.moveSeq = pl.seq;
     player.pos = { x: nx, y: ny };
+    if (player.rumor && player.rumor.map === world.region &&
+        Math.abs(player.rumor.x - nx) + Math.abs(player.rumor.y - ny) <= 1)
+      player.rumor = null; // leva189 visitar confirma e libera nova compra
     player.dir = pl.dx < 0 ? "left" : pl.dx > 0 ? "right" : pl.dy < 0 ? "up" : "down";
     player.lastMoveAt = now;
-    world.steps = (world.steps || 0) + 1; // relógio de fase do servidor
+    world.steps = (world.steps || 0) + 1;
+    world.clockSteps = (Number.isInteger(world.clockSteps)
+      ? world.clockSteps : world.steps * 2 - 2) + 1; // r141: relógio 2x autoritativo
     // Lua Sangrenta: mesmo relógio coletivo para os dois; o sorteio da
     // próxima lua só consome RNG do servidor no amanhecer do evento.
     {
       const lua = world.luaSangrenta;
-      const noite = Math.floor(world.steps / 150);
+      const noite = Math.floor(world.clockSteps / LUA_CYCLE_STEPS);
       const sorteio = (lua && lua.ultimaNoite === lua.proximaNoite &&
         noite === lua.proximaNoite + 1) ? rng.next("encounters") : 0;
       if (sorteio) rngUsed = true;
-      const av = luaAdvance(lua, world.steps, sorteio);
+      const av = luaAdvance(lua, world.clockSteps, sorteio);
       world.luaSangrenta = av.state;
       for (const ev of av.eventos) events.push({ type: "lua." + ev });
     }
@@ -1001,22 +1124,25 @@ export function applyCommand(state, cmd, now = Date.now()) {
              (world.region === "cripta" && tile === "c")) {
       rngUsed = true;
       const luaAtiva = world.region === "vila" &&
-        luaStatusOf(world.luaSangrenta, world.steps).ativa &&
+        luaStatusOf(world.luaSangrenta, world.clockSteps).ativa &&
         !luaIsRefuge(world.region, ny);
       const rate = world.region === "cripta" ? 0.075
-        : luaAtiva ? 0.15
+        : luaAtiva ? luaTaxaEncontroOf(luaEclipseOf(world.luaSangrenta, world.clockSteps), true)
         : phaseOf(state) === "Noite" ? 0.12 : 0.08;
       if (rng.next("encounters") < rate) {
         const r = rng.next("encounters");
         const enemy = world.region === "cripta"
           ? (r < 0.38 ? "bat" : r < 0.72 ? "spider" : "golem")
           : luaAtiva
-            ? (r < 0.38 ? "enxame_olhos" : r < 0.58 ? "wolf" : r < 0.78 ? "goblin"
-              : (player.level >= 2 ? "skeleton" : "wolf"))
+            ? luaEncounterOf(r, player.level).key // tabela única da lua (Core)
+          /* r46 coesão: mesma tabela da solo (dia/noite); só a
+             taxa por passo é metade. Antes a noite coop não tinha
+             slime e o dia nível 1 caía em lobo em vez de goblin. */
           : phaseOf(state) === "Noite"
-            ? (r < 0.3 ? "wolf" : r < 0.55 ? "goblin" : r < 0.8 ? "skeleton" : "wolf")
+            ? (r < 0.3 ? "slime" : r < 0.55 ? "goblin" : r < 0.8 ? "wolf"
+              : (player.level >= 2 ? "skeleton" : "wolf"))
             : (r < 0.45 ? "slime" : r < 0.82 ? "goblin"
-              : (player.level >= 2 ? "skeleton" : "wolf"));
+              : (player.level >= 2 ? "skeleton" : "goblin"));
         startEncounter(state, { chapter: 1, foes: [{ key: enemy }] },
           player.id, events, nextRevision, now, rng);
       }
@@ -1024,12 +1150,14 @@ export function applyCommand(state, cmd, now = Date.now()) {
     return finish();
   }
   if (cmd.type === "shop.buy" || cmd.type === "shop.sell") {
-    const npcId = pl.shopId === "borin" ? "borin" : pl.shopId === "tomas" ? "tomas" : null;
+    const npcId = ["borin","tomas","ivo"].includes(pl.shopId) ? pl.shopId : null;
     if (!npcId) return err("loja desconhecida");
     if (pl.shopId === "borin" && world.region !== "vila")
       return err("a loja do Borin fica em Pedraverde");
     if (pl.shopId === "tomas" && world.region !== WORLD.costaId)
       return err("a banca do Tomas fica na Costa");
+    if (pl.shopId === "ivo" && world.region !== WORLD.farolId)
+      return err("a banca do Ivo fica no interior do Farol");
     if (!nearNpc(state, player, npcId)) return err("longe demais do lojista");
     const r = cmd.type === "shop.buy"
       ? shopBuy(state, player, pl.shopId, pl.itemId, events)
@@ -1039,7 +1167,8 @@ export function applyCommand(state, cmd, now = Date.now()) {
   }
   if (cmd.type === "inventory.equip" || cmd.type === "inventory.unequip" ||
       cmd.type === "inventory.use" || cmd.type === "inventory.discard" || cmd.type === "inventory.reroll" ||
-      cmd.type === "inventory.upgradeRarity" || cmd.type === "inventory.borinUpgrade" ||
+      cmd.type === "inventory.upgradeRarity" || cmd.type === "inventory.borinUpgrade" || cmd.type === "inventory.craftRecipe" ||
+      cmd.type === "inventory.dismantle" || cmd.type === "inventory.reforgeLevel" || cmd.type === "inventory.lock" ||
       cmd.type === "talent.spend" || cmd.type === "loot.claim" ||
       cmd.type === "ceremony.choose" || cmd.type === "campaign.aperto") {
     let r;
@@ -1047,12 +1176,22 @@ export function applyCommand(state, cmd, now = Date.now()) {
     else if (cmd.type === "inventory.unequip") r = inventoryUnequip(state, player, pl.slot, events);
     else if (cmd.type === "inventory.use") r = inventoryUse(state, player, pl.itemId, events);
     else if (cmd.type === "inventory.discard") r = inventoryDiscard(state, player, pl.itemId, events);
+    else if (cmd.type === "inventory.lock") r = inventoryLock(state, player, pl.itemId, events);
     else if (cmd.type === "inventory.reroll") { rngUsed = true; r = inventoryReroll(state, player, pl.itemId, rng, events); }
     else if (cmd.type === "inventory.upgradeRarity") r = inventoryUpgradeRarity(state, player, pl.itemId, events);
+    else if (cmd.type === "inventory.reforgeLevel") r = inventoryReforgeLevel(state, player, pl.itemId, events);
     else if (cmd.type === "inventory.borinUpgrade") {
       if (world.region !== "vila" || !nearNpc(state, player, "borin"))
         return err("o reforço é com Borin, em Pedraverde");
       r = inventoryBorinUpgrade(state, player, pl.itemId, events);
+    } else if (cmd.type === "inventory.craftRecipe") {
+      if (world.region !== "vila" || !nearNpc(state, player, "borin"))
+        return err("forjar receita é com Borin, em Pedraverde");
+      r = inventoryCraftRecipe(state, player, pl.recipeId, events);
+    } else if (cmd.type === "inventory.dismantle") {
+      if (world.region !== "vila" || !nearNpc(state, player, "borin"))
+        return err("desmontar é na forja do Borin, em Pedraverde");
+      r = inventoryDismantle(state, player, pl.itemId, events);
     } else if (cmd.type === "talent.spend") r = talentSpend(state, player, pl.talentId, events);
     else if (cmd.type === "loot.claim") {
       const near = ["maren", "tomas", "brann"].some((id) => nearNpc(state, player, id));
@@ -1136,6 +1275,7 @@ function finishEncounter(state, outcome, events) {
  * controlado para simulações. Paga recompensa de teste, mas NÃO marca
  * progressão de campanha (flags/fragmentos/quests).
  */
+/** @param {any} state @param {{foes?:any,chapter?:any,region?:any}} [opts] */
 export function startFixtureEncounter(state, { foes, chapter, region } = {}) {
   if (state.world.encounter) return err("encontro já ativo");
   state.sessionStarted = true; // fixture declarada, não fluxo de lobby
@@ -1151,23 +1291,50 @@ export function startFixtureEncounter(state, { foes, chapter, region } = {}) {
   return { ok: true, encounterId: enc.id, revision: state.revision };
 }
 
+/* r152 (leva72-2, GRAVE): projeção do parceiro por ALLOWLIST
+   derivada do consumo real em 25 — campo novo (Fase B) não viaja
+   até ser declarado aqui. buildId fica: lobby compara versão. */
+const PARTNER_FIELDS = ["id", "slot", "name", "appearance", "classId",
+  "classChosen", "level", "hp", "maxHp", "mp", "maxMp", "pos", "dir",
+  "region", "connected", "presence", "ready", "choice", "weaponType",
+  "buildId", "ceremonyLeftVillage", "mareSet", "minaSet"]; // r167/r176 campos públicos declarados
+const WORLD_FIELDS = ["region", "chapter", "steps", "clockSteps", "grace",
+  "flags", "quests", "qprog", "marks", "fragments", "travel", "encounter",
+  "dialogue", "dialogues", "ping", "questProposal", "ngPlusTier",
+  "ngPlusPending", "doisDeTres", "luaSangrenta", "lastBattle"];
 export function snapshot(state, opts = {}) {
-  // RNG, recibos, hashes e checkpoint completo nunca saem do servidor.
-  const { receipts, rng, checkpoint, recoveryGuard, ...rest } = state;
   const players = {};
   for (const [id, p] of Object.entries(state.players)) {
-    const { tokenHash, recoveryHash, readyConfig, ...pub } = p;
-    players[id] = pub;
+    if (opts.forPlayer && id !== opts.forPlayer) {
+      const pub = {};
+      for (const k of PARTNER_FIELDS) if (k in p) pub[k] = p[k];
+      const pubEquip = {};
+      for (const [slot, itemId] of Object.entries(p.equipped || {})) {
+        const it = (p.inventory || []).find((i) => i.id === itemId && i.slot === slot);
+        if (!it) continue;
+        pubEquip[slot] = it.luaArte ? [it.rarity || 0, it.luaArte] : [it.rarity || 0];
+      }
+      pub.pubEquip = pubEquip;
+      players[id] = pub;
+    } else {
+      const { tokenHash, recoveryHash, readyConfig, moveBucket, cmdBucket, ...pub } = p;
+      players[id] = pub;
+    }
   }
-  const world = { ...state.world, dayPhase: phaseOf(state) };
-  return { ...rest, world, players,
+  const world = { dayPhase: phaseOf(state) };
+  for (const k of WORLD_FIELDS) if (k in state.world) world[k] = state.world[k];
+  const checkpoint = state.checkpoint;
+  return { coopVersion: state.coopVersion, id: state.id,
+    revision: state.revision, phase: state.phase, hostId: state.hostId,
+    sessionStarted: state.sessionStarted, startedAt: state.startedAt ?? null,
+    world, players,
     checkpoint: checkpoint
       ? { available: true, tier: checkpoint.world?.ngPlusTier ?? null,
           revision: checkpoint.revision ?? null }
       : { available: false },
     light: !!opts.light,
     campaign: opts.light ? null : getSoloData() ? {
-      shops: { borin: shopOffers(state, "borin"), tomas: shopOffers(state, "tomas") },
+      shops: { borin: shopOffers(state, "borin"), tomas: shopOffers(state, "tomas"), ivo: shopOffers(state, "ivo") },
       sell: getSoloData().costaSell, talents: getSoloData().talents,
       ngPlusBlockers: ngPlusBlockers(state),
     } : null,
@@ -1187,9 +1354,12 @@ export function snapshot(state, opts = {}) {
  * e o cliente preserva o resto do snapshot que já tem. Qualquer
  * evento além de player.moved (encontro!) volta ao snapshot leve.
  */
-export function moveDelta(state) {
+export function moveDelta(state, actorId = null) {
   const players = {};
+  /* r47: só quem moveu viaja no delta — o parceiro não muda num
+     passo comum e o cliente mescla por jogador presente. */
   for (const [id, p] of Object.entries(state.players)) {
+    if (actorId && id !== actorId) continue;
     players[id] = { pos: { ...p.pos }, dir: p.dir,
       moveSeq: p.moveSeq || 0, connected: p.connected,
       presence: p.presence, hp: p.hp, mp: p.mp,
@@ -1197,6 +1367,7 @@ export function moveDelta(state) {
   }
   return { delta: true, revision: state.revision, phase: state.phase,
     world: { region: state.world.region, steps: state.world.steps || 0,
+      clockSteps: state.world.clockSteps || 0,
       grace: state.world.grace || 0, dayPhase: phaseOf(state),
       luaSangrenta: state.world.luaSangrenta || null,
       questProposal: state.world.questProposal || null },
@@ -1204,11 +1375,16 @@ export function moveDelta(state) {
 }
 
 /** Snapshot certo para a resposta/broadcast de um comando. */
-export function snapshotForCommand(state, type, result) {
+export function snapshotForCommand(state, type, result, forPlayer = null) {
   if (type === "explore.move" && result?.ok && !result.duplicate &&
       state.phase === "active" && !state.world.encounter &&
       (result.events || []).every((e) => e.type === "player.moved"))
-    return moveDelta(state);
-  return snapshot(state, { light: type === "explore.move" });
+    return moveDelta(state,
+      (result.events.find((e) => e.type === "player.moved") || {}).playerId || null);
+  // Snapshot leve (sem bloco campaign, que o cliente preserva):
+  // batalha/presença/diálogo não mudam loja/talentos.
+  const light = type === "explore.move" || type.startsWith("battle.") ||
+    ["presence.set", "dialogue.close", "explore.ping"].includes(type);
+  return snapshot(state, { light, forPlayer });
 }
 export { mark };

@@ -22,6 +22,7 @@ export const WEAPON_ELEMENT_STATUS_OF = {
   arco_da_mare:     { element: "luz",    status: "enfraquecer" },
   adaga_da_mare:    { element: "sombra", status: "sangramento" },
   cajado_de_cristal:{ element: "gelo",   status: "congelar_dormir" },
+  maca_da_mina:     { element: "fogo",   status: "queimadura" },
 };
 /** Ficha de desafio por arquétipo: afinidade, imunidade e cargas. */
 export const ARCHETYPE_CHALLENGE_OF = {
@@ -46,6 +47,27 @@ export const ARCHETYPE_CHALLENGE_OF = {
   conjurador_da_costa: { affinity: "fogo", immune: ["sombra"], charges: [
     { id: "labareda", name: "Labareda", statusOnHit: "queimadura",
       locks: [{ type: "status", value: "congelar_dormir" }, { type: "elemento", value: "gelo" }] },
+  ] },
+  sentinela_do_farol: { affinity: "luz", immune: [], charges: [
+    { id: "feixe_do_farol", name: "Feixe do Farol", statusOnHit: "enfraquecer",
+      locks: [{ type: "status", value: "enfraquecer" }, { type: "elemento", value: "sombra" }] },
+  ] },
+  enguia_de_vidro: { affinity: "luz", immune: [], charges: [
+    { id: "descarga_de_vidro", name: "Descarga de Vidro", statusOnHit: "atordoamento",
+      locks: [{ type: "status", value: "atordoamento" }, { type: "elemento", value: "gelo" }] },
+  ] },
+  harpia_rainha: { affinity: "luz", immune: [], charges: [
+    { id: "ruptura_da_rainha", name: "Ruptura da Rainha", statusOnHit: "atordoamento",
+      locks: [{ type: "status", value: "veneno" }, { type: "elemento", value: "sombra" },
+              { type: "dano", value: 20 }] },
+  ] },
+  mineira_afogada: { affinity: "gelo", immune: [], charges: [
+    { id: "picaretada_fria", name: "Picaretada Fria", statusOnHit: "lentidao",
+      locks: [{ type: "status", value: "lentidao" }, { type: "elemento", value: "fogo" }] },
+  ] },
+  verme_de_brasa: { affinity: "fogo", immune: [], charges: [
+    { id: "carga_de_brasa", name: "Carga de Brasa", statusOnHit: "queimadura",
+      locks: [{ type: "status", value: "queimadura" }, { type: "elemento", value: "gelo" }] },
   ] },
   guardiao_da_mina: { affinity: "luz", immune: [], charges: [
     { id: "ruptura_do_guardiao", name: "Ruptura do Guardião", statusOnHit: "atordoamento",

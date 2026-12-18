@@ -2,9 +2,18 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:," />
+    <meta name="referrer" content="same-origin" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#171210" />
+    <meta name="description" content="Aldenor: A Lâmina do Amanhecer — RPG pixel art 16-bit para celular, solo ou em dupla cooperativa. Reúna os Fragmentos do Amanhecer e sobreviva à Lua Sangrenta." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Aldenor: A Lâmina do Amanhecer" />
+    <meta property="og:description" content="RPG pixel art 16-bit para celular, solo ou em dupla cooperativa. Reúna os Fragmentos do Amanhecer e sobreviva à Lua Sangrenta." />
+    <meta name="twitter:card" content="summary" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
     <title>RPG Pixelart — Aldenor: A Lâmina do Amanhecer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -39,6 +48,7 @@
         <button class="menu-btn" type="button" data-open="new">Nova aventura</button>
         <button class="menu-btn" type="button" data-open="settings">Configurações</button>
       </nav>
+      <p class="at-build" id="atBuild"></p>
     </main>
 
     <div class="atBackdrop" id="atBackdrop"></div>
@@ -116,7 +126,7 @@
             <button class="toggle" type="button" data-rel="aperto" role="switch" aria-checked="false" aria-label="Aperto cronometrado"></button>
           </div>
           <p class="fine-note">Valem no Capítulo II; mudáveis em Ajustes, fora de batalha.</p></details>
-          <p class="fine-note" id="atNewSaveNote" hidden>Há um progresso salvo neste navegador — ele não será apagado ao começar.</p>
+          <p class="fine-note" id="atNewSaveNote" hidden>Jornada guardada neste aparelho.</p>
         </div>
         <div class="creator-appearance">
           <div class="creator-head">
@@ -352,7 +362,7 @@
            como camadas sobrepostas (viewport estável) -->
       <div class="stage" id="stage">
         <section class="frame">
-          <canvas id="game" width="720" height="480" aria-label="Tela do jogo Aldenor, um RPG em pixel art"></canvas>
+          <canvas id="game" width="720" height="480" role="img" aria-label="Tela do jogo Aldenor, um RPG em pixel art"></canvas>
         </section>
         <div class="vignette" aria-hidden="true"></div>
         <div class="stage-fx" id="stageFx" aria-hidden="true"></div>
@@ -366,19 +376,19 @@
           <div class="hud-bars">
             <div class="bar">
               <label><span class="tag-hp">HP</span><span class="num" id="hudHpTxt">32/32</span></label>
-              <span class="track"><span class="fill hp" id="hudHp" style="width:100%"></span></span>
+              <span class="track"><span class="fill hp" id="hudHp" role="progressbar" aria-label="HP do herói" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="width:100%"></span></span>
             </div>
             <div class="bar">
               <label><span class="tag-mp">MP</span><span class="num" id="hudMpTxt">10/10</span></label>
-              <span class="track"><span class="fill mp" id="hudMp" style="width:100%"></span></span>
+              <span class="track"><span class="fill mp" id="hudMp" role="progressbar" aria-label="MP do herói" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="width:100%"></span></span>
             </div>
           </div>
         </div>
         <div class="hud-sub">
           <span class="xp-txt" aria-hidden="true">XP</span><span class="sr-only">XP <span id="hudXpTxt">0/25</span><span id="hudXpPct">0%</span></span>
-          <span class="track"><span class="fill xp" id="hudXp" style="width:0%"></span></span>
+          <span class="track"><span class="fill xp" id="hudXp" role="progressbar" aria-label="XP para o próximo nível" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width:0%"></span></span>
           <span class="gold-chip"><b id="hudGold">20</b></span>
-          <span class="phase sr-only" id="hudPhase">Dia</span>
+          <span class="phase" id="hudPhase" role="status">☀ Dia</span>
         </div>
       </section>
         <div class="minimap-wrap" id="minimapWrap">
@@ -388,14 +398,15 @@
               <button class="map-btn" id="btnMapExpand" type="button" aria-label="Expandir ou reduzir o minimapa" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
               <button class="map-btn" id="btnMapToggle" type="button" aria-label="Recolher ou mostrar o minimapa" aria-expanded="true"><span class="map-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg></span><span class="map-arrow" aria-hidden="true">▾</span></button>
             </div>
-            <canvas id="minimap" width="300" height="200" role="img" aria-label="Minimapa da região: sua posição, moradores conhecidos, objetivo e entradas"></canvas>
+            <canvas id="minimap" width="300" height="200" role="img" aria-label="Minimapa da região: seta é você, círculo com inicial é morador conhecido, losango dourado é o objetivo (vazado no canto: objetivo em outra região)"></canvas>
             
           </div>
           <div class="objective-chip" id="objectiveChip" role="button" tabindex="0" aria-expanded="false" aria-controls="objectiveDetail" aria-label="Objetivo atual. Toque para ver detalhes"><span class="obj-mark">◆</span> <span id="objectiveTxt">Fale com o Ancião Eldrin</span><span class="obj-side" id="objectiveSide" hidden></span><span class="obj-chev" aria-hidden="true">▾</span></div>
           <div id="objectiveDetail" hidden></div>
         </div>
         <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-        <section class="screen" id="endScreen" hidden>
+        <div id="anunciador" class="sr-only" aria-live="polite" role="status"></div>
+        <section class="screen" id="endScreen" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
           <div class="kicker" id="endKicker">FIM</div>
           <h2 id="endTitle">Vitória!</h2>
           <canvas class="end-art" id="endArt" width="240" height="160" aria-hidden="true"></canvas>
@@ -405,7 +416,8 @@
           <button class="big-btn secondary" id="btnContinue" type="button" hidden>CONTINUAR EXPLORANDO</button>
         </section>
       <!-- Painel: caixa contextual / folha de RPG sobre o cenário -->
-      <section class="panel" id="panel" aria-live="polite"></section>
+      <!-- r107 (L15-6): painel sem aria-live (anunciava a folha inteira); toasts e status anunciam a mensagem. -->
+      <section class="panel" id="panel"></section>
 
       <!-- Controles de toque (exploração e diálogo) -->
       <section class="controls" id="controls" aria-label="Controles">
@@ -423,7 +435,7 @@
         <div class="side-btns">
           <button class="abtn main" id="btnInteract" type="button"><span class="act-letter">A</span><span class="act-sep"> · AGIR</span><span class="act-verb" id="actVerb" aria-hidden="true"></span></button>
           <button class="abtn" id="btnMenu" type="button" aria-label="Menu"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7zM8 9h8m-8 3h8m-8 3h8"/></svg></span><span class="menu-txt">MENU</span></button>
-          <button class="abtn icon-only" id="btnSound" type="button" aria-label="Som ligado">♪</button>
+          <button class="abtn icon-only" id="btnSound" type="button" aria-label="Som ligado" aria-pressed="true">♪</button>
         </div>
         <button id="joystick" type="button" aria-label="Joystick de movimento. Arraste para andar; no teclado, setas ou WASD"><span class="stick" aria-hidden="true"></span></button>
         <button id="btnQuick" type="button" aria-label="Mochila rápida" aria-controls="quickBag" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6V4h6v2M6 8l3-2h6l3 2 2 12H4zM9 8v5h6V8m-6 9h6"/></svg></button>
@@ -438,11 +450,65 @@
       <div id="perfHud" hidden aria-hidden="true"></div>
     </main>
 
+        <script>
+      /* r111 (A1): rede de segurança global — exceção não tratada mostra
+         caminho de recuperação em pt-BR em vez de tela morta. Save em
+         localStorage não é tocado. */
+      (function () {
+        var shown = false;
+        function showError() {
+          if (shown || !document.body) return; shown = true;
+          var box = document.createElement("div");
+          box.id = "fatalError"; box.setAttribute("role", "alertdialog");
+          box.setAttribute("aria-label", "Algo deu errado");
+          box.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(23,18,16,.96);color:#f3e9d2;padding:24px;text-align:center;font-family:Georgia,serif";
+          box.innerHTML = "<h2 style='margin:0;font-size:22px'>Algo deu errado</h2>" +
+            "<p style='margin:0;max-width:320px;line-height:1.5'>O jogo encontrou um erro inesperado. Seu progresso salvo neste aparelho está preservado.</p>" +
+            "<button type='button' id='fatalReload' style='min-height:48px;padding:12px 28px;border:1px solid #b08d57;border-radius:10px;background:#2a2019;color:#f3e9d2;font-size:16px'>Recarregar o jogo</button>";
+          document.body.appendChild(box);
+          var btn = document.getElementById("fatalReload");
+          btn.addEventListener("click", function () { location.reload(); });
+          btn.focus();
+        }
+        window.addEventListener("error", function (e) { if (!e.filename || e.filename.indexOf(location.pathname) >= 0 || e.error) showError(); });
+        window.addEventListener("unhandledrejection", showError);
+        window.__aldenorShowFatal = showError;
+      })();
+    </script>
     <script>{{CONFIG_JS}}</script>
     <script>{{APPEARANCE_JS}}</script>
 
     <script>{{TITLE_JS}}</script>
 
     <script>{{GAME_JS}}</script>
+    <script>
+      if ("serviceWorker" in navigator && location.protocol === "https:") {
+        /* r112 (A1): build nova avisa em vez de trocar em silêncio —
+           jogador em memória velha sabe que há versão nova. Sem aviso
+           na primeira instalação (sem controller anterior). */
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.register("sw.js").then(function (reg) {
+          reg.addEventListener("updatefound", function () {
+            var sw = reg.installing;
+            if (!sw) return;
+            sw.addEventListener("statechange", function () {
+              if (sw.state !== "installed" || !hadController) return;
+              if (document.getElementById("swUpdate")) return;
+              var bar = document.createElement("button");
+              bar.id = "swUpdate"; bar.type = "button";
+              bar.textContent = "Nova versão do Aldenor — tocar para atualizar";
+              bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9998;min-height:48px;max-width:92vw;padding:12px 20px;border:1px solid #b08d57;border-radius:12px;background:rgba(42,32,25,.97);color:#f3e9d2;font-size:15px;font-family:Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.45)";
+              bar.addEventListener("click", function () { location.reload(); });
+              document.body.appendChild(bar);
+            });
+          });
+          /* r157 (leva75): sessão longa descobre build nova */
+          setInterval(function () { reg.update().catch(function () {}); }, 3600000);
+          document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) reg.update().catch(function () {});
+          });
+        }).catch(function () {});
+      }
+    </script>
   </body>
 </html>

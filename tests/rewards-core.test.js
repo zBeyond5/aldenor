@@ -62,7 +62,7 @@ test('fuga 60%: sucesso e falha ocorrem na distribuição', async () => {
   assert.ok(Math.abs(fled / N - 0.6) < 0.07, `fuga ${fled}/${N}`);
 });
 
-test('essência e elixir reproduzem o legado', async () => {
+test('essência escala 50% MP (r95) e elixir cheio', async () => {
   const { GameRng } = await import('../core/rng.js');
   const { applyBattleCommand } = await import('../core/combat.js');
   const base = () => ({
@@ -74,7 +74,7 @@ test('essência e elixir reproduzem o legado', async () => {
   const c = a => ({ id: '1', actorId: 'kael', type: 'battle.action', payload: { action: a } });
   const s = base();
   assert.equal(applyBattleCommand(s, c('essence'), new GameRng(1)).ok, true);
-  assert.equal(s.player.mp, 25); assert.equal(s.player.essences, 0);
+  assert.equal(s.player.mp, 16); assert.equal(s.player.essences, 0); // 3 + max(10, 50% de 25)=13
   const s2 = base(); s2.player.mp = 25;
   assert.equal(applyBattleCommand(s2, c('essence'), new GameRng(1)).ok, false);
   const s3 = base(); s3.player.hp = 62; s3.player.mp = 25;

@@ -27,7 +27,7 @@
       "TT..#....#####.....#....TTTTTT",
       "TT..######...#..........TTTTTT",
       "TT..######...#..........TTTTTT",
-      "TTTTT#TTTT...#....TTTTTTTTTTTT",
+      "TTTTT#TTTT...#.....TTTTTTTTTTT",
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
     ];
 
@@ -119,6 +119,99 @@
       "...UUUUUUUUUU...",
       "...FFFF..FFFF..."
     ];
+    /* NPCs da Costa/Minas com silhueta própria (r76, L3-8): antes
+       Maren/Tomas/Brann reusavam VILLAGER e Lúcia a MIRA_SPR, só
+       paleta mudava. A=cabelo, U=túnica (npcPaleta); rosto livre. */
+    var MAREN_SPR = [ /* faroleira: cabelo longo + lanterna */
+      "................",
+      ".....AAAAAA.....",
+      "....AAAAAAAA....",
+      "....SSSSSSSS....",
+      "...ASKSSSSKSA...",
+      "...A.SSSSSS.A...",
+      "...A.UUUUUU.AC..",
+      "...AUUUUUUUUACY.",
+      "...SUUUUUUUUSCY.",
+      "...SUUCCCCUUS.C.",
+      "....UUUUUUUU....",
+      "....UUUUUUUU....",
+      "...UUUUUUUUUU...",
+      "...UUUUUUUUUU...",
+      "...UUUUUUUUUU...",
+      "...FFFF..FFFF..."
+    ];
+    var IVO_SPR = [ /* r166 vigia aposentado: gorro, barba longa, bengala */
+      "....WWWWWW......",
+      "...WWWWWWWW.....",
+      "....SSSSSS......",
+      "....SKSSKS......",
+      "....WWWWWW......",
+      "...WWWWWWWW.....",
+      "..UUUWWWWUUU.V..",
+      "..SUUUWWUUUS.V..",
+      "..SUUUUUUUUS.V..",
+      "..SUUCCCCUUS.V..",
+      "...UUUUUUUU..V..",
+      "...UUUUUUUU..V..",
+      "...UUUUUUUU.....",
+      "...UUUUUUUU.....",
+      "...FFFF..FFFF...",
+      "................"
+    ];
+    var TOMAS_SPR = [ /* sucateiro: boné, saco nas costas, chave */
+      "................",
+      "....AAAAAAAA....",
+      "...AAAAAAAAAA...",
+      "....SSSSSSSS....",
+      "....SKSSSSKS....",
+      ".....SSSSSS.....",
+      "..XXUUUUUUUU....",
+      ".XXXUUUUUUUUUS..",
+      ".XXSUUUUUUUUSV..",
+      ".XXSUUFFFFUUS.V.",
+      "..X.UUUUUUUU..V.",
+      "....UUUUUUUU....",
+      "...UUUUUUUUUU...",
+      "...UUUUUUUUUU...",
+      "...UUUUUUUUUU...",
+      "...FFFF..FFFF..."
+    ];
+    var LUCIA_SPR = [ /* irmã: véu longo, mãos juntas, pingente */
+      ".....WWWWWW.....",
+      "....WWWWWWWW....",
+      "...WWSSSSSSWW...",
+      "...WSKSSSSKSW...",
+      "...WWSSSSSSWW...",
+      "....WWSSSSWW....",
+      "...WWUUUUUUWW...",
+      "...WUUUUUUUUW...",
+      "...SUUUSSUUUS...",
+      "...SUUUSCSUUUS..",
+      "....UUUCCUUU....",
+      "....UUUUUUUU....",
+      "...UUUUUUUUUU...",
+      "...UUUUUUUUUU...",
+      "..UUUUUUUUUUUU..",
+      "...FFFF..FFFF..."
+    ];
+    var BRANN_SPR = [ /* mineiro: capacete c/ lâmpada, barba, picareta */
+      "................",
+      ".....CCCCCC.....",
+      "....CCCYYCCC....",
+      "...CCCCCCCCCC...",
+      "....SKSSSSKS....",
+      "....NNNNNNNN....",
+      "...NNNNNNNNNN...",
+      "..UUUUUUUUUUUU..",
+      "..SUUUUUUUUUUSV.",
+      "..SUUUFFFFUUUS.V",
+      "..SUUUUUUUUUUSV.",
+      "...UUUUUUUUUU...",
+      "....DDDDDDDD....",
+      "....DDD..DDD....",
+      "....DDD..DDD....",
+      "...FFFF..FFFF..."
+    ];
     var ELDER = [
       "................",
       ".....WWWWWW.....",
@@ -196,6 +289,101 @@
       "...KKKKKKKKKK...",
       "....Z..KK..Z...."
     ];
+    /* Vigia Carmesim (elite do evento): olho gigante de íris carmesim e pupila em fenda dentro de anel de osso, sangue escorrendo, costelas de osso e braços finos vermelhos. Família "olho": a pupila procura a presa. */
+    var VIGIA_CARMESIM = [
+      ".....WWWWWW.....",
+      "...WWWWWWWWWW...",
+      "..WWRRRRRRRRWW..",
+      ".WWRRRRKKRRRRWW.",
+      ".WRRRRRKKRRRRRW.",
+      ".WRRRRRKKRRRRRW.",
+      "..WRRRRKKRRRRW..",
+      "..WWZRRRRRRZWW..",
+      ".PP.WW.R..R.WWPP",
+      ".P...ZZZZZZ...P.",
+      "..P.WWWWWWWW.P..",
+      "..PP.ZZZZZZ.PP..",
+      "...P.WWWWWW.P...",
+      "....PP....PP....",
+      "...PP......PP...",
+      "..WWP......PWW.."
+    ];
+    /* Tecelã Carmesim (elite de controle): aranha negra de frente, oito olhos vermelhos, presas e articulações de osso, fios de teia carmesim entre as patas. */
+    var TECELA_CARMESIM = [
+      "WW............WW",
+      ".KK..........KK.",
+      "..W..........W..",
+      "W..K..KKKK..K..W",
+      "KK.RKKKKKKKKR.KK",
+      "..KKRKRKKRKRKK..",
+      "..R.KKKKKKKK.R..",
+      "...KRKRKKRKRK...",
+      ".KWRKKKKKKKKRWK.",
+      "K...KKKKKKKK...K",
+      "W..K.WKWWKW.K..W",
+      "..WK.W.WW.W.KW..",
+      "..K..W....W..K..",
+      ".K............K.",
+      ".K............K.",
+      "WW............WW"
+    ];
+    /* Golem de Sangue, boss da Lua Sangrenta — fase 1: massa espinhenta escura com rachadura carmesim e ossos presos. */
+    var GOLEM_SANGUE_1 = [
+      ".......ZZ.......",
+      "..Z...ZZZZ...Z..",
+      ".ZZZ.ZKZZKZ.ZZZ.",
+      "..ZZKKKKKKKKZZ..",
+      ".ZZKZKZKKZKZKZZ.",
+      ".ZZKKKKRKKKKKZZ.",
+      "ZZKZKWWKRKZKZKZ.",
+      ".ZKKKKKRKKKKKKZ.",
+      ".ZZKKKRRRKZKZZ..",
+      ".ZKKKKKRKKKKKKZ.",
+      "..ZZKZKWWKZKZZ..",
+      ".ZZ.ZKKKKKKZ.ZZ.",
+      "ZZ..ZZKZZKZZ..ZZ",
+      ".....ZZZZZZ.....",
+      "....R.Z..Z.R....",
+      "....R.R..R.R...."
+    ];
+    /* Golem de Sangue — fase 2: forma com braços longos, olhos vermelhos e costelas de osso. */
+    var GOLEM_SANGUE_2 = [
+      ".....Z.ZZ.Z.....",
+      "....ZZKKKKZZ....",
+      "...ZKRRKKRRKZ...",
+      "...ZKKKKKKKKZ...",
+      "..WWKZKRRKZKWW..",
+      ".ZKZ.WZZZZW.ZKZ.",
+      ".KZK.WWWWWW.KZK.",
+      ".KZK.ZZZZZZ.KZK.",
+      ".KZK.WWWWWW.KZK.",
+      "ZKZK.ZZZZZZ.KZKZ",
+      "KZZK..ZZZZ..KZZK",
+      ".ZK...ZZZZ...KZ.",
+      ".ZZ..KK..KK..ZZ.",
+      "....KKK..KKK....",
+      "...KWK....KWK...",
+      "..KKKK....KKKK.."
+    ];
+    /* Golem de Sangue — fase 3: crânio de osso, ombros de osso e sangue escorrendo do peito. */
+    var GOLEM_SANGUE_3 = [
+      "....ZZ.ZZ.ZZ....",
+      ".....WWWWWW.....",
+      "....WRRWWRRW....",
+      "....WWKWWKWW....",
+      ".....WWWWWW.....",
+      ".WWW.ZRRRRZ.WWW.",
+      "ZKZK.ZZZZZZ.KZKZ",
+      "KZZK.WWWWWW.KZZK",
+      "KZK.ZZZZZZZZ.KZK",
+      "KZK.WWWWWWWW.KZK",
+      "ZKZ.ZZZZZZZZ.ZKZ",
+      "ZZK..ZZZZZZ..KZZ",
+      ".ZZ.KWK..KWK.ZZ.",
+      "....KK....KK....",
+      "...KWK....KWK...",
+      "..KKKK....KKKK.."
+    ];
     var GOBLIN = [
       "................",
       "..O..........O..",
@@ -266,7 +454,10 @@
       { id: "anciao", name: "Ancião Eldrin",      x: 11, y: 16, hair: "#e8e8e8", tunic: "#69547C", elder: true },
       { id: "lia",    name: "Lia, a aldeã",       x: 9,  y: 14, hair: "#a05a2c", tunic: "#8D4145", elder: false },
       { id: "mira",   name: "Mira, a curandeira", x: 14, y: 17, hair: "#364B5B", tunic: "#557653", elder: false },
-      { id: "borin",  name: "Borin, o ferreiro",  x: 16, y: 17, hair: "#4a3421", tunic: "#8a5a2b", elder: false }
+      { id: "borin",  name: "Borin, o ferreiro",  x: 16, y: 17, hair: "#4a3421", tunic: "#8a5a2b", elder: false },
+      { id: "sibila", name: "Sibila, a cartógrafa", x: 12, y: 18, hair: "#E9D9B6", tunic: "#3E4A52", elder: true }, // r178
+      { id: "violeta", name: "Violeta, a violeira", x: 5, y: 13, hair: "#4A2E52", tunic: "#69547C", elder: false }, // r192 nome proposto
+      { id: "crianca", name: "Criança da Vila", x: 22, y: 17, hair: "#a05a2c", tunic: "#557653", elder: false } // r199 nome proposto
     ];
     var CHEST = { x: 20, y: 14 };
 
@@ -296,6 +487,20 @@
     var CRYPT_DOOR = { x: 24, y: 9 };           // mausoléu no mapa da vila
     var KING_POS = { x: 15, y: 3 };             // mini-chefe da cripta
     var CRYPT_CHEST = { x: 15, y: 2 };          // baú atrás do Rei Esqueleto
+    /* r172 Cripta: assinatura por quadrante ancorada nas paredes
+       + tapete como eixo central; colisão/encontros 15% intactos.
+       Sonda >6 passos: 75,5% (só rei/baú/saída) → ≤30%. */
+    var MARCOS_CRIPTA = [
+      { x: 4, y: 3, kind: "sarcofago", label: "sarcófago aberto" },
+      { x: 25, y: 3, kind: "estatua", label: "estátua caída" },
+      { x: 4, y: 16, kind: "grade", label: "grade com correntes" },
+      { x: 25, y: 16, kind: "velas", label: "monte de velas" },
+      { x: 14, y: 10, kind: "tapete", label: "tapete do eixo" },
+      { x: 10, y: 6, kind: "velas", label: "velas do noroeste" },
+      { x: 20, y: 13, kind: "sarcofago", label: "sarcófago do sudeste" }
+    ];
+    /* Só 3 pontos (decisão Christyan 2026-12-18): não-coletáveis
+       antes da quest e renascem após meio ciclo — quest nunca trava. */
     var MUSHROOMS = [ { x: 7, y: 6 }, { x: 24, y: 6 }, { x: 6, y: 8 } ];
 
     /* ---------- Capítulo II · Fase 3: Costa do Naufrágio ----------
@@ -344,7 +549,10 @@
       poleiro:      { x: 26, y: 9,  label: "poleiro da Harpia" },
       gelo:         { x: 24, y: 9,  label: "crosta de gelo" },
       cofre:        { x: 22, y: 16, label: "cofre retido" },
-      abrigo:       { x: 26, y: 16, label: "abrigo dos feridos" }
+      abrigo:       { x: 26, y: 16, label: "abrigo dos feridos" },
+      porta_farol:  { x: 27, y: 13, label: "porta do Farol Partido — interior" },
+      bau_mare:     { x: 16, y: 9,  label: "baú exposto pela Maré Baixa" },
+      rede_mare:    { x: 18, y: 9,  label: "rede encalhada da Maré Baixa" }
     };
     /* ---------- Capítulo II · Minas de Brasa + Coração da Mina ----------
        Quarto e quinto mapas (30x20). Minas: entrada e acampamento a
@@ -355,6 +563,40 @@
        F fornalha e o escória incandescente (sólidos), C parede de
        carvão, P portal, D portão fechado (interagir). Encontros são
        pontos fixos nas passagens, como na Costa. */
+    /* r161: Interior do Farol Partido — subárea derivada da Costa
+       (sem região nova no ⚖): salão de pedra, lanterna ao norte,
+       placa de saída anunciada e portal V ao sul (pouso a 1 da
+       porta de volta na Costa). Tiles reusam r/p/C/V da Costa. */
+    var FAROL_MAP_ID = "interior_do_farol";
+    var MAP6 = [
+      "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      "CrrrrrrrrrrrrrrprrrrrrrrrrrrrC",
+      "CrrrrrrrrrrrrrrprrrrrrrrrrrrrC",
+      "CrrrrCrrrrrrrrrprrrrrrrrCrrrrC",
+      "CrrrrrrrrrCrrrrprrrrrrrrrrrrrC",
+      "CrrrrrrrrrCrrrrprrrrrrrrrrrrrC",
+      "CrrrrrrrrrCrrrrprrrrrrrrrrrrrC",
+      "CrrrrrrrrrCrrrrprrrrCrrrrrrrrC",
+      "CrrrrrrrrrrrrrrprrrrCrrrrrrrrC",
+      "CrrrrrrrrrCrrrrprrrrCrrrrrrrrC",
+      "CrrrrrrrrrCrrrrprrrrCrrrrrrrrC",
+      "CrrrrrrrrrCrrrrprrrrrrrrrrrrrC",
+      "CrrrrrrrrrCrrrrprrrrCrrrrrrrrC",
+      "CrrrrrrrrrrrrrrprrrrCrrrrrrrrC",
+      "CrrrrCrrrrrrrrrprrrrCrrrCrrrrC",
+      "CrrrrrrrrrrrrrrprrrrCrrrrrrrrC",
+      "CrrrrrrrrrrrrrrprrrrrrrrrrrrrC",
+      "CppppppppppppppppppppppppppppC",
+      "CrrrrrrrrrrrrrrVrrrrrrrrrrrrrC",
+      "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+    ];
+    var FAROL_NPCS = [
+      { id: "ivo", name: "Ivo, vigia aposentado", x: 12, y: 14, hair: "#E9D9B6", tunic: "#4B5860", elder: true }
+    ];
+    var FAROL_POINTS = {
+      placa_farol:   { x: 14, y: 17, label: "placa — saída para a Costa do Naufrágio" },
+      lanterna_farol:{ x: 15, y: 3,  label: "lanterna do Farol Partido" }
+    };
     var MINAS_MAP_ID = "minas_de_brasa";
     var CORACAO_MAP_ID = "coracao_da_mina";
     var MAP4 = [
@@ -392,7 +634,7 @@
       "CCCCCCCCCCCCCmmmmmCCCCCCCmmmmC",
       "CCCCCCCCCCCCCmmmmmCCCCCCCmFmmC",
       "CCCCCCCCCCCCCmmmmmCCCCCCCmmmmC",
-      "CCCCCCCCCCCCCmCCCCCCCCCCmCCC",
+      "CCCCCCCCCCCCCmCCCCCCCCCCCCmCCC",
       "CmmmmmCmmmmmCmmmmmCmmmmmCmmmmC",
       "CmmmmmCmommmCmmmmmCmmmmmCmmmmC",
       "CnnnnnDnnnnnnnnnnnnnnnnnnnnnnC",
@@ -400,6 +642,44 @@
       "CPmmmmCmmmmmCmmmmmCmommmCmmmmC",
       "CmmmmmCmmmmmCmmmmmCmmmmmCmmmmC",
       "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+    ];
+    /* r173 Galeria Inundada: subárea das Minas (sem região nova),
+       piso m + água rasa a (andável, reflexo de tocha soft),
+       saída V anunciada ao sul, pouso a 1 da volta nas Minas.
+       Revisita Tier 2 declarada: encontros uma vez, sem escalar. */
+    var GALERIA_MAP_ID = "galeria_inundada";
+    var MAP7 = [
+      "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+      "CmmFmmmCaaaaaaCmmommmCaaaaaaCC",
+      "CmmmmmmCaaaaaaCmmmmmmCaaCaaaCC",
+      "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+      "CmmnnnnDnnnnnnnnnnnnnnnnnnnnDC",
+      "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+      "CmmmmmmCaaaaaaCmmFmmmCaaaaaaCC",
+      "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+      "CmmmmmmCaaaaaaCmmmmmmCaaCaaaCC",
+      "CCCCmCCCCaaCCCCCCCCmCCCCaaCCCC",
+      "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+      "CmmommmCaaaaaaCmmmmmmCaaaaaaCC",
+      "CmmmmmmCaaaaaaCmmommmCaaaaaaCC",
+      "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+      "CmmnnnnnnnnnnnnnnnnnnnnnnnnnCC",
+      "CmmmmmmmmmmmmmmmmmmmmmmmmmmmCC",
+      "CmmmmmmmmmmmmmmVmmmmmmmmmmmmCC",
+      "CmmmmmmmmmmmmmmmmmmmmmmmmmmmCC",
+      "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+    ];
+    var GALERIA_POINTS = {
+      placa_galeria_saida: { x: 14, y: 17, label: "placa — saída para as Minas de Brasa" },
+      tocha_galeria: { x: 15, y: 3, label: "tocha da Galeria Inundada" }
+    };
+    var MARCOS_GALERIA = [
+      { x: 4, y: 3, kind: "vagonete", label: "vagonete submerso" },
+      { x: 20, y: 3, kind: "canal", label: "canal da galeria" },
+      { x: 4, y: 13, kind: "carvao", label: "carvão molhado" },
+      { x: 20, y: 13, kind: "molde", label: "molde inundado" },
+      { x: 25, y: 16, kind: "viga", label: "viga da saída" }
     ];
     var MINAS_NPCS = [
       { id: "brann", name: "Brann, o mineiro", x: 3, y: 15, hair: "#322e32", tunic: "#d66d33", elder: false }
@@ -413,8 +693,31 @@
       bau_capataz:   { x: 15, y: 8,  label: "baú do capataz", map: CORACAO_MAP_ID },
       maca_06:       { x: 27, y: 17, label: "maca da enfermaria", map: CORACAO_MAP_ID },
       maca_09:       { x: 12, y: 2,  label: "maca da antecâmara", map: CORACAO_MAP_ID },
-      bigorna:       { x: 16, y: 2,  label: "bigorna rachada", map: CORACAO_MAP_ID }
+      bigorna:       { x: 16, y: 2,  label: "bigorna rachada", map: CORACAO_MAP_ID },
+      placa_galeria: { x: 7,  y: 15, label: "portão da Galeria Inundada — Minas profundas", map: MINAS_MAP_ID },
+      veio_tremor: { x: 21, y: 11, label: "veio aberto pelo Tremor", map: MINAS_MAP_ID }
     };
+    /* r171 assinatura por câmara: prop único ancorado na parede
+       (forma, não só cor), sem colisão/grade/encontro novos.
+       Sonda >6 passos de marco: Minas 36,9%→≤25%, Coração→≤20%. */
+    var MARCOS_MINAS = [
+      { x: 7, y: 2, kind: "vagonete", label: "vagonete da entrada" },
+      { x: 5, y: 11, kind: "carvao", label: "monte de carvão" },
+      { x: 15, y: 7, kind: "molde", label: "molde da galeria" },
+      { x: 15, y: 15, kind: "canal", label: "canal de escória" },
+      { x: 24, y: 3, kind: "viga", label: "viga marcada do pátio" },
+      { x: 24, y: 11, kind: "vagonete2", label: "vagonete do pátio" },
+      { x: 5, y: 18, kind: "placa_turno", label: "placa do turno" },
+      { x: 21, y: 16, kind: "molde", label: "molde do pátio sul" }
+    ];
+    var MARCOS_CORACAO = [
+      { x: 6, y: 5, kind: "canal", label: "canal da sala 10" },
+      { x: 15, y: 13, kind: "molde", label: "molde do guincho" },
+      { x: 20, y: 2, kind: "viga", label: "viga da antecâmara" },
+      { x: 25, y: 16, kind: "carvao", label: "carvão da enfermaria" },
+      { x: 26, y: 6, kind: "vagonete", label: "vagonete do almoxarifado" },
+      { x: 5, y: 16, kind: "placa_turno", label: "placa da boca do poço" }
+    ];
     var HARPIA = [
       ".....NNNNNN.....",
       "....NNNNNNNN....",
@@ -523,13 +826,117 @@
       "................",
       "................"
     ];
+    var SENTINELA_FAROL = [ /* r162 elite: vigia de capuz, lanterna erguida */
+      ".....KKKKK......",
+      "....KKKKKKK..C..",
+      "....KSSSSSK.CYC.",
+      "....SKSSKSK.CYC.",
+      "....KSSSSSK..C..",
+      ".....KKKKK...S..",
+      "..KKKKKKKKKKS...",
+      ".KKKKKKKKKKK....",
+      ".SKKCCCCCKKS....",
+      ".SKKKKKKKKKS....",
+      "..KKKKKKKKK.....",
+      "..KKKKKKKKK.....",
+      "...KKK.KKK......",
+      "...KKK.KKK......",
+      "..FFFF.FFFF.....",
+      "................"
+    ];
+    var ENGUIA_VIDRO = [ /* r163 serpente translúcida segmentada, faísca na cabeça */
+      "................",
+      "..Y.............",
+      ".YEY............",
+      "..EEE...........",
+      ".EEKEE..........",
+      ".EEEEE....EEE...",
+      "..EEEEE..EEEEE..",
+      "...EEEEE.EE.EE..",
+      "....EEEEEE...E..",
+      ".....EEEEE......",
+      "......EEEEE.EEE.",
+      ".......EEEEE.EE.",
+      "........EEEEE...",
+      ".........EEE....",
+      "................",
+      "................"
+    ];
+    var MINEIRA_AFOGADA = [ /* r174 humanoide frio, picareta afastada, rosto livre */
+      ".....KKKKK......",
+      "....KKKKKKK.....",
+      "....KSSSSSK..E..",
+      "....SKSSKSK.EEE.",
+      "....KSSSSSK..S..",
+      ".....KKKKK..S...",
+      "..KKKKKKKKKKS...",
+      ".KKKKKKKKKKK....",
+      ".SKKWWWWWKK.....",
+      ".KKKKKKKKKK.....",
+      "..KKKKKKKK......",
+      "..KKKKKKKK......",
+      "...KKK.KKK......",
+      "...KKK.KKK......",
+      "..FFFF.FFFF.....",
+      "................"
+    ];
+    var VERME_BRASA = [ /* r175 segmentos articulados, brasa soft sem neon */
+      "................",
+      "..EE............",
+      ".EYYE...........",
+      ".EEKEE..........",
+      "..EEEE....EEE...",
+      "...EEEEE.EEEEE..",
+      "....EEEEE.EE....",
+      ".....EEEEE......",
+      "......EEEEE.EEE.",
+      ".......EEEEE....",
+      "........EEE.....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ];
+    var SIBILA_SPR = [ /* r178 silhueta própria: capuz, faixa nos olhos, cajado com mapa */
+      ".....KKKKK......",
+      "....KKKKKKK..E..",
+      "....KWWWWWK..E..",
+      "....KSSSSSK..E..",
+      "....SSSSSS...S..",
+      ".....KKKK...S...",
+      "..KKKKKKKKKKS...",
+      ".KKKKKKKKKKK....",
+      ".SKKCCCKKKK.....",
+      ".KKKKKKKKKK.....",
+      "..KKKKKKKK......",
+      "..KKKKKKKK......",
+      "...KKK.KKK......",
+      "...KKK.KKK......",
+      "..FFFF.FFFF.....",
+      "................"
+    ];
+    var VIOLETA_SPR = [ /* r192 viola diagonal afastada do rosto, arco articulado na pose */
+      ".....AAAA.......","....AAAAAAAA....","....SSSSSSSS....","....SKSSSSKS....",
+      ".....SSSSSS.....","....UUUUUUUU....","...UUUUUUUUUU...","..SUUUNNNNUUS...",
+      "..SUUNCCCCNUS...","...UUNCCCCNU....","....UUUNNNU.....","....UUUUUUUU....",
+      "...UUUUUUUUUU...","...UUUUUUUUUU...","...FFFF..FFFF...","................"];
+    var CRIANCA_SPR = [ /* r199 mesma silhueta, altura por marco no desenho */
+      "................","................",".....AAAA.......","....SSSSSSSS....",
+      "....SKSSSSKS....",".....SSSSSS.....","....OOOOOOOO....","...SOOOOOOOOS...",
+      "....OOOOOOOO....","....OOOOOOOO....","...OOOOOOOOOO...","...FFFF..FFFF...",
+      "................","................","................","................"];
     var COSTA_PALS = {
       harpia: { T: "#7A5C96", N: "#4A3421" },
       brigao: { O: "#6E4A2F", N: "#3A2A1C", C: "#C9A66B", A: "#8A6F42" },
       arqueiro: null,
       caranguejo: { E: "#A34A50" },
       afogado: { W: "#B9D6CE", V: "#3E6B7A", G: "#4E7A5A", K: "#12262E" },
-      rainha: { T: "#69547C", U: "#46305E", L: "#9B7FB8", C: "#C9A66B", Y: "#E8B84B", N: "#3E2A4A" }
+      rainha: { T: "#69547C", U: "#46305E", L: "#9B7FB8", C: "#C9A66B", Y: "#E8B84B", N: "#3E2A4A" },
+      sentinela: { K: "#33505E", C: "#C9A66B", Y: "#FFF3C4" },
+      enguia: { E: "#7FB8C9", Y: "#F2C063", K: "#12262E" },
+      mineira: { K: "#2E4A56", W: "#7FB8C9", E: "#89818a" },
+      verme: { E: "#A34A50", Y: "#F2C063", K: "#2A1E24" }
     };
     /* Minas de Brasa: silhuetas próprias na paleta da região
        (cinza #585556, carvão #322e32, laranja #d66d33, fumaça
@@ -649,6 +1056,27 @@
       "................",
       "................",
       "................",
+      "................",
+      "................"
+    ];
+    /* r68: Morcego de Fumaça com silhueta própria (asas maiores,
+       fumaça sob o corpo, olhos de brasa R) — era o único Tier 2
+       reusando o BAT da Cripta; paleta MINAS_PALS já existia. */
+    var MORCEGO_FUMACA = [
+      "................",
+      ".KK..........KK.",
+      "KQQK........KQQK",
+      "KQUUKK....KKUUQK",
+      ".KQUUK....KUUQK.",
+      "..KQUUKKKKUUQK..",
+      "...KQQQQQQQQK...",
+      "....KQRQQRQK....",
+      "....KQQQQQQK....",
+      ".....QWQQWQ.....",
+      "....QQQQQQQQ....",
+      "...U.QQQQQQ.U...",
+      "..U...K..K...U..",
+      ".U............U.",
       "................",
       "................"
     ];

@@ -8,7 +8,9 @@ const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 // mobs, elites e bosses, anatomia própria, boss com poder).
 const CAP1 = { slime: 'SLIME', goblin: 'GOBLIN', skeleton: 'SKELETON',
   wolf: 'WOLF', bat: 'BAT', spider: 'SPIDER', golem: 'GOLEM',
-  king: 'KING', dragon: 'DRAGON' };
+  king: 'KING', dragon: 'DRAGON',
+  enxame_olhos: 'ENXAME_OLHOS', vigia_carmesim: 'VIGIA_CARMESIM',
+  tecela_carmesim: 'TECELA_CARMESIM', golem_sangue: 'GOLEM_SANGUE_1' };
 const TIER2 = { saqueador_da_costa: 'GOBLIN', batedor_alado: 'BAT',
   brutamontes_da_mina: 'GOLEM', conjurador_da_costa: 'SKELETON',
   guardiao_da_mina: 'KING', harpia_da_costa: 'HARPIA',
@@ -18,7 +20,7 @@ const TIER2 = { saqueador_da_costa: 'GOBLIN', batedor_alado: 'BAT',
   salamandra_de_brasa: 'SALAMANDRA', cultista_da_forja: 'CULTISTA',
   morcego_de_fumaca: 'BAT', capataz_possuido: 'CAPATAZ',
   forjador_cego: 'FORJADOR' };
-const BOSSES = ['king', 'dragon', 'guardiao_da_mina', 'harpia_rainha', 'forjador_cego'];
+const BOSSES = ['king', 'dragon', 'guardiao_da_mina', 'harpia_rainha', 'forjador_cego', 'golem_sangue'];
 
 function grabSprite(name) {
   const src = read('src/game/00-mapas-e-sprites.js');
@@ -59,7 +61,7 @@ test('cobertura: todo mob do catálogo tem perfil e repertório de poses', () =>
   // famílias distintas de verdade, não um ciclo genérico
   const fams = new Set(Object.values(profiles).map(p => p.fam));
   for (const f of ['amorfo', 'humanoide', 'quadrupede', 'voador', 'aracnideo',
-    'constructo', 'crustaceo', 'conjurador', 'rei', 'dragao', 'forjador'])
+    'constructo', 'crustaceo', 'conjurador', 'rei', 'dragao', 'forjador', 'olho'])
     assert.ok(fams.has(f), `família ${f}`);
 });
 
@@ -173,11 +175,11 @@ test('cache por mob+pose reutiliza objeto e é limitado', () => {
 test('integração: arena usa pose, aura, entrada/fase; reduzir movimento congela', () => {
   const cena = read('src/game/13-renderizacao-das-cenas.js');
   assert.match(cena, /function mobPoseOf/);
-  assert.match(cena, /mobLifePose\(foe\.key, foe\.enemy\.sprite/);
+  assert.match(cena, /mobLifePose\(foe\.key, mobSpriteOf\(foe\)/);
   assert.match(cena, /function drawMobAura/);
   assert.match(cena, /function mobBossFx/);
   assert.match(cena, /_mobPhaseFx/);
-  assert.match(cena, /prefReduceMotion\)\s*\n\s*return \{ map: foe\.enemy\.sprite/);
+  assert.match(cena, /prefReduceMotion\)\s*\n\s*return \{ map: mobSpriteOf\(foe\)/);
   assert.match(cena, /var apose = mobPoseOf\(ally, null\)/);
 });
 

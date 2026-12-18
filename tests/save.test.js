@@ -30,7 +30,7 @@ test('save v4 preserva o estado persistido e campos extras em round-trip', () =>
   const code = codec.encodeSaveV4();
   const envelope = readEnvelope(code);
   assert.equal(envelope.schemaVersion, 4);
-  assert.deepEqual(envelope.meta, { game: 'aldenor', version: '4.0' });
+  assert.equal(envelope.meta.game, 'aldenor'); assert.equal(envelope.meta.version, '4.0'); assert.ok('buildId' in envelope.meta); // leva192
   assert.deepEqual(envelope.payload, structuredClone(expected));
   assert.deepEqual(envelope.payload.player, { class: 'mago' });
   assert.deepEqual(envelope.payload.appearance, legacy.appearance);

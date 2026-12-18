@@ -35,6 +35,10 @@
                          intro: "Um Caranguejo Blindado guarda o cofre, a distância 0 (Engajado)!" },
       ninho_feridos:   { enemy: "afogado",             x: 27, y: 16, distance: 0,
                          intro: "Um Afogado vem pelo abrigo dos feridos, a distância 0 (Engajado)!" },
+      farol_sentinela: { enemy: "sentinela_do_farol", x: 15, y: 5, distance: 0, map: FAROL_MAP_ID, farol: true,
+                         intro: "A Sentinela do Farol ergue a lanterna: o feixe marca o próximo turno, a distância 1 (Perto)!" },
+      enguia_pocas:    { enemy: "enguia_de_vidro", x: 13, y: 10, distance: 1, comum: true,
+                         intro: "Uma Enguia de Vidro desliza nas poças e faísca, a distância 1 (Perto)! Defender firme evita o atordoamento da descarga." },
       rainha:          { enemy: "harpia_rainha",       x: 25, y: 3,  distance: 0,
                          intro: "A Harpia Rainha pousa na plataforma do farol, a distância 0 (Engajado)!" }
     };
@@ -46,7 +50,7 @@
       cavaleiro: "Fique na boca da ponte. Quando ele chegar perto, firme os pés e use a espada.",
       patrulheiro: "Mire enquanto ela está longe. Se outro inimigo encostar, puxe a adaga.",
       mago: "Derreta a crosta da galeria. Do outro lado, o cajado alcança o Afogado. Guarde dois pontos de mana para cada ataque.",
-      ladino: "Espere a junção da carapaça ficar exposta. Um golpe crítico na brecha abre caminho até o cofre.",
+      ladino: "Espere a junção da carapaça ficar exposta. Examine o cofre de perto: é o exame, não um golpe, que revela como soltá-lo.",
       clerigo: "Lúcia precisa de ajuda com os feridos. Quando o Afogado vier, acerte em cheio com a maça."
     };
     /* Pools específicos por raridade (0 Comum, 1 Incomum); nas demais
@@ -57,6 +61,8 @@
       arqueiro_renegado:   { "0": ["amuleto_da_costa"], "1": ["arco_da_mare", "anel_da_mare"] },
       caranguejo_blindado: { "0": ["sal_mineral"], "1": ["adaga_da_mare"] },
       afogado:             { "0": ["elixir_mp", "fibra_costeira"], "1": ["manto_da_mare"] },
+      sentinela_do_farol:  { "0": ["tonico_salino"], "1": ["anel_da_mare", "manto_da_mare"] },
+      enguia_de_vidro:     { "0": ["fibra_costeira"], "1": ["amuleto_da_costa"] },
       harpia_rainha:       { "0": ["colete_da_costa", "amuleto_da_costa"],
                              "1": ["espada_salina", "arco_da_mare", "adaga_da_mare", "manto_da_mare", "anel_da_mare"] }
     };
@@ -129,7 +135,7 @@
             " ficou guardado para resgate — use um consumível e fale com Maren, Tomas ou Brann." };
       }
       if (id === "elixir_mp") { S.ess++; return { ok: true, line: "Você encontrou: Elixir de MP (essências: " + S.ess + ")." }; }
-      if (id === "pocao_maior") { S.potions++; return { ok: true, line: "Você encontrou: Poção Maior (poções: " + S.potions + ")." }; }
+      if (id === "pocao_maior") { S.potionsMaior = (S.potionsMaior || 0) + 1; return { ok: true, line: "Você encontrou: Poção Maior (poções maiores: " + S.potionsMaior + ")." }; }
       var c = catalogItem(id);
       if (!c) return { ok: false, line: "" };
       if (c.slot) {
@@ -233,6 +239,7 @@
        dois comuns. Vitória marca só o seu encontro. */
     function costaEncounterActive(id) {
       if (costaMark("costa_" + id)) return false;
+      if (COSTA_ENCOUNTERS[id] && (COSTA_ENCOUNTERS[id].farol || COSTA_ENCOUNTERS[id].comum)) return true; // r161+
       if (id === "entrada_brigao") return true;
       if (id === "rainha") return S.quests.a_rainha_do_farol === "active";
       if (id === "ninho_destrocos" || id === "ninho_ruinas")
@@ -243,6 +250,7 @@
     function costaEncounterAt(x, y) {
       for (var id in COSTA_ENCOUNTERS) {
         var e = COSTA_ENCOUNTERS[id];
+        if ((e.map || COSTA_MAP_ID) !== S.mapId) continue; // r161 subárea
         if (e.x === x && e.y === y && costaEncounterActive(id)) return id;
       }
       return null;
@@ -278,8 +286,8 @@
       ensureDialogState(); ensureBagState();
       if (!S.visitedMaps) S.visitedMaps = {};
       S.visitedMaps[COSTA_MAP_ID] = true;
-      S.msg = "Costa do Naufrágio — nível recomendado: " + (S.lvl + 1) +
-        ". O acampamento fica aqui; a passagem pelo casco, ao norte, está guardada. Maren espera no Farol Partido, a leste.";
+      S.msg = costaHint() +
+        " O acampamento fica aqui; a passagem pelo casco, ao norte, está guardada. Maren espera no Farol Partido, a leste.";
       updateHUD(); renderPanel();
       scheduleAutosave();
     }
@@ -297,19 +305,19 @@
       if (id === "tonico_salino") {
         if (S.mp >= effMaxMp()) { S.msg = "Seu MP já está cheio."; renderPanel(); return false; }
         addBag(id, -1);
-        var mpGain = Math.min(6, effMaxMp() - S.mp); S.mp += mpGain;
+        var mpGain = Math.min(AldenorCore.consumableEffectOf(id, effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mpGain;
         S.msg = "Você bebeu um Tônico Salino e recuperou " + mpGain + " de MP.";
       } else if (id === "infusao_da_mare") {
         if (S.hp >= effMaxHp() && S.mp >= effMaxMp()) { S.msg = "Seu HP e MP já estão cheios."; renderPanel(); return false; }
         addBag(id, -1);
-        var hpGain = Math.min(10, effMaxHp() - S.hp); S.hp += hpGain;
-        var mpGain2 = Math.min(2, effMaxMp() - S.mp); S.mp += mpGain2;
+        var hpGain = Math.min(AldenorCore.consumableEffectOf(id, effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += hpGain;
+        var mpGain2 = Math.min(AldenorCore.consumableEffectOf(id, effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mpGain2;
         S.msg = "Você bebeu um Rum de Cura: +" + hpGain + " de HP e +" + mpGain2 + " de MP.";
       } else if (id === "balsamo_da_mina") {
         if (S.hp >= effMaxHp() && S.mp >= effMaxMp()) { S.msg = "Seu HP e MP já estão cheios."; renderPanel(); return false; }
         addBag(id, -1);
-        var hpB = Math.min(15, effMaxHp() - S.hp); S.hp += hpB;
-        var mpB = Math.min(1, effMaxMp() - S.mp); S.mp += mpB;
+        var hpB = Math.min(AldenorCore.consumableEffectOf(id, effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += hpB;
+        var mpB = Math.min(AldenorCore.consumableEffectOf(id, effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mpB;
         S.msg = "Você usou um Bálsamo da Mina: +" + hpB + " de HP e +" + mpB + " de MP.";
       } else return false;
       sfx("heal"); updateHUD(); renderPanel();
@@ -350,6 +358,13 @@
       scheduleAutosave();
     }
     function buyCostaItem(id) { buyCatalogOffer(id, COSTA_SHOP); }
+    /* r166 loja do Ivo: só consumíveis da Costa, MESMOS preços do
+       Tomas — sem arbitragem possível entre as duas bancas. */
+    var FAROL_SHOP = [
+      { id: "tonico_salino",  price: 8,  desc: "Restaura 6 de MP." },
+      { id: "infusao_da_mare", price: 12, desc: "Restaura 10 de HP e 2 de MP." }
+    ];
+    function buyFarolItem(id) { buyCatalogOffer(id, FAROL_SHOP); }
     /* Reforço do Borin: +1 no atributo indicado, uma vez por
        instância em grau 0. Equipamento da Costa e arco do recruta
        usam 1 Fibra Costeira; equipamento das Minas e as demais
@@ -442,6 +457,15 @@
       golem_dos_moldes: { map: CORACAO_MAP_ID, x: 18, y: 3,
         foes: [{ enemy: "golem_de_cinza", distance: 0 }],
         intro: "Um Golem de Cinza guarda a câmara dos moldes, a distância 0 (Engajado)!" },
+      galeria_mineira: { map: GALERIA_MAP_ID, x: 20, y: 8,
+        foes: [{ enemy: "mineira_afogada", distance: 0 }],
+        intro: "Uma Mineira Afogada ergue a picareta na água rasa! Assinatura repetida perde força — alterne com o básico." },
+      galeria_morcego: { map: GALERIA_MAP_ID, x: 15, y: 5,
+        foes: [{ enemy: "morcego_de_fumaca", distance: 0, distanceByClass: { patrulheiro: 2, mago: 2 } }],
+        intro: "Um Morcego de Fumaça desce sobre a água rasa da Galeria Inundada!" },
+      verme_do_canal: { map: CORACAO_MAP_ID, x: 15, y: 9,
+        foes: [{ enemy: "verme_de_brasa", distance: 0 }],
+        intro: "Um Verme de Brasa elite bloqueia o canal! A carga em linha marca o chão — Defender firme nunca é pior que atacar." },
       forja_cega: { map: CORACAO_MAP_ID, x: 5, y: 3, bossScript: true,
         foes: [{ enemy: "forjador_cego", distance: 0 }],
         intro: "O Forjador Cego martela a bigorna rachada. O Fragmento da Brasa arde no coração da forja!" }
@@ -452,6 +476,8 @@
       cultista_da_forja:   { "0": ["pocao_maior", "lasca_de_cristal"], "1": ["cajado_de_cristal"] },
       morcego_de_fumaca:   { "0": ["asa_de_fumaca"], "1": ["anel_da_mina"] },
       capataz_possuido:    { "0": ["luvas_da_mina"], "1": ["couraca_da_mina", "maca_da_mina"] },
+      mineira_afogada:     { "0": ["sal_mineral", "fibra_costeira"], "1": ["luvas_da_mina"] },
+      verme_de_brasa:      { "0": ["escama_ignea"], "1": ["couraca_da_mina", "anel_da_mina"] },
       forjador_cego:       { "0": ["luvas_da_mina"],
                              "1": ["couraca_da_mina", "maca_da_mina", "cajado_de_cristal", "anel_da_mina"] }
     };
@@ -460,17 +486,61 @@
        antecipados (a Costa só tem armas regionais para 3 classes)
        e o Bálsamo da Mina. */
     var BORIN_STOCK = [
-      { id: "espada_salina", price: 60, desc: "Espada incomum: ATK +2." },
-      { id: "arco_da_mare", price: 60, desc: "Arco incomum: DEF +1, alcance 1–2." },
-      { id: "adaga_da_mare", price: 60, desc: "Adaga incomum: DEF +1." },
-      { id: "cajado_de_cristal", price: 60, desc: "Cajado incomum: MP máx +2, alcance 0–2 (2 MP por ataque)." },
-      { id: "maca_da_mina", price: 60, desc: "Maça incomum: ATK +2." },
+      { id: "espada_salina", price: 60, desc: "Espada incomum: ATK +2, luz e quebrar no básico." },
+      { id: "arco_da_mare", price: 60, desc: "Arco incomum: DEF +1, alcance 1–2, luz e enfraquecer no básico." },
+      { id: "adaga_da_mare", price: 60, desc: "Adaga incomum: DEF +1, sombra e sangramento no básico." },
+      { id: "cajado_de_cristal", price: 60, desc: "Cajado incomum: MP máx +2, alcance 0–2 (2 MP por ataque), gelo e congelar/dormir no básico." },
+      { id: "maca_da_mina", price: 60, desc: "Maça incomum: ATK +2, fogo e queimadura no básico." },
       { id: "colete_da_costa", price: 35, desc: "Torso comum: HP máx +3." },
       { id: "fibra_costeira", price: 16, desc: "Material: reforça equipamento da Costa." },
       { id: "balsamo_da_mina", price: 18, desc: "Restaura 15 de HP e 1 de MP." }
     ];
     function buyBorinItem(id) { buyCatalogOffer(id, BORIN_STOCK); }
-    function minasMark(key) { return costaMark(key); }
+    /* r176 receitas da forja: materiais regionais ganham uso.
+       Custo em ouro ≈ revenda dos materiais ×1,5 (sal 6, escama 8,
+       fibra 8); sem moeda/slot/tier novo. Bênção da Forja (177)
+       desconta o ouro, nunca os materiais. */
+    var FORGE_RECIPES = [
+      { id: "receita_couraca", result: "couraca_da_mina", gold: 30,
+        mats: { escama_ignea: 2, sal_mineral: 1 },
+        desc: "2 Escama Ígnea + 1 Casca Rígida → Couraça da Mina (DEF +2)." },
+      { id: "receita_luvas", result: "luvas_da_mina", gold: 33,
+        mats: { fibra_costeira: 2, sal_mineral: 1 },
+        desc: "2 Fibra Costeira + 1 Casca Rígida → Luvas da Mina (DEF +1, MP +1)." }
+    ];
+    function forgeRecipeGold(r) {
+      var base = r.gold;
+      if (typeof bencaoForjaAtiva === "function" && bencaoForjaAtiva())
+        base = Math.round(base * 0.8); // r177 desconto limitado
+      return base;
+    }
+    var forgeConfirmId = null;
+    function craftForgeRecipe(id) {
+      ensureLootState(); ensureBagState();
+      var r = null;
+      FORGE_RECIPES.forEach(function (x) { if (x.id === id) r = x; });
+      if (!r) return;
+      var c = catalogItem(r.result), gold = forgeRecipeGold(r);
+      for (var m in r.mats) if (bagCount(m) < r.mats[m]) {
+        S.msg = "Borin: “Falta " + catalogName(m) + " (tem " + bagCount(m) +
+          ", pede " + r.mats[m] + ").”"; renderPanel(); return;
+      }
+      if (S.gold < gold) { S.msg = "Ouro insuficiente para forjar " + c.name + " (" + gold + ")."; renderPanel(); return; }
+      if (c.rarity >= 1 && forgeConfirmId !== id) { // confirmação em raro/incomum
+        forgeConfirmId = id;
+        S.msg = "Forjar " + c.name + " por " + gold + " de ouro e os materiais? Toque de novo para confirmar.";
+        renderPanel(); return;
+      }
+      forgeConfirmId = null;
+      for (var m2 in r.mats) addBag(m2, -r.mats[m2]);
+      S.gold -= gold;
+      var g = grantCatalogItem(r.result);
+      S.msg = "Borin forjou " + c.name + " por " + gold + " de ouro e os materiais. " +
+        (g && g.line ? "Veja e equipe na mochila (MENU)." : "");
+      if (g && g.line) S.lastLoot = null;
+      sfx("coin"); updateHUD(); renderPanel(); pushToast(S.msg, "info");
+      scheduleAutosave();
+    }
     function minasEncounterActive(id) {
       if (!MINAS_ENCOUNTERS[id]) return false;
       return !costaMark("minas_" + id);
@@ -521,7 +591,7 @@
     }
     function exitMinas(dest) {
       if (dest === "costa") {
-        S.mapId = COSTA_MAP_ID; S.px = 8; S.py = 10; S.dir = "left";
+        S.mapId = COSTA_MAP_ID; S.px = 3; S.py = 10; S.dir = "down"; // pouso livre, fora do ponto placa (3,9)
         S.msg = "Você voltou à entrada da Costa do Naufrágio. O acampamento fica a sudoeste.";
       } else {
         S.mapId = "vila"; S.px = 13; S.py = 17; S.dir = "up";
@@ -636,23 +706,17 @@
       }
       /* Entrega da segunda principal */
       if (cor === "active" && costaMark("minas_forja_cega") && costaMark("fragmento_da_brasa")) {
-        if (!restorativeFits(1)) {
-          lines.push(costaLine("Brann, o mineiro",
-            "O barulho parou. Mas sua bolsa de restauração está cheia (" +
-            restorativeCount() + "/" + RESTORATIVE_CAP +
-            ") e o bálsamo da recompensa não cabe. Use um consumível e volte."));
-          startDialog(lines, function () { finish([]); });
-          return;
-        }
         lines.push(costaLine("Brann, o mineiro",
           "O barulho parou. Guarde essa pedra, Kael. Vou subir e avisar as famílias."));
         startDialog(lines, function () {
           if (S.quests.o_coracao_da_mina !== "active") return;
           setCostaMark("o_coracao_da_mina", "done");
-          addBag("balsamo_da_mina", 1);
+          var bal = grantRestorativeOrGold("balsamo_da_mina", 1);
           var lvl = grantXpGold(113, 135);
           sfx("coin");
-          var msgsEntrega = ["Missão completa: O Coração da Mina! Recompensa: 113 XP, 135 de ouro e 1 Bálsamo da Mina. O Fragmento da Brasa continua com você."];
+          var msgsEntrega = ["Missão completa: O Coração da Mina! Recompensa: 113 XP, 135 de ouro e " +
+            (bal.given ? "1 Bálsamo da Mina" : bal.gold + " de ouro pelo bálsamo (bolsa cheia)") +
+            ". O Fragmento da Brasa continua com você."];
           if (doisDeTresActive())
             msgsEntrega.push("Nova missão: Dois de três — volte a Pedraverde e mostre os dois Fragmentos a Eldrin.");
           finish(msgsEntrega.concat(lvl));
@@ -736,6 +800,24 @@
         });
         return;
       }
+      /* r177 O turno que não voltou: após a Mineira da Galeria */
+      if (costaMark("minas_galeria_mineira") &&
+          (bau === "active" || bau === "done") &&
+          S.quests.o_turno_que_nao_voltou !== "active" &&
+          S.quests.o_turno_que_nao_voltou !== "done") {
+        lines.push(costaLine("Brann, o mineiro",
+          "Você viu quem ficou na Galeria. O turno dela não voltou — leve o nome ao memorial de Pedraverde, junto à forja."));
+        lines.push(costaLine("Brann, o mineiro", "Deixe uma flor por todos eles.",
+          [{ id: "aceitar", label: "ACEITAR: O TURNO QUE NÃO VOLTOU", effects: [] },
+           { id: "depois", label: "DEPOIS", effects: [] }]));
+        startDialog(lines, function (choice) {
+          if (choice === "aceitar") {
+            setCostaMark("o_turno_que_nao_voltou", "active");
+            finish(["Missão aceita: O turno que não voltou — memorial em Pedraverde, junto à forja."]);
+          } else { S.msg = "Brann continua no acampamento."; renderPanel(); }
+        });
+        return;
+      }
       /* Oferta da secundária, desde o aceite da primeira principal */
       if ((fum === "active" || fum === "done") && bau !== "active" && bau !== "done") {
         lines.push(costaLine("Brann, o mineiro", minasStatusLine()));
@@ -776,6 +858,25 @@
     function minasPointInteract(pointId) {
       if (pointId === "placa_resgate") {
         S.msg = "Placa de resgate: “Minas de Brasa. Acampamento ao sul; galeria da fumaça a leste. Portais a oeste: Costa (norte) e Pedraverde (sul).”";
+      } else if (pointId === "placa_galeria") { // r173 entrada anunciada
+        S.mapId = GALERIA_MAP_ID; S.px = 15; S.py = 16; S.dir = "up"; S.grace = 5;
+        snapCamera();
+        if (!S.visitedMaps) S.visitedMaps = {};
+        S.visitedMaps[GALERIA_MAP_ID] = true;
+        S.msg = "Galeria Inundada — Minas profundas. Água rasa e trilhos submersos; a placa ao sul anuncia a saída para as Minas.";
+        updateHUD(); renderPanel(); scheduleAutosave(); return true;
+      } else if (pointId === "veio_tremor") { // r179 1×/dia de tremor
+        var tr = tremorMinas();
+        if (!tr.ativa) {
+          S.msg = "Uma fissura fria na parede. Nos dias de Tremor (a cada quatro dias, à tarde) ela abre um veio de minério.";
+        } else if (costaMark("tremor_" + tr.dia)) {
+          S.msg = "O veio deste Tremor já foi recolhido. O próximo tremor traz outro.";
+        } else {
+          setCostaMark("tremor_" + tr.dia, "done");
+          addBag("minerio_das_minas", 1); S.fragments = (S.fragments || 0) + 1;
+          S.msg = "Tremor nas Minas! O veio rendeu 1 Minério do Amanhecer e 1 Fragmento do Amanhecer. (A Bênção da Forja não acumula aqui.)";
+          sfx("coin"); scheduleAutosave();
+        }
       } else if (pointId === "maca_acampamento") { minasRest("Maca de resgate"); return true; }
       else if (pointId === "voz_da_forja") { talkVoz(); return true; }
       else if (pointId === "boca_do_poco") {
@@ -825,6 +926,15 @@
           if (fe.x !== undefined && (fe.x === f.x && fe.y === f.y || adj(fe))) near = true;
         }
         if (near) { startMinasEncounter(id); return; }
+      }
+      if (S.mapId === GALERIA_MAP_ID) for (var gpid2 in GALERIA_POINTS) {
+        var gpt = GALERIA_POINTS[gpid2];
+        if (gpt.x === f.x && gpt.y === f.y || adj(gpt)) {
+          S.msg = gpid2 === "tocha_galeria"
+            ? "A tocha da galeria tremula sobre a água rasa; o reflexo marca o caminho."
+            : "Placa: “Saída ao sul, pelo portal — Minas de Brasa.”";
+          renderPanel(); return;
+        }
       }
       for (var pid in MINAS_POINTS) {
         var pt = MINAS_POINTS[pid];

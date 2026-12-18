@@ -3,9 +3,10 @@
  * Recompensas e progressão (Missão 02B), fiéis a checkBattleEnd()
  * do legado. Loot completo é Missão 02C — não declarado aqui.
  */
+import { ngPlusRewardFactorOf } from "./ngplus.js";
 /**
  * @param {Array<{xp:number,gold:number,isBoss?:boolean,summon?:boolean}>} foes
- * @param {{level:number, equippedPieces:number}} ctx
+ * @param {{level:number, equippedPieces:number, ngPlusTier?:number}} ctx
  */
 export function computeRewards(foes, ctx) {
   let xp = 0, gold = 0;
@@ -15,6 +16,8 @@ export function computeRewards(foes, ctx) {
     gold += f.gold + (f.isBoss ? 0 : (ctx.level - 1) * 2);
   }
   if (ctx.equippedPieces >= 6) xp = Math.round(xp * 1.15);
+  const ngF = ngPlusRewardFactorOf(ctx.ngPlusTier || 0);
+  if (ngF !== 1) { xp = Math.round(xp * ngF); gold = Math.round(gold * ngF); }
   return { xp, gold, paidCount: paid.length };
 }
 

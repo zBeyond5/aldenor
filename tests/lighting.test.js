@@ -45,7 +45,7 @@ function lightingVM() {
       },
     },
     ctx: context('world'),
-    S: { mapId: 'vila', px: 15, py: 10, steps: 110, mushTaken: {} },
+    S: { mapId: 'vila', px: 15, py: 10, steps: 110, clockSteps: 220, mushTaken: {} },
     CAM: { rx: 0, ry: 0, viewW: 480, viewH: 320 },
     tick: 20,
     prefReduceFlash: false,
@@ -59,6 +59,7 @@ function lightingVM() {
   game.load(legacyFile, null, '    /* ---------- Partículas ambientais');
   game.load(paletteFile);
   game.load(renderFile);
+  game.evaluate('clockNow = function () { return S.clockSteps; }');
   return { ...game, images, calls, canvasCount: () => canvases };
 }
 
@@ -81,17 +82,17 @@ test('quantização tem patamares, extremos limitados e dither Bayer determinís
 test('color script interpola RGB e opacidade, fecha o ciclo e respeita a escuridão anterior', () => {
   const { context, evaluate } = lightingVM();
   const sample = (region, step) => ({ ...evaluate(`sampleLightAmbient(LIGHT_AMBIENT_SCRIPT[${JSON.stringify(region)}], ${step})`) });
-  assert.deepEqual(sample('surface', 80), { r: 205, g: 124, b: 62, a: 0.17 });
-  assert.deepEqual(sample('surface', 90), { r: 127, g: 91, b: 81, a: 0.26 });
-  assert.deepEqual(sample('surface', 150), sample('surface', 0));
-  assert.deepEqual(sample('surface', -1), sample('surface', 149));
-  assert.ok(sample('surface', 149).a < 0.04);
-  assert.ok(sample(context.COSTA_MAP_ID, 90).b > sample('surface', 90).b);
+  assert.deepEqual(sample('surface', 160), { r: 205, g: 124, b: 62, a: 0.17 }); // r141 ciclo 300
+  assert.deepEqual(sample('surface', 180), { r: 127, g: 91, b: 81, a: 0.26 });
+  assert.deepEqual(sample('surface', 300), sample('surface', 0));
+  assert.deepEqual(sample('surface', -1), sample('surface', 299));
+  assert.ok(sample('surface', 299).a < 0.04);
+  assert.ok(sample(context.COSTA_MAP_ID, 180).b > sample('surface', 180).b);
 
   for (const mapId of ['vila', context.COSTA_MAP_ID, 'cripta', context.MINAS_MAP_ID, context.CORACAO_MAP_ID]) {
     context.S.mapId = mapId;
-    for (let step = 0; step < 150; step++) {
-      context.S.steps = step;
+    for (let step = 0; step < 300; step++) {
+      context.S.steps = step; context.S.clockSteps = step;
       const next = sample(mapId === 'vila' ? 'surface' : mapId, step);
       assert.ok(next.a >= 0 && next.a <= evaluate('darknessCompute().a') + 1e-12, `${mapId}, passo ${step}`);
     }
@@ -126,7 +127,7 @@ test('cores do compositor B1 vêm da paleta e o compositor A permanece idêntico
   // carmesim da Lua Sangrenta (luaTintMix), mudança intencional e
   // espelhada no compositor B1 — fora do evento, a tintura é a mesma.
   assert.equal(createHash('sha256').update(legacy).digest('hex'),
-    'cf1edc1bbc3dc504d58f68c3f47f68595deaabcb3456c98052bb0e5956675dce');
+    '2b49cc8a134438c9436c968e8a01317996fe232f06e7ca129fb6c3a5621cd656'); // leva194 refugio farol/galeria
 });
 
 test('compositor limita os carimbos, reserva a luz do herói e degrada em qualidade baixa', () => {
@@ -153,7 +154,7 @@ test('compositor limita os carimbos, reserva a luz do herói e degrada em qualid
   }
   assert.equal(canvasCount(), initialCanvases);
   assert.ok(context.PIXEL_LIGHT_SOURCES[context.MINAS_MAP_ID].some(light => light.id === 'portal'));
-  assert.equal(context.PIXEL_LIGHT_SOURCES[context.COSTA_MAP_ID].length, 0);
+  assert.equal(context.PIXEL_LIGHT_SOURCES[context.COSTA_MAP_ID].length, 5); // r154 fogueira/Maren/escada/portal/placa
 });
 
 test('cintilação é reprodutível e as preferências estabilizam e limitam a emissão', () => {

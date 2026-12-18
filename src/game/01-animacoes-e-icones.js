@@ -298,9 +298,67 @@
     }
     /* Índice da pose no relógio visual: 8 poses em ~468 ms
        (tick a 60/s; 28 ticks por ciclo). */
-    function walkPoseIndex(t) { return Math.floor(t / 3.5) % 8; }
+    function walkPoseIndex(t) { return Math.floor(t / 4.375) % 8; } // r142: pose a cada 72,9 ms, ciclo 583 ms = 3,1 passos como antes
     try {
       window.AldenorWalkCycle = { poses: WALK_POSES, map: walkPoseMap };
+    } catch (e) {}
+    /* Idle de batalha do herói (rodada 21): no estado em que o
+       jogador passa o tempo — escolhendo a ação — o herói respira
+       com membros articulando, não só balanço do corpo inteiro.
+       4 poses compostas sobre KNIGHT_SIDE: mão da espada sobe/desce
+       (a arma em overlay acompanha via handDy), braço de trás
+       balança em oposição, joelhos flexionam alternando o peso e o
+       penacho segue a respiração. Cabeça/rosto (linhas 0–7) e
+       tronco ficam intactos para o overlay de equipamento seguir
+       alinhado. Ritmo por classe: Ladino rápido e leve, Mago lento
+       e fundo, Cavaleiro firme. Só apresentação. */
+    var BATTLE_IDLE_PERIOD = { cavaleiro: 56, patrulheiro: 40, mago: 68,
+      ladino: 32, clerigo: 52 };
+    var battleIdleCache = {};
+    function battleIdleMap(phase) {
+      var hit = battleIdleCache[phase];
+      if (hit) return hit;
+      var map = KNIGHT_SIDE.map(function (r) { return r.split(""); });
+      /* pernas: fase 1 flexiona o joelho da frente (peso à frente),
+         fase 3 o de trás; fases 0/2 neutras com pés plantados */
+      if (phase === 1) {
+        map[14] = "....DDD..DDD....".split("");
+        map[15] = "...FFFF...FFFF..".split("");
+      } else if (phase === 3) {
+        map[14] = ".....DDDDDD.....".split("");
+        map[15] = "....FFFF.FFFF...".split("");
+      }
+      /* braço de trás (x=2) balança em oposição à espada */
+      map[9][2] = "."; map[10][2] = ".";
+      var backX = phase === 1 ? 1 : phase === 3 ? 3 : 2;
+      map[9][backX] = "S"; map[10][backX] = "S";
+      /* mão da espada: sobe 1 px na inspiração (fase 1), desce na
+         expiração (fase 3); a lâmina do mapa acompanha a mão */
+      var handDy = phase === 1 ? -1 : phase === 3 ? 1 : 0;
+      if (handDy !== 0) {
+        map[9][12] = "."; map[10][13] = ".";
+        map[11][12] = "."; map[11][13] = "."; map[11][14] = "."; map[11][15] = ".";
+        map[9 + handDy][12] = "S";
+        map[10 + handDy][13] = "C";
+        map[11 + handDy][12] = "C";
+        map[11 + handDy][13] = "L"; map[11 + handDy][14] = "L"; map[11 + handDy][15] = "L";
+      }
+      /* penacho segue a respiração com 1 px de atraso visual */
+      if (phase === 2) { map[0][6] = "."; map[0][10] = "P"; }
+      hit = { map: map.map(function (r) { return r.join(""); }), handDy: handDy,
+        backDx: backX - 2, phase: phase };
+      battleIdleCache[phase] = hit;
+      return hit;
+    }
+    function battleIdlePose(t, classId, reduceMotion) {
+      if (reduceMotion) return battleIdleMap(0);
+      var period = BATTLE_IDLE_PERIOD[classId] || 48;
+      var phase = Math.floor((t % period) / (period / 4)) % 4;
+      return battleIdleMap(phase);
+    }
+    try {
+      window.AldenorBattleIdle = { pose: battleIdlePose, map: battleIdleMap,
+        period: BATTLE_IDLE_PERIOD };
     } catch (e) {}
     /* Quadros-base do herói para a mini prévia do criador (tela inicial):
        a mesma transformação em camadas da exploração é aplicada lá. */
@@ -496,12 +554,17 @@
       }
       return { map: g.map(function (row) { return row.join(""); }), extra: null };
     }
-    var npcPoseCache = {}, npcPoseCacheN = 0;
+    var npcPoseCache = {}, npcPoseCacheN = 0, npcPoseMemo = {};
     /* Pose viva do NPC no instante t (ms do relógio visual local).
        conversando amplia o gesto de quem está no diálogo aberto.
        Retorna objeto cacheado {map, extra}; extra descreve brilho/
        fagulha para o desenho aplicar sem entrar no mapa. */
     function npcLifePose(id, base, t, conversando) {
+      /* r35: memo por balde de 83ms (~12Hz) — antes a grade e a
+         chave eram recalculadas a cada quadro mesmo com cache. */
+      var memoKey = id + "|" + (conversando ? 1 : 0) + "|" + Math.floor(t / 83);
+      var memo = npcPoseMemo[memoKey];
+      if (memo) return memo;
       var g = npcGrade(base), extra = null, r;
       if (id === "anciao") {
         /* lento e mínimo: respiração de 5,4 s só no tronco, roteiro
@@ -596,6 +659,11 @@
           }
         }
         npcPisca(g, [2700, 4100, 2200], t);
+      } else if (id === "violeta") { // r192 arco vai-e-vem, viola fixa, rosto livre
+        npcRespira(g, t, 3200, 0.3, 0.7, false);
+        var arco = Math.floor(t / 420) % 3 - 1;
+        npcPoe(g, 13 + arco, 6, "S"); npcPoe(g, 14 + arco, 7, "W"); npcPoe(g, 13 + arco, 8, "W");
+        npcPisca(g, [2900, 3800], t);
       } else {
         var gen = npcPoseGenerica(base, id, t, conversando);
         g = npcGrade(gen.map); extra = gen.extra;
@@ -604,10 +672,12 @@
       var extraKey = extra ? JSON.stringify(extra) : "";
       var key = id + "|" + (conversando ? 1 : 0) + "|" + extraKey + "|" + map.join("/");
       var hit = npcPoseCache[key];
-      if (hit) return hit;
+      if (hit) { npcPoseMemo[memoKey] = hit; return hit; }
       if (npcPoseCacheN > 320) { npcPoseCache = {}; npcPoseCacheN = 0; }
       hit = { map: map, extra: extra };
       npcPoseCache[key] = hit; npcPoseCacheN++;
+      if (Object.keys(npcPoseMemo).length > 600) npcPoseMemo = {};
+      npcPoseMemo[memoKey] = hit;
       return hit;
     }
     try {
@@ -675,6 +745,9 @@
     var MOB_PROFILES = {
       slime:             { fam: "amorfo",     periodo: 1750 },
       enxame_olhos:      { fam: "amorfo",     periodo: 1580 },
+      vigia_carmesim:    { fam: "olho",       periodo: 1980 },
+      tecela_carmesim:   { fam: "aracnideo",  periodo: 1720 },
+      golem_sangue:      { fam: "constructo", periodo: 2980, boss: 1, aura: "#C14B54", auraTipo: "brasa" },
       goblin:            { fam: "humanoide",  periodo: 1500, arma: 1 },
       skeleton:          { fam: "humanoide",  periodo: 2150, arma: 1, lento: 1 },
       wolf:              { fam: "quadrupede", periodo: 1250 },
@@ -694,11 +767,15 @@
       caranguejo_blindado:{ fam: "crustaceo", periodo: 2050 },
       afogado:           { fam: "afogado",    periodo: 2450 },
       harpia_rainha:     { fam: "voador",     periodo: 2850, boss: 1, aura: "#9B7FB8", auraTipo: "pena" },
+      sentinela_do_farol:{ fam: "humanoide",  periodo: 2100, arma: 1, pesado: 1 },
+      enguia_de_vidro:  { fam: "quadrupede", periodo: 1180, reptil: 1 },
       golem_de_cinza:    { fam: "constructo", periodo: 2750 },
       salamandra_de_brasa:{ fam: "quadrupede", periodo: 1420, reptil: 1 },
       cultista_da_forja: { fam: "conjurador", periodo: 2280 },
       morcego_de_fumaca: { fam: "voador",     periodo: 1060 },
       capataz_possuido:  { fam: "humanoide",  periodo: 2020, pesado: 1 },
+      mineira_afogada:   { fam: "humanoide", periodo: 1980, arma: 1, pesado: 1 },
+      verme_de_brasa:    { fam: "quadrupede", periodo: 1520, reptil: 1 },
       forjador_cego:     { fam: "forjador",   periodo: 3250, boss: 1, aura: "#d66d33", auraTipo: "brasa" }
     };
     function mobProfile(key) {
@@ -778,7 +855,31 @@
       function cabecaBob() {
         if (head) mobShift(g, 0, cabeca - 1, 0, W - 1, head, 0, true);
       }
-      if (fam === "amorfo") {
+      if (fam === "olho") {
+        /* Vigia: a pupila (K cercado de íris R) procura a presa de
+           um lado ao outro; no telegraph ela fixa no centro e os
+           braços finos sobem — o olhar aperta antes do golpe. */
+        var olhar = tel ? 0 : [0, 1, 1, 0, 0, -1, -1, 0][passo];
+        if (olhar) {
+          var pupila = [];
+          for (var pr = 0; pr < H; pr++)
+            for (var pc = 1; pc < W - 1; pc++)
+              if (g[pr][pc] === "K" &&
+                  (g[pr][pc - 1] === "R" || g[pr][pc + 1] === "R"))
+                pupila.push([pr, pc]);
+          pupila.forEach(function (q) { g[q[0]][q[1]] = "R"; });
+          pupila.forEach(function (q) {
+            var nc = q[1] + olhar;
+            if (nc >= 0 && nc < W) g[q[0]][nc] = "K";
+          });
+        }
+        mobShift(g, cabeca + 1, pernas, 0, 2,
+          tel ? -Math.min(pump, 1) : Math.max(armL, -1), 0, true);
+        mobShift(g, cabeca + 1, pernas, W - 3, W - 1,
+          tel ? -Math.min(pump, 1) : Math.max(armR, -1), 0, true);
+        mobShift(g, pernas + 1, H - 1, 2, meio - 1, -Math.min(liftL, 1), 0, true);
+        mobShift(g, pernas + 1, H - 1, meio, W - 3, -Math.min(liftR, 1), 0, true);
+      } else if (fam === "amorfo") {
         var a = [0, 1, 1, 0, 0, -1, -1, 0][passo];
         mobShift(g, 0, cabeca + 1, 0, W - 1, 0, a, true);        // topo ondula
         mobShift(g, cabeca + 2, pernas - 1, 0, W - 1, 0, -a, true); // olhos vão junto
@@ -825,7 +926,7 @@
         cabecaBob();
       }
     }
-    var mobPoseCache = {}, mobPoseCacheN = 0;
+    var mobPoseCache = {}, mobPoseCacheN = 0; var mobPoseMemo = {};
     /* Pose do monstro no instante t (ms do relógio visual local).
        estado: idle | telegraph | defesa | preparo | avanco |
        golpe | recupera. opts: {elite, boss, pesado, fase2}.
@@ -840,6 +941,11 @@
       var fase = (mobHash(key) % 23) * 173;
       var tt = t + fase;
       var passo = Math.floor((tt % periodo) / periodo * 8); // 0..7
+      /* r35: memo por passo/estado — grade não recalcula por quadro */
+      var memoKey = key + "|" + estado + "|" + passo + "|" +
+        (elite ? 1 : 0) + (boss ? 1 : 0) + (opts.pesado ? 1 : 0);
+      var memo = mobPoseMemo[memoKey];
+      if (memo) return memo;
       var amp = elite ? 1.35 : 1;
       var H = base.length, W = base[0].length;
       /* Faixas pelo CONTEÚDO, não pela grade: sprite com linhas
@@ -903,6 +1009,8 @@
           dy = [0, -2, -3, -2, 0, 2, 3, 1][passo]; // flutua, não pisa
           /* braços conjurando: mobArticula */
           if (passo === 4) mobShift(g, 0, cabeca - 1, 0, W - 1, 0, -1);
+        } else if (fam === "olho") {
+          dy = [0, -2, -3, -2, 0, 2, 3, 1][passo]; // paira, pupila procura
         } else { /* humanoide: pernas/braços em oposição = mobArticula */
           if (sobe) mobShift(g, cabeca, pernas - 1, 0, W - 1, -1, 0);
           dx = par ? 1 : -1;
@@ -949,6 +1057,8 @@
           dy = -Math.round(5 * k);
           mobShift(g, cabeca, pernas - 1, 0, 2, -2, 0);
           mobShift(g, cabeca, pernas - 1, W - 3, W - 1, -2, 0);
+        } else if (fam === "olho") {
+          sy = 1 - 0.10 * k; sx = 1 + 0.05 * k; // pálpebra aperta o olhar
         } else { /* humanoide */
           sy = 1 - 0.07 * k;
           mobShift(g, 0, cabeca - 1, 0, W - 1, 1, 0);    // agacha, olhar na presa
@@ -986,6 +1096,10 @@
         } else if (fam === "conjurador" || fam === "afogado") {
           mobShift(g, cabeca, pernas - 1, 0, 2, 1, -1);
           mobShift(g, cabeca, pernas - 1, W - 3, W - 1, 1, -1);
+        } else if (fam === "olho") {
+          dy = -5; sy = 1.08; // o olho inteiro avança sobre a presa
+          mobShift(g, cabeca + 1, pernas, 0, 2, 1, -1);
+          mobShift(g, cabeca + 1, pernas, W - 3, W - 1, 1, 1);
         } else {
           mobShift(g, cabeca, pernas - 1, W - 3, W - 1, 2, -1);
           mobShift(g, 0, cabeca - 1, 0, W - 1, 1, -1);
@@ -999,6 +1113,7 @@
           mobShift(g, 0, cabeca, 0, terco - 1, 0, 1);
           mobShift(g, 0, cabeca, W - terco, W - 1, 0, -1);
         } else if (fam === "amorfo") { sy = 0.92; sx = 1.07; }
+        else if (fam === "olho") { sy = 0.94; sx = 1.04; } // semicerra
         else {
           mobShift(g, cabeca, pernas - 1, 0, 2, 0, 1);
           mobShift(g, cabeca, pernas - 1, W - 3, W - 1, 0, -1);
@@ -1048,7 +1163,8 @@
          K isolado de olho — capuz/cabelo em bloco não acende */
         for (var r = 0; r < cabeca + 2 && r < H; r++)
           for (var c = terco - 1; c < W - terco + 1; c++)
-            if (g[r][c] === "K" && g[r][c - 1] !== "K" && g[r][c + 1] !== "K")
+            if (g[r][c] === "K" && g[r][c - 1] !== "K" && g[r][c + 1] !== "K" &&
+                g[r][c - 1] !== "R" && g[r][c + 1] !== "R")
               g[r][c] = "R";
       }
       var map = g.map(function (row) { return row.join(""); });
@@ -1056,12 +1172,14 @@
       var key2 = key + "|" + estado + "|" + passo + "|" + (elite ? 1 : 0) +
         (boss ? 1 : 0) + (glow ? 1 : 0) + "|" + map.join("/");
       var hit = mobPoseCache[key2];
-      if (hit) return hit;
+      if (hit) { mobPoseMemo[memoKey] = hit; return hit; }
       if (mobPoseCacheN > 420) { mobPoseCache = {}; mobPoseCacheN = 0; }
       hit = { map: map, dx: dx, dy: dy, sx: sx, sy: sy, glow: glow,
         aura: aura, auraTipo: prof.auraTipo || null, sombra: sombra,
         poeira: poeira, fam: fam, boss: boss, elite: elite };
       mobPoseCache[key2] = hit; mobPoseCacheN++;
+      if (Object.keys(mobPoseMemo).length > 600) mobPoseMemo = {};
+      mobPoseMemo[memoKey] = hit;
       return hit;
     }
     /* Estado visual a partir da intenção publicada e da animação
@@ -1255,7 +1373,512 @@
         "............"
       ]
     };
-    var RARITY_GEM = ["#C7CDD6", "#93D69A", "#A9BCFF", "#D6ABFF", "#F2C063"];
+    // Lua Sangrenta - icones 16x16 e camadas 16x16 refinados (mapa de caracteres, paleta do jogo)
+    var LUA_PAL = { w:"#fff6e0", r:"#ff6a55", q:"#8a74a8" };
+    var LUA_ICONS = {
+      "garra": [
+        ".............JJ.",
+        "............JwwJ",
+        "...........JwWXJ",
+        "..........JwWXJ.",
+        ".........JWXXJ..",
+        "........JWXXJ...",
+        ".......JWXXJ....",
+        "......JWXXJ.....",
+        ".....JWXXJ......",
+        "....JJXXJ.......",
+        "...JrrJJ........",
+        "..JrKrJ.........",
+        "...JJJ..........",
+        "..JZJ...........",
+        ".JZJ............",
+        "JJ.............."
+      ],
+      "iris": [
+        ".C............C.",
+        "..C..........C..",
+        "...C........C...",
+        "....C......C....",
+        ".....JJJJJJ.....",
+        "....JwwwwwwJ....",
+        "...JwWWWWWWXJ...",
+        "...JWWrrrrWWJ...",
+        "..JWWrRRRRrWXJ..",
+        "..JWWRRKKRRWXJ..",
+        "...JWWrRRrWXJ...",
+        "...JXWWrrWWXJ...",
+        "....JXXXXXXJ....",
+        ".....JJrrJJ.....",
+        ".......rr.......",
+        ".......r........"
+      ],
+      "elmo_vigia": [
+        ".......JJ.......",
+        "......JrrJ......",
+        ".....JwwwwJ.....",
+        "....JwWWWWXJ....",
+        "...JwWWWWWWXJ...",
+        "..JWWWWWWWWXXJ..",
+        "..JWWJJrrJJXXJ..",
+        "..JWJrRKKRrJXJ..",
+        "..JWJJrrrrJJXJ..",
+        "..JXJJJJJJJJXJ..",
+        "..JXXJ....JXXJ..",
+        "..JXXJ....JXXJ..",
+        "...JJ......JJ...",
+        "..rr........rr..",
+        "................",
+        "................"
+      ],
+      "anel": [
+        "......JJJJ......",
+        ".....JrrrrJ.....",
+        "....JrRKKRrJ....",
+        ".....JrrrrJ.....",
+        "...JJJJJJJJJJ...",
+        "..JqqUUUUUUQQJ..",
+        ".JqUUJ....JQQJ..",
+        ".JUUJ......JQQJ.",
+        "JrUJ........JQrJ",
+        ".JUJ........JQQJ",
+        ".JqUJ......JQQJ.",
+        "..JqUUJ..JQQQJ..",
+        "...JqqUUUQQQJ...",
+        "....JJJJJJJJ....",
+        ".......rr.......",
+        ".......r........"
+      ],
+      "luvas": [
+        ".J.J.J....J.J.J.",
+        "JqJqJqJ..JqJqJqJ",
+        "JqUqUqJ..JqUqUqJ",
+        "JUUUUUJ..JUUUUUJ",
+        "JUUUUUJ..JUUUUUJ",
+        "JqUUUUJJJUUUUqJ.",
+        ".JUUUUUJUUUUUJ..",
+        ".JURRUJJURRUJ...",
+        ".JURKRJJURKRJ...",
+        ".JUUUUJJUUUUJ...",
+        ".JQQQQJJQQQQJ...",
+        ".JQQQQJJQQQQJ...",
+        "..JJJJ..JJJJ....",
+        "................",
+        "................",
+        "................"
+      ],
+      "botas": [
+        "..JJJJ....JJJJ..",
+        ".JqqUUJ..JqqUUJ.",
+        ".JqUUUJ..JqUUUJ.",
+        ".JUUUUJ..JUUUUJ.",
+        ".JURRUJ..JURRUJ.",
+        ".JUUUUJ..JUUUUJ.",
+        ".JQQQQJ..JQQQQJ.",
+        ".JUUUUJ..JUUUUJ.",
+        ".JUUUUJ..JUUUUJ.",
+        ".JUUUUJJ.JUUUUJJ",
+        ".JUUUUUUUJUUUUUU",
+        "JQQQQQQQQJQQQQQQ",
+        "JrrrrrrrJJrrrrrr",
+        "JJJJJJJJJJJJJJJJ",
+        "................",
+        "................"
+      ],
+      "presas": [
+        "JJ............JJ",
+        "JwwJ........JwwJ",
+        "JwWXJ......JXWwJ",
+        ".JWXXJ....JXXWJ.",
+        "..JWXXJ..JXXWJ..",
+        "...JWXXJJXXWJ...",
+        "....JWXrrXWJ....",
+        ".....JXrrXJ.....",
+        "....JXXJJXXJ....",
+        "...JXXJ..JXXJ...",
+        "..JXXJ....JXXJ..",
+        ".JZJ........JZJ.",
+        "JZJ..........JZJ",
+        "JJ............JJ",
+        "r..............r",
+        "................"
+      ],
+      "manto": [
+        "...JJJJJJJJJJ...",
+        "..JqqUUUUUUQQJ..",
+        ".JqUUJJJJJJUUQJ.",
+        ".JUUJrrrrrrJUQJ.",
+        ".JUURrUUUUrRUQJ.",
+        ".JUUUrUUUUrUUQJ.",
+        "..JUURrRrRUUQJ..",
+        "..JUUUrrUUUQJ...",
+        "..JUURUUURUQJ...",
+        "..JUUUUUUUUQJ...",
+        "..JqUUrrUUQQJ...",
+        "...JUUUUUUQJ....",
+        "...JqUJ..JQJ....",
+        "....JJ....JJ....",
+        "................",
+        "................"
+      ],
+      "veu": [
+        ".......JJ.......",
+        "......JqqJ......",
+        ".....JqUUQJ.....",
+        "....JqUUUUQJ....",
+        "...JqUUUUUUQJ...",
+        "..JqUUUUUUUUQJ..",
+        "..JUJrrrrrrJQJ..",
+        "..JUJrRrRrRJQJ..",
+        "..JQJJJJJJJJQJ..",
+        "..JQJ......JQJ..",
+        "..JQJ......JQJ..",
+        "..JRJ......JRJ..",
+        "..JrJ......JrJ..",
+        "...J........J...",
+        "................",
+        "................"
+      ],
+      "coracao": [
+        ".C............C.",
+        "..C...JJJJ...C..",
+        "...CJwwwwwwJC...",
+        "....JwWWWWXJ....",
+        "...JWWJrrJWWJ...",
+        "..JWWJrrrrJWWJ..",
+        "..JWJrRRRRrWXJ..",
+        "..JJrRRKKRRrJJ..",
+        "...JrRRRRRRrJ...",
+        "...JrRRrRRRrJ...",
+        "....JrRRRRrJ....",
+        ".....JrRRrJ.....",
+        "......JrRJ......",
+        ".......JJ.......",
+        ".......rr.......",
+        ".......r........"
+      ],
+      "couraca": [
+        "JJ............JJ",
+        "JLLJ.JJJJJJ.JLLJ",
+        ".JLLJJLLLLJJLLJ.",
+        "..JLLLLLLLLLLJ..",
+        "..JLVVVrrVVVLJ..",
+        "..JVWVVrrVVWVJ..",
+        "..JVVWWrrWWVVJ..",
+        "...JVVVrrVVVJ...",
+        "...JVWVrrVWVJ...",
+        "...JVVWrrWVVJ...",
+        "....JVVrrVVJ....",
+        "....JBVrrVBJ....",
+        ".....JBBBBJ.....",
+        "......JJJJ......",
+        "................",
+        "................"
+      ],
+      "escudo": [
+        "..J..JJJJJJ..J..",
+        ".JJJJwwwwwwJJJJ.",
+        ".JwWWWWWWWWWWXJ.",
+        ".JWWJJJJJJJJWWJ.",
+        ".JWJrrJ..JrrJXJ.",
+        ".JWJrKRJ.JrKRXJ.",
+        ".JWWJrrJ.JrrWXJ.",
+        ".JXWWJJJJJJWWXJ.",
+        "..JXWWWKKWWWXJ..",
+        "..JXWWWWWWWWXJ..",
+        "...JXWJWWJWXJ...",
+        "...JXXJWWJXXJ...",
+        "....JXXXXXXJ....",
+        ".....JJXXJJ.....",
+        "....rr....rr....",
+        "................"
+      ]
+    };
+    var LUA_LAYERS = {
+      "garra": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "iris": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "..JJ........JJ..",
+        ".JZZJ.JJJJ.JZZJ.",
+        "......JrKrJ.....",
+        ".......rr.......",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "elmo_vigia": [
+        ".....JrrJ.......",
+        "....JwwwwJ......",
+        "...JwWWWWXJ.....",
+        "..JWWrKKrWWJ....",
+        "..JXJ....JXJ....",
+        ".JrJ......JrJ...",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "anel": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".............JJ.",
+        "............JrKJ",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "luvas": [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".r............r.",
+        "................",
+        ".r............r.",
+        "................",
+        "..JJ........JJ..",
+        ".JqUJ......JUqJ.",
+        ".JURJ......JRUJ.",
+        "JwJwJ......JwJwJ",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "botas": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "....JJJJ..JJJJ..",
+        "....JUUJ..JUUJ..",
+        "...JrrrJ..JrrrJ."
+      ],
+      "presas": [
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+      "manto": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".JJJJJJJJJJJJJJ.",
+        "JqUURRUURRUURQJ.",
+        "JUUUUrrUUUUUUQJ.",
+        ".JQQQQQQQQQQQQJ.",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "veu": [
+        ".......JJ.......",
+        "......JqqJ......",
+        ".....JqUUQJ.....",
+        "....JqUUUUQJ....",
+        "...JUJrrrrJQJ...",
+        "..JQJ......JQJ..",
+        ".JRJ........JRJ.",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "coracao": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".......JJ.......",
+        "......JrKrJ.....",
+        ".......rr.......",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "couraca": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "JJJJ........JJJJ",
+        "JLLJ.JJJJJJ.JLLJ",
+        ".J.JLVVrrVVLJ.J.",
+        "...JVWVrrVWVJ...",
+        "...JBBBBrrBJ....",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "escudo": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "JJJJJ...........",
+        "JwwwwJ..........",
+        "JWrRrJ..........",
+        "JWWWWJ..........",
+        "JXKKXJ..........",
+        "JXXXXJ..........",
+        ".JXXJ...........",
+        "..JJ............",
+        "................"
+      ]
+    };
+    var LUA_WEAPONS = {
+      "garra": [
+        "................",
+        "................",
+        ".............JJ.",
+        "............JwwJ",
+        "...........JWwXJ",
+        "..........JWwXJ.",
+        ".........JWXXJ..",
+        "........JWXXJ...",
+        ".......JWXXJ....",
+        "......JWXXJ.....",
+        ".....JJrrJJ.....",
+        "....JZJ.........",
+        "...JZJ..........",
+        "..JJ............",
+        "................",
+        "................"
+      ],
+      "presas": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "JJ............JJ",
+        "JwwJ........JwwJ",
+        "JWwXJ......JXwWJ",
+        "JXXJJ......JJXXJ",
+        ".JJrrJJ..JJrrJJ.",
+        "...JZJ....JZJ...",
+        "..JZJ......JZJ..",
+        ".JwJ........JwJ.",
+        "JJ............JJ",
+        "................",
+        "................"
+      ]
+    };
+
+    /* Rodada 11: arte própria por item da Lua (mapas refinados
+       aprovados, 16x16). Item legado sem luaArte resolve pelo nome;
+       nome final ainda aguarda aprovação, então o mapa nome->arte
+       acompanha o catálogo proposto. */
+    var LUA_ITEM_ART = { "Garra do Vigia":"garra", "Íris do Vigia":"iris",
+      "Elmo do Olho que Não Dorme":"elmo_vigia", "Anel dos Mil Olhares":"anel",
+      "Luvas do Enxame":"luvas", "Botas do Passo Cego":"botas",
+      "Presas da Tecelã":"presas", "Manto da Teia Carmesim":"manto",
+      "Véu da Tecelã":"veu", "Coração do Golem":"coracao",
+      "Couraça do Golem de Sangue":"couraca", "Escudo Crânio do Golem":"escudo" };
+    function luaArteOf(it) {
+      if (!it) return null;
+      var k = it.luaArte || LUA_ITEM_ART[it.name];
+      return k && LUA_ICONS[k] ? k : null;
+    }
+    function luaIconIdOf(it) { var k = luaArteOf(it); return k ? "lua:" + k : (it && it.slot); }
+    /* Peça da Lua não é do Amanhecer (decisão de Christyan): não
+       conta no conjunto, não rerola/sobe com Fragmentos do Amanhecer. */
+    function isLuaItem(it) { return !!it && (!!it.luaOrigem || !!luaArteOf(it)); }
+    var LUA_NAME_BY_ARTE = {};
+    Object.keys(LUA_ITEM_ART).forEach(function (n) { LUA_NAME_BY_ARTE[LUA_ITEM_ART[n]] = n; });
+    var LUA_FLAVOR = {
+      garra: "A garra ainda procura o que o Vigia via.", iris: "Um olho que não pisca, pendurado no peito.",
+      elmo_vigia: "Quem veste ouve a noite inteira.", anel: "Mil olhares num círculo só.",
+      luvas: "Dedos demais para duas mãos.", botas: "Passos que não precisam de luz.",
+      presas: "A Tecelã morde duas vezes.", manto: "Teia carmesim que não rasga.",
+      veu: "O rosto fica; o resto some.", coracao: "Bate no ritmo da lua cheia de sangue.",
+      couraca: "Sangue endurecido em placa.", escudo: "O crânio do Golem ainda guarda a porta." };
+    var RARITY_GEM = ["#C7CDD6", "#93D69A", "#A9BCFF", "#D6ABFF", "#F2C063", "#FF5A6E"];
     /* Sistema único de ícones de interface (3.5 fatia 2): SVG
        inline próprio, grade 24, traço 1.7 arredondado,
        currentColor — mesmo peso em batalha e painéis. Ouro só
@@ -1320,7 +1943,13 @@
          fora do refúgio. Ficha entre lobo e esqueleto: a estreia é
          na segunda noite, com o herói ainda fraco — ameaça legível,
          não parede. XP/ouro acima da noite comum pagam o risco. */
-      enxame_olhos: { name: "Enxame de Olhos", sprite: ENXAME_OLHOS, pal: null, hp: 24, atk: 7, def: 1, xp: 26, gold: 16 }
+      enxame_olhos: { name: "Enxame de Olhos", sprite: ENXAME_OLHOS, pal: null, hp: 24, atk: 7, def: 1, xp: 26, gold: 16 },
+      /* Elites do evento (ficha já é de elite; o selo visual vem de
+         elite:true) e o boss opcional de 3 fases. Estreia na segunda
+         noite: vencíveis com custo, fuga do Golem permitida. */
+      vigia_carmesim: { name: "Vigia Carmesim", sprite: VIGIA_CARMESIM, pal: null, hp: 34, atk: 9, def: 2, xp: 44, gold: 30, elite: true },
+      tecela_carmesim: { name: "Tecelã Carmesim", sprite: TECELA_CARMESIM, pal: null, hp: 30, atk: 8, def: 1, xp: 38, gold: 26, elite: true },
+      golem_sangue: { name: "Golem de Sangue", sprite: GOLEM_SANGUE_1, pal: null, hp: 50, atk: 8, def: 2, xp: 90, gold: 110 }
     };
     PAL.V = "#8b95a5";
     /* Fase 3: tons extras de sombreamento dos sprites novos */

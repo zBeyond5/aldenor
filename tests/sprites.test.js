@@ -14,7 +14,10 @@ function spriteMap(name) {
 }
 const NAMES = ['SLIME','GOBLIN','SKELETON','WOLF','BAT','SPIDER','GOLEM','KING',
   'HARPIA','ARQUEIRO','CARANGUEJO','RAINHA','GOLEM_CINZA','SALAMANDRA',
-  'CULTISTA','CAPATAZ','FORJADOR'];
+  'CULTISTA','CAPATAZ','FORJADOR',
+  // Lua Sangrenta: os quatro mobs do evento e as 3 fases do boss
+  'ENXAME_OLHOS','VIGIA_CARMESIM','TECELA_CARMESIM',
+  'GOLEM_SANGUE_1','GOLEM_SANGUE_2','GOLEM_SANGUE_3'];
 
 test('sprites de inimigos têm silhuetas distintas entre espécies', () => {
   const seen = new Map();

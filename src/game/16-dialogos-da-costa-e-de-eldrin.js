@@ -4,31 +4,76 @@
     }
     function talkMaren() {
       ensureDialogState(); ensureBagState();
+      /* leva138: etapa 2 da Tecelã + fala da Lua chegam na Maren. */
+      if ((S.luaGolemVitorias || 0) >= 1 && !luaStatus().ativa &&
+          AldenorCore.tecelaEtapaOf(S.luaTecela) === 1) {
+        S.luaTecela = { etapa: 2 };
+        startDialog([costaLine("Maren, a faroleira",
+          "Achei fios carmesins na areia, Kael. Apontam para o mar e somem na espuma. Ela não tece para nós.")]);
+        scheduleAutosave(); return;
+      }
+      var faseMaren = AldenorCore.luaFaseSocialOf(S.luaSangrenta, clockNow());
+      if (faseMaren) { S.luaFalas = S.luaFalas || {};
+        var chaveM = "maren:" + faseMaren + ":" + luaStatus().noite;
+        if (!S.luaFalas[chaveM]) { S.luaFalas[chaveM] = true;
+          S.msg = AldenorCore.luaFalaNpcOf("maren", faseMaren); } }
       S.knownNpcs.maren = true;
       var lines = [];
       var claimed = claimPendingLoot();
       if (claimed) lines.push(costaLine("Maren, a faroleira", "Guardei isto para você: " + claimed));
       var farol = S.quests.o_farol_apagado, rainha = S.quests.a_rainha_do_farol;
       if (rainha === "active" && costaMark("costa_rainha") && costaMark("fragmento_da_mare")) {
-        if (!restorativeFits(1)) {
-          lines.push(costaLine("Maren, a faroleira",
-            "É o Fragmento da Maré, sim. Mas sua bolsa de restauração está cheia (" +
-            restorativeCount() + "/" + RESTORATIVE_CAP +
-            ") e o tônico da recompensa não cabe. Use um consumível e volte."));
-          startDialog(lines);
-          return;
-        }
         lines.push(costaLine("Maren, a faroleira",
           "É o Fragmento da Maré, sim. Guarde-o e conte a Eldrin onde o achou. Vou limpar a lanterna."));
         startDialog(lines, function () {
           if (S.quests.a_rainha_do_farol !== "active") return;
           setCostaMark("a_rainha_do_farol", "done");
-          addBag("tonico_salino", 1);
+          var ton = grantRestorativeOrGold("tonico_salino", 1);
           var lvlLines = grantXpGold(113, 135);
-          S.msg = "Missão completa: A Rainha do farol! Recompensa: 113 XP, 135 de ouro e 1 Tônico Salino. O Fragmento da Maré continua com você." +
+          S.msg = "Missão completa: A Rainha do farol! Recompensa: 113 XP, 135 de ouro e " +
+            (ton.given ? "1 Tônico Salino" : ton.gold + " de ouro pelo tônico (bolsa cheia)") +
+            ". O Fragmento da Maré continua com você." +
             (lvlLines.length ? " " + lvlLines.join(" ") : "");
           sfx("coin"); updateHUD(); renderPanel(); tryAutosave();
         });
+        return;
+      }
+      /* r164 A luz que não apaga: só após O farol apagado (porta
+         aberta); diário só nomeia depois de conhecer (anti-spoiler). */
+      if (S.quests.a_luz_que_nao_apaga !== "done" && costaMark("costa_farol_sentinela") && farol === "done") { // leva190 retroativa
+        lines.push(costaLine("Maren, a faroleira",
+          "A Sentinela caiu e a lanterna gira limpa outra vez. A luz não apaga enquanto houver quem a guarde — tome o Anel da Maré."));
+        startDialog(lines, function () {
+          if (S.quests.a_luz_que_nao_apaga === "done") return;
+          setCostaMark("a_luz_que_nao_apaga", "done");
+          var ring = grantCatalogItem("anel_da_mare");
+          var lvlLines = grantXpGold(30, 45);
+          S.msg = "Missão completa: A luz que não apaga! Recompensa: 30 XP, 45 de ouro e Anel da Maré (Incomum garantido)." +
+            (ring.ok ? "" : " " + ring.line) + (lvlLines.length ? " " + lvlLines.join(" ") : "");
+          sfx("coin"); updateHUD(); renderPanel(); tryAutosave();
+        });
+        return;
+      }
+      if (farol === "done" && S.quests.a_luz_que_nao_apaga !== "active" &&
+          S.quests.a_luz_que_nao_apaga !== "done" &&
+          (rainha === "active" || rainha === "done")) {
+        lines.push(costaLine("Maren, a faroleira",
+          "A porta do farol abriu, mas algo guarda o salão: uma Sentinela de lanterna erguida. O feixe dela marca o turno seguinte — defenda firme quando ele vier.",
+          [{ id: "aceitar", label: "ACEITAR: A LUZ QUE NÃO APAGA", effects: [] },
+           { id: "depois", label: "DEPOIS", effects: [] }]));
+        startDialog(lines, function (choice) {
+          if (choice === "aceitar") {
+            setCostaMark("a_luz_que_nao_apaga", "active");
+            S.msg = "Missão aceita: A luz que não apaga — entre no Farol Partido e derrote a Sentinela.";
+            updateHUD(); renderPanel(); tryAutosave();
+          }
+        });
+        return;
+      }
+      if (S.quests.a_luz_que_nao_apaga === "active") {
+        lines.push(costaLine("Maren, a faroleira",
+          "A Sentinela guarda o salão do farol. Quando o feixe marcar você, defenda — a lanterna dela não perdoa quem só ataca."));
+        startDialog(lines);
         return;
       }
       if (rainha === "done") {
@@ -111,8 +156,22 @@
         }
       });
     }
+    function talkIvo() { // r166 vigia aposentado: lore + banca
+      ensureDialogState(); ensureBagState();
+      S.knownNpcs.ivo = true;
+      var lines = [costaLine("Ivo, vigia aposentado",
+        costaMark("costa_farol_sentinela")
+          ? "Você calou a Sentinela. Eu vigiei esta lanterna por quarenta anos; ela só queria ser olhada de volta."
+          : "Ivo, vigia aposentado. A Sentinela do salão era meu turno — agora ela não larga a lanterna. Defenda firme quando o feixe marcar você."),
+        costaLine("Ivo, vigia aposentado",
+          "Guardo tônico e rum para quem sobe. Mesmo preço do Tomas, sem pechincha: o mar não negocia.")];
+      startDialog(lines, function () {
+        S.shopId = "ivo"; S.mode = "shop"; renderPanel();
+      });
+    }
     function talkTomas() {
       ensureDialogState(); ensureBagState();
+      if (ensureJornada().vizinhos.viz_tomas !== "done" && S.quests.destrocos_de_familia === "done" && vizinhoTalk({ id: "tomas", name: "Tomas, o sucateiro" })) return;
       S.knownNpcs.tomas = true;
       var lines = [];
       var claimed = claimPendingLoot();
@@ -120,16 +179,9 @@
       var provision = false;
       if (S.player && S.player.class === "mago" && ceremonyDone() &&
           !costaMark("tomas_provisao_mago")) {
-        if (restorativeFits(2)) {
-          provision = true;
-          lines.push(costaLine("Tomas, o sucateiro",
-            "Leve estes dois tônicos. Beba antes de cruzar a passagem se o cajado estiver sem mana."));
-        } else {
-          lines.push(costaLine("Tomas, o sucateiro",
-            "Tenho dois tônicos para o seu cajado, mas sua bolsa de restauração está cheia (" +
-            restorativeCount() + "/" + RESTORATIVE_CAP +
-            "). Use um consumível e volte para pegá-los."));
-        }
+        provision = true;
+        lines.push(costaLine("Tomas, o sucateiro",
+          "Leve estes dois tônicos. Beba antes de cruzar a passagem se o cajado estiver sem mana."));
       }
       var destrocos = S.quests.destrocos_de_familia;
       var delivering = destrocos === "active" && costaMark("pertences_de_familia");
@@ -153,20 +205,20 @@
       startDialog(lines, function (choice) {
         var msgs = [];
         if (provision && !costaMark("tomas_provisao_mago")) {
-          addBag("tonico_salino", 2);
+          var prov = grantRestorativeOrGold("tonico_salino", 2);
           setCostaMark("tomas_provisao_mago", "done");
-          msgs.push("Você recebeu 2 Tônicos Salinos de Tomas (use na mochila, MENU).");
+          msgs.push(prov.given === 2
+            ? "Você recebeu 2 Tônicos Salinos de Tomas (use na mochila, MENU)."
+            : "Tomas entregou " + prov.given + (prov.given===1?" tônico":" tônicos") + " e " + prov.gold +
+              " de ouro pelo que não coube na bolsa cheia.");
         }
-        if (delivering && S.quests.destrocos_de_familia === "active" &&
-            !restorativeFits(1)) {
-          msgs.push(restorativeCapText() +
-            " Tomas guarda o Rum de Cura da recompensa até você abrir espaço.");
-        } else if (delivering && S.quests.destrocos_de_familia === "active") {
+        if (delivering && S.quests.destrocos_de_familia === "active") {
           setCostaMark("destrocos_de_familia", "done");
           setCostaMark("pertences_de_familia", "none");
-          addBag("infusao_da_mare", 1);
+          var rum = grantRestorativeOrGold("infusao_da_mare", 1);
           S.gold += 38; checkRich();
-          msgs.push("Missão completa: Destroços de família! Recompensa: 38 de ouro e 1 Rum de Cura.");
+          msgs.push("Missão completa: Destroços de família! Recompensa: 38 de ouro e " +
+            (rum.given ? "1 Rum de Cura" : rum.gold + " de ouro pelo rum (bolsa cheia)") + ".");
           sfx("coin");
         } else if (choice === "aceitar" && S.quests.destrocos_de_familia !== "done") {
           setCostaMark("destrocos_de_familia", "active");
@@ -180,6 +232,7 @@
     }
     function talkLucia() {
       ensureDialogState();
+      if (ensureJornada().vizinhos.viz_lucia !== "done" && costaMark("costa_objetivo_classe") && vizinhoTalk({ id: "lucia", name: "Irmã Lúcia" })) return;
       S.knownNpcs.lucia = true;
       var lines = [costaLine("Irmã Lúcia",
         "Sou irmã Lúcia. Sigo os barcos de resgate pela costa. Alguns feridos ainda estão abrigados perto do farol.")];
@@ -209,8 +262,8 @@
       var cls = S.player && S.player.class;
       var farolActive = S.quests.o_farol_apagado === "active";
       if (pointId === "placa") {
-        S.msg = "Placa da estrada: “Costa do Naufrágio — nível recomendado: " + (S.lvl + 1) +
-          ". Acampamento ao sul; Farol Partido a leste.”";
+        S.msg = "Placa da estrada: “" + costaHint() +
+          " Acampamento ao sul; Farol Partido a leste.”";
         renderPanel(); return true;
       }
       if (pointId === "bau_casco") {
@@ -227,6 +280,59 @@
         } else {
           S.msg = "Um baú preso no casco, com pertences embrulhados em pano azul. Tomas, no acampamento, talvez saiba de quem são.";
         }
+        renderPanel(); return true;
+      }
+      if (pointId === "rede_mare") { // r168 Rede de dois (solo = 80%)
+        var mb2 = mareBaixa();
+        if (!mb2.ativa) {
+          S.msg = "Uma rede encalhada entre as poças. Na Maré Baixa ela expõe duas cordas — em dupla rende mais, sozinho também dá.";
+        } else if (S.quests.rede_de_dois === "done") {
+          S.msg = "A rede já foi recolhida. O mar guarda as cordas até a próxima maré.";
+        } else {
+          setCostaMark("rede_de_dois", "done");
+          S.gold += 40; checkRich();
+          var rum = grantRestorativeOrGold("infusao_da_mare", 1);
+          S.msg = "Rede de dois: você segurou as duas cordas sozinho e recolheu a rede — 40 de ouro (80% do que a dupla tiraria) e " +
+            (rum.given ? "1 Rum de Cura" : rum.gold + " de ouro pelo rum") + ".";
+          sfx("coin"); scheduleAutosave();
+        }
+        renderPanel(); return true;
+      }
+      if (pointId === "bau_mare") { // r165 1x por manhã de maré
+        var mb = mareBaixa();
+        if (!mb.ativa) {
+          S.msg = "Areia úmida e conchas. Na Maré Baixa, de manhã, o mar recua e expõe o que escondeu.";
+        } else if (costaMark("mare_baixa_" + mb.dia)) {
+          S.msg = "O baú exposto pela maré já foi aberto hoje. A próxima Maré Baixa traz outro.";
+        } else {
+          setCostaMark("mare_baixa_" + mb.dia, "done");
+          S.gold += 25; checkRich(); addBag("fibra_costeira", 1);
+          S.msg = "Maré Baixa! O baú encalhado tinha 25 de ouro e 1 Fibra Costeira.";
+          sfx("coin"); scheduleAutosave();
+        }
+        renderPanel(); return true;
+      }
+      if (pointId === "porta_farol") { // r161 entrada anunciada da subárea
+        if (S.quests.o_farol_apagado === "done" || S.quests.a_rainha_do_farol === "active" ||
+            S.quests.a_rainha_do_farol === "done") {
+          S.mapId = FAROL_MAP_ID; S.px = 15; S.py = 17; S.dir = "up"; S.grace = 5;
+          snapCamera();
+          if (!S.visitedMaps) S.visitedMaps = {};
+          S.visitedMaps[FAROL_MAP_ID] = true;
+          S.msg = "Interior do Farol Partido. A placa ao sul anuncia a saída para a Costa; a lanterna guarda o salão ao norte.";
+          updateHUD(); renderPanel(); scheduleAutosave();
+        } else {
+          S.msg = "A porta do Farol Partido está trancada pelos ninhos. Maren, no pé da torre, sabe o caminho.";
+          renderPanel();
+        }
+        return true;
+      }
+      if (pointId === "placa_farol") {
+        S.msg = "Placa: “Saída ao sul, pelo portal — Costa do Naufrágio. Lanterna ao norte.”";
+        renderPanel(); return true;
+      }
+      if (pointId === "lanterna_farol") {
+        S.msg = "A lanterna do Farol Partido gira devagar, varrendo o salão com um feixe macio.";
         renderPanel(); return true;
       }
       if (pointId === "escada") {
@@ -288,7 +394,7 @@
           sfx("coin"); scheduleAutosave();
         } else if (!costaMark("costa_cofre_examinado")) {
           setCostaMark("costa_cofre_examinado", "done");
-          S.msg = "Você examina o cofre preso: o Caranguejo Blindado guarda a junção da carapaça. Um golpe crítico na brecha abre caminho.";
+          S.msg = "Você examina o cofre preso: o Caranguejo Blindado guarda a junção da carapaça. Examine de perto outra vez quando o caminho estiver livre — é o exame que solta o cofre.";
           scheduleAutosave();
         } else S.msg = "O cofre continua preso até o Caranguejo cair.";
         renderPanel(); return true;
@@ -307,29 +413,58 @@
       renderPanel(); return true;
     }
     function interactCosta(f, adj) {
-      for (var i = 0; i < COSTA_NPCS.length; i++) {
-        var n = COSTA_NPCS[i];
-        if (n.x === f.x && n.y === f.y || adj(n)) {
-          if (n.id === "maren") talkMaren();
-          else if (n.id === "tomas") talkTomas();
-          else talkLucia();
-          return;
+      var npcList = S.mapId === FAROL_MAP_ID ? FAROL_NPCS : COSTA_NPCS; // r161
+      var pointList = S.mapId === FAROL_MAP_ID ? FAROL_POINTS : COSTA_POINTS;
+      /* Prioridade (bug Mago/Rainha): o ponto de incumbência de
+         classe fica na diagonal do ninho; adjacente aos dois, o
+         encontro roubava a interação e mandava cumprir a
+         incumbência em loop. Tile da frente exato vence; depois o
+         ponto de classe pendente; depois NPC, encontro e ponto. */
+      var CLASS_POINT = { cavaleiro: "ponte", patrulheiro: "poleiro",
+        mago: "gelo", ladino: "cofre", clerigo: "abrigo" };
+      var classPoint = S.mapId === COSTA_MAP_ID &&
+        S.quests.o_farol_apagado === "active" && farolCommonDone() &&
+        !costaMark("costa_objetivo_classe")
+        ? CLASS_POINT[S.player && S.player.class] : null;
+      function tryNpc(exactOnly) {
+        for (var i = 0; i < npcList.length; i++) {
+          var n = npcList[i];
+          if (n.x === f.x && n.y === f.y || (!exactOnly && adj(n))) {
+            if (n.id === "maren") talkMaren();
+            else if (n.id === "tomas") talkTomas();
+            else if (n.id === "ivo") talkIvo();
+            else talkLucia();
+            return true;
+          }
         }
+        return false;
       }
-      for (var id in COSTA_ENCOUNTERS) {
-        var e = COSTA_ENCOUNTERS[id];
-        if ((e.x === f.x && e.y === f.y || adj(e)) && costaEncounterActive(id)) {
-          startCostaEncounter(id);
-          return;
+      function tryEncounter(exactOnly) {
+        for (var id in COSTA_ENCOUNTERS) {
+          var e = COSTA_ENCOUNTERS[id];
+          if ((e.map || COSTA_MAP_ID) !== S.mapId) continue;
+          if ((e.x === f.x && e.y === f.y || (!exactOnly && adj(e))) &&
+              costaEncounterActive(id)) {
+            startCostaEncounter(id);
+            return true;
+          }
         }
+        return false;
       }
-      for (var pid in COSTA_POINTS) {
-        var pt = COSTA_POINTS[pid];
-        if (pt.x === f.x && pt.y === f.y || adj(pt)) {
-          costaObjectiveInteract(pid);
-          return;
+      function tryPoint(exactOnly, onlyId) {
+        for (var pid in pointList) {
+          if (onlyId && pid !== onlyId) continue;
+          var pt = pointList[pid];
+          if (pt.x === f.x && pt.y === f.y || (!exactOnly && adj(pt))) {
+            costaObjectiveInteract(pid);
+            return true;
+          }
         }
+        return false;
       }
+      if (tryNpc(true) || tryPoint(true) || tryEncounter(true)) return;
+      if (classPoint && tryPoint(false, classPoint)) return;
+      if (tryNpc(false) || tryEncounter(false) || tryPoint(false)) return;
       S.msg = "Areia, sal e destroços. O acampamento fica a sudoeste; o Farol Partido, a leste.";
       renderPanel();
     }
@@ -458,10 +593,12 @@
               '<span class="track"><span class="fill" style="width:' + (r[1] * 10) + '%"></span></span>' +
               '<span>' + r[1] + '/10</span></div>';
           }).join("");
-        extra = '<div class="cer-preview">' + rows +
+        extra = '<div class="cer-preview"><div class="cer-pose-row">' +
+          '<canvas class="cer-pose" width="96" height="72" role="img" aria-label="Pose do ' + cls.name + '"></canvas>' +
+          '<div class="cer-scales">' + rows + '</div></div>' +
           '<div class="cer-meta"><b>' + cls.name + '</b> · Arma inicial: ' + info.weaponLabel +
           '<br>Assinatura de nível 4 · aprendizado posterior: ' + signatureName(info.signature) +
-          '<br>Crítico base: ' + Math.round(cls.baseCrit * 100) + '%</div></div>';
+          '<br>Crítico: acontece no dado máximo do ataque.</div></div>';
         acts = '<button class="act-btn gold" data-act="cer-next" type="button">Continuar</button>' +
           '<button class="act-btn alt" data-act="cer-back" type="button">Voltar</button>';
       } else if (cer.step === "confirmacao" && info) {
@@ -503,6 +640,8 @@
       panel.querySelector(".log").textContent = text.replace(/Kael/g, S.name);
       if (cer.notice) panel.querySelector(".cer-notice").textContent = cer.notice;
       paintPortrait(panel.querySelector(".portrait-frame canvas"), "Ancião Eldrin");
+      var poseCv = panel.querySelector(".cer-pose");
+      if (poseCv && cer.classId) paintClassPose(poseCv, cer.classId);
     }
 
     /* ---------- Fechamento: sessão de Eldrin em 5 caixas ----------
@@ -634,9 +773,12 @@
         renderPanel();
         return; // caixa 5 conservada para nova tentativa
       }
-      f.kind = "card"; f.pending = pending; f.notice = "";
       sfx("win");
-      updateHUD(); renderPanel();
+      /* r91: em vez do card, fecha o diálogo e abre a tela de
+         conclusão (só na transição; save concluído não reabre). */
+      S.dialog = null; S.mode = "explore"; S.grace = 5;
+      updateHUD();
+      showEndCap2({ pending: pending });
     }
     function fechamentoResgatar() {
       var f = S.dialog && S.dialog.fechamento;
@@ -725,19 +867,14 @@
       var q = questById(id); if (!q) return;
       if (S.quests[id] === "done") return; // idempotente: entregar de novo não duplica recompensa
       if (S.quests[id] !== "active") return; // só entrega missão ativa
-      var rewardUnits = id === "goblins" ? 1 : id === "shrooms" ? 2 : 0;
-      if (rewardUnits && !restorativeFits(rewardUnits)) {
-        S.msg = restorativeCapText() + " A recompensa de " + q.giverName +
-          " espera você abrir espaço.";
-        updateHUD(); renderPanel();
-        return;
-      }
       S.quests[id] = "done";
+      var excessGold = 0;
       if (id === "slimes") S.gold += 25;
-      if (id === "goblins") { S.gold += 40; S.potions += 1; }
-      if (id === "shrooms") S.elixirs += 2;
+      if (id === "goblins") { S.gold += 40; excessGold = grantRestorativeOrGold("potions", 1).gold; }
+      if (id === "shrooms") excessGold = grantRestorativeOrGold("elixirs", 2).gold;
       sfx("coin");
-      S.msg = "Missão completa: " + q.name + "! Recompensa: " + q.rewardText + ".";
+      S.msg = "Missão completa: " + q.name + "! Recompensa: " + q.rewardText + "." +
+        (excessGold ? " Bolsa cheia: o excedente virou " + excessGold + " de ouro." : "");
       if (S.quests.slimes === "done" && S.quests.goblins === "done" && S.quests.shrooms === "done") unlock("quests3");
       checkRich();
       updateHUD();
@@ -749,14 +886,10 @@
         startDialog(["bau.vazio.1"]);
         return;
       }
-      if (!restorativeFits(1)) {
-        startDialog([{ who: "Narrador",
-          text: "O baú guarda ouro e uma poção, mas sua bolsa de restauração está cheia (" +
-            restorativeCount() + "/" + RESTORATIVE_CAP +
-            "). Use um consumível e volte para abrir." }]);
-        return;
-      }
-      S.chestOpen = true; S.gold += 30; S.potions += 1; sfx("coin"); unlock("chest1"); checkRich();
+      S.chestOpen = true; S.gold += 30;
+      var chestPot = grantRestorativeOrGold("potions", 1);
+      if (chestPot.gold) S.msg = "Bolsa cheia: a poção do baú virou " + chestPot.gold + " de ouro.";
+      sfx("coin"); unlock("chest1"); checkRich();
       // Etapa 4a: abertura do baú com faíscas douradas + selo em texto
       // (a recompensa acima não muda; isto é só a apresentação).
       var chestPos = { x: CHEST.x * TILE + 8, y: CHEST.y * TILE + 4 };

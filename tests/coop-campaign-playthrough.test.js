@@ -84,7 +84,7 @@ function battlePolicy(s) {
       if (!r.ok) {
         const fb = cmd(s, id, "battle.choose", {
           battleId: s.world.encounter.id, roundId: bb.round,
-          action: p.hp > 0 ? "defend" : "wait", confirm: true });
+          action: /incapacitado/.test(r.error||"") ? "incapacitado" : p.hp > 0 ? "defend" : "wait", confirm: true });
         assert.equal(fb.ok, true, "fallback " + action + ": " + r.error);
       }
     }
@@ -178,7 +178,7 @@ function restorativeCount(p) {
 function makeRestorativeRoom(s, roomFor) {
   for (const id of ["a", "b"]) {
     let guard = 0;
-    while (restorativeCount(s.players[id]) + roomFor > 5 && guard++ < 10) {
+    while (restorativeCount(s.players[id]) + roomFor > 99 && guard++ < 10) {
       const used = ["elixir", "pocao", "essencia", "infusao_da_mare",
         "balsamo_da_mina", "tonico_salino"]
         .some((item) => cmd(s, id, "inventory.use", { itemId: item }).ok ||

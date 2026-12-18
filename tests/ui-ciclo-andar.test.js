@@ -56,11 +56,11 @@ test('mapas compostos são 16×16 com pés e mãos em toda pose/direção', () =
   assert.ok(map('side', 0).join('').includes('L'));
 });
 
-test('ciclo de ~468 ms: índice avança 8 poses em 28 ticks', () => {
+test('ciclo de ~583 ms (r142 −20%): índice avança 8 poses em 35 ticks', () => {
   const { idx } = loadCycle();
   assert.equal(idx(0), 0);
-  assert.equal(idx(27), 7);
-  assert.equal(idx(28), 0);
+  assert.equal(idx(34), 7);
+  assert.equal(idx(35), 0);
 });
 
 test('solo e parceiro usam o ciclo; batalha e reduce-motion intactos', () => {
@@ -71,5 +71,5 @@ test('solo e parceiro usam o ciclo; batalha e reduce-motion intactos', () => {
   assert.ok(coop.includes('WALK_POSES[walkPoseIndex(tick)]'));
   // batalha chama o overlay sem pose: camadas estáticas de sempre
   const cena = read('src/game/13-renderizacao-das-cenas.js');
-  assert.ok(cena.includes('drawEquipmentOverlay(70 + (b.pLunge || 0), 298 + heroBob, 5, false)'));
+  assert.ok(cena.includes('drawEquipmentOverlay(90 + (b.pLunge || 0), 298 + heroBob, 5, false,'));
 });

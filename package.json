@@ -9,7 +9,8 @@
     "test": "node --test",
     "test:smoke": "playwright test",
     "pretest:smoke": "node build.js",
-    "typecheck:core": "tsc -p tsconfig.core.json"
+    "typecheck:core": "tsc -p tsconfig.core.json",
+    "typecheck:server": "tsc -p tsconfig.server.json"
   },
   "devDependencies": {
     "@playwright/test": "1.55.1",

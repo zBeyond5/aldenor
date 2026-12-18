@@ -1,0 +1,8 @@
+name: "gamedev"
+title: "Game Development"
+description: "Use when building, porting or debugging a game or 3D graphics work, from a small prototype to a full title, with a playtest step that actually runs the finished build before it ships. Added 2026-12-17 at Christyan's request, following the Muse Code 1.5.0 gamedev skill announcement."
+category: "Creation"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

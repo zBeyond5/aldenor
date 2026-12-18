@@ -14,6 +14,7 @@
       violeta:  { radius: 30, ramp: LIGHT_PALETTE.cool.violeta, core: 0 },
       musgo:    { radius: 18, ramp: LIGHT_PALETTE.cool.musgo, core: 0 },
       heroi:    { radius: 34 },
+      heroiLua: { radius: 42, ramp: LIGHT_PALETTE.carmesim, core: 1.6 },
       heroiFundo: { radius: 40 }
     };
 
@@ -69,7 +70,7 @@
       var ambient = {};
       for (var region in LIGHT_AMBIENT_SCRIPT) {
         var script = LIGHT_AMBIENT_SCRIPT[region];
-        var count = script.keys.length > 1 ? 150 : 1;
+        var count = script.keys.length > 1 ? 300 : 1;
         var frames = new Array(count);
         for (var step = 0; step < count; step++) {
           var sample = sampleLightAmbient(script, step);
@@ -92,14 +93,13 @@
 
     var PIXEL_CRYPT_FIXTURES = (function () {
       var torches = [], candles = [];
-      // O hash legado tem bit de sinal zerado pela mistura final: retorna [0, 0.5).
-      // Normaliza só os sorteios da B1, sem alterar a arte e a luz do modo A.
+      // r31: hash corrigido para [0,1); sem compensação x2 aqui.
       for (var y = 0; y < ROWS; y++) for (var x = 1; x < COLS - 1; x++) {
         var tile = MAP2[y][x];
-        if (tile === "c" && x !== 15 && hash2(x, y, 11) * 2 > 0.9) {
+        if (tile === "c" && x !== 15 && hash2(x, y, 11) > 0.9) {
           candles.push({ x: x, y: y });
         } else if (tile === "C" && y < ROWS - 1 && MAP2[y + 1][x] === "c" &&
-            hash2(x, y, 7) * 2 >= 0.62 &&
+            hash2(x, y, 7) >= 0.62 &&
             !torches.some(function (t) { return Math.abs(t.x - x) + Math.abs(t.y - y) < 5; })) {
           torches.push({ x: x, y: y });
         }
@@ -110,7 +110,7 @@
     /* Só fontes fixas realmente desenhadas no mapa em questão. O catálogo
        é montado uma vez; as condições de visibilidade são avaliadas por quadro. */
     var PIXEL_LIGHT_SOURCES = (function () {
-      var village = [], crypt = [], mines = [], heart = [];
+      var village = [], crypt = [], mines = [], heart = [], costa = [];
       function add(out, id, x, y, strength, gate, index) {
         out.push({ id: id, x: x, y: y, strength: strength, gate: gate, index: index });
       }
@@ -146,15 +146,23 @@
           else if (tile === "P") add(out, "portal", x * TILE + 8, y * TILE + 8, 0.70);
         }
       }
+      /* r154 (leva74-3): Costa acende à noite — fogueira do
+         acampamento, lanterna da Maren, escada do Farol, portal V
+         e placa. Marco pontual, não clarear a noite. */
+      add(costa, "forja", 5 * TILE + 8, 16 * TILE + 8, 0.62, "fire");
+      add(costa, "ambar", 24 * TILE + 14, 14 * TILE + 6, 0.55, "night");
+      add(costa, "escada", COSTA_POINTS.escada.x * TILE + 8, COSTA_POINTS.escada.y * TILE + 4, 0.60, "night");
+      add(costa, "portal", 2 * TILE + 8, 18 * TILE + 8, 0.55, "night");
+      add(costa, "ambar", COSTA_POINTS.placa.x * TILE + 8, COSTA_POINTS.placa.y * TILE + 4, 0.45, "night");
       addMineLights(mapById(MINAS_MAP_ID), mines);
       addMineLights(mapById(CORACAO_MAP_ID), heart);
-      return { vila: village, cripta: crypt, [COSTA_MAP_ID]: [], [MINAS_MAP_ID]: mines, [CORACAO_MAP_ID]: heart };
+      return { vila: village, cripta: crypt, [COSTA_MAP_ID]: costa, [MINAS_MAP_ID]: mines, [CORACAO_MAP_ID]: heart };
     })();
 
     function lightStrength(source, lamp) {
       if (source.gate === "king") return S.kingDead ? 0 : source.strength;
       if (source.gate === "fire") return source.strength + 0.40 * lamp;
-      if (source.gate === "mushroom" && S.mushTaken[source.index]) return 0;
+      if (source.gate === "mushroom" && !mushroomAvailable(source.index)) return 0;
       if (source.gate) return lamp > 0.03 ? source.strength * lamp : 0;
       return source.strength;
     }
@@ -190,7 +198,9 @@
       if (hasHero) {
         var hero = PIXEL_LIGHT.hero;
         hero.x = S.px * TILE + 8; hero.y = S.py * TILE + 8;
-        hero.id = (S.mapId === "cripta" || S.mapId === CORACAO_MAP_ID) ? "heroiFundo" : "heroi";
+        hero.id = (S.mapId === "cripta" || S.mapId === CORACAO_MAP_ID) ? "heroiFundo"
+          : (typeof luaExposta === "function" && luaExposta()) ? "heroiLua" // r145: luz pontual avermelhada
+          : "heroi";
         out[count++] = hero;
       }
       return count;
@@ -199,9 +209,9 @@
     function drawPixelLighting() {
       var light = PIXEL_LIGHT;
       var frames = light.ambient[S.mapId] || light.ambient.surface;
-      var dark = frames[S.steps % frames.length];
+      var dark = frames[(typeof clockNow === "function" ? clockNow() : (S.steps || 0) * 2) % frames.length];
       var luaMix = (S.mapId === "vila" || S.mapId === COSTA_MAP_ID)
-        ? luaTintMix(S.steps % 150) : null;
+        ? luaTintMix((typeof clockNow === "function" ? clockNow() : (S.steps || 0) * 2) % 300) : null;
       if (luaMix) {
         var lr = Math.round(lerp(dark.r, luaMix.alvo.r, luaMix.mistura));
         var lg = Math.round(lerp(dark.g, luaMix.alvo.g, luaMix.mistura));

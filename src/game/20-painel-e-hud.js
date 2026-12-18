@@ -15,6 +15,7 @@
         return "Capítulo II — " + classById(S.player.class).name + ": " +
           CLASS_CEREMONY[S.player.class].quest + " " + costaHint();
       if (!S.quest) return "Fale com o Ancião Eldrin, na vila (ao centro da vila).";
+      if (S.lvl < 4) return "Prepare-se para Malachar: treine na floresta até o nível 4 (atual " + S.lvl + "), compre com o Borin e descanse com a Mira. A Fortaleza fica ao norte.";
       return "Derrote Malachar na Fortaleza Negra, ao norte. Treine na floresta, compre poções e descanse com a Mira antes da batalha final.";
     }
     /* Fase 2: o layout segue o modo (CSS body[data-mode]) — batalha e
@@ -90,8 +91,61 @@
       if (S.mode === "explore") tryShowToasts();
     }
     var battleLogCollapsed = true;
-    var battleCmdOpen = null; // painel contextual aberto: skills|items|null
+    var battleCmdOpen = null; // página do deck: skills|items|null (principal)
+    var lastBattleCmdPage = "main";
     var seenLootRef = null, lootRevealOpen = false;
+    /* Card resumo pós-batalha (r85, playtest item 5): drops, barra
+       de XP animando com %, Continuar. Só vitória — fuga/derrota
+       seguem o fluxo de sempre, sem card. */
+    var postBattleCard = null;
+    function postBattleCardHtml() {
+      if (!postBattleCard) return "";
+      var c = postBattleCard;
+      var drops = (c.drops || []).map(function (d) {
+        return '<div class="post-drop"></div>';
+      }).join("");
+      return '<div class="post-card" role="dialog" aria-label="Resumo da batalha">' +
+        '<div class="post-title">VITÓRIA</div>' +
+        '<div class="post-rewards">+' + c.xp + ' XP · +' + c.gold + ' de ouro</div>' +
+        (drops ? '<div class="post-drops">' + drops + '</div>' : '') +
+        '<div class="post-xp"><div class="post-xp-head"><span>Nível ' + c.lvlTo +
+        (c.lvlTo > c.lvlFrom ? ' (subiu!)' : '') + '</span><span class="post-xp-pct">' + c.pctFrom + '%</span></div>' +
+        '<div class="post-xp-bar" role="progressbar" aria-label="Progresso de XP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + c.pctTo + '"><div class="post-xp-fill" style="--xp-from:' +
+        c.pctFrom + '%;--xp-to:' + c.pctTo + '%"></div></div></div>' +
+        '<button class="act-btn gold" data-act="post-close" type="button">CONTINUAR</button>' +
+        '</div>';
+    }
+    var postCardFocusedRef = null;
+    function fillPostCardDrops() {
+      if (!postBattleCard) { postCardFocusedRef = null; return; }
+      /* D7 leva11: % conta junto com a barra (0,9s); aria já está
+         no valor final. Reduzir Movimento: % final direto. */
+      if (postCardFocusedRef !== postBattleCard) {
+        var pctEl = panel.querySelector(".post-xp-pct");
+        if (pctEl) {
+          var from = postBattleCard.pctFrom, to = postBattleCard.pctTo;
+          if (prefReduceMotion || from === to) pctEl.textContent = to + "%";
+          else {
+            var t0 = performance.now();
+            var stepPct = function (now) {
+              var k = Math.min(1, (now - t0) / 900);
+              pctEl.textContent = Math.round(from + (to - from) * k) + "%";
+              if (k < 1 && pctEl.isConnected) requestAnimationFrame(stepPct);
+            };
+            requestAnimationFrame(stepPct);
+          }
+        }
+      }
+      if (postCardFocusedRef !== postBattleCard) {
+        postCardFocusedRef = postBattleCard;
+        var cont = panel.querySelector('[data-act="post-close"]');
+        if (cont && cont.focus) cont.focus({ preventScroll: true });
+      }
+      var els = panel.querySelectorAll(".post-drop");
+      (postBattleCard.drops || []).forEach(function (d, i) {
+        if (els[i]) els[i].textContent = d;
+      });
+    }
     var prevRenderLvl = null, levelBannerLvl = 0;
     function renderPanel() {
       syncLayout();
@@ -134,7 +188,7 @@
         var skillBtns =
           (S.talents.poder >= 2 ? '<button class="act-btn" data-act="brutal"' + disSkill + ' type="button">CORTE BRUTAL (3 MP)</button>' : '') +
           (S.talents.arcano >= 2 ? '<button class="act-btn" data-act="storm"' + disSkill + ' type="button">TEMPESTADE ARCANA (7 MP)</button>' : '') +
-          (S.talents.vital >= 2 ? '<button class="act-btn" data-act="healspell"' + disSkill + ' type="button">LUZ RESTAURADORA (5 MP)</button>' : '') +
+          (S.talents.vital >= 2 ? '<button class="act-btn" data-act="healspell"' + disSkill + ' type="button">LUZ RESTAURADORA · cura 18 HP (5 MP)</button>' : '') +
           (S.talents.guarda >= 1 ? '<button class="act-btn" data-act="stance"' + disSkill + ' type="button">POSTURA DE FERRO (2 MP)</button>' : '');
         /* Fase 2: só o encontro do Capítulo II ganha distância,
            arma/alcance, Recuar, troca e motivos — o menu do
@@ -164,7 +218,8 @@
           ? signatureError(b, foeSel) : null;
         var semPocoes = ch2 && b.desafio && b.desafio.reliquias.semPocoes;
         var semFuga = ch2 && b.desafio && b.desafio.reliquias.semFuga;
-        var disPot = (b.busy || semPocoes || incapacitado) ? " disabled" : "";
+        var consLeft = battleConsumablesLeft(b);
+        var disPot = (b.busy || semPocoes || incapacitado || consLeft <= 0) ? " disabled" : "";
         var disFlee = (b.busy || semFuga || incapacitado) ? " disabled" : "";
         var disCmd = (b.busy || incapacitado) ? " disabled" : "";
         var ch2Btns = ""; var incapBtn = "";
@@ -176,11 +231,16 @@
           if (sigSk)
             ch2Btns += '<button class="act-btn" data-act="sig"' +
               (b.busy || sigErr || incapacitado ? " disabled" : "") +
-              ' type="button">' + icoSvg("faisca") + sigSk.name.toUpperCase() + " · " +
+              ' type="button" title="' + sigSk.desc + '" aria-label="' +
+              sigSk.name + ": " + sigSk.desc + '">' + icoSvg("faisca") + sigSk.name.toUpperCase() + " · " +
               sigSk.cost.mp + " MP</button>";
+          var recHint = !foeSel ? "" : "Recuar: sai da zona engajada (distância 1), mas " +
+            foeName(foeSel) + " acompanha na mesma rodada e volta a engajar" +
+            " — vale para escapar da carga/zona engajada e trocar de arma; com Lentidão ele não acompanha.";
           ch2Btns += '<button class="act-btn" data-act="recuar"' +
             (b.busy || recErr || incapacitado ? " disabled" : "") +
-            ' type="button">' + icoSvg("recuar") + 'RECUAR</button>';
+            ' type="button" title="' + recHint + '" aria-label="' + recHint + '">' +
+            icoSvg("recuar") + 'RECUAR</button>';
           if (isPatrulheiro)
             ch2Btns += '<button class="act-btn" data-act="swap-weapon"' +
               (b.busy || swErr || incapacitado ? " disabled" : "") +
@@ -193,8 +253,12 @@
         if (atkErr && !incapacitado) reasonParts.push("Atacar: " + atkErr);
         if (sigErr) reasonParts.push(sigSk.name + ": " + sigErr);
         if (recErr && !incapacitado) reasonParts.push("Recuar: " + recErr);
+        else if (ch2 && !incapacitado && foeSel) reasonParts.push(recHint);
         if (swErr && !incapacitado) reasonParts.push("Trocar arma: " + swErr);
         if (semPocoes) reasonParts.push("Relíquia Sem Poções: consumíveis de HP/MP indisponíveis em combate.");
+        else if (consLeft < BATTLE_CONSUMABLE_LIMIT) reasonParts.push(consLeft > 0
+          ? "Consumíveis nesta batalha: restam " + consLeft + " de " + BATTLE_CONSUMABLE_LIMIT + "."
+          : "Limite de 3 consumíveis nesta batalha atingido.");
         if (semFuga) reasonParts.push("Relíquia Sem Fuga: fuga indisponível; Recuar continua possível.");
         var foesPanel = allFoes(b);
         var targetBtns = "";
@@ -210,6 +274,62 @@
         /* Nome e vida do oponente vivem na cena, sobre a cabeça
            dele (drawBattleHud); na folha fica só a leitura para
            tecnologia assistiva, sem duplicação visual. */
+        /* Deck paginado (r83, playtest item 3): as opções TRANSICIONAM
+           substituindo a página dentro de altura fixa — abrir
+           Habilidades/Itens não expande o painel nem redimensiona a
+           arena. Antes: painel 365→415→465px em 390×844. */
+        var cmdPage = incapBtn ? "main" : (battleCmdOpen || "main");
+        var cmdEnter = cmdPage !== lastBattleCmdPage ? " cmd-enter" : "";
+        lastBattleCmdPage = cmdPage;
+        var cmdBack = function (title) {
+          return '<div class="cmd-page-head"><button class="act-btn cmd-toggle" ' +
+            'data-act="cmd-back" type="button">‹ VOLTAR</button>' +
+            '<span class="cmd-page-title">' + title + '</span></div>';
+        };
+        var deckHtml;
+        if (cmdPage === "skills") {
+          deckHtml = '<div class="cmd-deck' + cmdEnter + '" data-page="skills">' +
+            cmdBack("HABILIDADES") +
+            '<div class="cmd-sub" data-cmd="skills">' +
+            '<button class="act-btn" data-act="mag"' + disCmd + ' type="button">' + icoSvg("faisca") + 'BOLA DE FOGO · 4 MP</button>' +
+            skillBtns + ch2Btns + '</div><div class="cmd-page-hint">Toque numa habilidade para usar neste turno.</div></div>';
+        } else if (cmdPage === "items") {
+          deckHtml = '<div class="cmd-deck' + cmdEnter + '" data-page="items">' +
+            cmdBack("ITENS · restam " + consLeft + "/" + BATTLE_CONSUMABLE_LIMIT) +
+            '<div class="cmd-sub cmd-items-grid" data-cmd="items">' +
+            '<button class="act-btn alt" data-act="pot"' + disPot + ' type="button">Poção ×' + S.potions + ' · cura ' + AldenorCore.consumableEffectOf("pocao", effMaxHp(), effMaxMp()).hp + ' HP</button>' +
+            ((S.potionsMaior || 0) > 0
+              ? '<button class="act-btn alt" data-act="potmaior"' + disPot + ' type="button">Maior ×' + S.potionsMaior + ' · cura ' + AldenorCore.consumableEffectOf("pocao_maior", effMaxHp(), effMaxMp()).hp + ' HP</button>' : '') +
+            '<button class="act-btn alt" data-act="ess"' + disPot + ' type="button">Essência ×' + S.ess + ' · +' + AldenorCore.consumableEffectOf("essencia", effMaxHp(), effMaxMp()).mp + ' MP</button>' +
+            '<button class="act-btn alt" data-act="elixir"' + disPot + ' type="button">Elixir ×' + S.elixirs + '</button>' +
+            (bagCount("tonico_salino") > 0
+              ? '<button class="act-btn alt" data-act="tonico"' + disPot + ' type="button">Tônico ×' + bagCount("tonico_salino") + '</button>' : '') +
+            (bagCount("infusao_da_mare") > 0
+              ? '<button class="act-btn alt" data-act="rum"' + disPot + ' type="button">Rum ×' + bagCount("infusao_da_mare") + '</button>' : '') +
+            (bagCount("balsamo_da_mina") > 0
+              ? '<button class="act-btn alt" data-act="balsamo"' + disPot + ' type="button">Bálsamo ×' + bagCount("balsamo_da_mina") + '</button>' : '') +
+            '</div><div class="cmd-page-hint">Máximo de 3 consumíveis por batalha.</div></div>';
+        } else {
+          deckHtml = '<div class="cmd-deck' + cmdEnter + '" data-page="main">' +
+            (incapBtn ? '<div class="cmd-primary cmd-solo">' + incapBtn + '</div>' :
+              '<div class="cmd-primary">' +
+              '<button class="act-btn gold" data-act="atk"' +
+              (b.busy || atkErr || incapacitado ? " disabled" : "") +
+              ' type="button">' + icoSvg("espada") + atkLabel + '</button>' +
+              '<button class="act-btn" data-act="defend"' + disCmd + ' type="button">' + icoSvg("escudo") + 'DEFENDER</button>' +
+              '</div>') +
+            '<div class="cmd-toggles">' +
+            '<button class="act-btn cmd-toggle" data-act="cmd-skills" type="button" aria-expanded="false">' + icoSvg("faisca") + 'HABILIDADES</button>' +
+            '<button class="act-btn cmd-toggle" data-act="cmd-items" type="button" aria-expanded="false">' + icoSvg("mochila") + 'ITENS · ' + consLeft + '/' + BATTLE_CONSUMABLE_LIMIT + '</button>' +
+            '</div>' +
+            '<div class="cmd-secondary">' +
+            '<button class="act-btn alt" data-act="log-toggle" type="button" aria-expanded="' + (!battleLogCollapsed) + '">REGISTRO</button>' +
+            '<button class="act-btn alt" data-act="flee"' + disFlee +
+            ' type="button" title="Fugir: 60% de chance; se falhar, você perde o turno e o inimigo age." ' +
+            'aria-label="Fugir: 60% de chance; se falhar, perde o turno e o inimigo age">FUGIR · 60%</button>' +
+            '<button class="act-btn alt" data-act="skip-anim" type="button">PULAR ANIMAÇÃO</button>' +
+            '</div></div>';
+        }
         panel.innerHTML =
           '<div class="enemy-line sr-only"><span class="enemy-name"></span>' +
           '<span class="enemy-hp-num">HP ' + Math.max(0, b.hp) + '/' + b.maxHp + '</span></div>' +
@@ -219,37 +339,15 @@
           targetBtns +
           (reasonParts.length
             ? '<div class="status-line battle-reasons"></div>' : '') +
-          '<div class="cmd-deck">' +
-          (incapBtn ? '<div class="cmd-primary cmd-solo">' + incapBtn + '</div>' :
-            '<div class="cmd-primary">' +
-            '<button class="act-btn gold" data-act="atk"' +
-            (b.busy || atkErr || incapacitado ? " disabled" : "") +
-            ' type="button">' + icoSvg("espada") + atkLabel + '</button>' +
-            '<button class="act-btn" data-act="defend"' + disCmd + ' type="button">' + icoSvg("escudo") + 'DEFENDER</button>' +
-            '</div>') +
-          '<div class="cmd-toggles">' +
-          '<button class="act-btn cmd-toggle" data-act="cmd-skills" type="button" aria-expanded="' + (battleCmdOpen === "skills") + '">' + icoSvg("faisca") + 'HABILIDADES</button>' +
-          '<button class="act-btn cmd-toggle" data-act="cmd-items" type="button" aria-expanded="' + (battleCmdOpen === "items") + '">' + icoSvg("mochila") + 'ITENS</button>' +
-          '</div>' +
-          '<div class="cmd-sub" data-cmd="skills"' + (battleCmdOpen === "skills" ? "" : " hidden") + '>' +
-          '<button class="act-btn" data-act="mag"' + disCmd + ' type="button">' + icoSvg("faisca") + 'BOLA DE FOGO · 4 MP</button>' +
-          skillBtns + ch2Btns + '</div>' +
-          '<div class="cmd-sub" data-cmd="items"' + (battleCmdOpen === "items" ? "" : " hidden") + '>' +
-          '<button class="act-btn alt" data-act="pot"' + disPot + ' type="button">Poção ×' + S.potions + '</button>' +
-          '<button class="act-btn alt" data-act="ess"' + disPot + ' type="button">Essência ×' + S.ess + '</button>' +
-          '<button class="act-btn alt" data-act="elixir"' + disPot + ' type="button">Elixir ×' + S.elixirs + '</button>' +
-          (bagCount("tonico_salino") > 0
-            ? '<button class="act-btn alt" data-act="tonico"' + disPot + ' type="button">Tônico ×' + bagCount("tonico_salino") + '</button>' : '') +
-          (bagCount("infusao_da_mare") > 0
-            ? '<button class="act-btn alt" data-act="rum"' + disPot + ' type="button">Rum ×' + bagCount("infusao_da_mare") + '</button>' : '') +
-          (bagCount("balsamo_da_mina") > 0
-            ? '<button class="act-btn alt" data-act="balsamo"' + disPot + ' type="button">Bálsamo ×' + bagCount("balsamo_da_mina") + '</button>' : '') +
-          '</div>' +
-          '<div class="cmd-secondary">' +
-          '<button class="act-btn alt" data-act="log-toggle" type="button" aria-expanded="' + (!battleLogCollapsed) + '">REGISTRO</button>' +
-          '<button class="act-btn alt" data-act="flee"' + disFlee + ' type="button">FUGIR</button>' +
-          '<button class="act-btn alt" data-act="skip-anim" type="button">PULAR ANIMAÇÃO</button>' +
-          '</div></div>';
+          deckHtml +
+          '';
+        /* Foco entra na página nova do deck (r88, L6-1): teclado/AT
+           não fica no botão que sumiu. */
+        if (cmdEnter) {
+          var firstDeckBtn = panel.querySelector(".cmd-deck button:not([disabled])");
+          if (firstDeckBtn && firstDeckBtn.focus)
+            firstDeckBtn.focus({ preventScroll: true });
+        }
         panel.querySelector(".enemy-name").textContent = ch2
           ? foesPanel.filter(function (f) { return f.hp > 0; }).map(function (f) {
               return foeName(f) + " · " + distanceText(f) +
@@ -303,21 +401,21 @@
             (f.efeitosOrdem || []).forEach(function (id) {
               if (f.efeitos[id] > 0)
                 statusParts.push(STATUS_DEFS[id].label + " em " + foeName(f) +
-                  ": " + f.efeitos[id] + " turno(s)");
+                  ": " + turnosText(f.efeitos[id]) + "");
             });
           });
           (b.heroStatus.efeitosOrdem || []).forEach(function (id) {
             if (b.heroStatus.efeitos[id] > 0)
               statusParts.push(STATUS_DEFS[id].label + " em você: " +
-                b.heroStatus.efeitos[id] + " turno(s)");
+                turnosText(b.heroStatus.efeitos[id]) + "");
           });
         }
         if (ch2 && b.swapped) statusParts.push("Troca de arma já usada neste turno");
         if (b.heroDefending) statusParts.push("Defendendo: próximo dano -50% (este turno)");
         if (b.stance) statusParts.push("Postura de Ferro ativa: DEF +" + b.stance + " (batalha toda — mais forte que Defender)");
-        if (!ch2 && b.poisonTurns > 0) statusParts.push((b.poisonLabel || "Veneno") + " em você: " + b.poisonTurns + " turno(s) restante(s), " + b.poisonDmg + " de dano/turno");
-        if (b.enemyGuardTurns > 0) statusParts.push("Guarda inimiga: " + b.enemyGuardTurns + " turno(s) — seu próximo dano cai pela metade");
-        if (b.key === "bat") statusParts.push("Esquiva do morcego: " + Math.round(b.batDodgeChance * 100) + "%, " + b.batDodgesLeft + "x restante(s)");
+        if (!ch2 && b.poisonTurns > 0) statusParts.push((b.poisonLabel || "Veneno") + " em você: " + turnosText(b.poisonTurns) + (b.poisonTurns === 1 ? " restante" : " restantes") + ", " + b.poisonDmg + " de dano/turno");
+        if (b.enemyGuardTurns > 0) statusParts.push("Guarda inimiga: " + turnosText(b.enemyGuardTurns) + " — seu próximo dano cai pela metade");
+        if (b.key === "bat") statusParts.push("Esquiva do morcego: " + Math.round(b.batDodgeChance * 100) + "%, " + b.batDodgesLeft + "x " + (b.batDodgesLeft===1?"restante":"restantes"));
         panel.querySelector(".status-line").textContent = statusParts.join(" · ");
         if (ch2 && b.aperto && b.aperto.ativo) {
           var clockSpan = document.createElement("span");
@@ -333,18 +431,88 @@
       if (S.mode === "shop") {
         // COMPRAR só aparece ativo com ouro suficiente; sem ouro o
         // botão fica indisponível e a linha diz quanto falta.
-        function shopRow(name, desc, price, act, owned, icon, rar) {
+        function shopRow(name, desc, price, act, owned, icon, rar, restorative) {
           var afford = S.gold >= price;
+          var bagFull = restorative && !restorativeFits(1);
           var state = owned ? "EQUIPADO" : "COMPRAR";
-          var lack = (!owned && !afford)
-            ? ' <span class="lack">Faltam ' + (price - S.gold) + ' de ouro.</span>' : "";
+          var lack = bagFull
+            ? ' <span class="lack">Bolsa cheia (' + restorativeCount() + '/' + RESTORATIVE_CAP + ').</span>'
+            : (!owned && !afford)
+            ? ' <span class="lack">Faltam ' + fmtNum(price - S.gold) + ' de ouro.</span>' : "";
           return '<div class="shop-row">' +
             '<canvas class="shop-icon" width="36" height="36" data-icon="' + icon + '" data-rar="' + rar + '" aria-hidden="true"></canvas>' +
             '<span class="shop-txt"><span class="item-name">' + name + '</span><br>' +
             '<span class="item-desc">' + desc + lack + '</span></span>' +
             '<button class="act-btn gold buy" data-act="' + act + '" type="button"' +
-            ((owned || !afford) ? " disabled" : "") + '>' + state +
-            '<span class="price">' + icoSvg("moeda", "ico-gold") + price + '</span></button></div>';
+            ((owned || !afford || bagFull) ? " disabled" : "") + '>' + state +
+            '<span class="price">' + icoSvg("moeda", "ico-gold") + fmtNum(price) + '</span></button></div>';
+        }
+        /* Seção de venda (r86): consumíveis + equipamentos da
+           mochila, nas duas lojas. Raro+/equipado mostra CONFIRMAR
+           no segundo toque (sellConfirmId). */
+        function sellSectionHtml(title, comDesmontar) {
+          ensureLootState(); ensureBagState();
+          var html = '<div class="speaker" style="margin-top:8px">' + title + '</div>';
+          var any = false;
+          if (lastSoldItem) {
+            any = true;
+            html += '<div class="shop-row"><span class="shop-txt"><span class="item-name">' +
+              lastSoldItem.item.name + '</span><br><span class="item-desc">Última venda nesta visita — recompra pelo mesmo preço.</span></span>' +
+              '<button class="act-btn gold buy" data-act="buyback" type="button"' +
+              (S.gold < lastSoldItem.price ? " disabled" : "") + '>RECOMPRAR' +
+              '<span class="price">' + icoSvg("moeda", "ico-gold") + fmtNum(lastSoldItem.price) + '</span></button></div>';
+          }
+          SELLABLE_CONSUMABLES.forEach(function (c) {
+            var n = consumableCount(c.key);
+            if (n <= 0) return;
+            any = true;
+            html += '<div class="shop-row"><span class="shop-txt"><span class="item-name">' +
+              (c.label || catalogName(c.key)) + ' ×' + n + '</span><br>' +
+              '<span class="item-desc">Consumível da bolsa de restauração.</span></span>' +
+              '<button class="act-btn gold buy" data-act="sell-cons-' + c.key + '" type="button">VENDER' +
+              '<span class="price">' + icoSvg("moeda", "ico-gold") +
+              RESTORATIVE_GOLD_VALUE[c.key] + '</span></button></div>';
+          });
+          S.inventory.forEach(function (it) {
+            if (it.catalogId && KIT_ITEMS[it.catalogId]) return;
+            any = true;
+            var equipped = S.equipped[it.slot] === it.id;
+            var confirm = sellConfirmId === it.id;
+            html += '<div class="shop-row"><canvas class="shop-icon" width="36" height="36" data-icon="' +
+              luaIconIdOf(it) + '" data-rar="' + it.rarity + '" aria-hidden="true"></canvas>' +
+              '<span class="shop-txt"><span class="item-name">' + it.name + '</span><br>' +
+              '<span class="item-desc">' + RARITIES[it.rarity].name + ' · Nv ' + it.level +
+              ' · ' + itemStatsText(it) + (equipped ? ' · equipado' : '') +
+              (it.locked ? ' · travado na mochila' : '') + '</span></span>' +
+              '<span class="shop-acts"><button class="act-btn gold buy" data-act="sell-item-' + it.id + '" type="button"' +
+              (it.locked ? " disabled" : "") + '>' +
+              (confirm ? "CONFIRMAR" : "VENDER") +
+              '<span class="price">' + icoSvg("moeda", "ico-gold") + itemSellPrice(it) +
+              '</span></button>' +
+              (comDesmontar
+                ? '<button class="act-btn gold buy" data-act="dismantle-item-' + it.id + '" type="button"' +
+                  (it.locked ? " disabled" : "") + '>' +
+                  (dismantleConfirmId === it.id ? "CONFIRMAR" : "DESMONTAR") +
+                  '<span class="price">+' + dismantleFragments(it) + ' FRAG</span></button>'
+                : '') + '</span></div>';
+          });
+          if (!any)
+            html += '<div class="list-row">Nada para vender: traga equipamentos ou consumíveis da mochila.</div>';
+          return html;
+        }
+        if (S.shopId === "ivo") { // r166 banca do vigia
+          ensureBagState();
+          var ivoHtml = '<div class="speaker">' + icoSvg("ancora") + 'BANCA DO IVO · ' + icoSvg("moeda", "ico-gold") + S.gold + ' DE OURO</div>';
+          FAROL_SHOP.forEach(function (o) {
+            var c = catalogItem(o.id);
+            ivoHtml += shopRow(c.name, o.desc, o.price, "buy-farol-" + o.id, false,
+              c.slot || "pocao", c.rarity, isRestorativeCatalogId(o.id));
+          });
+          ivoHtml += sellSectionHtml("IVO TAMBÉM COMPRA DA MOCHILA");
+          ivoHtml += '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">SAIR DA BANCA</button></div>';
+          panel.innerHTML = ivoHtml;
+          paintPanelIcons();
+          return;
         }
         if (S.shopId === "tomas") {
           ensureBagState();
@@ -352,7 +520,7 @@
           COSTA_SHOP.forEach(function (o) {
             var c = catalogItem(o.id);
             tomasHtml += shopRow(c.name, o.desc, o.price, "buy-costa-" + o.id, false,
-              c.slot || "pocao", c.rarity);
+              c.slot || "pocao", c.rarity, isRestorativeCatalogId(o.id));
           });
           tomasHtml += '<div class="speaker" style="margin-top:8px">TOMAS COMPRA</div>';
           var anySell = false;
@@ -367,6 +535,7 @@
           });
           if (!anySell)
             tomasHtml += '<div class="list-row">Tomas compra Casca Rígida, Fibra Costeira, Pena de Tempestade e Insígnia do Saqueador.</div>';
+          tomasHtml += sellSectionHtml("TOMAS TAMBÉM COMPRA DA MOCHILA");
           tomasHtml += '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">SAIR DA BANCA</button></div>';
           panel.innerHTML = tomasHtml;
           paintPanelIcons();
@@ -374,8 +543,8 @@
         }
         var borinHtml =
           '<div class="speaker">' + icoSvg("forja") + 'FORJA DO BORIN · ' + icoSvg("moeda", "ico-gold") + S.gold + ' DE OURO</div>' +
-          shopRow("Poção", "Cura 16 de HP.", 15, "buy-pot", false, "pocao", 0) +
-          shopRow("Essência de Mana", "Restaura todo o MP.", 12, "buy-ess", false, "essencia", 2) +
+          shopRow("Poção", "Cura " + AldenorCore.consumableEffectOf("pocao", effMaxHp(), effMaxMp()).hp + " de HP (35% do HP máx, mín. 16).", 15, "buy-pot", false, "pocao", 0, true) +
+          shopRow("Essência de Mana", "Restaura " + AldenorCore.consumableEffectOf("essencia", effMaxHp(), effMaxMp()).mp + " de MP (50% do MP máx, mín. 10).", 12, "buy-ess", false, "essencia", 2, true) +
           shopRow("Espada de Aço", "ATK +3.", 60, "buy-sword", S.sword, "espada", 4) +
           shopRow("Armadura de Couro Batido", "DEF +2.", 45, "buy-armor", S.armor, "armadura", 1);
         if (fragmentProgress("fragmento_da_mare")) {
@@ -384,7 +553,7 @@
           BORIN_STOCK.forEach(function (o) {
             var c = catalogItem(o.id);
             borinHtml += shopRow(c.name, o.desc, o.price, "buy-borin-" + o.id, false,
-              c.slot || "pocao", c.rarity);
+              c.slot || "pocao", c.rarity, isRestorativeCatalogId(o.id));
           });
         }
         if (ceremonyDone()) {
@@ -406,6 +575,27 @@
               '<span class="price">1 ' + (mat === "fibra_costeira" ? "FIBRA" : "MINÉRIO") + '</span></button></div>';
           });
         }
+        if (fragmentProgress("fragmento_da_mare")) { // r176 receitas
+          borinHtml += '<div class="speaker" style="margin-top:8px">RECEITAS DA FORJA</div>';
+          FORGE_RECIPES.forEach(function (r) {
+            var c = catalogItem(r.result);
+            var matsTxt = Object.keys(r.mats).map(function (m) {
+              return catalogName(m) + " " + bagCount(m) + "/" + r.mats[m];
+            }).join(" · ");
+            borinHtml += '<div class="shop-row"><span class="shop-txt"><span class="item-name">' +
+              c.name + '</span><br><span class="item-desc">' + r.desc + ' (' + matsTxt + ')</span></span>' +
+              '<button class="act-btn gold buy" data-act="craft-' + r.id + '" type="button">FORJAR' +
+              '<span class="price">' + icoSvg("moeda", "ico-gold") + forgeRecipeGold(r) + '</span></button></div>';
+          });
+        }
+        if (fragmentProgress("fragmento_da_brasa") || S.quests.o_turno_que_nao_voltou === "done")
+          borinHtml += '<div class="shop-row"><span class="shop-txt"><span class="item-name">Bênção da Forja</span><br>' +
+            '<span class="item-desc">' + (bencaoForjaAtiva()
+              ? "Ativa neste ciclo: receitas com 20% de desconto."
+              : "Cerimônia do Borin, 1× por ciclo: receitas com 20% de desconto.") +
+            '</span></span><button class="act-btn gold buy" data-act="bencao-forja" type="button"' +
+            (bencaoForjaAtiva() ? " disabled" : "") + '>RECEBER</button></div>';
+        borinHtml += sellSectionHtml("BORIN COMPRA E DESMONTA · " + (S.fragments || 0) + " FRAGMENTOS", true);
         panel.innerHTML = borinHtml +
           '<div class="actions dialog-actions"><button class="act-btn" data-act="shop-close" type="button">SAIR DA LOJA</button></div>';
         paintPanelIcons();
@@ -432,7 +622,7 @@
           var rsd = slotDef(rit.slot);
           var alreadyEq = S.equipped[rit.slot] === rit.id;
           revealHtml = '<div class="reveal-card rar-frame-' + rit.rarity + '">' +
-            '<canvas width="44" height="44" data-icon="' + rit.slot + '" data-rar="' + rit.rarity + '" aria-hidden="true"></canvas>' +
+            '<canvas width="44" height="44" data-icon="' + luaIconIdOf(rit) + '" data-rar="' + rit.rarity + '" aria-hidden="true"></canvas>' +
             '<div class="reveal-txt"><div class="reveal-title">ITEM ENCONTRADO</div>' +
             '<b class="reveal-name"></b><br>' +
             RARITIES[rit.rarity].name + ' · ' + rsd.label + ' · Nv ' + rit.level + ' · ' + itemStatsText(rit) + '</div>' +
@@ -441,13 +631,14 @@
             '<button class="act-btn" data-act="reveal-close" type="button">FECHAR</button></div></div>';
         }
       }
+      if (postBattleCard) levelBannerLvl = 0; // D7: card já diz "subiu!"
       var levelHtml = levelBannerLvl
         ? '<div class="level-banner"><span>NÍVEL ' + levelBannerLvl + '! +1 ponto de talento no MENU.</span>' +
           '<button class="act-btn" data-act="level-close" type="button">FECHAR</button></div>'
         : "";
       // Retrato: sem painel permanente — a mensagem vira toast temporário
       // e só a revelação de loot/nível aparece como folha inferior.
-      var hasReveal = S.mode === "explore" && !!(revealHtml || levelHtml);
+      var hasReveal = S.mode === "explore" && !!(revealHtml || levelHtml || postBattleCard);
       panel.classList.toggle("has-reveal", hasReveal);
       document.body.classList.toggle("reveal-open", isPortrait() && hasReveal);
       if (isPortrait() && S.mode === "explore" && S.msg) {
@@ -458,16 +649,23 @@
         }
       }
       panel.innerHTML =
-        levelHtml + revealHtml +
+        postBattleCardHtml() + levelHtml + revealHtml +
         '<div class="log"></div>' +
         '<div class="actions explore-actions">' +
         '<button class="act-btn alt" data-act="use-pot" type="button"' + (S.potions <= 0 || S.hp >= effMaxHp() ? " disabled" : "") + '>Poção ×' + S.potions + '</button>' +
+        ((S.potionsMaior || 0) > 0
+          ? '<button class="act-btn alt" data-act="use-potmaior" type="button"' + (S.hp >= effMaxHp() ? " disabled" : "") + '>Poção Maior ×' + S.potionsMaior + '</button>' : '') +
         '<button class="act-btn alt" data-act="use-ess" type="button"' + (S.ess <= 0 || S.mp >= effMaxMp() ? " disabled" : "") + '>Essência ×' + S.ess + '</button>' +
         '<button class="act-btn alt" data-act="use-elixir" type="button"' + (S.elixirs <= 0 || (S.hp >= effMaxHp() && S.mp >= effMaxMp()) ? " disabled" : "") + '>Elixir ×' + S.elixirs + '</button>' +
         '</div>';
+      fillPostCardDrops();
       var revealName = panel.querySelector(".reveal-name");
       if (revealName && seenLootRef && seenLootRef.item) revealName.textContent = seenLootRef.item.name;
       paintPanelIcons();
-      panel.querySelector(".log").textContent = S.msg;
+      /* Um canal só (r79, L4-3): no retrato a mensagem já é toast;
+         repetir na folha duplicava o resumo da vitória. Paisagem
+         mantém o log (sem toast). */
+      panel.querySelector(".log").textContent =
+        isPortrait() && S.mode === "explore" ? "" : S.msg;
     }
 

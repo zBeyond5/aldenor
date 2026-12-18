@@ -41,6 +41,16 @@ export function fixtureCampaign(seed = 7, classes = ["cavaleiro", "clerigo"], le
     p.level = level;
     p.atk = 7 + (level - 1) * 2; p.def = 2 + (level - 1);
     p.baseMaxHp = 32 + (level - 1) * 6; p.baseMaxMp = 10 + (level - 1) * 3;
+    if (p.classId === "patrulheiro") {
+      // Kit real da cerimônia (arco+adaga, atk 1): sem a adaga
+      // reserva a troca em batalha não existe e, com o kite
+      // fechado (r61), o arco engajado não tem saída.
+      p.inventory = [
+        { id: 901, slot: "espada", name: "Arco Curto", catalogId: "arco_curto", weaponType: "arco", atk: 1, def: 0, hp: 0, mp: 0 },
+        { id: 902, slot: "espada", name: "Adaga de Caçador", catalogId: "adaga_de_cacador", weaponType: "adaga", atk: 1, def: 0, hp: 0, mp: 0 },
+      ];
+      p.equipped = { espada: 901 }; p.nextItemId = 903;
+    }
     refreshPlayer(p, { preserveCurrent: true });
     p.hp = p.maxHp; p.mp = p.maxMp;
   });

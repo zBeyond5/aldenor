@@ -4,12 +4,12 @@
       if (item === "pot") {
         if (S.gold < 15) { S.msg = "Ouro insuficiente para a poção (15). Derrote monstros na floresta para juntar mais."; }
         else if (!restorativeFits(1)) { S.msg = restorativeCapText() + " Nada foi cobrado."; }
-        else { S.gold -= 15; S.potions++; bought = true; sfx("coin"); S.msg = "Você comprou 1 Poção (cura 16 de HP). Total: " + S.potions + "."; }
+        else { S.gold -= 15; S.potions++; bought = true; sfx("coin"); S.msg = "Você comprou 1 Poção (cura " + AldenorCore.consumableEffectOf("pocao", effMaxHp(), effMaxMp()).hp + " de HP). Total: " + S.potions + "."; }
       }
       if (item === "ess") {
         if (S.gold < 12) { S.msg = "Ouro insuficiente para a essência (12)."; }
         else if (!restorativeFits(1)) { S.msg = restorativeCapText() + " Nada foi cobrado."; }
-        else { S.gold -= 12; S.ess++; bought = true; sfx("coin"); S.msg = "Você comprou 1 Essência de Mana (restaura todo o MP). Total: " + S.ess + "."; }
+        else { S.gold -= 12; S.ess++; bought = true; sfx("coin"); S.msg = "Você comprou 1 Essência de Mana (restaura " + AldenorCore.consumableEffectOf("essencia", effMaxHp(), effMaxMp()).mp + " de MP). Total: " + S.ess + "."; }
       }
       if (item === "sword") {
         if (S.sword) { S.msg = "Você já empunha a Espada de Aço de Borin."; }
@@ -70,6 +70,10 @@
         }
         if (S.quests.o_bau_do_capataz === "active" && costaMark("bau_do_capataz"))
           return { map: MINAS_MAP_ID, x: 3, y: 15, label: "Leve o baú do capataz a Brann" };
+        if (S.quests.o_bau_do_capataz === "active")
+          return { map: CORACAO_MAP_ID, x: 15, y: 8, label: "O baú do capataz: almoxarifado, ramal 03↔04" };
+        if (S.quests.o_turno_que_nao_voltou === "active")
+          return { map: MINAS_MAP_ID, x: 1, y: 9, label: "O turno que não voltou: memorial em Pedraverde, portal a oeste" };
         if (S.quests.o_coracao_da_mina === "done")
           return { map: MINAS_MAP_ID, x: 1, y: 9, label: "Fragmento da Brasa recuperado — volte a Eldrin em Pedraverde" };
         if (S.quests.fumaca_nas_montanhas === "done")
@@ -94,15 +98,44 @@
             y: costaMark("costa_ninho_destrocos") ? 3 : 11,
             label: "O farol apagado: limpe os ninhos dos destroços e das ruínas" };
         if (S.quests.o_farol_apagado === "active") {
+          /* Marcador no ponto da incumbência (gelo, ponte…) enquanto
+             ela está pendente; só depois aponta o ninho. Antes
+             apontava o ninho com o texto da incumbência e o jogador
+             não achava onde interagir. */
+          var CLASS_POINT = { cavaleiro: "ponte", patrulheiro: "poleiro",
+            mago: "gelo", ladino: "cofre", clerigo: "abrigo" };
+          if (!costaMark("costa_objetivo_classe")) {
+            var pt = COSTA_POINTS[CLASS_POINT[S.player.class]];
+            if (pt) return { map: COSTA_MAP_ID, x: pt.x, y: pt.y,
+              label: CLASS_CEREMONY[S.player.class].questShort + " — incumbência de Maren" };
+          }
           var nest = COSTA_ENCOUNTERS[classNestId()];
           return { map: COSTA_MAP_ID, x: nest.x, y: nest.y,
-            label: CLASS_CEREMONY[S.player.class].questShort + " — incumbência de Maren" };
+            label: "Limpe o ninho da sua classe — incumbência de Maren" };
         }
+        if (S.quests.destrocos_de_familia === "active" && !costaMark("pertences_de_familia"))
+          return { map: COSTA_MAP_ID, x: COSTA_POINTS.bau_casco.x, y: COSTA_POINTS.bau_casco.y,
+            label: "Destroços de família: baú do casco na praia" };
+        if (S.quests.a_luz_que_nao_apaga === "active" && !costaMark("costa_farol_sentinela"))
+          return { map: COSTA_MAP_ID, x: COSTA_POINTS.porta_farol.x, y: COSTA_POINTS.porta_farol.y,
+            label: "A luz que não apaga: Sentinela dentro do Farol Partido" };
+        if (S.quests.o_turno_que_nao_voltou === "active")
+          return { map: COSTA_MAP_ID, x: 2, y: 18, label: "O turno que não voltou: memorial em Pedraverde, saída a sudoeste" };
         if (S.quests.a_rainha_do_farol === "done")
           return { map: COSTA_MAP_ID, x: 2, y: 18, label: "Fragmento da Maré recuperado — volte a Eldrin em Pedraverde" };
         if (S.quests.o_farol_apagado === "done")
           return { map: COSTA_MAP_ID, x: 24, y: 14, label: "Fale com Maren sobre a Rainha do farol" };
         return { map: COSTA_MAP_ID, x: 24, y: 14, label: "Procure Maren no Farol Partido, a leste" };
+      }
+      if (S.mapId === GALERIA_MAP_ID) {
+        if (!costaMark("minas_galeria_mineira"))
+          return { map: GALERIA_MAP_ID, x: 20, y: 8, label: "Mineira Afogada na câmara alagada · saída ao sul" };
+        return { map: GALERIA_MAP_ID, x: 15, y: 17, label: "Saída da Galeria ao sul — volte às Minas de Brasa" };
+      }
+      if (S.mapId === FAROL_MAP_ID) {
+        if (S.quests.a_luz_que_nao_apaga === "active" && !costaMark("costa_farol_sentinela"))
+          return { map: FAROL_MAP_ID, x: 15, y: 5, label: "Sentinela do Farol ao norte · saída ao sul" };
+        return { map: FAROL_MAP_ID, x: 15, y: 18, label: "Saída do Farol ao sul — volte à Costa do Naufrágio" };
       }
       if (S.mapId === "cripta") {
         if (!S.kingDead) return { map: "cripta", x: KING_POS.x, y: KING_POS.y, label: "Rei Esqueleto ao norte · saída ao sul" };
@@ -123,11 +156,48 @@
         return { map: "vila", x: 13, y: 18, label: "Minas de Brasa ao sul — procure Brann no acampamento de resgate" };
       if (S.bossDead)
         return { map: "vila", x: 5, y: 18,
-          label: CLASS_CEREMONY[S.player.class].questShort + " · Costa do Naufrágio ao sul (Nv " + (S.lvl + 1) + ")" };
+          label: CLASS_CEREMONY[S.player.class].questShort + " · Costa do Naufrágio ao sul (Nv 5)" };
       if (!S.quest) return { map: "vila", x: 11, y: 16, label: "Fale com o Ancião Eldrin" };
+      /* r52: o chip não manda o nível 1 ao Malachar (92 HP/ATK 12:
+         ~19 turnos causando 5, morte em 4 golpes) — Eldrin pede
+         nível 4+, então o objetivo é preparar-se na floresta. */
+      if (S.lvl < 4) return { map: "vila", x: S.px < 15 ? 9 : 20, y: 7,
+        label: "Treine na floresta até o nível 4 · atual " + S.lvl };
       return { map: "vila", x: 15, y: 2, label: "Derrote Malachar — Fortaleza ao norte" };
     }
+    /* r45 (adição): onde fica o objetivo, em passos e direção —
+       o chip diz o quê, o detalhe agora diz onde, mesmo com o
+       traçado dourado desligado ou alvo em outra região. */
+    function objectiveWhere() {
+      var t = objectiveTarget();
+      if (t.map !== S.mapId) {
+        var EXITS = { vila: [5, 18], costa_do_naufragio: [2, 18], minas_de_brasa: [1, 9],
+          coracao_da_mina: [1, 17], interior_do_farol: [15, 18], cripta: [15, 18] };
+        var ex = EXITS[S.mapId];
+        if (ex) { var ed = Math.abs(ex[0] - S.px) + Math.abs(ex[1] - S.py);
+          return "Alvo em outra região: saída a " + ed + (ed === 1 ? " passo" : " passos") + " daqui."; }
+        return "O alvo está em outra região — siga pelo caminho de saída.";
+      }
+      var dx = t.x - S.px, dy = t.y - S.py, dist = Math.abs(dx) + Math.abs(dy);
+      if (dist === 0) return "Você está no local do objetivo.";
+      var dir = dy < 0 && dx > 0 ? "nordeste" : dy < 0 && dx < 0 ? "noroeste"
+        : dy > 0 && dx > 0 ? "sudeste" : dy > 0 && dx < 0 ? "sudoeste"
+        : dy < 0 ? "norte" : dy > 0 ? "sul" : dx > 0 ? "leste" : "oeste";
+      return "A " + dist + (dist === 1 ? " passo" : " passos") + " a " + dir + " daqui.";
+    }
     function sideObjective() {
+      /* r118 (L29-1): pronta para entregar manda no objetivo em
+         qualquer mapa, não só na Vila — inclusive Costa/Minas. */
+      var entregas = [
+        [typeof farolReady === "function" && farolReady(), "O Farol Apagado — entregue a Maren"],
+        [costaMark("costa_rainha") && S.quests.a_rainha_do_farol === "active", "A Rainha do Farol — entregue a Maren"],
+        [costaMark("pertences_de_familia") && S.quests.destrocos_de_familia === "active", "Destroços de Família — entregue a Tomas"],
+        [costaMark("boca_do_poco_inspecionada") && S.quests.fumaca_nas_montanhas === "active", "Fumaça nas Montanhas — entregue a Brann"],
+        [fragmentProgress("fragmento_da_brasa") && S.quests.o_coracao_da_mina === "active", "O Coração da Mina — entregue a Brann"],
+        [costaMark("bau_do_capataz") && S.quests.o_bau_do_capataz === "active", "O Baú do Capataz — entregue a Brann"]
+      ];
+      for (var e = 0; e < entregas.length; e++)
+        if (entregas[e][0]) return { map: S.mapId, x: S.px, y: S.py, label: entregas[e][1], ready: true };
       // missão secundária pronta para entregar tem prioridade visual
       for (var i = 0; i < QUESTS.length; i++) {
         var q = QUESTS[i];
@@ -145,20 +215,31 @@
         if (q2.type === "shroom") {
           var best = null, bd = 1e9;
           MUSHROOMS.forEach(function (m, mi) {
-            if (S.mushTaken[mi]) return;
+            if (!mushroomAvailable(mi)) return;
             var d = Math.abs(m.x - S.px) + Math.abs(m.y - S.py);
             if (d < bd) { bd = d; best = m; }
           });
           if (best) return { map: "vila", x: best.x, y: best.y, label: q2.name + " " + prog2 + "/" + q2.target };
+          return { map: "vila", x: MUSHROOMS[0].x, y: MUSHROOMS[0].y,
+            label: q2.name + " " + prog2 + "/" + q2.target + " — cogumelos renascendo na floresta" };
         }
         return { map: "vila", x: 11, y: 6, label: q2.name + " " + prog2 + "/" + q2.target + " — floresta" };
+      }
+      /* r55 (adição): matar slime/goblin antes de aceitar não conta
+         progresso — quem segue direto p/ floresta (r52) perde as
+         recompensas que pagam a espada. A linha secundária avisa
+         das missões da vila ainda não aceitas, só no preparo. */
+      if (S.quest && !S.bossDead && S.lvl < 4) {
+        var pend = QUESTS.filter(function (q3) { return S.quests[q3.id] === "none"; });
+        if (pend.length) return { map: "vila", x: 14, y: 17,
+          label: "Missões na vila: " + pend.map(function (q3) { return q3.giverName; }).join(", ") };
       }
       return null;
     }
     var lastObjQuest = null, lastObjBoss = null;
     function updateObjectiveChip() {
       if (!S) return;
-      var t = objectiveTarget(), side = S.mapId === "vila" ? sideObjective() : null;
+      var t = objectiveTarget(), side = sideObjective(); if (side && !side.ready && S.mapId !== "vila") side = null;
       var txt = document.getElementById("objectiveTxt");
       var sideEl = document.getElementById("objectiveSide");
       if (txt && txt.textContent !== t.label) txt.textContent = t.label;
@@ -167,7 +248,13 @@
         if (sideEl.textContent !== sl) sideEl.textContent = sl;
         sideEl.hidden = !side;
       }
-      if (lastObjQuest === false && S.quest) pushToast("◆ Missão aceita: A Lâmina do Amanhecer");
+      if (lastObjQuest === false && S.quest) {
+        pushToast("◆ Missão aceita: A Lâmina do Amanhecer");
+        // r55: a linha secundária só aparece no detalhe do chip;
+        // o aviso único torna as missões da vila descobríveis.
+        if (QUESTS.some(function (q) { return S.quests[q.id] === "none"; }))
+          pushToast("◇ Lia, Borin e Mira têm missões na vila — aceite antes de treinar.");
+      }
       if (lastObjBoss === false && S.bossDead) pushToast("◆ Capítulo I concluído: volte a Pedraverde e fale com Eldrin.");
       lastObjQuest = !!S.quest; lastObjBoss = !!S.bossDead;
       refreshObjectiveDetail();
@@ -186,6 +273,10 @@
       if (key === lastToastKey && now - lastToastAt < 6000) return true;
       lastToastKey = key; lastToastAt = now; return false;
     }
+    /* r107 (L15-1): tempo de leitura proporcional ao texto. */
+    function toastDurationMs(text) {
+      return Math.min(9000, 2600 + String(text || "").length * 45);
+    }
     function pushToast(text, kind) {
       var box = document.getElementById("toasts");
       if (!box || !text || toastDup(text)) return;
@@ -201,16 +292,44 @@
       setTimeout(function () {
         el.classList.add("out");
         setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, prefReduceMotion ? 0 : 320);
-      }, 3600);
+      }, toastDurationMs(text));
+    }
+    /* r178 Sibila: rumor marca 1 POI de região JÁ conhecida
+       (anti-spoiler), some ao visitar, 20 ouro sumidouro leve. */
+    var RUMOR_POIS = [
+      { map: "vila", x: 20, y: 14, label: "baú a leste de Pedraverde" },
+      { map: COSTA_MAP_ID, x: 13, y: 9, label: "baú do casco na Costa" },
+      { map: MINAS_MAP_ID, x: 19, y: 3, label: "parede quente nas Minas" },
+      { map: GALERIA_MAP_ID, x: 15, y: 3, label: "tocha da Galeria Inundada" }
+    ];
+    function rumorDisponivel() { // leva155: nao vende o ja descoberto
+      return RUMOR_POIS.filter(function (p) {
+        if (!(p.map === "vila" || (S.visitedMaps && S.visitedMaps[p.map]))) return false;
+        if (p.map === "vila" && S.chestOpen) return false;
+        if (p.label.indexOf("baú do casco") >= 0 && costaMark("pertences_de_familia")) return false;
+        return true;
+      });
+    }
+    function comprarRumor() {
+      if (S.rumor) return "Você já segue um rumor: " + S.rumor.label + " (◆ no minimapa).";
+      if (S.gold < 20) return "Sibila: “Um rumor custa 20 de ouro. Volte com a bolsa menos leve.”";
+      var pois = rumorDisponivel();
+      if (!pois.length) return "Sibila: “Você já conhece os lugares que eu desenharia. Não cobro por mapa já lido.”";
+      var poi = pois[pois.length - 1];
+      S.gold -= 20; S.rumor = { map: poi.map, x: poi.x, y: poi.y, label: poi.label };
+      sfx("coin"); scheduleAutosave();
+      return "Sibila desenha sem olhar: rumor marcado no minimapa — " + poi.label + ".";
     }
     var minimapState = { expanded: false, collapsed: false };
     var mapUserSet = false; // jogador já mexeu no minimapa: não recolher por ele
     var minimapTerrain = {}; // cache do terreno cartográfico por mapa
-    var REGION_NAMES = { vila: "PEDRAVERDE", floresta: "FLORESTA", lago: "LAGO", fortaleza: "FORTALEZA NEGRA", cripta: "CRIPTA SOMBRIA", costa: "COSTA DO NAUFRÁGIO", minas: "MINAS DE BRASA", coracao: "CORAÇÃO DA MINA" };
+    /* r180/leva112: nome do minimapa vem da tabela única placeNameOf (09). */
     function buildMinimapTerrain(mapId) {
       var cv = document.createElement("canvas"); cv.width = 300; cv.height = 200;
       var g = cv.getContext("2d"), T = 10, map = mapById(mapId);
       g.fillStyle = mapId === "cripta" ? "#2B2438"
+        : mapId === GALERIA_MAP_ID ? "#26333A"
+        : mapId === FAROL_MAP_ID ? "#3A3630"
         : (mapId === MINAS_MAP_ID || mapId === CORACAO_MAP_ID) ? "#322e32" : "#D8C69E";
       g.fillRect(0, 0, 300, 200);
       for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
@@ -229,6 +348,21 @@
             : t === "n" ? "#6E5A4A" : "#585556";
           g.fillRect(px, py, T, T);
           if (t === "F" || t === "o") { g.fillStyle = "#F2C063"; g.fillRect(px + 3, py + 3, 4, 4); }
+          continue;
+        }
+        if (mapId === GALERIA_MAP_ID) {
+          g.fillStyle = t === "C" ? "#1E2A30" : t === "a" ? "#4E7E96" : t === "V" ? "#C9A66B"
+            : (h % 3 ? "#3E4A4A" : "#374242");
+          g.fillRect(px, py, T, T);
+          if (t === "a") { g.strokeStyle = "#8FB8C9"; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(px + 1, py + 3 + (h % 4)); g.lineTo(px + 6, py + 3 + (h % 4)); g.stroke(); }
+          continue;
+        }
+        if (mapId === FAROL_MAP_ID) {
+          g.fillStyle = t === "C" ? "#2C2822" : t === "V" ? "#C9A66B" : t === "P" ? "#F2C063"
+            : (h % 3 ? "#57504A" : "#4E4842");
+          g.fillRect(px, py, T, T);
+          if (t === "P") { g.fillStyle = "#F2C063"; g.fillRect(px + 3, py + 3, 4, 4); }
           continue;
         }
         if (mapId === "cripta") {
@@ -316,7 +450,7 @@
           });
         if (S.quests.shrooms === "active")
           MUSHROOMS.forEach(function (m, mi) {
-            if (S.mushTaken[mi]) return;
+            if (!mushroomAvailable(mi)) return;
             knownPoi(m.x, m.y, function (cx, cy) {
               g.fillStyle = "#2E7D8A"; g.beginPath(); g.arc(cx, cy, 3.4, 0, Math.PI * 2); g.fill();
               g.strokeStyle = "#E9D9B6"; g.lineWidth = 1; g.stroke();
@@ -331,7 +465,7 @@
             g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
             g.strokeStyle = "#FFF6DE"; g.lineWidth = 1.4; g.stroke();
             g.fillStyle = "#FFF6DE"; g.font = "bold 6px Georgia, serif"; g.textAlign = "center";
-            g.fillText(n.id === "mira" ? "+" : n.id === "borin" ? "⚒" : "•", cx, cy + 2);
+            g.fillText(n.id === "anciao" ? "E" : n.id.charAt(0).toUpperCase(), cx, cy + 2);
           });
         });
         if (side && side.x !== null && !(side.ready))
@@ -342,7 +476,7 @@
             g.fillStyle = "#B0622F"; g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
             g.strokeStyle = "#FFF6DE"; g.lineWidth = 1.4; g.stroke();
             g.fillStyle = "#FFF6DE"; g.font = "bold 6px Georgia, serif"; g.textAlign = "center";
-            g.fillText("•", cx, cy + 2);
+            g.fillText("B", cx, cy + 2);
           });
         knownPoi(S.mapId === MINAS_MAP_ID ? 27 : 1, S.mapId === MINAS_MAP_ID ? 6 : 17, function (cx, cy) {
           g.fillStyle = "#F2C063"; g.fillRect(cx - 3, cy - 3, 6, 6);
@@ -355,7 +489,7 @@
             g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
             g.strokeStyle = "#FFF6DE"; g.lineWidth = 1.4; g.stroke();
             g.fillStyle = "#FFF6DE"; g.font = "bold 6px Georgia, serif"; g.textAlign = "center";
-            g.fillText(n.id === "lucia" ? "+" : "•", cx, cy + 2);
+            g.fillText(n.id.charAt(0).toUpperCase(), cx, cy + 2);
           });
         });
         knownPoi(27, 8, function (cx, cy) { // Farol Partido
@@ -363,6 +497,24 @@
           g.fillStyle = "#8D4145"; g.fillRect(cx - 3, cy - 2, 6, 3);
           g.fillStyle = "#F2C063"; g.fillRect(cx - 2, cy - 9, 4, 3);
         });
+      } else if (S.mapId === GALERIA_MAP_ID) {
+        knownPoi(15, 17, function (cx, cy) { // portão de saída ao sul
+          g.fillStyle = "#C9A66B"; g.fillRect(cx - 4, cy - 4, 8, 2); g.fillRect(cx - 4, cy - 1, 8, 2); g.fillRect(cx - 4, cy + 2, 8, 2);
+        });
+        if (!costaMark("minas_galeria_mineira"))
+          knownPoi(20, 8, function (cx, cy) { // Mineira Afogada
+            g.fillStyle = "#7FB8C9"; g.beginPath(); g.arc(cx, cy, 4.4, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = "#E9D9B6"; g.lineWidth = 1.3; g.stroke();
+          });
+      } else if (S.mapId === FAROL_MAP_ID) {
+        knownPoi(15, 18, function (cx, cy) { // escada de saída ao sul
+          g.fillStyle = "#C9A66B"; g.fillRect(cx - 4, cy - 4, 8, 2); g.fillRect(cx - 4, cy - 1, 8, 2); g.fillRect(cx - 4, cy + 2, 8, 2);
+        });
+        if (S.quests.a_luz_que_nao_apaga === "active" && !costaMark("costa_farol_sentinela"))
+          knownPoi(15, 5, function (cx, cy) { // Sentinela do Farol
+            g.fillStyle = "#F2C063"; g.beginPath(); g.arc(cx, cy, 4.4, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = "#5E4512"; g.lineWidth = 1.3; g.stroke();
+          });
       } else {
         knownPoi(15, 18, function (cx, cy) { // escada de saída (conhecida ao entrar)
           g.fillStyle = "#C9A66B"; g.fillRect(cx - 4, cy - 4, 8, 2); g.fillRect(cx - 4, cy - 1, 8, 2); g.fillRect(cx - 4, cy + 2, 8, 2);
@@ -379,9 +531,18 @@
             g.fillStyle = "#C9A66B"; g.fillRect(cx - 1, cy - 3, 2, 6);
           });
       }
+      if (S.rumor && S.rumor.map === S.mapId) // r178 marcador do rumor
+        mapDiamond(g, S.rumor.x * T + 5, S.rumor.y * T + 5, 5.5, "#7FB8C9", "#2E4A56");
       var obj = objectiveTarget();
+      var sideT = sideObjective();
+      if (sideT && sideT.map === S.mapId)
+        mapDiamond(g, sideT.x * T + 5, sideT.y * T + 5, 5, "#B8D8A8", "#2E4A2E");
       if (obj.map === S.mapId && obj.x !== null)
         mapDiamond(g, obj.x * T + 5, obj.y * T + 5, 6.5 + pulse, "#F2C063", "#5E4512");
+      else if (obj.x !== null)
+        /* r127 (L22-1): objetivo em outra região não some — losango
+           vazado no canto + texto na região. */
+        mapDiamond(g, 288, 188, 7, null, "#5E4512");
       // jogador: seta na direção real + anel
       var px = S.px * T + 5, py = S.py * T + 5;
       var ang = S.dir === "up" ? -Math.PI / 2 : S.dir === "down" ? Math.PI / 2 : S.dir === "left" ? Math.PI : 0;
@@ -393,7 +554,8 @@
       g.fill(); g.stroke(); g.restore();
       // coop ?coop=1: marcador do parceiro + ping (no-op sem flag)
       if (window.__ALDENOR_COOP__) window.__ALDENOR_COOP__.drawMinimapMarker(g, T);
-      var region = REGION_NAMES[regionAtHero()] || "PEDRAVERDE";
+      var region = placeNameOf(S.mapId, S.px, S.py).toUpperCase() +
+        (obj.map !== S.mapId && obj.x !== null ? " · ◆ objetivo em outra região" : "");
       var rel = document.getElementById("minimapRegion");
       if (rel && rel.textContent !== region) rel.textContent = region;
     }

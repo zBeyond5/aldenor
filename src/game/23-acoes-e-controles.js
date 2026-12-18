@@ -12,10 +12,12 @@
       var valEl = inp.parentElement ? inp.parentElement.querySelector(".vol-val") : null;
       if (valEl) valEl.textContent = v + "%";
     });
+    var importConfirmCode = ""; // leva174 confirmação em 2 toques
     panel.addEventListener("click", function (e) {
       var btn = e.target.closest("[data-act]");
       if (!btn || btn.disabled) return;
       var act = btn.dataset.act;
+      try { sfx("ui"); } catch (e) {} // leva160 recusa/toque audível
       if (act === "cont") advanceDialog();
       else if (act.indexOf("cer-") === 0) ceremonyAction(act);
       else if (act.indexOf("fech-") === 0) fechamentoAction(act);
@@ -36,20 +38,107 @@
       else if (act === "balsamo") battleAct("balsamo");
       else if (act.indexOf("target-") === 0) battleAct(act);
       else if (act.indexOf("buy-borin-") === 0) buyBorinItem(act.slice(10));
+      else if (act.indexOf("craft-") === 0) craftForgeRecipe(act.slice(6)); // r176
+      else if (act === "bencao-forja") receberBencaoForja(); // r177
       else if (act === "rum") battleAct("rum");
       else if (act.indexOf("buy-costa-") === 0) buyCostaItem(act.slice(10));
+      else if (act.indexOf("buy-farol-") === 0) buyFarolItem(act.slice(10));
       else if (act.indexOf("sell-costa-") === 0) sellCostaItem(act.slice(11));
+      else if (act.indexOf("sell-item-") === 0) sellItem(parseInt(act.slice(10), 10));
+      else if (act.indexOf("bag-toggle-") === 0) {
+        var bid = parseInt(act.slice(11), 10);
+        bagExpandedId = bagExpandedId === bid ? -1 : bid; renderPanel();
+      }
+      else if (act.indexOf("lock-") === 0) toggleItemLock(parseInt(act.slice(5), 10));
+      else if (act === "buyback") buybackLastSold();
+      else if (act.indexOf("sell-cons-") === 0) sellConsumable(act.slice(10));
+      else if (act.indexOf("dismantle-item-") === 0) dismantleItem(parseInt(act.slice(15), 10));
+      else if (act.indexOf("fixar-") === 0) { var fj = ensureJornada();
+        fj.fixada = fj.fixada === act.slice(6) ? null : act.slice(6); scheduleAutosave(); renderPanel(); }
+      else if (act.indexOf("refugio-") === 0) { // r198 cosmetico, revenda 50%
+        var rid = act.slice(8), rj = ensureJornada();
+        var rit = AldenorCore.REFUGIO_ITENS.filter(function (x) { return x.id === rid; })[0];
+        if (rit) { var ri = rj.refugio.indexOf(rid);
+          if (ri >= 0) { rj.refugio.splice(ri, 1); S.gold += AldenorCore.refugioRevendaOf(rit.preco); }
+          else if (S.gold >= rit.preco) { S.gold -= rit.preco; rj.refugio.push(rid); }
+          else S.msg = "Ouro insuficiente para " + rit.nome + " (" + rit.preco + ").";
+          scheduleAutosave(); updateHUD(); renderPanel(); } }
+      
+      else if (act.indexOf("eco-duplo") === 0) {
+        var egD = ensureEndgame();
+        if (act === "eco-duplo-2" && egD.duploPendente) {
+          var pend = egD.duploPendente; egD.duploPendente = null;
+          startArenaEco(pend.eco2, pend.mutador2, { etapa: 2, turnos1: pend.turnos1 });
+        } else { var dup = AldenorCore.ecoDuploOf(S);
+          if (dup) startArenaEco(dup.ecos[0], dup.mutadores[0],
+            { etapa: 1, eco2: dup.ecos[1], mutador2: dup.mutadores[1] });
+          else { S.msg = "Eco duplo pede dois chefes já derrotados."; renderPanel(); } }
+      }
+      else if (act.indexOf("eco-") === 0 && act !== "eco-arma") {
+        var muts = AldenorCore.MUTADORES_ARENA;
+        startArenaEco(act.slice(4), muts[Math.floor(Math.random() * muts.length)].id, null);
+      }
+      else if (act === "eco-arma") { var egW = ensureEndgame();
+        egW.ecoArmaAtiva = !egW.ecoArmaAtiva;
+        S.msg = "Visual de eco da arma " + (egW.ecoArmaAtiva ? "LIGADO" : "DESLIGADO") +
+          " — só silhueta, atributos idênticos."; scheduleAutosave(); renderPanel(); }
+      else if (act.indexOf("reliquia-") === 0) { var egR = ensureEndgame();
+        var rk = act.slice(9); egR.reliquias[rk] = !egR.reliquias[rk];
+        var comb = AldenorCore.combinacaoReliquiasOf(S.desafio, egR);
+        S.msg = "Relíquia " + rk + ": " + (egR.reliquias[rk] ? "LIGADA" : "DESLIGADA") +
+          (comb.aviso ? " " + comb.aviso : " (vale da próxima luta).");
+        scheduleAutosave(); renderPanel(); }
+      else if (act === "ngplus-mutador") { var egM = ensureEndgame();
+        var ordemM = [null].concat(AldenorCore.MUTADORES_NG.map(function (m) { return m.id; }));
+        egM.mutadorPendente = ordemM[(ordemM.indexOf(egM.mutadorPendente) + 1) % ordemM.length];
+        S.msg = egM.mutadorPendente
+          ? "Mutador do próximo ciclo: " + AldenorCore.MUTADORES_NG.filter(function(m){return m.id===egM.mutadorPendente;})[0].desc +
+            " Recompensa segue +25% por tier."
+          : "Sem mutador no próximo ciclo: NG+ idêntico ao atual.";
+        scheduleAutosave(); renderPanel(); }
+      else if (act === "cartao-baixar") {
+        var cv = document.createElement("canvas"); cv.width = 780; cv.height = 520;
+        var g2 = cv.getContext("2d");
+        g2.fillStyle = "#241C22"; g2.fillRect(0, 0, 780, 520);
+        g2.strokeStyle = "#966F2C"; g2.lineWidth = 6; g2.strokeRect(18, 18, 744, 484);
+        g2.fillStyle = "#E9D9B6"; g2.font = "bold 44px Georgia, serif";
+        g2.fillText("ALDENOR", 60, 100);
+        g2.font = "30px Georgia, serif";
+        AldenorCore.cartaoJornadaOf(S, null).linhas.forEach(function (l, i) {
+          g2.fillText(l, 60, 180 + i * 52); });
+        var a2 = document.createElement("a");
+        a2.href = cv.toDataURL("image/png"); a2.download = "aldenor-jornada.png";
+        document.body.appendChild(a2); a2.click(); a2.remove();
+        S.msg = "Cartão da jornada baixado neste aparelho (sem canal externo)."; renderPanel();
+      }
+      else if (act === "creditos") {
+        S.msg = AldenorCore.creditosOf(window.__ALDENOR_BUILD__ && window.__ALDENOR_BUILD__.buildId).join(" · ");
+        renderPanel(); }
+      else if (act === "epilogo") { var epi = AldenorCore.epilogoOf(S);
+        if (epi) { ensureEndgame().epilogoVisto = true; S.msg = epi.falas.join(" ");
+          scheduleAutosave(); } renderPanel(); }
+      else if (act === "festival-entregar") { festivalProgresso("entregou"); renderPanel(); }
+      else if (act.indexOf("colecionador-") === 0) trocarComColecionador(parseInt(act.slice(13), 10));
       else if (act.indexOf("upgrade-costa-") === 0) borinUpgrade(parseInt(act.slice(14), 10));
       else if (act.indexOf("use-bag-") === 0) useBagItem(act.slice(8));
       else if (act === "pot") battleAct("pot");
+      else if (act === "potmaior") battleAct("potmaior");
       else if (act === "ess") battleAct("ess");
       else if (act === "flee") battleAct("flee");
       else if (act === "skip-anim") skipPresentation();
       else if (act === "log-toggle") { battleLogCollapsed = !battleLogCollapsed; renderPanel(); }
+      else if (act === "cmd-back") { battleCmdOpen = null; renderPanel(); }
       else if (act === "cmd-skills" || act === "cmd-items") {
         var which = act === "cmd-skills" ? "skills" : "items";
         battleCmdOpen = battleCmdOpen === which ? null : which;
         renderPanel();
+      }
+      else if (act === "post-close") {
+        var cardEl = panel.querySelector(".post-card");
+        if (cardEl && !prefReduceMotion) {
+          cardEl.classList.add("post-card-out"); // dissolve soft (SpriteJuice)
+          setTimeout(function () { postBattleCard = null; renderPanel(); }, 190);
+        } else { postBattleCard = null; renderPanel(); }
       }
       else if (act === "reveal-close") { lootRevealOpen = false; renderPanel(); }
       else if (act === "reveal-equip") {
@@ -93,8 +182,10 @@
         var sci = parseInt(act.slice(13), 10);
         saveConfirmSlot = -1;
         saveSlots[sci] = { label: saveLabel(), data: snapshot() };
+        var slotOk1 = persistSaveSlot(sci);
         lastValidSnapshot = snapshot();
-        S.msg = "Progresso salvo no slot " + (sci + 1) + " (" + saveSlots[sci].label + "), substituindo o anterior.";
+        S.msg = slotOk1 ? "Progresso salvo no slot " + (sci + 1) + " (" + saveSlots[sci].label + "), substituindo o anterior."
+          : "Não foi possível gravar o slot " + (sci + 1) + " neste aparelho (sem espaço?). O slot vale só nesta sessão — exporte o código de save ou libere espaço.";
         renderPanel();
         tryAutosave();
       }
@@ -234,6 +325,13 @@
       else if (act.indexOf("uneq-") === 0) { unequipSlot(act.slice(5)); renderPanel(); }
       else if (act.indexOf("reroll-") === 0) { rerollItem(parseInt(act.slice(7), 10)); renderPanel(); }
       else if (act.indexOf("uprar-") === 0) { upgradeItemRarity(parseInt(act.slice(6), 10)); renderPanel(); }
+      else if (act.indexOf("reforge-") === 0) { reforgeLevelItem(parseInt(act.slice(8), 10)); renderPanel(); }
+      else if (act.indexOf("discard-") === 0) {
+        var did = parseInt(act.slice(8), 10);
+        if (discardConfirmId === did) discardItem(did);
+        else discardConfirmId = did; // 1º toque arma, 2º confirma
+        renderPanel();
+      }
       else if (act.indexOf("save-") === 0 && act !== "save-export" && act !== "save-download" && act !== "save-import" && act !== "save-restore") {
         var si = parseInt(act.slice(5), 10);
         if (S.battle || S.mode === "battle" || S.mode === "dialog" || S.mode === "shop") {
@@ -247,8 +345,10 @@
           renderPanel();
         } else {
           saveSlots[si] = { label: saveLabel(), data: snapshot() };
+          var slotOk2 = persistSaveSlot(si);
           lastValidSnapshot = snapshot();
-          S.msg = "Progresso salvo no slot " + (si + 1) + " (" + saveSlots[si].label + ").";
+          S.msg = slotOk2 ? "Progresso salvo no slot " + (si + 1) + " (" + saveSlots[si].label + ")."
+            : "Não foi possível gravar o slot " + (si + 1) + " neste aparelho (sem espaço?). O slot vale só nesta sessão — exporte o código de save ou libere espaço.";
           renderPanel();
           tryAutosave(); // Correção Etapa 6: salvar num slot manual também atualiza o autosave
         }
@@ -300,8 +400,16 @@
         ta.value = encodeSaveV4();
         ta.select();
         lastValidSnapshot = snapshot();
-        S.msg = "Código de save v4 gerado na caixa acima (com checksum de integridade). Copie e guarde — ele restaura este progresso em qualquer visita.";
+        S.msg = "Código de save v4 gerado na caixa acima. Copie e guarde — ele restaura este progresso em qualquer visita.";
         renderPanelKeepCode(ta.value);
+        /* r106 (L19-3): EXPORTAR copia de verdade; caixa selecionada
+           é a reserva declarada quando o clipboard recusa. */
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value).then(function () {
+            S.msg = "Código de save v4 copiado — cole onde quiser guardar. Ele restaura este progresso em qualquer visita.";
+            renderPanelKeepCode(document.getElementById("saveCode")?.value || "");
+          }, function () {});
+        }
       }
       else if (act === "save-download") {
         ensureChapter2State();
@@ -312,11 +420,16 @@
         }
         var code = encodeSaveV4();
         var a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
-        a.download = "aldenor-save.txt";
+        var url = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
+        a.href = url;
+        var fname = "aldenor-save-" + String(S.name || "heroi").normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase() +
+          "-" + new Date().toISOString().slice(0, 10) + ".txt";
+        a.download = fname;
         document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
         lastValidSnapshot = snapshot();
-        S.msg = "Arquivo de save baixado (aldenor-save.txt, formato v4). Para voltar, cole o conteúdo dele na caixa e use IMPORTAR CÓDIGO.";
+        S.msg = "Arquivo de save baixado (" + fname + ", formato v4). Para voltar, cole o conteúdo dele na caixa e use IMPORTAR CÓDIGO.";
         renderPanel();
       }
       else if (act === "save-import") {
@@ -325,7 +438,13 @@
         if (!res.ok) {
           S.msg = res.error + " Seu progresso atual não foi alterado.";
           S.mode = "save"; renderPanelKeepCode(codeIn);
+        } else if (importConfirmCode !== codeIn) {
+          importConfirmCode = codeIn;
+          lastValidSnapshot = snapshot(); // backup ANTES de substituir (leva174)
+          S.msg = AldenorCore.importAvisoOf(S, res.payload);
+          S.mode = "save"; renderPanelKeepCode(codeIn);
         } else {
+          importConfirmCode = "";
           try {
             var rescuedImport = applySave(res.payload);
             lastValidSnapshot = snapshot();
@@ -363,21 +482,26 @@
       else if (act === "buy-ess") buy("ess");
       else if (act === "buy-sword") buy("sword");
       else if (act === "buy-armor") buy("armor");
-      else if (act === "shop-close") { S.mode = "explore"; S.msg = S.shopId === "tomas" ? "Tomas: “Se a maré trouxer mais, você sabe onde me achar.”" : "Borin: “Volte sempre, cavaleiro. E traga a cabeça daquele dragão!”"; renderPanel(); tryAutosave(); }
-      else if (act === "use-pot" || act === "use-ess" || act === "use-elixir") useConsumable(act);
+      else if (act === "shop-close") { S.mode = "explore"; S.msg = S.shopId === "ivo" ? "Ivo: “A lanterna agradece. Volte antes da maré virar.”" : S.shopId === "tomas" ? "Tomas: “Se a maré trouxer mais, você sabe onde me achar.”" : "Borin: “Volte sempre, cavaleiro. E traga a cabeça daquele dragão!”"; renderPanel(); tryAutosave(); }
+      else if (act === "use-pot" || act === "use-potmaior" || act === "use-ess" || act === "use-elixir") useConsumable(act);
     });
     /* Uso de consumível: um só fluxo para painel de exploração, mochila
        completa e mochila rápida de retrato (mesmas validações/efeitos). */
     function useConsumable(act) {
       if (act === "use-pot") {
         if (S.potions <= 0) return;
-        S.potions--; var h = Math.min(16, effMaxHp() - S.hp); S.hp += h; sfx("heal");
+        S.potions--; var h = Math.min(AldenorCore.consumableEffectOf("pocao", effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += h; sfx("heal");
         S.msg = "Você bebeu uma poção e recuperou " + h + " de HP."; updateHUD(); renderPanel();
         scheduleAutosave(); // consumível no mundo: grava com debounce
+      } else if (act === "use-potmaior") {
+        if ((S.potionsMaior || 0) <= 0) return;
+        S.potionsMaior--; var hM = Math.min(AldenorCore.consumableEffectOf("pocao_maior", effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += hM; sfx("heal");
+        S.msg = "Você bebeu uma Poção Maior e recuperou " + hM + " de HP."; updateHUD(); renderPanel();
+        scheduleAutosave();
       } else if (act === "use-ess") {
         if (S.ess <= 0) return;
-        S.ess--; S.mp = effMaxMp(); sfx("heal");
-        S.msg = "A essência de mana restaura todo o seu MP."; updateHUD(); renderPanel();
+        S.ess--; var mE = Math.min(AldenorCore.consumableEffectOf("essencia", effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mE; sfx("heal");
+        S.msg = "A essência de mana restaura " + mE + " de MP."; updateHUD(); renderPanel();
         scheduleAutosave();
       } else if (act === "use-elixir") {
         if (S.elixirs <= 0) return;
@@ -450,10 +574,10 @@
       for (var i = 0; i < dpadStops.length; i++) { try { dpadStops[i](); } catch (e) {} }
       resetJoystick();
     }
-    function dispatchAction(name) {
+    function dispatchAction(name, source) {
       var c = inputContext();
       if (name === "interact") {
-        if (c === "dialog") advanceDialog();
+        if (c === "dialog") advanceDialog(source);
         else if (c === "explore") interact();
       } else if (name === "menu") {
         if (c === "explore") { S.mode = "menu"; renderPanel(); }
@@ -468,6 +592,33 @@
     var KEYMAP = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down" };
     /* CORE Fase 6: trap de foco — com painel aberto, Tab/Shift+Tab
        circulam só dentro dele (botões, links, selects e campos). */
+        /* r117 (L17-1): voltar do Android/navegador fecha a camada aberta
+       (mesma regra do Escape), não sai do jogo. Sentinela no histórico:
+       popstate fecha a camada e repõe a sentinela; sem camada, o voltar
+       seguinte sai de verdade. Batalha consome o voltar (fugir é ação). */
+    function closeTopLayer() {
+      var c = inputContext();
+      if (c === "explore" && isPortrait() && portraitPanelOpen) { setPortraitPanel(""); return true; }
+      if (c === "menu") { S.mode = "explore"; renderPanel(); return true; }
+      if (c === "shop") {
+        S.mode = "explore";
+        S.msg = "Borin: “Volte sempre, cavaleiro. E traga a cabeça daquele dragão!”";
+        renderPanel(); tryAutosave(); return true;
+      }
+      if (c === "dialog") {
+        if (S.dialog && S.dialog.fechamento) closeFechamentoDialog();
+        else advanceDialog();
+        return true;
+      }
+      if (c === "battle") return true;
+      return false;
+    }
+    try {
+      history.pushState({ aldenor: 1 }, "");
+      window.addEventListener("popstate", function () {
+        if (closeTopLayer()) { try { history.pushState({ aldenor: 1 }, ""); } catch (e) {} }
+      });
+    } catch (e) { /* file:// sem histórico: Escape continua valendo */ }
     document.addEventListener("keydown", function (e) {
       if (e.code !== "Tab") return;
       var panel = document.querySelector(".panel:not(.hidden), .overlay:not(.hidden)");
@@ -500,7 +651,7 @@
       if (e.repeat) return; // ação discreta não repete com a tecla segurada
       var c = inputContext();
       if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") {
-        if (c === "dialog" || c === "explore") { dispatchAction("interact"); e.preventDefault(); }
+        if (c === "dialog" || c === "explore") { dispatchAction("interact", "key"); e.preventDefault(); }
         return;
       }
       if (e.code === "KeyM" && (c === "explore" || c === "menu")) { dispatchAction("menu"); e.preventDefault(); return; }
@@ -530,18 +681,7 @@
         }
         return;
       }
-      if (e.code === "Escape" && c === "menu") { S.mode = "explore"; renderPanel(); e.preventDefault(); return; }
-      if (e.code === "Escape" && c === "shop") {
-        S.mode = "explore";
-        S.msg = "Borin: “Volte sempre, cavaleiro. E traga a cabeça daquele dragão!”";
-        renderPanel(); tryAutosave(); e.preventDefault(); return;
-      }
-      if (e.code === "Escape" && c === "dialog") {
-        /* Fechamento: Escape fecha e descarta a sessão, sem confirmar. */
-        if (S.dialog && S.dialog.fechamento) closeFechamentoDialog();
-        else advanceDialog();
-        e.preventDefault(); return;
-      }
+      if (e.code === "Escape" && closeTopLayer()) { e.preventDefault(); return; }
       if (c === "battle") {
         if (e.code === "Digit1") battleAct("atk");
         if (e.code === "Digit2") battleAct("mag");
@@ -573,27 +713,60 @@
     });
     window.addEventListener("blur", clearHeldInput); // perdeu o foco: nada fica pressionado
 
+    /* r137 (L42-1/L42-2): direcional com dono único de ponteiro —
+       segundo dedo não dobra o passo nem para o movimento ao soltar;
+       deslizar entre setas troca a direção segurada (como joystick). */
+    var dpadOwner = null, dpadDir = null, dpadIv = null;
+    function dpadStop() {
+      if (dpadIv) { clearInterval(dpadIv); dpadIv = null; }
+      dpadOwner = null; dpadDir = null;
+      document.querySelectorAll("[data-move].dpad-active").forEach(function (b) {
+        b.classList.remove("dpad-active");
+      });
+    }
+    dpadStops.push(dpadStop);
     document.querySelectorAll("[data-move]").forEach(function (btn) {
-      var parts = btn.dataset.move.split(",");
-      var dx = parseInt(parts[0], 10), dy = parseInt(parts[1], 10);
-      var iv = null;
-      function start(ev) {
-        ev.preventDefault();
-        if (inputContext() !== "explore") return; // D-pad não vaza por cima de diálogo/batalha/menu/overlay
-        if (isPortrait() && ev.pointerId !== undefined) {
-          try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
-        }
-        tryMove(dx, dy);
-        stop();
-        iv = setInterval(function () { if (inputContext() === "explore") tryMove(dx, dy); }, 150);
+      function dirOf(b) {
+        var parts = b.dataset.move.split(",");
+        return { dx: parseInt(parts[0], 10), dy: parseInt(parts[1], 10), btn: b };
       }
-      function stop() { if (iv) { clearInterval(iv); iv = null; } }
-      dpadStops.push(stop);
-      btn.addEventListener("pointerdown", start);
-      btn.addEventListener("pointerup", stop);
-      btn.addEventListener("pointerleave", stop);
-      btn.addEventListener("pointercancel", stop);
-      btn.addEventListener("lostpointercapture", stop);
+      var lastPointerStep = 0;
+      btn.addEventListener("click", function () { // leva144 TalkBack/Switch: click puro anda 1 passo
+        if (Date.now() - lastPointerStep < 700) return; // click sintetico do toque comum
+        if (inputContext() !== "explore") return;
+        var d = dirOf(btn); tryMove(d.dx, d.dy);
+      });
+      btn.addEventListener("pointerdown", function (ev) { lastPointerStep = Date.now();
+        ev.preventDefault();
+        if (inputContext() !== "explore") return;
+        if (dpadOwner !== null && ev.pointerId !== dpadOwner) return; // 2º dedo ignorado
+        dpadOwner = ev.pointerId;
+        dpadDir = dirOf(btn);
+        btn.classList.add("dpad-active");
+        try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
+        tryMove(dpadDir.dx, dpadDir.dy);
+        if (dpadIv) clearInterval(dpadIv);
+        dpadIv = setInterval(function () {
+          if (inputContext() === "explore" && dpadDir) tryMove(dpadDir.dx, dpadDir.dy);
+        }, PASSO_MS); // r142
+      });
+      btn.addEventListener("pointermove", function (ev) {
+        if (ev.pointerId !== dpadOwner || !dpadDir) return;
+        var el = document.elementFromPoint(ev.clientX, ev.clientY);
+        var over = el && el.closest ? el.closest("[data-move]") : null;
+        if (!over) return; // fora das setas: mantém última direção até soltar
+        var nd = dirOf(over);
+        if (nd.dx !== dpadDir.dx || nd.dy !== dpadDir.dy) {
+          dpadDir.btn.classList.remove("dpad-active");
+          dpadDir = nd;
+          over.classList.add("dpad-active");
+          tryMove(nd.dx, nd.dy); // cadência global regula o ritmo
+        }
+      });
+      function release(ev) { if (ev.pointerId === dpadOwner) dpadStop(); }
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("lostpointercapture", release);
       btn.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     });
     document.getElementById("btnInteract").addEventListener("click", function () { dispatchAction("interact"); });

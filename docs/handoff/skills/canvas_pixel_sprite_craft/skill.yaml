@@ -1,0 +1,8 @@
+name: "canvas_pixel_sprite_craft"
+title: "Canvas Pixel Sprite Craft"
+description: "Use when drawing or animating code-drawn pixel sprites, equipment icons or floating text inside an existing Canvas 2D game, where new art must match the real character models and read correctly in the live game state."
+category: "Creation"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

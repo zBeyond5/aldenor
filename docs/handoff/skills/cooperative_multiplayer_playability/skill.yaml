@@ -1,0 +1,8 @@
+name: "cooperative_multiplayer_playability"
+title: "Cooperative Multiplayer Playability"
+description: "Use when building, fixing or validating an online cooperative game, especially movement latency, prediction, quest synchronization, softlocks and staging playtests on real devices."
+category: "Work and knowledge"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

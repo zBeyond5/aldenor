@@ -1,0 +1,5 @@
+name: "independent_validation"
+title: "Independent Validation"
+description: "Use when the user needs independent verification of a result produced by the main agent, a tool, or a subagent, with factual errors, inconsistencies, and unmet requirements identified."
+category: "Work and knowledge"
+include_in_prompt: false

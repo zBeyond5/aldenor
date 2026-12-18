@@ -241,7 +241,6 @@
     }
 
     function fxNow() { return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); }
-    function fxInHitStop() { return fxNow() < FX.hitStopUntil; }
     /* Ganho da janela do shake: sobe em 20 ms a partir do ganho
        corrente e volta a zero linearmente nos últimos 50 ms. */
     function juiceShakeGain(now) {
@@ -313,7 +312,9 @@
           FX.shakeGain0 = juiceShakeGain(now); // preserva fase e ganho
           FX.shakeStart = now;
           FX.shakeEnd = Math.max(FX.shakeEnd, now + (t.window || 0));
-          FX.trauma = Math.min(1, FX.trauma + t.trauma);
+          // r135: orçamento por evento — trauma não soma entre golpes
+          // (básico repetido não vira shake de chefe); vale o maior.
+          FX.trauma = Math.min(1, Math.max(FX.trauma, t.trauma));
         }
         if (t.hitStop > 0 && juiceLayerOn("pausa")) {
           var until = now + t.hitStop; // maior prazo em curso vence
@@ -497,6 +498,7 @@
           FX.numbers.pop(); FX_NUM_POOL.push(n);
         }
       }
+      updateLuaFx(dtMs);
       var now = fxNow();
       FX.squash.forEach(function (e, k) { if (now - e.start >= e.dur) FX.squash.delete(k); });
       FX.flash.forEach(function (e, k) { if (now - e.start >= e.dur) FX.flash.delete(k); });
@@ -552,6 +554,246 @@
         }
       }
     }
+
+    /* ============================================================
+       Lua Sangrenta — efeitos PixelFX reimplementados por código
+       (aprovado por Christyan em 2026-12-17). O gerador
+       PixelGridMaker/pixelfx (MIT) é só referência de paleta,
+       seed e timing; nenhum sprite sheet entra no jogo. Receitas:
+       shadow/eclipse (coroa carmesim, ~2,2 s), projectiles/flare
+       (sinal do entardecer, 1,6 s), weather/fog (névoa baixa no
+       pool ambiental, módulo 10), spawn/spawn-portal (fenda,
+       0,9 s), spawn/summon-rise (círculo do Golem, 1,4 s),
+       arcane/arcane-beam (olhar do Vigia, 0,45 s),
+       melee/claw-swipe (garrada, 0,42 s), impacts/ground-slam
+       (pesado do Golem, poeira tingida de carmesim, 0,7 s),
+       nature/toxic-puddle (poça visual fases 2–3, estática),
+       pickups/loot-beam (pilar do drop, 1,2 s),
+       weather/god-rays (amanhecer, 2,4 s). Rampa blood corrigida:
+       sem verde nem cinza — #2A0E16 #7E1B2A #C1273B #E33F2E
+       #FF9A8A, núcleo marfim só sem reduzir flashes.
+       Só apresentação local: nenhum dado novo no protocolo coop,
+       nenhuma regra/balanceamento muda. Reduzir movimento corta
+       os efeitos de movimento; eclipse e raios viram presença
+       estática curta. Pool fixo de 24, sem alocação por quadro.
+       ============================================================ */
+    var LUA_FX_RECIPES = {
+      eclipse: 2200, flare: 1600, portal: 900, summon: 1400,
+      beam: 450, claw: 420, slam: 700, lootbeam: 1200, godrays: 2400,
+      dissolve: 800
+    };
+    var LUA_FX = [], LUA_FX_POOL = [];
+    for (var lfi = 0; lfi < 24; lfi++)
+      LUA_FX_POOL.push({ kind: "", x: 0, y: 0, x2: 0, y2: 0, age: 0, life: 1, space: "battle", seed: 0 });
+    function spawnLuaFx(kind, x, y, space, x2, y2) {
+      var life = LUA_FX_RECIPES[kind];
+      if (!life || !juiceLayerOn("particulas")) return;
+      if (prefReduceMotion && kind !== "eclipse" && kind !== "godrays") return;
+      if (LUA_FX.length >= 24) { var old = LUA_FX.shift(); LUA_FX_POOL.push(old); }
+      var e = LUA_FX_POOL.pop();
+      e.kind = kind; e.x = x; e.y = y; e.x2 = x2 || x; e.y2 = y2 || y;
+      /* r159 matriz: Reduzir Flashes encurta flare/raio/pilar */
+      if (prefReduceFlash && (kind === "flare" || kind === "beam" || kind === "lootbeam"))
+        life = Math.min(life, 300);
+      e.age = 0; e.life = prefReduceMotion ? Math.min(life, 900) : life;
+      e.space = space || fxSpaceOf(null); e.seed = (FX.emitSeq++ * 0.61803) % 1;
+      LUA_FX.push(e);
+    }
+    function updateLuaFx(dtMs) {
+      for (var i = LUA_FX.length - 1; i >= 0; i--) {
+        LUA_FX[i].age += dtMs;
+        if (LUA_FX[i].age >= LUA_FX[i].life) {
+          var e = LUA_FX[i]; LUA_FX[i] = LUA_FX[LUA_FX.length - 1];
+          LUA_FX.pop(); LUA_FX_POOL.push(e);
+        }
+      }
+    }
+    function luaFxHash(seed, i) {
+      var v = Math.sin(seed * 127.1 + i * 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    }
+    /* Poça de sangue visual (nature/toxic-puddle): presença
+       estática sob o Golem nas fases 2–3, bolhas lentas; com
+       movimento reduzido, só a poça. Não é zona de dano. */
+    function drawLuaPuddle(x, y, w) {
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = "#4A1420";
+      ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = "#7E1B2A";
+      ctx.beginPath(); ctx.ellipse(x, y - 1, w * 0.72, w * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+      if (!prefReduceMotion) {
+        ctx.fillStyle = "#C1273B";
+        for (var i = 0; i < 5; i++) {
+          var bx = x + (luaFxHash(i, 3) - 0.5) * w * 1.3;
+          var by = y - 1 - ((tick / 6 + i * 7) % 5);
+          ctx.globalAlpha = 0.35 + 0.3 * Math.sin(tick / 9 + i * 2);
+          ctx.fillRect(Math.round(bx), Math.round(by), 2, 2);
+        }
+      }
+      ctx.restore();
+    }
+    function drawLuaFx(scene) {
+      for (var n = 0; n < LUA_FX.length; n++) {
+        var e = LUA_FX[n];
+        if (e.space !== scene) continue;
+        var t = Math.min(1, e.age / e.life);
+        var fade = Math.min(1, t * 6, (1 - t) * 3);
+        if (fade <= 0) continue;
+        var flashK = prefReduceFlash ? 0.55 : 1;
+        ctx.save();
+        /* Exploração: mundo ampliado ~2x na tela; escala o efeito
+           para o mesmo tamanho visual da arena (480 lógicos). */
+        if (scene === "explore") {
+          var ek = fxScaleOf("explore");
+          ctx.translate(e.x, e.y); ctx.scale(ek, ek); ctx.translate(-e.x, -e.y);
+        }
+        if (e.kind === "eclipse") {
+          // disco negro com coroa carmesim respirando (energia, não chama)
+          var r = (scene === "battle" ? 30 : 27) * (0.7 + 0.3 * Math.min(1, t * 3));
+          var pulse = prefReduceMotion ? 0 : Math.sin(tick / 14) * 1.5;
+          ctx.globalAlpha = 0.35 * fade * flashK;
+          ctx.fillStyle = "#C1273B";
+          ctx.beginPath(); ctx.arc(e.x, e.y, r + 5 + pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 0.8 * fade;
+          ctx.fillStyle = "#E33F2E";
+          ctx.beginPath(); ctx.arc(e.x, e.y, r + 2, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = "#16060C";
+          ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#C1273B";
+          ctx.fillRect(Math.round(e.x - 1), Math.round(e.y + r), 2, Math.round(r * 0.5 * t));
+        } else if (e.kind === "flare") {
+          // sinal vermelho subindo e pairando sobre o herói
+          var fy = e.y - 46 * Math.min(1, t * 2.2) + (prefReduceMotion ? 0 : Math.sin(tick / 10) * 1.5);
+          ctx.globalAlpha = 0.3 * fade * flashK;
+          ctx.fillStyle = "#C1273B";
+          ctx.beginPath(); ctx.arc(e.x, fy, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = "#E33F2E"; ctx.fillRect(Math.round(e.x - 2), Math.round(fy - 2), 4, 4);
+          ctx.fillStyle = prefReduceFlash ? "#FF9A8A" : "#FFF1D0";
+          ctx.fillRect(Math.round(e.x - 1), Math.round(fy - 1), 2, 2);
+          ctx.globalAlpha = 0.5 * fade;
+          ctx.fillStyle = "#C1273B";
+          for (var fi = 0; fi < 4; fi++)
+            ctx.fillRect(Math.round(e.x + (luaFxHash(e.seed, fi) - 0.5) * 6),
+              Math.round(fy + 4 + ((e.age / 40 + fi * 5) % 14)), 1, 2);
+        } else if (e.kind === "portal" || e.kind === "summon") {
+          // fenda no chão / círculo de runas: anel que abre, fagulhas sobem
+          var big = e.kind === "summon";
+          var rw = (big ? 64 : 40) * Math.min(1, t * 2.5);
+          ctx.globalAlpha = 0.55 * fade;
+          ctx.fillStyle = "#2A0E16";
+          ctx.beginPath(); ctx.ellipse(e.x, e.y, rw, rw * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 0.9 * fade * flashK;
+          ctx.strokeStyle = "#C1273B"; ctx.lineWidth = big ? 3 : 2;
+          ctx.beginPath(); ctx.ellipse(e.x, e.y, rw, rw * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
+          if (big) { // marcas do círculo, sem glifo de fonte externa
+            ctx.fillStyle = "#E33F2E";
+            for (var ri = 0; ri < 8; ri++) {
+              var ra = ri / 8 * Math.PI * 2 + (prefReduceMotion ? 0 : tick / 90);
+              ctx.fillRect(Math.round(e.x + Math.cos(ra) * rw - 1),
+                Math.round(e.y + Math.sin(ra) * rw * 0.26 - 1), 3, 3);
+            }
+          }
+          ctx.fillStyle = "#E33F2E";
+          for (var pi = 0; pi < (big ? 12 : 8); pi++) {
+            var px = e.x + (luaFxHash(e.seed, pi) - 0.5) * rw * 1.6;
+            var py = e.y - ((e.age / 9 + pi * 11) % (big ? 64 : 40));
+            ctx.globalAlpha = fade * (1 - (e.y - py) / (big ? 70 : 46));
+            ctx.fillRect(Math.round(px), Math.round(py), 2, 3);
+          }
+        } else if (e.kind === "beam") {
+          // raio do olhar: núcleo claro dentro de corpo carmesim com halo
+          var grow = Math.min(1, t * 4);
+          var bx2 = e.x + (e.x2 - e.x) * grow, by2 = e.y + (e.y2 - e.y) * grow;
+          ctx.lineCap = "round";
+          ctx.globalAlpha = 0.3 * fade * flashK;
+          ctx.strokeStyle = "#C1273B"; ctx.lineWidth = 11;
+          ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(bx2, by2); ctx.stroke();
+          ctx.globalAlpha = 0.9 * fade;
+          ctx.strokeStyle = "#E33F2E"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(bx2, by2); ctx.stroke();
+          ctx.globalAlpha = fade;
+          ctx.strokeStyle = prefReduceFlash ? "#FF9A8A" : "#FFF1D0"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(bx2, by2); ctx.stroke();
+        } else if (e.kind === "claw") {
+          // três marcas de garra esfriando de claro a carmesim
+          for (var ci = 0; ci < 3; ci++) {
+            var off = (ci - 1) * 13, len = 44 * Math.min(1, t * 3);
+            ctx.globalAlpha = fade * flashK;
+            ctx.strokeStyle = t < 0.35 && !prefReduceFlash ? "#FFF1D0" : "#C1273B";
+            ctx.lineWidth = 4 - Math.abs(ci - 1);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(e.x + off - len * 0.3, e.y - len * 0.55);
+            ctx.lineTo(e.x + off + len * 0.3, e.y + len * 0.55);
+            ctx.stroke();
+          }
+        } else if (e.kind === "slam") {
+          // chão rachando + onda de choque + poeira tingida de carmesim
+          var sw = 18 + 62 * t;
+          ctx.globalAlpha = 0.8 * fade;
+          ctx.strokeStyle = "#2A0E16"; ctx.lineWidth = 3;
+          for (var si = 0; si < 6; si++) {
+            var sa = si / 6 * Math.PI * 2 + e.seed;
+            ctx.beginPath(); ctx.moveTo(e.x, e.y);
+            ctx.lineTo(e.x + Math.cos(sa) * sw, e.y + Math.sin(sa) * sw * 0.3);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 0.6 * fade * flashK;
+          ctx.strokeStyle = "#C1273B"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(e.x, e.y, sw, sw * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#7E1B2A";
+          for (var di = 0; di < 10; di++) {
+            var dx = e.x + (luaFxHash(e.seed, di) - 0.5) * sw * 1.7;
+            var dy = e.y - Math.sin(Math.min(1, t * 1.6) * Math.PI) * (8 + luaFxHash(e.seed, di + 9) * 20);
+            ctx.globalAlpha = 0.5 * fade;
+            ctx.beginPath(); ctx.arc(dx, dy, 3 + luaFxHash(e.seed, di + 4) * 4, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (e.kind === "lootbeam") {
+          // pilar de luz do drop: corpo dourado-carmesim com motes subindo
+          var lh = 92 * Math.min(1, t * 2.5);
+          ctx.globalAlpha = 0.28 * fade * flashK;
+          ctx.fillStyle = "#C1273B"; ctx.fillRect(e.x - 9, e.y - lh, 18, lh);
+          ctx.globalAlpha = 0.75 * fade;
+          ctx.fillStyle = "#E8C476"; ctx.fillRect(e.x - 3, e.y - lh, 6, lh);
+          ctx.fillStyle = "#FFF1D0";
+          for (var mi = 0; mi < 6; mi++) {
+            var my = e.y - ((e.age / 8 + mi * 15) % Math.max(10, lh));
+            ctx.globalAlpha = fade * 0.8;
+            ctx.fillRect(Math.round(e.x + (luaFxHash(e.seed, mi) - 0.5) * 14), Math.round(my), 2, 2);
+          }
+        } else if (e.kind === "dissolve") {
+          // SpriteJuice pixel dissolve (referência): o corpo vira
+          // quadrados carmesim que sobem e somem, por cima da pose
+          for (var qi = 0; qi < 26; qi++) {
+            var qx = e.x + (luaFxHash(e.seed, qi) - 0.5) * 72;
+            var qy = e.y - luaFxHash(e.seed, qi + 31) * 84 - t * 34;
+            ctx.globalAlpha = fade * (1 - t * luaFxHash(e.seed, qi + 7));
+            ctx.fillStyle = qi % 3 ? "#C1273B" : "#FF9A8A";
+            var qs = 3 + Math.floor(luaFxHash(e.seed, qi + 13) * 4);
+            ctx.fillRect(Math.round(qx), Math.round(qy), qs, qs);
+          }
+        } else if (e.kind === "godrays") {
+          // feixes dourados do amanhecer dissolvendo a lua
+          var gw = scene === "battle" ? 480 : 220;
+          for (var gi = 0; gi < 5; gi++) {
+            var gx = e.x - gw / 2 + gi * gw / 4 + (prefReduceMotion ? 0 : Math.sin(tick / 40 + gi) * 3);
+            ctx.globalAlpha = 0.13 * fade * flashK;
+            ctx.fillStyle = "#F2C063";
+            ctx.beginPath();
+            ctx.moveTo(gx, e.y - 130); ctx.lineTo(gx + 16, e.y - 130);
+            ctx.lineTo(gx + 42, e.y + 30); ctx.lineTo(gx + 8, e.y + 30);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
     /* Números projetados na câmera base, fora da transformação de
        impacto: 12 px lógicos (16 no crítico), contorno escuro. */
     function drawFxNumbers(scene) {
@@ -641,19 +883,22 @@
       }
     }
     /* --- Gramática do golpe: antecipação → execução → impacto →
-       reação → recuperação. O atacante recua e carrega (~170 ms),
-       avança rápido e o impacto (flash/partículas/número/som) só
-       dispara no contato; depois volta à posição com respiro. O
-       inimigo só começa depois da recuperação do herói, para os
-       turnos se lerem em sequência, não sobrepostos. Timings em
-       ticks do passo fixo (60 Hz); impacto agendado em ms. */
-    var WINDUP_MS = 170, ENEMY_DELAY_MS = 380;
+       reação → recuperação. O atacante recua e carrega (~300 ms,
+       r84 playtest item 4: 170 ms era rápido demais para ler o
+       telegraph), avança rápido e o impacto (flash/partículas/
+       número/som) só dispara no contato; depois volta à posição
+       com respiro. O inimigo só começa depois da recuperação do
+       herói, para os turnos se lerem em sequência, não
+       sobrepostos. Timings em ticks do passo fixo (60 Hz);
+       impacto agendado em ms. Reduzir Movimento: sem animação e
+       impacto imediato, como antes. */
+    var WINDUP_MS = 340, ENEMY_DELAY_MS = 560;
     function heroAttackAnim(amp) {
       var b = S && S.battle; if (!b) return;
       if (prefReduceMotion) { b.pLunge = 0; FX.heroImpactAt = 0; return; }
       b.pAnim = { t: 0, amp: amp || 26 };
       FX.lastHeroAnimAt = fxNow();
-      FX.heroImpactAt = FX.lastHeroAnimAt + WINDUP_MS + 70;
+      FX.heroImpactAt = FX.lastHeroAnimAt + WINDUP_MS + 80;
     }
     function enemyAttackAnim(amp) {
       var b = S && S.battle; if (!b) return;
@@ -662,7 +907,7 @@
       var delay = Math.max(0, ENEMY_DELAY_MS - (now - FX.lastHeroAnimAt));
       if (now - FX.lastHeroAnimAt > 2000) delay = 0; // sem golpe do herói neste turno
       b.eAnim = { t: -Math.round(delay / (1000 / 60)), amp: amp || -18 };
-      FX.enemyImpactAt = now + delay + WINDUP_MS + 70;
+      FX.enemyImpactAt = now + delay + WINDUP_MS + 80;
     }
     /* Curva da pose: recuo (antecipação) → avanço (execução) →
        retorno (recuperação), com easing em cada trecho. */
@@ -671,9 +916,9 @@
       var t = anim.t, amp = anim.amp;
       function easeOut(x) { return 1 - (1 - x) * (1 - x); }
       function easeIn(x) { return x * x; }
-      if (t < 10) return recoil * easeOut(t / 10);              // antecipação
-      if (t < 15) return recoil + (amp - recoil) * easeIn((t - 10) / 5); // execução
-      if (t < 34) return amp * (1 - easeOut((t - 15) / 19));    // recuperação
+      if (t < 20) return recoil * easeOut(t / 20);              // antecipação 333 ms
+      if (t < 25) return recoil + (amp - recoil) * easeIn((t - 20) / 5); // execução
+      if (t < 50) return amp * (1 - easeOut((t - 25) / 25));    // recuperação
       return 0;
     }
     function stepAttackAnims(b) {
@@ -681,12 +926,12 @@
       if (b.pAnim) {
         b.pAnim.t++;
         b.pLunge = attackPoseOffset(b.pAnim, -8); // recuo curto: herói vive perto da borda em retrato
-        if (b.pAnim.t >= 34) { b.pAnim = null; b.pLunge = 0; }
+        if (b.pAnim.t >= 50) { b.pAnim = null; b.pLunge = 0; }
       }
       if (b.eAnim) {
         b.eAnim.t++;
         b.eLunge = attackPoseOffset(b.eAnim, 12);
-        if (b.eAnim.t >= 34) { b.eAnim = null; b.eLunge = 0; }
+        if (b.eAnim.t >= 50) { b.eAnim = null; b.eLunge = 0; }
       }
     }
     /* --- Transição de batalha: véu de carvão com faixas de bronze
@@ -819,6 +1064,7 @@
     try {
       window.__ALDENOR_FX__ = {
         feedback: feedback, fx: FX, tiers: FEEDBACK_TIERS, skip: skipPresentation,
+        spawnLuaFx: spawnLuaFx, luaFx: LUA_FX, luaRecipes: LUA_FX_RECIPES,
         setReduceMotion: setReduceMotion, setReduceFlash: setReduceFlash,
         prefs: function () { return { reduceMotion: prefReduceMotion, reduceFlash: prefReduceFlash }; }
       };

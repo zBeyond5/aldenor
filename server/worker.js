@@ -61,12 +61,16 @@ function corsHeaders(env, request) {
   };
 }
 function json(env, request, code, obj) {
-  return Response.json(obj, { status: code, headers: corsHeaders(env, request) });
+  const headers = corsHeaders(env, request);
+  headers["cache-control"] = "no-store"; // r152/leva72-4
+  headers["x-content-type-options"] = "nosniff";
+  if (code === 429) headers["retry-after"] = "10"; // r115: espera declarada
+  return Response.json(obj, { status: code, headers });
 }
 async function readJson(request) {
   const text = await request.text();
   if (new TextEncoder().encode(text).length > MAX_BODY_BYTES)
-    return { error: "payload grande", status: 413 };
+    return { error: "Pedido grande demais para o servidor. Recarregue o jogo e tente de novo.", status: 413 };
   if (!text) return { data: {} };
   let data;
   try { data = JSON.parse(text); } catch { return { error: "json inválido", status: 400 }; }
@@ -99,16 +103,39 @@ export class CampaignRoom {
     const t0 = Date.now();
     const row = [...this.ctx.storage.sql.exec(
       "SELECT state FROM session WHERE id='state'")][0];
+    if (!row) { this.timings.loadMs = Date.now() - t0; return null; }
+    const parsed = JSON.parse(row.state);
+    /* Recibos vivem na tabela, não no blob (r25): com 500 recibos
+       eles eram 94% dos bytes persistidos a cada passo. Blob legado
+       com recibos embutidos migra para a tabela neste load. */
+    const legacy = parsed.receipts || {};
+    const receipts = { ...legacy };
+    for (const r of this.ctx.storage.sql.exec(
+      "SELECT command_id,fingerprint,result,created_at FROM receipts"))
+      receipts[r.command_id] = { fingerprint: r.fingerprint,
+        result: JSON.parse(r.result), createdAt: r.created_at };
+    if (Object.keys(legacy).length) {
+      const sql = this.ctx.storage.sql;
+      this.ctx.storage.transactionSync(() => {
+        for (const [id, r] of Object.entries(legacy))
+          sql.exec("INSERT INTO receipts(command_id,fingerprint,result,revision,created_at) " +
+            "VALUES(?,?,?,?,?) ON CONFLICT(command_id) DO NOTHING",
+            id, r.fingerprint, JSON.stringify(r.result),
+            r.result?.revision ?? parsed.revision ?? 0, r.createdAt || Date.now());
+      });
+    }
+    parsed.receipts = receipts;
+    this.stateCache = room.normalizeState(parsed);
     this.timings.loadMs = Date.now() - t0;
-    this.stateCache = row ? room.normalizeState(JSON.parse(row.state)) : null;
     return this.stateCache;
   }
 
   /**
    * Persiste estado + recibo novo numa ÚNICA transação SQLite e aplica
    * a retenção documentada (união: 7 dias OU últimos 500 recibos) na
-   * tabela-espelho. O blob de estado já vem podado por room.js; a
-   * tabela é o índice auditável da mesma janela.
+   * tabela-espelho. O blob NÃO carrega recibos (r25): eles vivem só
+   * na tabela e são reidratados no load — passo de movimento
+   * persiste ~6 KB em vez de ~110 KB com a janela cheia.
    */
   persist(state, now = Date.now(), newReceiptId = null) {
     const t0 = Date.now();
@@ -118,7 +145,7 @@ export class CampaignRoom {
         "INSERT INTO session(id,state,revision,updated_at) VALUES('state',?,?,?) " +
         "ON CONFLICT(id) DO UPDATE SET state=excluded.state, " +
         "revision=excluded.revision, updated_at=excluded.updated_at",
-        JSON.stringify(state), state.revision, now);
+        JSON.stringify({ ...state, receipts: undefined }), state.revision, now);
       if (newReceiptId && state.receipts[newReceiptId]) {
         const r = state.receipts[newReceiptId];
         sql.exec(
@@ -147,7 +174,7 @@ export class CampaignRoom {
     state = this.load() || state;
     const clone = structuredClone(state);
     const result = fn(clone);
-    if (result?.duplicate) return { result, state };
+    if (result?.duplicate || result?.noop) return { result, state }; // r146: no-op não persiste
     if (result?.ok === false && !result.persistAttempt) return { result, state };
     this.persist(clone, now, result?.ok ? result.commandId || null : null);
     return { result, state: clone };
@@ -159,16 +186,29 @@ export class CampaignRoom {
     const hits = (this.ipHits.get(ip) || []).filter((t) => now - t < windowMs);
     hits.push(now);
     this.ipHits.set(ip, hits);
+    if (this.ipHits.size > 512) for (const [k, v] of this.ipHits)
+      if (!v.some((t) => now - t < windowMs)) this.ipHits.delete(k); // r153 poda
     return hits.length > limit;
   }
 
   broadcast(msg, except = null) {
-    const text = JSON.stringify(msg);
+    // r146/L54-5: socket de geração vencida (recover/kick/hello novo)
+    // não ouve mais nada — a emergência fecha a janela.
+    const refState = msg._snap || (msg._snapCmd && msg._snapCmd[0]) || this.load();
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const att = ws.deserializeAttachment();
       if (!att?.playerId) continue; // ainda sem hello/autenticação
-      try { ws.send(text); } catch { /* socket morto: close trata */ }
+      const dono = refState?.players?.[att.playerId];
+      if (!dono || dono.connectionGeneration !== att.generation) {
+        try { ws.close(1008, "identidade revogada"); } catch { /* já fechado */ }
+        continue;
+      }
+      const { _snap, _snapCmd, ...rest } = msg;
+      const out = { ...rest };
+      if (_snap) out.snapshot = room.snapshot(_snap, { forPlayer: att.playerId });
+      if (_snapCmd) out.snapshot = room.snapshotForCommand(_snapCmd[0], _snapCmd[1], _snapCmd[2], att.playerId);
+      try { ws.send(JSON.stringify(out)); } catch { /* socket morto: close trata */ }
     }
   }
 
@@ -182,34 +222,34 @@ export class CampaignRoom {
 
     if (request.method === "POST" && action === "create") {
       if (this.ipLimited(request))
-        return json(env, request, 429, { ok: false, error: "muitas tentativas" });
+        return json(env, request, 429, { ok: false, error: "Muitas tentativas seguidas. Aguarde alguns segundos e tente de novo — nada foi perdido." });
       const { data, error, status } = await readJson(request);
       if (error) return json(env, request, status, { ok: false, error });
       if (!validName(data.name) || !validAppearanceField(data.appearance))
         return json(env, request, 400, { ok: false, error: "schema inválido" });
-      if (this.load()) return json(env, request, 409, { ok: false, error: "campanha já existe" });
+      if (this.load()) return json(env, request, 409, { ok: false, error: "Esta campanha já existe — entre com o convite ou recupere o acesso." });
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
       const state = room.newCampaign(campaignId, seed);
       const playerId = "p-" + crypto.randomUUID().slice(0, 8);
       const token = secret(), recovery = secret(), inviteSecret = secret();
       room.addPlayer(state, { playerId, name: data.name, appearance: data.appearance,
-        tokenHash: await sha256(token), recoveryHash: await sha256(recovery) });
+        tokenHash: await sha256(token), recoveryHash: await sha256(recovery), connected: false });
       const inviteExpiresAt = now + room.INVITE_TTL_MS;
       room.setInvite(state, await sha256(inviteSecret), inviteExpiresAt);
-      if (this.load()) return json(env, request, 409, { ok: false, error: "campanha já existe" });
+      if (this.load()) return json(env, request, 409, { ok: false, error: "Esta campanha já existe — entre com o convite ou recupere o acesso." });
       this.persist(state, now);
       return json(env, request, 201, { ok: true, campaignId, playerId, token, recovery,
         invite: room.formatInviteCode(campaignId, inviteSecret), inviteExpiresAt,
-        hostId: playerId, snapshot: room.snapshot(state) });
+        hostId: playerId, snapshot: room.snapshot(state, { forPlayer: playerId }) });
     }
 
     let state = this.load();
     if (!state || state.id !== campaignId)
-      return json(env, request, 404, { ok: false, error: "campanha inexistente" });
+      return json(env, request, 404, { ok: false, error: "Campanha não encontrada — confira o código do convite ou crie uma nova." });
 
     if (request.method === "POST" && action === "join") {
       if (this.ipLimited(request))
-        return json(env, request, 429, { ok: false, error: "muitas tentativas" });
+        return json(env, request, 429, { ok: false, error: "Muitas tentativas seguidas. Aguarde alguns segundos e tente de novo — nada foi perdido." });
       const { data, error, status } = await readJson(request);
       if (error) return json(env, request, status, { ok: false, error });
       if (!validName(data.name) || !validAppearanceField(data.appearance) ||
@@ -223,19 +263,19 @@ export class CampaignRoom {
       const inviteHash = await sha256(parsed.secret);
       const tokenHash = await sha256(token), recoveryHash = await sha256(recovery);
       const t = this.transact(state, (clone) => room.joinWithInvite(clone, inviteHash, now,
-        { playerId, name: data.name, appearance: data.appearance, tokenHash, recoveryHash }), now);
+        { playerId, name: data.name, appearance: data.appearance, tokenHash, recoveryHash, connected: false }), now);
       if (!t.result.ok)
         return json(env, request, t.result.lockedUntil ? 429 : 403,
           { ok: false, error: t.result.error, lockedUntil: t.result.lockedUntil || null });
       state = t.state;
-      this.broadcast({ type: "presence", playerId, connected: true, snapshot: room.snapshot(state) });
+      this.broadcast({ type: "presence", playerId, connected: false, _snap: state });
       return json(env, request, 200, { ok: true, campaignId, playerId, token, recovery,
-        hostId: state.hostId, snapshot: room.snapshot(state) });
+        hostId: state.hostId, snapshot: room.snapshot(state, { forPlayer: playerId }) });
     }
 
     if (request.method === "POST" && action === "recover") {
       if (this.ipLimited(request))
-        return json(env, request, 429, { ok: false, error: "muitas tentativas" });
+        return json(env, request, 429, { ok: false, error: "Muitas tentativas seguidas. Aguarde alguns segundos e tente de novo — nada foi perdido." });
       const { data, error, status } = await readJson(request);
       if (error) return json(env, request, status, { ok: false, error });
       if (typeof data.recovery !== "string" || !data.recovery || data.recovery.length > 256)
@@ -247,10 +287,14 @@ export class CampaignRoom {
         return json(env, request, t.result.lockedUntil ? 429 : 403,
           { ok: false, error: t.result.error, lockedUntil: t.result.lockedUntil || null });
       state = t.state;
-      this.broadcast({ type: "presence", playerId: t.result.playerId, connected: true,
-        snapshot: room.snapshot(state) });
+      for (const ws of this.ctx.getWebSockets())
+        if (ws.deserializeAttachment()?.playerId === t.result.playerId) {
+          try { ws.close(1008, "identidade recuperada em outro aparelho"); } catch { /* já fechado */ }
+        }
+      this.broadcast({ type: "presence", playerId: t.result.playerId, connected: false,
+        _snap: state });
       return json(env, request, 200, { ok: true, playerId: t.result.playerId, token,
-        snapshot: room.snapshot(state) });
+        snapshot: room.snapshot(state, { forPlayer: t.result.playerId }) });
     }
 
     // WebSocket (hibernation): autenticação no primeiro frame (hello
@@ -258,19 +302,26 @@ export class CampaignRoom {
     if (request.method === "GET" && action === "events") {
       if (request.headers.get("upgrade") !== "websocket")
         return json(env, request, 426, { ok: false, error: "esperado upgrade websocket" });
+      /* r153 (leva54-6): teto de sockets/campanha + prazo de hello */
+      if (this.ctx.getWebSockets().length >= 8)
+        return json(env, request, 429, { ok: false, error: "Muitas conexões nesta campanha. Feche uma aba e tente de novo." });
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ campaignId, playerId: null, generation: 0 });
+      server.serializeAttachment({ campaignId, playerId: null, generation: 0, helloBy: Date.now() + 10000 });
+      setTimeout(() => { try {
+        if (!server.deserializeAttachment()?.playerId)
+          server.close(1008, "hello não recebido a tempo — reconecte");
+      } catch { /* já fechado */ } }, 10000);
       return new Response(null, { status: 101, webSocket: client });
     }
 
     const player = room.authenticate(state,
       await sha256(request.headers.get("x-token") || ""));
-    if (!player) return json(env, request, 401, { ok: false, error: "identidade inválida" });
+    if (!player) return json(env, request, 401, { ok: false, error: "Sessão expirada — recupere o acesso com seu código de recuperação." });
 
     if (request.method === "GET" && action === "snapshot")
-      return json(env, request, 200, { ok: true, playerId: player.id, snapshot: room.snapshot(state) });
+      return json(env, request, 200, { ok: true, playerId: player.id, snapshot: room.snapshot(state, { forPlayer: player.id }) });
 
     if (request.method === "POST" && action === "ready") {
       const { data, error, status } = await readJson(request);
@@ -280,9 +331,9 @@ export class CampaignRoom {
       const t = this.transact(state, (clone) =>
         room.setReady(clone, player.id, data.ready !== false, now), now);
       state = t.state;
-      if (t.result.ok) this.broadcast({ type: "state", snapshot: room.snapshot(state) });
+      if (t.result.ok && !t.result.noop) this.broadcast({ type: "state", _snap: state });
       return json(env, request, t.result.ok ? 200 : 409,
-        { ...t.result, snapshot: room.snapshot(state) });
+        { ...t.result, snapshot: room.snapshot(state, { forPlayer: player.id }) });
     }
 
     if (request.method === "POST" && action === "invite" && parts[3] === "renew") {
@@ -295,15 +346,17 @@ export class CampaignRoom {
       state = t.state;
       return json(env, request, 200, { ok: true,
         invite: room.formatInviteCode(campaignId, inviteSecret), inviteExpiresAt,
-        generation: t.result.generation, snapshot: room.snapshot(state) });
+        generation: t.result.generation, snapshot: room.snapshot(state, { forPlayer: player.id }) });
     }
 
     if (request.method === "POST" && action === "leave") {
       const t = this.transact(state, (clone) => room.leaveSession(clone, player.id, now), now);
       state = t.state;
+      // r146/L54-2: broadcast projeta por destinatário (_snap), como
+      // todo o resto — snapshot pronto vazava o bolso de quem saiu.
       this.broadcast({ type: "presence", playerId: player.id, connected: false,
-        snapshot: room.snapshot(state) });
-      return json(env, request, 200, { ...t.result, snapshot: room.snapshot(state) });
+        _snap: state });
+      return json(env, request, 200, { ...t.result, snapshot: room.snapshot(state, { forPlayer: player.id }) });
     }
 
     if (request.method === "POST" && action === "command") {
@@ -317,10 +370,10 @@ export class CampaignRoom {
       const t = this.transact(state, (clone) => room.applyCommand(clone, data, now), now);
       const r = t.result;
       state = t.state;
-      if (r.ok && !r.duplicate)
+      if (r.ok && !r.duplicate && !r.noop)
         this.broadcast({ type: "events", revision: r.revision, events: r.events,
-          snapshot: room.snapshotForCommand(state, data.type, r) });
-      return json(env, request, r.ok ? 200 : 409, { ...r, snapshot: room.snapshotForCommand(state, data.type, r) });
+          _snapCmd: [state, data.type, r] });
+      return json(env, request, r.ok ? 200 : 409, { ...r, snapshot: room.snapshotForCommand(state, data.type, r, player.id) });
     }
 
     return json(env, request, 404, { ok: false, error: "rota" });
@@ -332,7 +385,7 @@ export class CampaignRoom {
     const send = (obj) => { try { ws.send(JSON.stringify(obj)); } catch { /* fechado */ } };
     if (typeof message !== "string") return ws.close(1003, "só texto JSON");
     if (new TextEncoder().encode(message).length > MAX_BODY_BYTES)
-      return ws.close(1009, "payload grande");
+      return ws.close(1009, "Pedido grande demais para o servidor. Recarregue o jogo e tente de novo.");
     let data;
     try { data = JSON.parse(message); } catch { return send({ type: "error", error: "json inválido" }); }
     if (!isPlainObject(data) || typeof data.type !== "string")
@@ -343,20 +396,32 @@ export class CampaignRoom {
     if (!state) return ws.close(1011, "campanha inexistente");
 
     if (!att.playerId) {
+      if (att.helloBy && now > att.helloBy)
+        return ws.close(1008, "hello não recebido a tempo — reconecte");
       if (data.type !== "hello" || typeof data.token !== "string" || data.token.length > 256)
         return send({ type: "error", error: "primeiro frame deve ser hello {token}" });
       const player = room.authenticate(state, await sha256(data.token));
       if (!player) return ws.close(1008, "identidade inválida");
-      const t = this.transact(state, (clone) => room.setConnected(clone, player.id, true, now), now);
+      const t = this.transact(state, (clone) => room.setConnected(clone, player.id, true, now, data.buildId), now);
       state = t.state;
       ws.serializeAttachment({ campaignId: att.campaignId, playerId: player.id,
         generation: t.result.connectionGeneration });
-      send({ type: "welcome", playerId: player.id, snapshot: room.snapshot(state) });
+      // Hello novo revoga sockets antigos do mesmo jogador: sem isso
+      // um socket esquecido manteria a presença viva para sempre.
+      for (const other of this.ctx.getWebSockets())
+        if (other !== ws && other.deserializeAttachment()?.playerId === player.id) {
+          try { other.close(1000, "substituído por nova conexão"); } catch { /* já fechado */ }
+        }
+      send({ type: "welcome", playerId: player.id, snapshot: room.snapshot(state, { forPlayer: player.id }) });
       this.broadcast({ type: "presence", playerId: player.id, connected: true,
-        snapshot: room.snapshot(state) }, ws);
+        _snap: state }, ws);
       return;
     }
 
+    // r146/L54-5: frame de socket revogado não executa nada.
+    const donoAtual = state.players[att.playerId];
+    if (!donoAtual || donoAtual.connectionGeneration !== att.generation)
+      return ws.close(1008, "identidade revogada");
     if (data.type === "ping") return send({ type: "pong", revision: state.revision });
     if (data.type === "ready") {
       if (typeof data.ready !== "boolean")
@@ -364,16 +429,16 @@ export class CampaignRoom {
       const t = this.transact(state, (clone) =>
         room.setReady(clone, att.playerId, data.ready, now), now);
       state = t.state;
-      send({ type: "result", ...t.result, snapshot: room.snapshot(state) });
-      if (t.result.ok) this.broadcast({ type: "state", snapshot: room.snapshot(state) }, ws);
+      send({ type: "result", ...t.result, snapshot: room.snapshot(state, { forPlayer: att.playerId }) });
+      if (t.result.ok && !t.result.noop) this.broadcast({ type: "state", _snap: state }, ws);
       return;
     }
     if (data.type === "leave") {
       const t = this.transact(state, (clone) => room.leaveSession(clone, att.playerId, now), now);
       state = t.state;
-      send({ type: "result", ...t.result, snapshot: room.snapshot(state) });
+      send({ type: "result", ...t.result, snapshot: room.snapshot(state, { forPlayer: att.playerId }) });
       this.broadcast({ type: "presence", playerId: att.playerId, connected: false,
-        snapshot: room.snapshot(state) }, ws);
+        _snap: state }, ws);
       return ws.close(1000, "saiu");
     }
     if (data.type === "command") {
@@ -387,10 +452,10 @@ export class CampaignRoom {
       const r = t.result;
       state = t.state;
       send({ type: "result", ...r,
-        snapshot: room.snapshotForCommand(state, cmd.type, r) });
-      if (r.ok && !r.duplicate)
+        snapshot: room.snapshotForCommand(state, cmd.type, r, att.playerId) });
+      if (r.ok && !r.duplicate && !r.noop)
         this.broadcast({ type: "events", revision: r.revision, events: r.events,
-          snapshot: room.snapshotForCommand(state, cmd.type, r) }, ws);
+          _snapCmd: [state, cmd.type, r] }, ws);
       return;
     }
     return send({ type: "error", error: "tipo desconhecido" });
@@ -404,7 +469,9 @@ export class CampaignRoom {
     if (!att?.playerId) return;
     // Outro socket vivo do mesmo jogador (reconexão) mantém presença.
     const others = this.ctx.getWebSockets().filter((other) =>
-      other !== ws && other.deserializeAttachment()?.playerId === att.playerId);
+      other !== ws && !other.closed &&
+      other.deserializeAttachment()?.playerId === att.playerId &&
+      other.deserializeAttachment()?.generation === att.generation);
     if (others.length) return;
     const state = this.load();
     if (!state) return;
@@ -414,10 +481,20 @@ export class CampaignRoom {
     const t = this.transact(state, (clone) =>
       room.setConnected(clone, att.playerId, false, Date.now()));
     this.broadcast({ type: "presence", playerId: att.playerId, connected: false,
-      snapshot: room.snapshot(t.state) }, ws);
+      _snap: t.state }, ws);
   }
 }
 
+const edgeCreateHits = new Map();
+function edgeCreateLimited(request, limit = 30, windowMs = 60000) {
+  const ip = request.headers.get("cf-connecting-ip") || "?";
+  const now = Date.now();
+  const hits = (edgeCreateHits.get(ip) || []).filter((t) => now - t < windowMs);
+  hits.push(now); edgeCreateHits.set(ip, hits);
+  if (edgeCreateHits.size > 512) for (const [k, v] of edgeCreateHits)
+    if (!v.some((t) => now - t < windowMs)) edgeCreateHits.delete(k);
+  return hits.length > limit;
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -443,7 +520,14 @@ export default {
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       server.accept();
+      let diagHits = []; // r153: teto de frame + rate iguais aos da campanha
       server.addEventListener("message", (ev) => {
+        if (typeof ev.data !== "string" ||
+            new TextEncoder().encode(ev.data).length > MAX_BODY_BYTES)
+          return server.close(1009, "Pedido grande demais para o servidor.");
+        const agora = Date.now();
+        diagHits = diagHits.filter((t) => agora - t < 60000); diagHits.push(agora);
+        if (diagHits.length > 600) return server.close(1008, "muitos pings — aguarde");
         try {
           const d = JSON.parse(ev.data);
           if (d && d.type === "ping")
@@ -455,9 +539,15 @@ export default {
     }
     const declared = Number(request.headers.get("content-length") || 0);
     if (declared > MAX_BODY_BYTES)
-      return json(env, request, 413, { ok: false, error: "payload grande" });
+      return json(env, request, 413, { ok: false, error: "Pedido grande demais para o servidor. Recarregue o jogo e tente de novo." });
     const parts = url.pathname.split("/").filter(Boolean);
     let campaignId = null;
+    /* r153 (leva54-4): teto de criação na borda, fora do DO
+       recém-nascido (ipHits dele nasce vazio). Contador por isolate
+       do Worker: declarado — teto global exigiria serviço novo (⚖). */
+    if (request.method === "POST" && url.pathname === "/campaigns" &&
+        edgeCreateLimited(request))
+      return json(env, request, 429, { ok: false, error: "Muitas campanhas criadas seguidas. Aguarde um minuto e tente de novo — nada foi perdido." });
     if (request.method === "POST" && url.pathname === "/campaigns") {
       campaignId = crypto.randomUUID();
       url.pathname = "/campaigns/" + campaignId + "/create";
@@ -467,7 +557,7 @@ export default {
       const peek = await request.clone().json().catch(() => null);
       const parsed = room.parseInviteCode(peek?.invite);
       if (!parsed)
-        return json(env, request, 400, { ok: false, error: "código de convite inválido" });
+        return json(env, request, 400, { ok: false, error: "Código de convite inválido — confira as letras e tente de novo." });
       campaignId = parsed.campaignId;
       url.pathname = "/campaigns/" + campaignId + "/join";
     } else if (parts[0] === "campaigns" && parts[1]) {
@@ -475,6 +565,9 @@ export default {
     } else {
       return json(env, request, 404, { ok: false, error: "rota" });
     }
+    /* r153: id fora de formato morre antes de qualquer persist */
+    if (!room.isValidCampaignId(campaignId))
+      return json(env, request, 400, { ok: false, error: "Código de campanha inválido — confira o convite e tente de novo." });
     const stub = env.CAMPAIGN.get(env.CAMPAIGN.idFromName(campaignId));
     return stub.fetch(new Request(url, request));
   },

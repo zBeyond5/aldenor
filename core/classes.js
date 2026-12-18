@@ -22,7 +22,7 @@ export const SKILLS = [
   { id: "ataque", class: null, type: "arma", mp: 0, target: "inimigo", range: [0, 2], power: 1.0, unlockLevel: 1 },
   { id: "golpe_giratorio", class: "cavaleiro", type: "fisico", mp: 4, target: "inimigos", range: [0, 0], power: 1.2, unlockLevel: 4 },
   { id: "tiro_potente", class: "patrulheiro", type: "fisico", mp: 4, target: "inimigo", range: [1, 2], power: 1.8, unlockLevel: 4 },
-  { id: "bola_de_fogo", class: "mago", type: "magico", mp: 5, target: "inimigo", range: [0, 2], power: 1.0, unlockLevel: 4 },
+  { id: "bola_de_fogo", class: "mago", type: "magico", mp: 4, target: "inimigo", range: [0, 2], power: 1.0, unlockLevel: 4 },
   { id: "golpe_furtivo", class: "ladino", type: "fisico", mp: 4, target: "inimigo", range: [0, 0], power: 1.6, unlockLevel: 4 },
   { id: "cura", class: "clerigo", type: "cura", mp: 5, target: "usuario", range: [0, 0], power: 1.0, unlockLevel: 4 },
 ];

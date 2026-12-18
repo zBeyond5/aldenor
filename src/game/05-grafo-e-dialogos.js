@@ -159,7 +159,6 @@
         { id: "cripta_balanceamento", text: "Balanceamento da Cripta já conhecido — registrado sem correção nesta etapa, conforme a Etapa 3.", fixed: false }
       ]
     };
-    function worldZone(id) { for (var i = 0; i < WORLD_GRAPH.zones.length; i++) if (WORLD_GRAPH.zones[i].id === id) return WORLD_GRAPH.zones[i]; return null; }
     function bfsZones(startId, ignoreConditions) {
       var seen = {}, queue = [startId]; seen[startId] = true;
       while (queue.length) {
@@ -237,6 +236,12 @@
         if (!tileReachableOrAdjacent(cryptSeen, CRYPT_CHEST.x, CRYPT_CHEST.y)) errors.push("Baú da cripta inalcançável na grade.");
         if (!cryptSeen["15,18"]) errors.push("Escada de saída da cripta inalcançável na grade.");
         var costaSeen = bfsTiles(MAP3, 2, 16);
+        /* Topo do Farol Partido é plataforma isolada por desenho:
+           chega-se pela escada (teleporte 27,8 → 26,6), não andando.
+           Sem esta aresta a validação acusava erro falso silencioso
+           a cada boot (rodada 22; auditoria em tools/auditoria-mapas.mjs). */
+        var topoSeen = bfsTiles(MAP3, 26, 6);
+        Object.keys(topoSeen).forEach(function (k) { costaSeen[k] = true; });
         COSTA_NPCS.forEach(function (n) { if (!tileReachableOrAdjacent(costaSeen, n.x, n.y)) errors.push("NPC inalcançável na grade da Costa: " + n.id); });
         if (!costaSeen["2,18"]) errors.push("Portal de volta da Costa inalcançável na grade.");
         if (!tileReachableOrAdjacent(costaSeen, 25, 3)) errors.push("Topo do farol inalcançável na grade da Costa.");
@@ -300,13 +305,11 @@
       "bau.abrir.1": { id: "bau.abrir.1", who: "Narrador", text: "Você abriu o baú do viajante! Encontrou 30 moedas de ouro e 1 poção.", choices: null, pre: null, effects: [] }
     };
     function dialogNode(id) { return DIALOG_NODES[id] || null; }
-    function dialogSeq(ids) {
-      var out = [];
-      ids.forEach(function (id) { var n = dialogNode(id); if (n && dialogPreOk(n.pre)) out.push(n); });
-      return out;
-    }
     function dialogPreOk(pre) {
       if (!pre) return true;
+      /* Save legado: colheu antes de aceitar e qprog ficou atrás. */
+      if (S.quests.shrooms === "active")
+        S.qprog.shrooms = Math.max(S.qprog.shrooms || 0, S.shroomsGot || 0);
       if (pre === "shrooms_none") return S.quests.shrooms === "none";
       if (pre === "shrooms_ready") return S.quests.shrooms === "active" && S.qprog.shrooms >= 3;
       if (pre === "shrooms_active") return S.quests.shrooms === "active" && S.qprog.shrooms < 3;
@@ -335,13 +338,13 @@
       if (!effects) return;
       effects.forEach(function (ef) {
         if (ef === "accept_main") {
-          if (!S.quest) { S.quest = true; S.potions += 2; sfx("coin"); S.msg = "Missão aceita: derrote Malachar na Fortaleza Negra, ao norte. Você recebeu 2 poções do ancião."; dialogChangedState = true; }
+          if (!S.quest) { S.quest = true; var pot2 = grantRestorativeOrGold("potions", 2); sfx("coin"); S.msg = "Missão aceita: derrote Malachar na Fortaleza Negra, ao norte. Você recebeu " + (pot2.given ? pot2.given + " poção(ões) do ancião" : "ouro do ancião") + (pot2.gold ? " e " + pot2.gold + " de ouro pelo que não coube na bolsa cheia" : "") + "."; dialogChangedState = true; }
         } else if (ef === "accept_slimes") {
           if (S.quests.slimes === "none") { S.quests.slimes = "active"; S.msg = "Missão secundária aceita: Slimes demais! Derrote 4 slimes e volte para a Lia."; dialogChangedState = true; }
         } else if (ef === "accept_goblins") {
           if (S.quests.goblins === "none") { S.quests.goblins = "active"; S.msg = "Missão secundária aceita: Ferramentas roubadas — derrote 3 goblins e volte para o Borin."; dialogChangedState = true; }
         } else if (ef === "accept_shrooms") {
-          if (S.quests.shrooms === "none") { S.quests.shrooms = "active"; S.msg = "Mira restaurou seu HP e MP. Missão secundária aceita: Cogumelos da lua — colete 3 cogumelos na floresta."; dialogChangedState = true; }
+          if (S.quests.shrooms === "none") { S.quests.shrooms = "active"; S.qprog.shrooms = Math.max(S.qprog.shrooms || 0, S.shroomsGot || 0); S.msg = "Mira restaurou seu HP e MP. Missão secundária aceita: Cogumelos da lua — colete 3 cogumelos na floresta." + (S.qprog.shrooms ? " Os " + Math.min(S.qprog.shrooms, 3) + " que você já colheu contam." : ""); dialogChangedState = true; }
         } else if (ef === "complete_slimes") { if (S.quests.slimes === "active") dialogChangedState = true; completeQuest("slimes"); }
         else if (ef === "complete_goblins") { if (S.quests.goblins === "active") dialogChangedState = true; completeQuest("goblins"); }
         else if (ef === "complete_shrooms") { if (S.quests.shrooms === "active") dialogChangedState = true; completeQuest("shrooms"); }

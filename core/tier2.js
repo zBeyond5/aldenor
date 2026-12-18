@@ -8,6 +8,7 @@
  */
 import { challengeOfOf } from "./elements.js";
 import { SLOT_DEFS, RARITY_MULT } from "./loot.js";
+import { ngPlusRewardFactorOf } from "./ngplus.js";
 
 export const COSTA_LOOT_OF = {
   harpia_da_costa:     { "1": ["pena_do_batedor", "arco_da_mare"] },
@@ -15,6 +16,8 @@ export const COSTA_LOOT_OF = {
   arqueiro_renegado:   { "0": ["amuleto_da_costa"], "1": ["arco_da_mare", "anel_da_mare"] },
   caranguejo_blindado: { "0": ["sal_mineral"], "1": ["adaga_da_mare"] },
   afogado:             { "0": ["elixir_mp", "fibra_costeira"], "1": ["manto_da_mare"] },
+  sentinela_do_farol:  { "0": ["tonico_salino"], "1": ["anel_da_mare", "manto_da_mare"] },
+  enguia_de_vidro:     { "0": ["fibra_costeira"], "1": ["amuleto_da_costa"] },
   harpia_rainha:       { "0": ["colete_da_costa", "amuleto_da_costa"],
                          "1": ["espada_salina", "arco_da_mare", "adaga_da_mare", "manto_da_mare", "anel_da_mare"] },
 };
@@ -24,6 +27,8 @@ export const MINAS_LOOT_OF = {
   cultista_da_forja:   { "0": ["pocao_maior", "lasca_de_cristal"], "1": ["cajado_de_cristal"] },
   morcego_de_fumaca:   { "0": ["asa_de_fumaca"], "1": ["anel_da_mina"] },
   capataz_possuido:    { "0": ["luvas_da_mina"], "1": ["couraca_da_mina", "maca_da_mina"] },
+  mineira_afogada:     { "0": ["sal_mineral", "fibra_costeira"], "1": ["luvas_da_mina"] },
+  verme_de_brasa:      { "0": ["escama_ignea"], "1": ["couraca_da_mina", "anel_da_mina"] },
   forjador_cego:       { "0": ["luvas_da_mina"],
                          "1": ["couraca_da_mina", "maca_da_mina", "cajado_de_cristal", "anel_da_mina"] },
 };
@@ -159,7 +164,7 @@ export function claimDecisionOf(ctx) {
  * @param {Array<{xp:number,gold:number,elite?:boolean,summon?:boolean}>} foes
  * @param {number} apertoBonus 1 ou 1.25 @param {number} equippedPieces
  */
-export function tier2RewardsOf(foes, apertoBonus, equippedPieces) {
+export function tier2RewardsOf(foes, apertoBonus, equippedPieces, ngPlusTier) {
   let xp = 0, gold = 0;
   for (const f of foes) {
     if (f.summon) continue;
@@ -167,6 +172,8 @@ export function tier2RewardsOf(foes, apertoBonus, equippedPieces) {
     gold += Math.round(f.gold * apertoBonus);
   }
   if (equippedPieces >= 6) xp = Math.round(xp * 1.15);
+  const ngF = ngPlusRewardFactorOf(ngPlusTier || 0);
+  if (ngF !== 1) { xp = Math.round(xp * ngF); gold = Math.round(gold * ngF); }
   return { xp, gold };
 }
 
@@ -185,7 +192,7 @@ function isRestorativeOf(p, id) {
 }
 /** @param {any} p */
 function restorativeCountOf(p) {
-  let n = (p.potions || 0) + (p.essences || 0) + (p.elixirs || 0);
+  let n = (p.potions || 0) + (p.potionsMaior || 0) + (p.essences || 0) + (p.elixirs || 0);
   for (const id of RESTORATIVE_BAG_IDS_OF) n += (p.bag && p.bag[id]) || 0;
   return n;
 }
@@ -231,10 +238,10 @@ export function grantTier2LootOf(p, d) {
     else (p.pendingLootQueue || (p.pendingLootQueue = [])).push(id);
     return { kind: "catalog", pick: id, rarity: d.rarity, pending: true };
   };
-  if (isRestorativeOf(p, id) && restorativeCountOf(p) + 1 > 5) return pend();
+  if (isRestorativeOf(p, id) && restorativeCountOf(p) + 1 > 99) return pend(); // teto 99 (r81)
   if (id === "elixir_mp") { p.essences = (p.essences || 0) + 1;
     return { kind: "catalog", pick: id, rarity: d.rarity }; }
-  if (id === "pocao_maior") { p.potions = (p.potions || 0) + 1;
+  if (id === "pocao_maior") { p.potionsMaior = (p.potionsMaior || 0) + 1;
     return { kind: "catalog", pick: id, rarity: d.rarity }; }
   const c = catalogItemOf(id);
   if (!c) return { kind: "catalog", pick: id, rarity: d.rarity };

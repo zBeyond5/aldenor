@@ -6,14 +6,14 @@
        forma original e migrados com os padrões do Capítulo II
        (player.class "cavaleiro", capitulo2 false, skillPoints 0, aparência
        preservada); saves legados v2 (base64 de JSON nu, sem envelope) seguem
-       v2→v3→v4. Ao exportar/gravar, já saem no formato v4. O save manual não
-       grava nada fora da sessão; o ÚNICO uso de localStorage é o save
-       automático local da Etapa 1c (abaixo), que usa este mesmo envelope
-       v3 e não substitui o código/arquivo. Sem backend. */
+       v2→v3→v4. Ao exportar/gravar, já saem no formato v4. Slots manuais
+       persistem em chaves próprias (r58, paralelo P1) e o save automático
+       local da Etapa 1c (abaixo) usa este mesmo envelope; nenhum dos dois
+       substitui o código/arquivo. Sem backend. */
     var saveSlots = [null, null, null];
     var saveConfirmSlot = -1, loadConfirmSlot = -1; // Fase 3: confirmação inline
     var lastValidSnapshot = null; // último snapshot válido da sessão (backup restaurável)
-    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","pendingLootQueue","desafio","ngPlus","rng","luaSangrenta"];
+    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","potionsMaior","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","clockSteps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","pendingLootQueue","desafio","ngPlus","rng","luaSangrenta","luaGolemVitorias","rumor","bencaoForja","luaVigilia","luaTalisma","luaCenaAmanhecer","luaFalas","luaTecela","bencaoForjaNoite","jornada","endgame"]; // r180/leva113 compra paga persiste
     /* Campos desconhecidos de um save importado são preservados e
        reexportados como vieram; as chaves conhecidas sempre vencem. */
     var extraSaveFields = {};
@@ -25,7 +25,11 @@
     }
     function cleanName(v) {
       if (typeof v !== "string") return "Kael";
-      var n = v.replace(/[<>&"'`]/g, "").trim().slice(0, 12);
+      /* r106 (L14-1): Unicode íntegro — NFC, sem controle/bidi/
+         zero-width, corte por code point (não parte emoji/acento). */
+      var n = Array.from(v.normalize("NFC")
+        .replace(/[<>&"'`\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+        .trim()).slice(0, 12).join("");
       return n || "Kael";
     }
     /* CRC32 (IEEE) com tabela, sobre os bytes UTF-8 do texto */
@@ -46,16 +50,17 @@
       return (crc ^ 0xFFFFFFFF) >>> 0;
     }
     /* JSON canônico: chaves de objetos ordenadas, recursivo */
-    function canonicalJSON(v) {
+    function canonicalJSON(v, prof) {
+      if ((prof || 0) > 64) throw new Error("profundidade"); // leva179 crash aninhamento
       if (v === null || typeof v !== "object") return JSON.stringify(v);
       if (Array.isArray(v)) {
         var parts = [];
-        for (var i = 0; i < v.length; i++) parts.push(canonicalJSON(v[i]));
+        for (var i = 0; i < v.length; i++) parts.push(canonicalJSON(v[i], (prof || 0) + 1));
         return "[" + parts.join(",") + "]";
       }
       var keys = Object.keys(v).sort(), out = [];
       for (var j = 0; j < keys.length; j++)
-        out.push(JSON.stringify(keys[j]) + ":" + canonicalJSON(v[keys[j]]));
+        out.push(JSON.stringify(keys[j]) + ":" + canonicalJSON(v[keys[j]], (prof || 0) + 1));
       return "{" + out.join(",") + "}";
     }
     function b64Encode(str) { return btoa(unescape(encodeURIComponent(str))); }
@@ -65,7 +70,7 @@
         schemaVersion: 4,
         payload: payload,
         checksum: crc32(canonicalJSON(payload)),
-        meta: { game: "aldenor", version: "4.0" }
+        meta: { game: "aldenor", version: "4.0", buildId: (window.__ALDENOR_BUILD__ && window.__ALDENOR_BUILD__.buildId) || null, savedAt: new Date().toISOString() }
       };
       return b64Encode(JSON.stringify(env));
     }
@@ -79,12 +84,56 @@
       function bad(msg) { return { ok: false, error: msg }; }
       if (!p || typeof p !== "object" || Array.isArray(p))
         return bad("Save recusado: o conteúdo não é um save válido de Aldenor.");
+      /* Chaves reservadas nunca são campo de save (r29): sem isto,
+         "__proto__" no topo passava e virava protótipo do objeto de
+         campos extras ao aplicar — save adulterado não toca em
+         protótipo nenhum. */
+      for (var rk2 = 0; rk2 < 3; rk2++) {
+        var reserved = ["__proto__", "constructor", "prototype"][rk2];
+        if (Object.prototype.hasOwnProperty.call(p, reserved))
+          return bad("Save recusado: o campo “" + reserved + "” não é um campo de save.");
+      }
+      /* Tetos de tamanho (r72, paralelo L3-2): save legítimo fica
+         muito abaixo (inventário 200 ≈ 23 KB; teto de inventário
+         500 + histórico 100×600 ≈ 120 KB). Sem teto, mapa com
+         20 mil chaves e extra de 500 KB eram aceitos, preservados
+         e reexportados para sempre, estourando a quota local. */
+      var totalKeys = Object.keys(p).length;
+      if (totalKeys > 200)
+        return bad("Save recusado: o save tem campos demais (" + totalKeys + ").");
+      var payloadBytes = 0;
+      try { payloadBytes = JSON.stringify(p).length; } catch (e) { payloadBytes = Infinity; }
+      if (payloadBytes > 262144)
+        return bad("Save recusado: o save é grande demais (" +
+          Math.round(payloadBytes / 1024) + " KB; limite 256 KB).");
+      var mapCaps = ["quests", "qprog", "killTypes", "bag", "seen", "achv",
+        "dialogSeen", "knownNpcs", "visitedMaps", "mushTaken", "talents",
+        "equipped", "obtained", "pity", "appearance", "player", "desafio",
+        "ngPlus", "rng", "luaSangrenta"];
+      for (var mc = 0; mc < mapCaps.length; mc++) {
+        var mv = p[mapCaps[mc]];
+        if (mv && typeof mv === "object" && !Array.isArray(mv) &&
+            Object.keys(mv).length > 2000)
+          return bad("Save recusado: o campo “" + mapCaps[mc] +
+            "” tem entradas demais (" + Object.keys(mv).length + ").");
+      }
+      var extraCount = 0;
+      for (var ek2 in p) {
+        if (SAVE_KEYS.indexOf(ek2) >= 0) continue;
+        extraCount++;
+        var extraBytes = 0;
+        try { extraBytes = JSON.stringify(p[ek2]).length; } catch (e) { extraBytes = Infinity; }
+        if (extraBytes > 8192)
+          return bad("Save recusado: o campo extra “" + ek2 + "” é grande demais.");
+      }
+      if (extraCount > 100)
+        return bad("Save recusado: o save tem campos extras demais (" + extraCount + ").");
       var nums = {
         px: [0, 29], py: [0, 19], hp: [0, 9999], maxHp: [1, 9999],
         mp: [0, 9999], maxMp: [0, 9999], atk: [0, 999], def: [0, 999],
         lvl: [1, 99], xp: [0, 1000000], gold: [0, 99999999],
-        potions: [0, 999], ess: [0, 999], elixirs: [0, 999],
-        kills: [0, 1000000], steps: [0, 100000000], talentPts: [0, 99],
+        potions: [0, 999], potionsMaior: [0, 999], ess: [0, 999], elixirs: [0, 999],
+        kills: [0, 1000000], steps: [0, 100000000], clockSteps: [0, 200000000], talentPts: [0, 99],
         ng: [0, 99], shroomsGot: [0, 99]
       };
       var required = ["px", "py", "hp", "maxHp", "mp", "maxMp", "atk", "def", "lvl", "xp", "gold"];
@@ -98,7 +147,7 @@
         if (typeof v !== "number" || !isFinite(v) || Math.floor(v) !== v || v < nums[k][0] || v > nums[k][1])
           return bad("Save recusado: o campo “" + k + "” tem valor inválido (" + String(v) + ").");
       }
-      var bools = ["quest", "bossDead", "chestOpen", "sword", "armor", "amulet", "kingDead", "cryptChestOpen"];
+      var bools = ["quest", "bossDead", "chestOpen", "sword", "armor", "amulet", "kingDead", "cryptChestOpen", "bencaoForja"];
       for (var b = 0; b < bools.length; b++)
         if (p[bools[b]] !== undefined && typeof p[bools[b]] !== "boolean")
           return bad("Save recusado: o campo “" + bools[b] + "” deveria ser verdadeiro ou falso.");
@@ -116,8 +165,17 @@
       if (p.dir !== undefined && ["up", "down", "left", "right"].indexOf(p.dir) < 0)
         return bad("Save recusado: o campo “dir” tem valor inválido.");
       if (p.mapId !== undefined &&
-          ["vila", "cripta", COSTA_MAP_ID, MINAS_MAP_ID, CORACAO_MAP_ID].indexOf(p.mapId) < 0)
+          ["vila", "cripta", COSTA_MAP_ID, FAROL_MAP_ID, MINAS_MAP_ID, CORACAO_MAP_ID, GALERIA_MAP_ID].indexOf(p.mapId) < 0)
         return bad("Save recusado: o campo “mapId” tem valor inválido.");
+      if (p.rumor !== undefined && p.rumor !== null) { // r180/leva113
+        var ru = p.rumor;
+        if (!ru || typeof ru !== "object" || Array.isArray(ru) ||
+            ["vila", "cripta", COSTA_MAP_ID, FAROL_MAP_ID, MINAS_MAP_ID, CORACAO_MAP_ID, GALERIA_MAP_ID].indexOf(ru.map) < 0 ||
+            !Number.isInteger(ru.x) || ru.x < 0 || ru.x > 29 ||
+            !Number.isInteger(ru.y) || ru.y < 0 || ru.y > 19 ||
+            typeof ru.label !== "string" || ru.label.length > 80)
+          return bad("Save recusado: o campo “rumor” tem valor inválido.");
+      }
       var mgErr = minasSaveGuard(p);
       if (mgErr) return bad("Save recusado: " + mgErr);
       if (p.mapId === COSTA_MAP_ID) {
@@ -254,7 +312,11 @@
         return bad("Save recusado: o campo “qprog” está inválido.");
       if (p.killTypes !== undefined && !checkNumMap(p.killTypes, "killTypes", 1000000))
         return bad("Save recusado: o campo “killTypes” está inválido.");
-      if (p.mushTaken !== undefined && !checkBoolMap(p.mushTaken))
+      if (p.mushTaken !== undefined && !(p.mushTaken && typeof p.mushTaken === "object" &&
+          !Array.isArray(p.mushTaken) && Object.keys(p.mushTaken).every(function (k) {
+            return typeof p.mushTaken[k] === "boolean" ||
+              (typeof p.mushTaken[k] === "number" && isFinite(p.mushTaken[k]) && p.mushTaken[k] >= 0);
+          })))
         return bad("Save recusado: o campo “mushTaken” está inválido.");
       if (p.seen !== undefined && !checkBoolMap(p.seen))
         return bad("Save recusado: o campo “seen” está inválido.");
@@ -285,12 +347,19 @@
         if (!Array.isArray(p.inventory) || p.inventory.length > 500)
           return bad("Save recusado: o campo “inventory” está inválido.");
         var slotIds = ["espada", "armadura", "elmo", "botas", "luvas", "escudo", "amuleto", "anel"];
+        /* r42: ids de instância únicos e nextItemId acima de todos —
+           sem isto, o próximo drop reutiliza um id existente e
+           equipar/vender passa a mirar o item errado (findItem pega
+           o primeiro). Save legítimo nunca colide. */
+        var seenIds = {}, maxItemId = 0;
         for (var ii = 0; ii < p.inventory.length; ii++) {
           var itv = p.inventory[ii];
           if (!itv || typeof itv !== "object" || Array.isArray(itv)) return bad("Save recusado: um item do inventário está inválido.");
           if (typeof itv.id !== "number" || Math.floor(itv.id) !== itv.id || itv.id < 1) return bad("Save recusado: um item do inventário tem id inválido.");
+          if (seenIds[itv.id]) return bad("Save recusado: dois itens do inventário têm o mesmo id (" + itv.id + ").");
+          seenIds[itv.id] = itv.slot; if (itv.id > maxItemId) maxItemId = itv.id;
           if (slotIds.indexOf(itv.slot) < 0) return bad("Save recusado: um item do inventário tem slot inválido.");
-          if (typeof itv.rarity !== "number" || Math.floor(itv.rarity) !== itv.rarity || itv.rarity < 0 || itv.rarity > 4) return bad("Save recusado: um item do inventário tem raridade inválida.");
+          if (typeof itv.rarity !== "number" || Math.floor(itv.rarity) !== itv.rarity || itv.rarity < 0 || itv.rarity > 5) return bad("Save recusado: um item do inventário tem raridade inválida.");
           var statKeys = ["atk", "def", "hp", "mp", "level"];
           for (var sk = 0; sk < statKeys.length; sk++) {
             var sv = itv[statKeys[sk]];
@@ -309,6 +378,8 @@
             return bad("Save recusado: um item do inventário tem grau de reforço inválido.");
         }
       }
+      if (p.inventory !== undefined && p.nextItemId !== undefined && p.nextItemId <= maxItemId)
+        return bad("Save recusado: o campo “nextItemId” (" + p.nextItemId + ") colide com um item existente (id " + maxItemId + ").");
       if (p.equipped !== undefined) {
         if (!p.equipped || typeof p.equipped !== "object" || Array.isArray(p.equipped))
           return bad("Save recusado: o campo “equipped” está inválido.");
@@ -317,6 +388,8 @@
           if (slotIds2.indexOf(ek) < 0) return bad("Save recusado: o campo “equipped” tem um slot inválido.");
           var ev = p.equipped[ek];
           if (typeof ev !== "number" || Math.floor(ev) !== ev || ev < 1) return bad("Save recusado: o campo “equipped” tem um item inválido.");
+          if (p.inventory !== undefined && seenIds[ev] !== undefined && seenIds[ev] !== ek)
+            return bad("Save recusado: o item equipado em “" + ek + "” pertence ao slot “" + seenIds[ev] + "”.");
         }
       }
       if (p.pity !== undefined) {
@@ -334,12 +407,16 @@
           return bad("Save recusado: o campo “obtained” está inválido.");
         var slotIds3 = ["espada", "armadura", "elmo", "botas", "luvas", "escudo", "amuleto", "anel"];
         for (var ok2 in p.obtained) {
-          if (["0", "1", "2", "3", "4"].indexOf(ok2) < 0) return bad("Save recusado: o campo “obtained” tem uma raridade inválida.");
+          if (["0", "1", "2", "3", "4", "5"].indexOf(ok2) < 0) return bad("Save recusado: o campo “obtained” tem uma raridade inválida.");
           var ov = p.obtained[ok2];
-          if (!Array.isArray(ov)) return bad("Save recusado: o campo “obtained” está inválido.");
+          if (!Array.isArray(ov) || ov.length > 16) return bad("Save recusado: o campo “obtained” está inválido.");
           for (var oi = 0; oi < ov.length; oi++) if (slotIds3.indexOf(ov[oi]) < 0) return bad("Save recusado: o campo “obtained” tem um slot inválido.");
         }
       }
+      if (p.luaGolemVitorias !== undefined &&
+          (typeof p.luaGolemVitorias !== "number" || Math.floor(p.luaGolemVitorias) !== p.luaGolemVitorias ||
+           p.luaGolemVitorias < 0 || p.luaGolemVitorias > 1000000))
+        return bad("Save recusado: o campo “luaGolemVitorias” tem valor inválido.");
       return { ok: true };
     }
     /* Decodifica e valida um código ANTES de aplicar qualquer coisa.
@@ -347,6 +424,9 @@
     function decodeSave(code) {
       function bad(msg) { return { ok: false, error: msg }; }
       if (!code) return bad("Nenhum código informado. Cole um código de save na caixa e tente de novo.");
+      if (typeof code === "string" && code.length > 524288)
+        return bad("Save recusado: o código é grande demais (" +
+          Math.round(code.length / 1024) + " KB; limite 512 KB).");
       var text;
       try { text = b64Decode(code); }
       catch (e) { return bad("Código inválido: não foi possível decodificar o texto. Confira se copiou o código inteiro, sem cortes."); }
@@ -372,11 +452,16 @@
           return bad("Save recusado: o envelope não traz um payload válido.");
         if (typeof obj.checksum !== "number" || !isFinite(obj.checksum))
           return bad("Save recusado: o envelope não traz um checksum válido.");
-        var sum = crc32(canonicalJSON(obj.payload));
+        var sum; try { sum = crc32(canonicalJSON(obj.payload)); } catch (e) { return bad("Save recusado: conteúdo aninhado demais."); }
         if (sum !== (obj.checksum >>> 0))
           return bad("Save recusado: o checksum não confere — o código está corrompido ou foi alterado. Nenhum progresso foi perdido: seu jogo atual continua como estava.");
         var valE = validatePayload(obj.payload);
-        if (!valE.ok) return valE;
+        if (!valE.ok) { // leva192: save de build nova recusado nomeando, preservado
+          if (obj.meta && obj.meta.buildId && window.__ALDENOR_BUILD__ &&
+              obj.meta.buildId !== window.__ALDENOR_BUILD__.buildId)
+            return bad("Save de uma versão mais nova do jogo (build " + obj.meta.buildId +
+              "). Atualize o jogo para carregar — nada foi apagado.");
+          return valE; }
         /* Migração v3→v4 só depois do checksum e da validação da
            forma original: padrões preenchem o que falta, sem tocar
            em nenhum valor antigo (inclusive aparência). */
@@ -428,12 +513,34 @@
       SAVE_KEYS.forEach(function (k) { if (o[k] !== undefined) S[k] = o[k]; });
       extraSaveFields = {};
       Object.keys(o).forEach(function (k) {
-        if (SAVE_KEYS.indexOf(k) < 0) extraSaveFields[k] = o[k];
+        if (SAVE_KEYS.indexOf(k) < 0 &&
+            ["__proto__", "constructor", "prototype"].indexOf(k) < 0)
+          extraSaveFields[k] = o[k];
       });
       S.appearance = window.AldenorAppearance.sanitize(o.appearance); // ausente = Kael clássico
+      /* r180/leva113: legado sem os campos = sem rumor/bênção;
+         rumor válido é reconstruído só com os campos conhecidos. */
+      S.bencaoForja = o.bencaoForja === true;
+      S.rumor = (o.rumor && typeof o.rumor === "object" &&
+        typeof o.rumor.label === "string")
+        ? { map: o.rumor.map, x: o.rumor.x, y: o.rumor.y,
+            label: o.rumor.label.slice(0, 80) } : null;
       ensureLootState(); // saves legados v2 sem campos de loot ganham inventário/pity vazios
       ensureBagState(); // bolsa da Costa ausente em saves antigos = vazia
-      S.luaSangrenta = AldenorCore.luaSanitizeState(S.luaSangrenta, S.steps); // legado agenda a próxima lua
+      /* r141: save legado sem clockSteps deriva steps×2 — mesma fase,
+         mesma noite, mesma Lua em andamento no ciclo dobrado. */
+      if (typeof o.clockSteps !== "number" || !(o.clockSteps >= 0))
+        S.clockSteps = (S.steps || 0) * 2;
+      S.luaSangrenta = AldenorCore.luaSanitizeState(S.luaSangrenta, S.clockSteps);
+      S.jornada = AldenorCore.jornadaSanitize(S.jornada); // r191 aditivo, legado=defaults
+      S.endgame = AldenorCore.endgameSanitize(S.endgame);
+      // leva179: chave fora do charset é descartada (provisório ⚖ registrado), resto importa
+      ["knownNpcs", "bag", "seen", "visitedMaps", "dialogSeen"].forEach(function (campo) {
+        if (S[campo] && typeof S[campo] === "object")
+          Object.keys(S[campo]).forEach(function (k) {
+            if (!/^[a-z0-9_]{1,48}$/.test(k)) delete S[campo][k]; });
+      }); // r201 aditivo, tempo legado=null ("—")
+      S.endgame.sessoes++; // r208 sessão contada na abertura válida
       S.shopId = "borin";
       ensureDialogState(); // saves antigos sem flags de diálogo ganham conjuntos vazios
       ensureChapter2State(); // slots/backup antigos sem classe ganham Cavaleiro padrão
@@ -452,6 +559,26 @@
           if (cat.weaponType) it.weaponType = cat.weaponType;
           if (it.grade !== 1) it.grade = 0;
         }
+        else if (isLuaItem(it)) {
+          // Nome canônico pela arte/origem (save legado já renomeado
+          // para "…do Amanhecer" recupera o nome da Lua aqui).
+          var arte = luaArteOf(it);
+          if (!arte && it.luaOrigem) {
+            var byOrigin = { vigia_carmesim: ["garra","iris","elmo_vigia"],
+              enxame_olhos: ["anel","luvas","botas"],
+              tecela_carmesim: ["presas","manto","veu"],
+              golem_sangue: ["coracao","couraca","escudo"] }[it.luaOrigem] || [];
+            arte = byOrigin.filter(function (k) {
+              return { garra:"espada", iris:"amuleto", elmo_vigia:"elmo", anel:"anel",
+                luvas:"luvas", botas:"botas", presas:"espada", manto:"armadura",
+                veu:"elmo", coracao:"amuleto", couraca:"armadura", escudo:"escudo" }[k] === it.slot;
+            })[0] || null;
+            if (arte) it.luaArte = arte;
+          }
+          if (arte && LUA_NAME_BY_ARTE[arte]) it.name = LUA_NAME_BY_ARTE[arte];
+          delete it.catalogId; delete it.grade;
+        }
+        else if (it.talismaVigilia) { it.name = "Talismã da Vigília"; } // leva164: único não perde o nome no load
         else { it.name = slotDef(it.slot).label + " do Amanhecer"; delete it.catalogId; delete it.grade; }
       });
       var pendOk = function (id) { return !!catalogItem(id) ||
@@ -476,8 +603,36 @@
       return rescued; // quem sobrescreve S.msg reaproveita o aviso do resgate
     }
     function saveLabel() {
-      return S.name + " · Nv " + S.lvl + " · " + (S.mapId === "cripta" ? "Cripta" : S.mapId === COSTA_MAP_ID ? "Costa do Naufrágio" : S.mapId === MINAS_MAP_ID ? "Minas de Brasa" : S.mapId === CORACAO_MAP_ID ? "Coração da Mina" : "Pedraverde") + " · " + S.gold + " ouro";
+      return S.name + " · Nível " + S.lvl + " · " + (S.mapId === "cripta" ? "Cripta" : S.mapId === COSTA_MAP_ID ? "Costa do Naufrágio" : S.mapId === MINAS_MAP_ID ? "Minas de Brasa" : S.mapId === CORACAO_MAP_ID ? "Coração da Mina" : "Pedraverde") + " · " + S.gold + " ouro";
     }
+    /* r58 (adição, origem: auditoria paralela P1): slots manuais
+       persistentes — antes viviam só em memória e fechar o app os
+       apagava. Mesmo envelope v4+checksum do autosave, chaves
+       aditivas próprias; slot inválido vira vazio sem travar;
+       falha de escrita (quota) mantém o slot na sessão. */
+    function saveSlotKey(i) { return "aldenor.slot." + (i + 1); }
+    function persistSaveSlot(i) { // leva193: bool honesto, nao diz salvo sem salvar
+      try {
+        if (saveSlots[i]) window.localStorage.setItem(saveSlotKey(i), encodePayloadV4(saveSlots[i].data));
+        return true;
+      } catch (e) { return false; }
+    }
+    function loadPersistedSlots() {
+      for (var i = 0; i < 3; i++) {
+        try {
+          var raw = window.localStorage.getItem(saveSlotKey(i));
+          if (!raw) continue;
+          var res = decodeSave(raw);
+          if (!res.ok) continue; // inválido = vazio, sem travar a abertura
+          var d = res.payload;
+          saveSlots[i] = { data: d, label: cleanName(d.name) + " · Nível " + (d.lvl || 1) +
+            " · " + (d.mapId === "cripta" ? "Cripta" : d.mapId === COSTA_MAP_ID ? "Costa do Naufrágio" :
+              d.mapId === MINAS_MAP_ID ? "Minas de Brasa" : d.mapId === CORACAO_MAP_ID ? "Coração da Mina" : "Pedraverde") +
+            " · " + (d.gold || 0) + " ouro" };
+        } catch (e) { /* sem armazenamento: slots só da sessão */ }
+      }
+    }
+    loadPersistedSlots();
     /* Fundação do Capítulo II exposta para validação (mesmo padrão
        dos demais __ALDENOR_*): só leitura de dados e do codec. */
     try {
@@ -519,7 +674,7 @@
         fragmentProgress: fragmentProgress, confirmCeremony: confirmCeremony,
         doisDeTresState: doisDeTresState, doisDeTresActive: doisDeTresActive,
         doisDeTresDone: doisDeTresDone, doisDeTresPending: doisDeTresPending,
-        battleAct: battleAct, state: function () { return S; }
+        battleAct: battleAct, showEndCap2: showEndCap2, state: function () { return S; }
       };
     } catch (e) {}
 
@@ -583,13 +738,7 @@
        real dentro do mapa da vila (Floresta/Lago/Fortaleza) vem do mesmo
        biomeAt do minimapa; sem posição, mantém o rótulo antigo. */
     function locLabel(mapId, px, py) {
-      if (mapId === COSTA_MAP_ID) return "Costa do Naufrágio";
-      if (mapId === MINAS_MAP_ID) return "Minas de Brasa";
-      if (mapId === CORACAO_MAP_ID) return "Coração da Mina";
-      if (typeof px !== "number" || typeof py !== "number")
-        return mapId === "cripta" ? "Cripta Sombria" : "Pedraverde";
-      var names = { vila: "Pedraverde", floresta: "Floresta", lago: "Lago", fortaleza: "Fortaleza Negra", cripta: "Cripta Sombria", costa: "Costa do Naufrágio", minas: "Minas de Brasa", coracao: "Coração da Mina" };
-      return names[biomeAt(px, py, mapId)] || "Pedraverde";
+      return placeNameOf(mapId, px, py); // r180/leva112 tabela única
     }
     function fmtSaveDate(iso) {
       if (!iso) return "";
@@ -601,7 +750,50 @@
     var autosaveTimer = null;        // timer do debounce/retry (null = nada agendado)
     var autosavePending = false;     // há mutação relevante ainda não gravada
     var autosaveLastWriteAt = null;  // ISO da última gravação EFETIVA nesta sessão
-    var autosaveWriteFailed = false; // última tentativa de escrita falhou (quota/privado)
+    var autosaveWriteFailed = false;
+    var storagePersistState = null;
+    /* r114 (L14-3 + A1 116): duas abas não se sobrescrevem em silêncio;
+       quota cheia vira aviso acionável, não falha muda. */
+    var autosaveTabId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    var autosaveOtherTab = false;
+    var autosaveQuotaFailed = false;
+    function showSaveBanner(id, text, btnText, onClick) {
+      try {
+        if (document.getElementById(id)) return;
+        var bar = document.createElement("div"); bar.id = id;
+        bar.setAttribute("role", "alert");
+        bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9997;width:min(92vw,420px);padding:14px 16px;border:1px solid #b08d57;border-radius:12px;background:rgba(42,32,25,.97);color:#f3e9d2;font-size:15px;line-height:1.45;font-family:Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.45);text-align:center";
+        var msg = document.createElement("div"); msg.textContent = text; bar.appendChild(msg);
+        var btn = document.createElement("button"); btn.type = "button"; btn.textContent = btnText;
+        btn.style.cssText = "margin-top:10px;min-height:48px;padding:10px 22px;border:1px solid #b08d57;border-radius:10px;background:#2a2019;color:#f3e9d2;font-size:15px";
+        btn.addEventListener("click", onClick); bar.appendChild(btn);
+        document.body.appendChild(bar);
+      } catch (e) {}
+    }
+    window.addEventListener("storage", function (e) {
+      if (e.key !== AUTOSAVE_KEY || !e.newValue) return;
+      var marker = null;
+      try { marker = window.localStorage.getItem(AUTOSAVE_KEY + ".tab"); } catch (err) {}
+      if (marker && marker.split("@")[0] === autosaveTabId) return;
+      if (autosaveOtherTab) return;
+      autosaveOtherTab = true;
+      cancelAutosave();
+      showSaveBanner("otherTabSave",
+        "Há progresso mais novo salvo em outra aba. Esta aba parou de gravar para não sobrescrever.",
+        "Recarregar com o progresso novo", function () { location.reload(); });
+      refreshAutosavePanelNotes();
+    }); // r112 (L18-1): null=desconhecido
+    function requestStoragePersist() {
+      try {
+        if (!navigator.storage || !navigator.storage.persist) return;
+        navigator.storage.persisted().then(function (already) {
+          if (already) { storagePersistState = true; refreshAutosavePanelNotes(); return; }
+          return navigator.storage.persist().then(function (granted) {
+            storagePersistState = !!granted; refreshAutosavePanelNotes();
+          });
+        }).catch(function () {});
+      } catch (e) { /* navegador sem suporte: save segue como antes */ }
+    } // última tentativa de escrita falhou (quota/privado)
     var autosaveInvalidRetries = 0;  // teto de retries por payload inválido (estado parcial)
     /* Fronteira segura: fora de combate/diálogo/turno, vivo, e num tile
        andável, com saída e que não seja gatilho de transição. Loja e
@@ -627,17 +819,41 @@
     /* Agenda a gravação com debounce: cada nova mutação reinicia o
        timer, então uma sequência rápida (equipar 3 peças, comprar 3
        poções) vira UMA gravação com o estado final. */
-    function scheduleAutosave() {
+    /* r106 (L14-2): sair/ocultar grava a pendência segura já —
+       debounce de 1,5s não pode perder a última mutação no fechar
+       da aba/app. Fronteira insegura continua sem gravar. */
+    window.addEventListener("pagehide", function () {
+      if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
+      flushAutosave(true);
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "hidden") return;
+      if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
+      flushAutosave(true);
+    });
+    var autosaveFirstPendingAt = 0;
+    function scheduleAutosave() { // leva159 teto de rollback: max-wait 10s
       if (!lsAvailable || !autosaveEnabled) return;
+      if (!autosavePending) autosaveFirstPendingAt = Date.now();
       autosavePending = true;
       if (autosaveTimer) clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(flushAutosave, AUTOSAVE_DEBOUNCE_MS);
+      var espera = Math.min(AUTOSAVE_DEBOUNCE_MS,
+        Math.max(0, 10000 - (Date.now() - autosaveFirstPendingAt)));
+      autosaveTimer = setTimeout(flushAutosave, espera);
     }
-    function flushAutosave() {
+    function flushAutosave(fechando) {
       autosaveTimer = null;
+      if (autosaveOtherTab) { autosavePending = false; return; }
+      /* r158/L76-1: ao fechar, grava se seguro mesmo sem pendência
+         (posição/relógio do andar). L76-2: fronteira insegura ao
+         fechar deixa aviso p/ próxima abertura — rollback não é
+         silencioso. */
+      if (fechando && S && S.mode !== "title") autosavePending = true;
       if (!autosavePending) return;
       if (!lsAvailable || !autosaveEnabled) { autosavePending = false; return; }
       if (!autosaveSafeNow()) {
+        if (fechando) { try { window.localStorage.setItem("aldenor.rollback.aviso",
+          S && S.battle ? "batalha" : "dialogo"); } catch (e) {} }
         // Combate, diálogo, transição ou tile inválido: não grava e
         // NÃO descarta a pendência — tenta de novo até a fronteira segura.
         autosaveTimer = setTimeout(flushAutosave, AUTOSAVE_DEBOUNCE_MS);
@@ -661,21 +877,31 @@
         rotateAutosaveBackup();
         window.localStorage.setItem(AUTOSAVE_KEY, encodeSaveV4());
       } catch (e) {
+        autosaveQuotaFailed = !!e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
+        if (autosaveQuotaFailed) showSaveBanner("quotaSave",
+          "Sem espaço para salvar neste aparelho. Seu progresso atual está nesta sessão — exporte o código de save no menu para não perder.",
+          "Entendi", function () { var b = document.getElementById("quotaSave"); if (b) b.remove(); });
         // Falha de escrita: o save válido anterior continua guardado, o
         // progresso atual e o backup da sessão não são tocados. Sem
         // retry em loop martelando a quota — a próxima mutação agenda
         // de novo, e o painel de save indica o modo sessão.
         autosavePending = false;
+        if (!autosaveWriteFailed) { // leva184: 1 toast fora do menu por falha nova
+          try { pushToast("Não foi possível salvar neste aparelho. Exporte o código em MENU › Salvar para não perder a jornada.", "err"); } catch (e2) {}
+          try { anunciar("Não foi possível salvar. Exporte o código em MENU, Salvar."); } catch (e2) {}
+        }
         autosaveWriteFailed = true;
         refreshAutosavePanelNotes();
         return;
       }
       autosavePending = false;
-      autosaveWriteFailed = false;
+      autosaveWriteFailed = false; autosaveQuotaFailed = false;
       autosaveLastWriteAt = new Date().toISOString();
-      try { window.localStorage.setItem(AUTOSAVE_TIME_KEY, autosaveLastWriteAt); }
+      try { window.localStorage.setItem(AUTOSAVE_TIME_KEY, autosaveLastWriteAt);
+        window.localStorage.setItem(AUTOSAVE_KEY + ".tab", autosaveTabId + "@" + autosaveLastWriteAt); }
       catch (e) { /* save gravado; só a hora guardada pode ficar antiga */ }
       refreshAutosavePanelNotes();
+      requestStoragePersist();
     }
     /* Fronteira maior: grava já se estiver seguro (comportamento da
        3.0 preservado); se não estiver, agenda com debounce em vez de
@@ -704,11 +930,17 @@
       }
       var txt = fmtSaveTime(when);
       return "Última gravação do save automático: " + (txt || "nenhuma ainda") + "." +
-        (autosavePending ? " (nova gravação agendada…)" : "");
+        (autosavePending ? " (nova gravação agendada…)" : "") +
+        (storagePersistState === true ? " Armazenamento protegido contra limpeza automática." :
+         storagePersistState === false ? " O navegador pode limpar dados antigos; exporte o código de save para guardar." : "");
     }
     function autosaveSessionNoteText() {
       if (!lsAvailable)
         return "Modo sessão: o armazenamento local está indisponível neste navegador ou modo de navegação (modo privado ou bloqueado), então o save automático não grava aqui. Seu progresso atual continua nesta sessão, e o código/arquivo exportado continua sendo o caminho portátil para guardar e levar o progresso.";
+      if (autosaveQuotaFailed)
+        return "Sem espaço neste aparelho: a última gravação falhou por falta de espaço (quota). Libere espaço ou exporte o código/arquivo de save agora — o último save válido guardado continua intacto.";
+      if (autosaveOtherTab)
+        return "Outra aba salvou progresso mais novo: esta aba não grava mais para não sobrescrever. Recarregue para continuar do progresso novo.";
       if (autosaveWriteFailed)
         return "Modo sessão: a última gravação do save automático falhou (armazenamento local indisponível ou sem espaço). O último save válido guardado e seu progresso atual foram mantidos; o código/arquivo exportado continua sendo o caminho portátil para guardar e levar o progresso.";
       return "";
@@ -797,6 +1029,8 @@
       if (HUD_LAST[key] === v) return;
       HUD_LAST[key] = v;
       el.style.width = v;
+      if (el.setAttribute) el.setAttribute("aria-valuenow",
+        String(Math.max(0, Math.min(100, Math.round(pct)))));
     }
     function updateHUD() {
       if (!HUD_ELS) {
@@ -809,9 +1043,16 @@
       var E = HUD_ELS, need = xpNeed();
       hudSet("name", E.hudName, (S.name || "Kael").toUpperCase());
       hudSet("lvl", E.hudLvl, String(S.lvl));
+      /* r37 (adição): relógio visível no HUD — fase do dia com
+         ícone e aviso da Lua no entardecer, para planejar refúgio
+         e lobos sem abrir o Bestiário. Derivado do relógio. */
+      var luaHud = AldenorCore.luaStatusOf(S.luaSangrenta, clockNow());
+      var faseHud = phase();
       hudSet("phase", E.hudPhase,
-        (AldenorCore.luaStatusOf(S.luaSangrenta, S.steps).ativa ? "Lua Sangrenta" : phase()) +
-        (!isPortrait() && S.mapId === "cripta" ? " · Cripta" : ""));
+        luaHud.ativa ? "● Lua Sangrenta"
+        : luaHud.aviso ? "◐ Lua esta noite"
+        : (faseHud === "Dia" ? "☀ " : faseHud === "Entardecer" ? "◐ " : "☾ ") + faseHud);
+      if (E.hudPhase) E.hudPhase.classList.toggle("lua", !!(luaHud.ativa || luaHud.aviso));
       var hudMaxHp = effMaxHp(), hudMaxMp = effMaxMp();
       hudSet("hpTxt", E.hudHpTxt, S.hp + "/" + hudMaxHp);
       hudWidth("hpW", E.hudHp, Math.max(0, Math.min(100, 100 * S.hp / hudMaxHp)));
@@ -819,11 +1060,23 @@
       if (HUD_LAST.hpLow !== low) { HUD_LAST.hpLow = low; E.hudHp.classList.toggle("low", low); }
       hudSet("mpTxt", E.hudMpTxt, S.mp + "/" + hudMaxMp);
       hudWidth("mpW", E.hudMp, Math.max(0, Math.min(100, 100 * S.mp / Math.max(1, hudMaxMp))));
-      hudSet("xpTxt", E.hudXpTxt, S.xp + "/" + need);
+      hudSet("xpTxt", E.hudXpTxt, fmtNum(S.xp) + "/" + fmtNum(need));
       hudSet("xpPct", E.hudXpPct,
         Math.max(0, Math.min(100, Math.round(100 * S.xp / need))) + "%");
       hudWidth("xpW", E.hudXp, 100 * S.xp / need);
-      hudSet("gold", E.hudGold, String(S.gold));
+      hudSet("gold", E.hudGold, fmtNum(S.gold));
+      /* r48 acessibilidade: o canvas descreve a cena para leitor
+         de tela (região, fase, HP/MP, objetivo) em vez do rótulo
+         genérico — só reescreve quando algo muda. */
+      var sceneLabel = "Aldenor em " + locLabel(S.mapId, S.px, S.py) + ", " +
+        (luaHud.ativa ? "lua sangrenta" : luaHud.aviso ? "entardecer, lua sangrenta esta noite" : faseHud.toLowerCase()) + ". HP " + S.hp + " de " + hudMaxHp +
+        ", MP " + S.mp + " de " + hudMaxMp + ". Objetivo: " +
+        objectiveTarget().label + ".";
+      if (HUD_LAST.sceneLabel !== sceneLabel) {
+        HUD_LAST.sceneLabel = sceneLabel;
+        var gameCv = document.getElementById("game");
+        if (gameCv) gameCv.setAttribute("aria-label", sceneLabel);
+      }
       updateObjectiveChip();
       // itens, ATK/DEF e talentos vivem na aba Herói do menu (Fase 2)
     }
