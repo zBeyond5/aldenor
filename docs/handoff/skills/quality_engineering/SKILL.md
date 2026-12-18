@@ -34,7 +34,7 @@
 - Assertions; structured DOM/ARIA inspection (roles + names, not visual reading of exact values); value comparison; schema validation; function, integration, and UI tests; independent recomputation; hash and file comparison; structured logs.
 - Visual inspection is for appearance, interaction, and experience — not for exact values.
 - Never declare a test executed when only the code was examined.
-- Verdict reporting per independent_validation; test-writing per software_engineering.
+- Verdict reporting per `independent_validation`.
 
 ## 4. Data-engineering conventions
 
@@ -58,17 +58,24 @@
 - Separate capability tests (low initial pass rate — a hill to climb) from regression tests (~100% expected).
 - Define criteria before execution; keep expected results separate from executors — do not reveal answers to executors.
 - Use isolated environments where possible (separate synthetic dirs per attempt).
-- Repeat critical tests ≥3 attempts; report pass@k and pass^k (pass^k = all k attempts pass), plus pass rate per attempt and consistency.
-- Prefer deterministic verifiers; use an AI judge only where judgment is required, with a structured rubric (JSON: overall_pass, score, checks by id) calibrated against the main agent and, on samples, the user.
+- Repeat critical tests ≥3 attempts; report pass@k and pass^k (pass^k = all k attempts pass), plus pass rate per attempt and consistency. Choose the metric by deployment: pass@k when a human picks among attempts, pass^k when a single attempt must be reliable. Always report n, model/environment versions and spread; three attempts is a floor for smoke, not evidence of reliability.
+- Prefer deterministic verifiers; use an AI judge only where judgment is required, with a structured rubric (JSON: overall_pass, score, checks by id) calibrated against the main agent and, on samples, the user. Blind and order-swap LLM judges; report judge–human agreement on a named sample size before trusting scores.
 - Never present a single run as proof of universal reliability.
+
+## Flaky tests — a rerun is not a fix
+
+- A test that passes and fails on the same code is flaky; a test that always fails is broken. Prove flakiness on the same commit before using the word.
+- Never retry, skip, weaken or delete a flaky test silently. Quarantine only with an owner, an expiry date and continued visible runs outside the gate — quarantine can mask a real race condition.
+- Fix the cause (uncontrolled time, randomness, order, shared state, async wait) and re-measure the failure rate; report the rate before and after.
 
 ## 7. WCAG vs harness probes — different rulers
 
 | Area | WCAG 2.2 | Muse harness probe |
 |---|---|---|
 | Contrast, normal text | 4.5:1 (1.4.3 AA) | 4.5 — same value, but the probe does not distinguish large text 3:1 or non-text 3:1 (1.4.11) |
-| Target size | 24×24 px (2.5.8 AA); 44×44 px (AAA) | hitH<30 / hitW<28 — a different ruler |
+| Target size | 24×24 px (2.5.8 AA, with spacing/inline/equivalent/essential exceptions); 44×44 px (2.5.5 AAA) | hitH<30 / hitW<28 — a different ruler |
 | Minimum font size | No WCAG criterion | <11.5 px is a probe heuristic, capped at 10 |
-| Not covered by the probe | Keyboard (2.1.1), focus visible (2.4.7), drag alternative (2.5.7), pause motion (2.2.2), prefers-reduced-motion, reflow 320 px, zoom 200% | — |
+| Not covered by the probe | Keyboard (2.1.1), focus visible (2.4.7), focus not obscured (2.4.11 AA, new in 2.2), dragging movements (2.5.7 AA, new in 2.2), pause motion (2.2.2), reflow 320 px (1.4.10 AA), resize text 200% (1.4.4 AA) | — check manually, especially sticky HUDs and drag-only controls |
 
-- Rule: blocking_defect_count = 0 is NOT WCAG conformance.
+- Rule: blocking_defect_count = 0 is NOT WCAG conformance. Automated checks assist an accessibility evaluation; they cannot determine conformance. Canvas content needs a declared text/status alternative and keyboard operation, checked by a human. `prefers-reduced-motion` is a platform signal, not a WCAG criterion (nearest is 2.3.3 Animation from Interactions, AAA).
+- Domain invariants belong in preflight, not in hope: for Aldenor, an old save loads (migration fixture), solo is unchanged by coop, the Core is deterministic under controlled seed/clock, and the client/server contract and world digest match. Passing gates never overrides a project's release authority or its human playtest verdict — in Aldenor, green gates authorize at most staging in PARTIAL, and every delivery updates Notion + ESTADO-ATUAL + BACKLOG together.

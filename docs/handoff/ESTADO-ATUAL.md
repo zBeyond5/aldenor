@@ -76,6 +76,12 @@ página central do Notion na mesma entrega, com data e commit.
   isolada; áudio e alguns textos não verificados no aparelho dele;
   instalação PWA real pendente de playtest.
 
+- Skills do pacote revisadas em 2026-12-18 contra fontes primárias
+  (docs oficiais, netcode, acessibilidade, guias de agentes): as 9
+  skills ganharam correções e lacunas fechadas nas cópias instaladas
+  e nas do repo juntas, publicadas nesta entrega com aprovação do
+  Christyan; nenhum código do jogo foi alterado.
+
 ## Como conferir se este arquivo está velho
 
 Compare a data acima com `git log -1` da branch de trabalho e com a

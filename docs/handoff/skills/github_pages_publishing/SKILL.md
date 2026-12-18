@@ -1,5 +1,7 @@
 # GitHub Pages Publishing
 
+If the project treats Pages as production — in Aldenor it is the public site of `main`, while staging is Cloudflare — stop and get the owner's explicit approval before any deploy step; never merge to the release branch as a shortcut.
+
 ## Preflight the permissions before promising a deploy
 
 - Check what the connected GitHub access can actually do before you promise an end to end publish. A connected account proves sign in, not permission to create a repository, write workflow files or enable Pages.
@@ -18,11 +20,16 @@
 
 - Pin the runner image instead of floating on the latest label when the workflow installs browser binaries. In one setup observed in December 2026, Playwright 1.55 had no chromium headless shell build for the newest Ubuntu runner and every run failed at install, while pinning the test job to `ubuntu-24.04` fixed it.
 
-- Install Node dependencies from the lockfile with `npm ci` when the project has one, and install only the browser shell the smoke tests need, for example `npx playwright install --only-shell chromium` on a supported runner. Recheck both choices when the Playwright or runner version changes.
+- Install Node dependencies from the lockfile with `npm ci`, and browsers with `npx playwright install --with-deps --only-shell chromium` when tests run headless without a `channel`; if the config sets `channel: 'chromium'`, install the full browser instead. Recheck runner label, Playwright version and supported OS list together — pinning `ubuntu-24.04` was a December 2026 workaround, not a permanent rule.
 
 - Run the same test and build commands locally before pushing, and report the counts. A green local run separates code failures from runner and permission failures when the first Actions run goes red.
 
 - Keep the deploy job dependent on the test job, and deploy only from the branch the user approved for the public site. Work on a feature branch stays unpublished until the user decides to merge.
+- Give the deploy job exactly what Pages requires and nothing more: `permissions: { contents: read, pages: write, id-token: write }`, `needs` on the build job, and `environment: github-pages`. Use `configure-pages`, `upload-pages-artifact` and `deploy-pages` from the official docs; recheck their current majors instead of copying versions from memory.
+- Default the workflow `GITHUB_TOKEN` to read-only and raise scopes per job. Pin third-party actions to a full commit SHA (version in a comment), or adopt the workflow dependency lockfile when available; a tag is mutable and can be repointed.
+- Serialize deploys with a `concurrency` group for the Pages environment and `cancel-in-progress: false`, so an older run cannot overwrite a newer publish.
+- On a project site the app is served under `/<repo>/`, not `/`. Build with that base path (or relative asset URLs) and verify at least one JS/CSS asset returns 200 on the live URL, not just the HTML marker.
+- Check the hard limits before promising: published site ≤ 1 GB, deployment timeout 10 minutes. Private-repository Pages and Actions minutes may require a paid plan — confirm the plan before promising a free publish.
 
 - Preserve any pre migration or known good copy the user asked to keep untouched, and verify it byte for byte after the first upload when identity matters. Say plainly when a later intentional change replaces that identity check with build and parity tests.
 
@@ -46,7 +53,8 @@
 
 - Verify the live URL itself for a visible marker of the new version, such as a new control, label or version string. Checking only that the page loads cannot distinguish the new build from the cached old one.
 
-- Allow a short CDN propagation delay after a green deploy before diagnosing a missing change. In December 2026 the new version appeared about one to two minutes after deploy, so wait, reload once, and only then investigate the published artifact.
+- Allow a bounded CDN propagation delay after a green deploy before diagnosing a missing change: check the deployment status first, then verify with a cache-busting URL and a declared wait limit. An unbounded wait and a premature diagnosis are both failure modes.
+- If the live check fails, redeploy the last known-good artifact or commit before debugging forward; a broken public page is the incident, the cause is the follow-up.
 
 - Tell the user exactly where to look for the change and how to force a fresh load when they test. Name the screen and control rather than asking them to hunt for a difference.
 

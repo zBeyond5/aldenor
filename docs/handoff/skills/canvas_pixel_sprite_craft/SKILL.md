@@ -8,7 +8,7 @@
 
 - Give each set or family a distinct silhouette before adding shading. Recoloring one shape makes items and creatures read as copies, and a weapon needs a blade, guard and grip that cannot be mistaken for a candle, wand or flame at a glance.
 
-- Shade with a small ramp of the same hue, typically a dark outline plus three or four tones. Put the lightest tone where the form turns toward the light and reserve the brightest pixel for a short edge or point, not a filled block.
+- Shade with a short hue-shifted ramp, typically a dark outline plus three or four tones: rotate hue as the ramp lightens toward yellow and darkens toward purple/blue, peak saturation mid-ramp, and never max saturation and brightness on the same swatch. A straight ramp that only changes brightness reads muddy and will not harmonize with neighboring ramps. Judge the sprite in grayscale too — value carries the read, hue carries the mood. Put the lightest tone where the form turns toward the light and reserve the brightest pixel for a short edge or point, not a filled block.
 
 ## Animate limbs in the state the player lives in
 
@@ -21,6 +21,14 @@
 - Vary the motion itself between characters who share a scene, not only their phase. Different gesture, amplitude and cadence per character prevent the synchronized chorus effect, while bosses and elites earn presence through slower weight, aura and phase transitions rather than faster shaking.
 
 - Keep equipment and appearance layers attached to the moving pose. A walk or telegraph cycle that drops the equipped weapon, armor or class marks is unfinished even when the base body animates well.
+
+- Timing is half the animation: hold extreme poses longer, move fast through the middle, and vary frame durations in any loop. Enemy anticipation is gameplay information — long, silhouette-distinct, readable at phone scale; player anticipation is input lag — keep it to a frame or none, and put the weight in follow-through and recovery instead.
+- Let secondary parts lag: hair, cape, tail and weapon tip trail the body by a frame or two and settle after it stops. Check the loop seam over ten straight cycles; the last frame must lead into the first, not repeat it.
+
+## Name the defect before fixing it
+
+- Reject banding (same-width color rows hugging a curve), pillow shading (darkening inward from every outline), mixels (mixed pixel sizes from transforms or rotation), dithering inside small sprites where it reads as noise, and light anti-aliasing on the outer contour over unknown backgrounds. Prove the sprite over the lightest and darkest real biome, not only on transparency.
+- Never encode rarity, danger or state by color alone: pair aura color with shape, icon, label or motion so the read survives color blindness and sunlight.
 
 ## Place equipment on the body, not over it
 
@@ -42,15 +50,17 @@
 
 - Cap the device pixel ratio for the text and scene backing store with a measured area budget, and keep integer scaling plus pixelated rendering for the sprite layer itself. Verify the result in a phone-sized capture, since a desktop screenshot hides the blur the player reported.
 
+- Set `imageSmoothingEnabled = false` explicitly on every context that scales pixel art — the Canvas default smooths and blurs — and re-apply it after any canvas resize, which resets context state.
+
 ## Generate VFX from the procedural reference, then draw by code
 
-- Use the PixelGridMaker procedural VFX generator (https://pixelgridmaker.com/pixel-art-vfx-generator, powered by the MIT-licensed patch-gg/pixelfx engine, 244 effects across 21 categories) as the starting point for new effects, per Christyan's instruction on 2026-12-17. Pick the category, swap color ramps, reroll seeds and scrub timing there to find the effect's palette, shape language and rhythm before writing game code.
+- Use the PixelGridMaker procedural VFX generator (https://pixelgridmaker.com/pixel-art-vfx-generator, powered by the MIT-licensed patch-gg/pixelfx engine, 42 representative effects across 21 categories in the hub; the full 244-effect catalog lives in the library and its category packs) as the starting point for new effects, per Christyan's instruction on 2026-12-17. Pick the category, swap color ramps, reroll seeds and scrub timing there to find the effect's palette, shape language and rhythm before writing game code.
 - Export a GIF or sprite sheet from the generator only as a look-round reference to judge at phone scale. The shipped effect is re-implemented by code in the game's own Canvas particle/effect system, matching the soft identity and respecting reduce-motion and reduce-flashes settings; importing the exported sheet as a game asset breaks the own-assets, code-drawn, self-contained build rule and needs Christyan's explicit approval for that effect.
 - Record the chosen recipe (effect name, ramp, seed, timing) next to the implementation so the reference can be regenerated. The 20-effect PixelFX selection for Lua Sangrenta in the goal files is the worked example of this flow.
 
 ## Juice transforms on top of articulated poses, never instead of them
 
-- Use SpriteJuice Studio (https://garygu.itch.io/spritejuice-studio, per Christyan on 2026-12-17) as a reference for procedural juice recipes on a static sprite: breathing idle, walk/hop, hit flash and shake, loot float and sparkle in the free demo; jump/land squash, dash afterimage, melee lunge with slash arc, boss stomp shockwave, pixel dissolve death, explosion shatter, power charge aura and coin spin in the paid Pro edition. Buying Pro is a paid service and needs Christyan's explicit approval; the free demo preview and its limited export are enough for look rounds.
+- Use SpriteJuice Studio (https://garygu.itch.io/spritejuice-studio, per Christyan on 2026-12-17) as a reference for procedural juice recipes on a static sprite: the free demo previews all 12 animations and exports starter sheets; full exports (master sheet, GIF, engine formats, hitboxes) are the paid Pro edition. Buying Pro is a paid service and needs Christyan's explicit approval; the free demo preview and its limited export are enough for look rounds. A permissive export license is never Christyan's approval to import an asset.
 - These recipes are whole-sprite transforms — squash, stretch, lunge, shake, flash, dissolve. Layer them on top of articulated limb animation as impact juice; never let them replace articulation, because whole-body motion alone reads as swaying, which Christyan rejected twice in December 2026.
 - Prototype timing and amplitude in the studio or from its recipe descriptions, then implement the transform by code in the game's renderer with bottom-center ground anchoring, respecting reduce-motion and reduce-flashes. Exported sheets are look-round references only, under the same own-assets rule as VFX sheets.
 

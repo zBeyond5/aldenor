@@ -1,7 +1,6 @@
 # Aldenor — Rodadas Incrementais
 
-Método provado nas rodadas 11–30 (lotes 1–2, 2026-12-17). Complementa
-`autonomous_improvement_missions` com o conhecimento específico do jogo.
+Método das rodadas incrementais do Aldenor (provado desde as rodadas 11–30, revisado em 2026-12-18 com o projeto na r210). Complementa `autonomous_improvement_missions` — que define o quê e por quê — com o como neste repo: ferramentas, armadilhas e portões. Em conflito com o `AGENTS.md` da raiz, vale o `AGENTS.md`.
 
 ## Ferramentas do repo (usar antes de reescrever)
 - `tools/captura.mjs --lua --tab Mochila --out x.png` — captura real
@@ -53,12 +52,21 @@ Método provado nas rodadas 11–30 (lotes 1–2, 2026-12-17). Complementa
    `tests/rodadas100-rNN-*.test.js`.
 4. Verificar no estado real (captura, dois clientes, simulação) —
    folha de contato e teste verde não provam a experiência.
-5. Commit granular em `aldenor-rodadas-wip`; relatório
+5. Branch própria por tarefa, commits granulares; relatório
    `relatorio-0NN.md` fechando com o alvo seguinte.
-6. Fim de lote: suíte completa + typecheck + smoke, merge em
+6. Fim de lote: suíte completa + typecheck + smoke, PR para
    `aldenor-multiplayer`, staging só com portões verdes verificando o
    link exato (hash normalizado sem `__ALDENOR_BUILD__`, /health,
    contrato coop se tocou servidor). Push GitHub é aprovação dele.
+7. Entrega só fecha com Notion central + `ESTADO-ATUAL.md` +
+   `BACKLOG.md` atualizados na mesma entrega (estado, pendências,
+   data, commit). Sem acesso ao Notion: registrar a pendência no
+   ESTADO-ATUAL e declarar no relatório; nunca fingir que atualizou.
+8. Parada: 3 tentativas sem progresso no mesmo defeito, suíte
+   vermelha sem causa identificada ou staging divergindo do build
+   local → parar, checkpoint honesto com o bloqueio nomeado e
+   escalar ao Christyan. Não publicar fatia pela metade para
+   "não perder o lote". Veredito máximo PARTIAL até o playtest dele.
 
 ## Aprendizado lote 3 (r31–40)
 - Auditoria deve modelar a regra real (colisão de entidades no BFS,
@@ -69,7 +77,7 @@ Método provado nas rodadas 11–30 (lotes 1–2, 2026-12-17). Complementa
 - Captura pode pegar o véu de entrada (tela escura, exit 0):
   conferir os pixels, não só o retorno da ferramenta.
 - Fechamento de lote: `node tools/regressao.mjs --smoke`
-  (10 portões num comando) em vez de comandos de memória.
+  (a ferramenta é a fonte da lista e da contagem de portões) em vez de comandos de memória.
 
 ## Aprendizado lote 4 (r41–50)
 - Captura revisada acha o que métrica verde não vê (ordem do
@@ -79,14 +87,14 @@ Método provado nas rodadas 11–30 (lotes 1–2, 2026-12-17). Complementa
 - Simulação pode concluir "não mexer no número": defeito pode
   ser informação (descrição), não balanceamento.
 - Auditoria de código em passagem única; regex por nome trava.
-  `tools/auditoria-morto.mjs` é portão da regressão (11 portões).
+  `tools/auditoria-morto.mjs` é portão da regressão.
 - `tools/sim-assinaturas.mjs`: ganho/MP das assinaturas vs básico.
 
 ## Aprendizado lote 5 (r51–60)
 - `tools/primeira-hora.mjs`: criação→Eldrin→1ª batalha no
   navegador real, orçamento de comandos/passos; `--reduzir`
   mede o fluxo com reduzir movimento. Portão do regressao --smoke
-  (12 portões).
+  (contagem vive na ferramenta, não nesta skill).
 - Cronometrar fluxo real acha contradição objetivo×diálogo
   (chip mandava nv1 ao Malachar); linha secundária oculta no
   retrato não descobre — toast único + detalhe.
@@ -150,3 +158,8 @@ Método provado nas rodadas 11–30 (lotes 1–2, 2026-12-17). Complementa
   gen-world-data na mesma rodada (digest muda, Worker redeploy).
 - Cadência de passo mora no tryMove (fonte única dos 3 modos),
   bloqueado não consome; direcional com dono único + deslizar.
+
+## Manutenção desta skill
+
+- Aprendizado novo entra só se mudar comportamento futuro; o resto vai para o relatório do lote. A cada lote fechado, podar o que a ferramenta já garante sozinha — skill é playbook, não diário.
+- Não citar contagem de portões nem número de rodada como regra viva: a ferramenta e o ESTADO-ATUAL são a fonte. Datar a última revisão no cabeçalho.

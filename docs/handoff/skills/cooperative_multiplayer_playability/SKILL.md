@@ -30,6 +30,15 @@
 
 - Keep predicted effects reversible. Loot, quest completion, rewards and other irreversible outcomes wait for the server even when movement is predicted.
 
+- Render the partner in the recent past, not at the latest snapshot: buffer timestamped snapshots and interpolate the remote hero between the two that bracket render time, with a buffer delay sized from measured jitter and send interval. Snapping the partner to each arrival reads as trembling and gets misdiagnosed as latency.
+- Reconcile by sequence, not by hope: every command carries a per-player sequence number, the server reports the last one processed, and the client drops acknowledged commands, resets to the authoritative state and reapplies the rest. Smooth small corrections over a few frames; teleport only when the divergence is structural.
+- Make every retry idempotent: a resent step, quest accept or reward claim carries the same command ID, and the server dedupes within a window and returns the original result. A lost acknowledgement must never apply an action twice.
+
+## Treat the room as a security boundary
+
+- A private room code is a credential: generate it with real entropy, rate-limit join attempts, validate the handshake Origin against an allowlist, and authorize every message from the identity bound at join — never from a player ID inside the message. Cap message size and rate, and schema-validate everything the client sends. Diagnostics and latency reports never include the room code, tokens or save data.
+- Declare protocol version and world digest in the handshake and refuse incompatible clients with a clear update message. A stale cached frontend against a new backend is a softlock wearing a network costume.
+
 ## Keep shared state from locking the partner
 
 - Store dialogue, menus and prompts per player, never as one global world state. One player talking to a character must leave the partner free to move, and every dialogue needs a visible close action even when it has no choices.
@@ -59,6 +68,10 @@
 - State plainly when hibernation, persistence after restart or object placement has no isolated proof. Recovery through the contract suite does not by itself prove any of those three.
 
 - Report root cause, the simulation numbers, the real device numbers and the remaining playtest step as separate facts. Never merge them into a claim that multiplayer is ready or playable.
+
+- Know the hibernation contract before claiming it: accept sockets with `ctx.acceptWebSocket()` or the object stays pinned in memory; in-memory state resets on hibernate, so per-connection state belongs in `serializeAttachment()` (16,384-byte cap) restored in the constructor. Prove wake-from-hibernation with a real idle period, not a contract run.
+- Do not expect a South America hint to place the object in South America: Durable Objects do not spawn there today and a `sam` hint lands in a nearby supported region, the hint counts only on the first `get()`, and the object does not move afterwards. Judge placement from device measurements, never from the hint you sent. A regional or paid backend, and peer-to-peer, are proposals for Christyan — never autonomous execution.
+- Reconnect with capped exponential backoff plus jitter, heartbeat at the application level because an OPEN socket can be dead, and watch `bufferedAmount`: coalesce replaceable snapshots behind a high-water mark instead of queueing stale movement.
 
 ## Available connectors
 
