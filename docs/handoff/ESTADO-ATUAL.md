@@ -22,13 +22,18 @@ página central do Notion na mesma entrega, com data e commit.
 - `aldenor-rodadas-wip` — rodadas autônomas; a r210 (`8b23395`) já é
   ancestral da multiplayer. Se voltar a avançar ou estiver suja, não
   sobrescrever: trabalhar em worktree isolada.
-- Checkpoint 2026-12-18: pacote de handoff mergeado na
-  `aldenor-multiplayer`, tag `checkpoint-2026-12-18`, push agrupado
-  pelo conector com aprovação do Christyan. Auditoria de quests
-  fechada e publicada no staging antes do checkpoint. Portões do
-  checkpoint: suíte 524/526 (falhas conhecidas abaixo), typechecks
-  Core/servidor verdes, `gen-world-data --check` verde, smoke
-  15/15.
+- Checkpoint 2026-12-18 publicado: pacote de handoff mergeado na
+  `aldenor-multiplayer`, tag local `checkpoint-2026-12-18`, push
+  agrupado aprovado pelo Christyan — commit remoto `44749ea`,
+  árvore remota conferida com 386 arquivos. Limitação da rota de
+  snapshot: os ícones binários `src/pwa/icon-192.png` e
+  `icon-512.png` não sobem por ela e faltam no remoto (existem no
+  repo local e no staging). Auditoria de quests fechada e
+  publicada no staging antes do checkpoint. Portões: suíte
+  524/526 (falhas conhecidas abaixo), typechecks Core/servidor
+  verdes, `gen-world-data --check` verde, smoke 15/15. CI do push
+  (run 50236722215) vermelha no `npm test` pelas mesmas 2 falhas
+  conhecidas — não é regressão do checkpoint.
 - `aldenor-core` — freeze do Core (RC). `aldenor-2d` — visual 3.5.
   Referência histórica; não são a linha viva.
 
