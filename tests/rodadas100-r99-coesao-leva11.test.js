@@ -2,16 +2,17 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {turnosTextOf} from '../core/combat.js';
+import { createRequire } from 'node:module'; const { readCss } = createRequire(import.meta.url)('./support/css.js');
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('D2 plural core sem (s)',()=>{
   assert.equal(turnosTextOf(1),'1 turno'); assert.equal(turnosTextOf(3),'3 turnos');
   for(const f of ['core/combat.js','src/game/18-turnos-e-desfechos.js'])
     assert.doesNotMatch(read(f),/turno\(s\)/);
 });
-test('D1 grade 4 colunas + dica fora; D4 disabled distinto; fontes ≥11',()=>{
-  const css=read('src/styles.css');
-  assert.match(css,/cmd-items-grid \{ grid-template-columns: repeat\(4, 1fr\)/);
-  assert.match(css,/cmd-page-hint \{ display: none; \}/);
+test('D1 grade 2 colunas (r2 batalha; regra morta de 4 apagada r232) + dica fora; D4 disabled distinto; fontes ≥11',()=>{
+  const css=readCss();
+  assert.match(css,/cmd-items-grid\s*\{[^}]*grid-template-columns:\s*1fr 1fr/);
+  assert.doesNotMatch(css,/cmd-page-hint/); // r5: dica removida na fonte
   assert.match(css,/\.act-btn:disabled \{[^}]*border: 1px dashed/); // leva176 contraste
   assert.doesNotMatch(css.split('\n').filter(l=>!l.includes('::before')).join('\n'),/font-size: (7\.5|8\.5|10\.5|11|11\.5)px/);
 });

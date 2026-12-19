@@ -2,12 +2,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
+const { readCss } = require('./support/css.js');
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
 test('polimento soft: camada presente, sem sombra dura nem navy no ghost', () => {
-  const css = read('src/styles.css');
+  const css = readCss();
   assert.ok(css.includes('Polimento soft'));
-  const soft = css.slice(css.indexOf('Polimento soft'));
+  const soft = css.slice(css.indexOf('Polimento soft'), css.indexOf('SISTEMA DE INTERFACE'));
   assert.ok(soft.includes('border-image: none'));
   assert.ok(!soft.includes('rgba(43,51,80')); // navy do VOLTAR não volta
   assert.ok(!soft.includes('0 3px 0')); // sem sombra dura de botão

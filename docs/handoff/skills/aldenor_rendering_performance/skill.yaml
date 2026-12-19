@@ -1,0 +1,8 @@
+name: "aldenor_rendering_performance"
+title: "Aldenor — Performance de Renderização"
+description: "Use when Aldenor rendering performance is in question: fps, frame budget, Canvas 2D cost, auditoria-fps, partículas/VFX cost, DPR, integer scaling, offscreen pre-render, light map, draw ops, build-size budget, lazy atlas, or slowdown on a weak phone. Measures before optimizing; new VFX enters only with measured cost."
+category: "Creation"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

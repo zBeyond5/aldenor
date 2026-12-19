@@ -1,0 +1,5 @@
+name: "pixel_art_studio"
+title: "Pixel Art Studio"
+description: "Use as a prototype bench for pixel art: design sprites, characters, items, tiles and animations pixel by pixel via Python/Pillow, with limited palettes, hue-shifted ramps, dithering, shading and selective outlines, in a render, look, critique, fix loop. In Aldenor, exports are studies only; shipped art is redrawn by code."
+category: "Creation"
+include_in_prompt: false

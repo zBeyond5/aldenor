@@ -1,0 +1,5 @@
+name: "pixelfx"
+title: "pixelfx — Pixel Art Effects in Code"
+description: "Use when making pixel art VFX or sprite animations in code: fire, explosions, water, ice, lightning, melee, impacts, projectiles, spawn and death, arcane, holy, shadow, status, weather, UI and pickups, with a draft, render, look, refine loop. In Aldenor, effects are look-round references reimplemented by code, never imported."
+category: "Creation"
+include_in_prompt: false

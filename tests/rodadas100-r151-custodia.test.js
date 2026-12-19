@@ -1,5 +1,6 @@
 const test=require('node:test'),assert=require('node:assert'),fs=require('node:fs');
-const title=fs.readFileSync('src/title.js','utf8'),menu=fs.readFileSync('src/game/21-menu.js','utf8'),
+const { readTitle } = require('./support/css.js');
+const title=readTitle(),menu=fs.readFileSync('src/game/21-menu.js','utf8'),
 coop=fs.readFileSync('src/game/25-multiplayer-flag.js','utf8'),tpl=fs.readFileSync('src/index.template.html','utf8');
 test('r151 nova aventura nomeia e guarda em slot livre; cancelar nao grava',()=>{
  assert.match(title,/Jornada guardada: /);assert.match(title,/saveSummary\(ra151\.payload/);

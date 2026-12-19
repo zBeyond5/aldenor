@@ -5,6 +5,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"); const path = require("node:path");
+const { readCss } = require('./support/css.js');
 const read = p => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
 test("deck paginado: uma página por vez, com voltar", () => {
   const s = read("src/game/20-painel-e-hud.js");
@@ -12,9 +13,9 @@ test("deck paginado: uma página por vez, com voltar", () => {
   assert.match(s, /data-page="main"/); assert.match(s, /data-act="cmd-back"/);
   assert.doesNotMatch(s, /cmd-sub" data-cmd="skills"' \+ \(battleCmdOpen/);
 });
-test("altura fixa em retrato + transição soft com reduzir movimento", () => {
-  const css = read("src/styles.css");
-  assert.match(css, /body\[data-mode="battle"\] \.cmd-deck \{ height: 148px/);
+test("altura pelo conteúdo em retrato (r291) + transição soft com reduzir movimento", () => {
+  const css = readCss();
+  assert.doesNotMatch(css, /body\[data-mode="battle"\] \.cmd-deck \{ height: 148px/);
   assert.match(css, /@keyframes cmd-page-in/);
   assert.match(css, /prefers-reduced-motion: reduce\) \{\s+\.cmd-deck\.cmd-enter \{ animation: none/);
 });

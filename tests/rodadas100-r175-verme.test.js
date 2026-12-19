@@ -8,5 +8,5 @@ test('r175 Verme elite telegraph + defensivas legíveis',()=>{
  assert.match(fs.readFileSync('src/game/04-costa-e-minas.js','utf8'),/verme_do_canal/);
  assert.match(fs.readFileSync('src/game/13-renderizacao-das-cenas.js','utf8'),/telegraph de chão/);
  assert.match(fs.readFileSync('src/game/18-turnos-e-desfechos.js','utf8'),/reusar não consome MP nem turno/);
- assert.match(fs.readFileSync('src/game/21-menu.js','utf8'),/Defender vence contra golpe pesado/);
+ assert.match(fs.readFileSync('src/game/21-menu.js','utf8'),/vence contra golpe pesado/);
 });

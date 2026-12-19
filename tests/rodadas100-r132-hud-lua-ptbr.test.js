@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from 'node:module'; const { readCss } = createRequire(import.meta.url)('./support/css.js');
 const src = (f) => readFileSync(new URL("../src/game/" + f, import.meta.url), "utf8");
 test("r132: fmtNum pt-BR é fonte única e cobre HUD/loja/menu/coop", () => {
   const estado = src("06-estado-e-equipamentos.js");
@@ -14,6 +15,6 @@ test("r132: HUD da Lua legível e cena aria nomeia aviso/ativa", () => {
   const hud = src("22-salvamento.js");
   assert.ok(hud.includes('"● Lua Sangrenta"') && hud.includes('"◐ Lua esta noite"'));
   assert.ok(hud.includes('"lua sangrenta"') && hud.includes("lua sangrenta esta noite"));
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const css = readCss();
   assert.ok(css.includes(".hud .phase.lua")); // forma+cor, não só cor
 });

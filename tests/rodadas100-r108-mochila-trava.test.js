@@ -15,6 +15,6 @@ test('servidor: travado não vende/desmonta/descarta; destravar libera',()=>{
 test('solo: colapso, trava e recompra presentes',()=>{
   assert.match(read('src/game/21-menu.js'),/bag-toggle-/);
   assert.match(read('src/game/06-estado-e-equipamentos.js'),/function buybackLastSold/);
-  assert.match(read('src/game/20-painel-e-hud.js'),/RECOMPRAR/);
+  assert.match(read('src/game/20-painel-e-hud.js'),/Recomprar/);
   assert.match(read('server/room.js'),/inventory\.lock/);
 });

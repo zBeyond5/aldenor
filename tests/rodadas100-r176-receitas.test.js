@@ -7,5 +7,5 @@ test('r176 receitas custo revenda×1,5, conjunto Mina, Maré coop',()=>{
  assert.match(fs.readFileSync('core/coop-combat.js','utf8'),/mareSet \|\| p\.minaSet/);
  assert.match(fs.readFileSync('server/room.js','utf8'),/"minaSet"/);
  assert.match(fs.readFileSync('server/campaign.js','utf8'),/inventoryCraftRecipe/);
- assert.match(fs.readFileSync('src/game/20-painel-e-hud.js','utf8'),/VENDER[\s\S]*DESMONTAR/);
+ assert.match(fs.readFileSync('src/game/20-painel-e-hud.js','utf8'),/Vender[\s\S]*Desmontar/);
 });

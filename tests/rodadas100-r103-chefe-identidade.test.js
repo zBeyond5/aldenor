@@ -13,6 +13,6 @@ test('Rainha: Ruptura da Rainha, mesmos cadeados; fator couraça',()=>{
 });
 test('bestiário chefe sem ×2; painel sem linha permanente de consumíveis',()=>{
   assert.match(read('src/game/21-menu.js'),/couraça de chefe: /);
-  assert.match(read('src/game/20-painel-e-hud.js'),/consLeft < BATTLE_CONSUMABLE_LIMIT/);
+  assert.doesNotMatch(read('src/game/20-painel-e-hud.js'),/Consumíveis nesta batalha/); // playtest: sem linha permanente
   assert.doesNotMatch(read('src/game/17-encontros-de-batalha.js'),/Abra todos para interromper; cada cadeado aberto/);
 });

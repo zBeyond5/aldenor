@@ -13,7 +13,7 @@ test('herói deslocado p/ dentro do recorte e aura u=5',()=>{
 });
 test('retrato reserva topo do HUD, centra conteúdo e fonte compensa',()=>{
   const l=read('src/game/14-loop-e-desempenho.js');
-  assert.match(l,/topReserve = 68, skyCrop = 24/);
+  assert.match(l,/topReserve = 10, skyCrop = 6/);
   assert.match(l,/CAM\.battleScale = s/);
   assert.match(read('src/game/13-renderizacao-das-cenas.js'),/1 \/ \(CAM\.battleScale \|\| 1\)/);
 });

@@ -1,0 +1,9 @@
+name: "frontend_design"
+title: "Frontend Design"
+description: "Use when building or reshaping UI / interface: distinctive production-grade frontend design, aesthetic direction, typography and layout that do not read as templated defaults. In Aldenor, sophisticated minimalist immersive game UI subordinated to docs/handoff/DESIGN.md — one memorable element, the rest quiet."
+category: "Creation"
+include_in_prompt: false
+version: 1.0.0
+skill_improvement:
+  managed: true
+  status: active

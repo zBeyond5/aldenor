@@ -1,0 +1,8 @@
+name: "aldenor_visual_qa"
+title: "Aldenor — QA Visual Binário"
+description: "Use when checking finished Aldenor visuals: visual QA, screenshot review, captura 390x844, contact sheet / folha de contato, zoom inspection, grayscale squint test, silhouette check, visual regression / regressão visual, banding, pillow shading, mixels, orphan pixels, or a binary aprova/reprova verdict on art or UI. Judges evidence only; does not produce the asset it approves."
+category: "Creation"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

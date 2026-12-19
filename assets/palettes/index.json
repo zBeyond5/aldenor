@@ -1,0 +1,17 @@
+{
+  "$schema": "aldenor-palette-index/1",
+  "version": 1,
+  "authority": "../../ART_DIRECTION.md",
+  "master": "aldenor-master.json",
+  "functionalVfx": "functional-vfx.json",
+  "biomes": [
+    "pedraverde.json",
+    "cripta-sombria.json",
+    "costa-do-naufragio.json",
+    "minas-de-brasa.json",
+    "coracao-da-mina.json",
+    "farol-partido.json",
+    "galeria-inundada.json"
+  ],
+  "usage": "quantizar/recolorir para estas rampas; validar: toda cor do asset ∈ paleta do bioma ∪ mestra ∪ funcional-vfx, salvo exceção registrada"
+}

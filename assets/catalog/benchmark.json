@@ -1,0 +1,28 @@
+{
+  "assets": 73,
+  "assets_bytes": 502351,
+  "atlas_decode_s": 0.0026,
+  "atlas_s": 0.591,
+  "atlases": {
+    "pedraverde-hybrid": {
+      "bytes": 19500,
+      "frames": 73,
+      "size": "384x256"
+    },
+    "pedraverde-pro": {
+      "bytes": 11042,
+      "frames": 41,
+      "size": "256x256"
+    }
+  },
+  "catalog_s": 0.643,
+  "crop_paste": {
+    "iterations": 2000,
+    "total_s": 0.035,
+    "us_per_frame": 17.5
+  },
+  "process_offline_s": 0.166,
+  "quick": false,
+  "validate_ok": true,
+  "validate_s": 0.031
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "aldenor-master",
+  "label": "Mestra — carvão/bronze/marfim (DESIGN.md)",
+  "version": 1,
+  "coal": [
+    "#12100D",
+    "#171410",
+    "#201B14",
+    "#2A2318",
+    "#3A3022"
+  ],
+  "bronze": [
+    "#4A3812",
+    "#7A5C22",
+    "#B08D57",
+    "#D9B878",
+    "#E8C476"
+  ],
+  "ivory": [
+    "#CBBFA5",
+    "#E9D9B6",
+    "#F6ECD6"
+  ],
+  "functional": {
+    "hp": "#B0555A",
+    "mp": "#9B84B5",
+    "heal": "#93A478",
+    "danger": "#E09AA0"
+  },
+  "rule": "bronze-400 #D9B878 é o tom vivo oficial; #E8C476 só brilho de recompensa/hover; funcionais dessaturados e nunca único canal"
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "functional-vfx",
+  "label": "Funcional e VFX — cor é significado, sempre com forma/rótulo",
+  "version": 1,
+  "intent": {
+    "attack": {
+      "color": "#C04A4A",
+      "shape": "ponta/lâmina para baixo"
+    },
+    "defend": {
+      "color": "#5A84B4",
+      "shape": "escudo/barreira azul"
+    },
+    "heal": {
+      "color": "#93A478",
+      "shape": "cruz/folha ascendente"
+    },
+    "buff": {
+      "color": "#D9B878",
+      "shape": "losango ascendente"
+    },
+    "debuff": {
+      "color": "#9B84B5",
+      "shape": "losango descendente"
+    },
+    "special": {
+      "color": "#E8C476",
+      "shape": "losango da lâmina"
+    }
+  },
+  "rarity": {
+    "comum": "#CBBFA5",
+    "incomum": "#93A478",
+    "raro": "#5A84B4",
+    "epico": "#9B84B5",
+    "lendario": "#D9B878",
+    "luaSangrenta": "#C04A4A"
+  },
+  "rule": "raridade/intenção nunca só por cor: filete+losango+nome (raridade), forma+cor (intenção). VFX pode sair da rampa do bioma, nunca da semântica daqui."
+}

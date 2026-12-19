@@ -1,0 +1,8 @@
+name: "aldenor_art_director"
+title: "Aldenor — Direção de Arte"
+description: "Use when directing Aldenor art direction / direção de arte: new or redesigned screen, sprite, tileset, cenário, bioma, arena, world composition, environmental art, asset research, referência visual, paleta, iluminação, golden screen, or deciding which pixel-art production skill runs next. Owns pillars, target approval, highlight budget and internal rejection; does not draw the asset itself and never overrides repo AGENTS.md or DESIGN.md."
+category: "Creation"
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active

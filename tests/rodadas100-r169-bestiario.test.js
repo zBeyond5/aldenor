@@ -4,7 +4,7 @@ test('r169 bestiário habitat/fraqueza anti-spoiler',()=>{
  assert.match(j,/sentinela_do_farol: "Salão do Farol Partido"/);
  assert.match(j,/enguia_de_vidro: "Poças da praia da Costa"/);
  assert.match(j,/visitedCosta \? ' · Costa do Naufrágio' : ''/);
- assert.match(j,/Terras além de Pedraverde/);
+ assert.match(j,/visitedCosta \? "Costa" : "Além"/);
  // fraqueza já pública via afinidade (elemTxt) permanece
  assert.match(j,/fraco a /);
 });

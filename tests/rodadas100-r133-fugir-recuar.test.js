@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const src = (f) => readFileSync(new URL("../src/game/" + f, import.meta.url), "utf8");
 test("r133: Fugir declara 60% e custo da falha solo+coop (L34-4)", () => {
-  assert.ok(src("20-painel-e-hud.js").includes("FUGIR · 60%"));
+  assert.ok(src("20-painel-e-hud.js").includes("Fugir · 60%"));
   assert.ok(src("20-painel-e-hud.js").includes("se falhar, você perde o turno"));
   assert.ok(src("25-multiplayer-flag.js").includes("60% de chance, os dois precisam escolher"));
 });

@@ -4,7 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const css = fs.readFileSync(path.join(__dirname, "..", "src", "styles.css"), "utf8");
+const { readCss } = require('./support/css.js');
+const css = readCss();
 test("intent-telegraph quebra linha, sem nowrap", () => {
   assert.doesNotMatch(css, /\.intent-telegraph\s*\{[^}]*nowrap/);
   assert.match(css, /\.intent-line\s*\{[^}]*overflow-wrap:\s*break-word/);
