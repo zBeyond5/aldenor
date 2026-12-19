@@ -10,6 +10,7 @@
 // hospedeiro injeta via setWorldData()/setSoloData(). Sem dados
 // injetados, comandos de campanha são rejeitados — nunca inventam.
 import { GameRng } from "../core/rng.js";
+import { climaEstado, climaAvancarPasso } from "../core/expansao-clima.js";
 import { luaAdvance, luaStatusOf, luaIsRefuge, luaEncounterOf, luaEclipseOf, luaTaxaEncontroOf, LUA_CYCLE_STEPS } from "../core/lua-sangrenta.js";
 import { createCoopBattle, chooseCoopAction, coopReadyToResolve,
   resolveCoopRound, settleCoopBattle, swapCoopWeapon, COOP_ACTIONS }
@@ -1098,6 +1099,15 @@ export function applyCommand(state, cmd, now = Date.now()) {
     player.dir = pl.dx < 0 ? "left" : pl.dx > 0 ? "right" : pl.dy < 0 ? "up" : "down";
     player.lastMoveAt = now;
     world.steps = (world.steps || 0) + 1;
+    { // expansão 07: servidor controla o clima da sessão (trilha externa)
+      if (!world.expansao) world.expansao = { clima: { atual: null }, pistas: {} };
+      const clima = climaEstado(world.expansao.clima);
+      const externo = world.region === "vila" || world.region === "costa_do_naufragio";
+      if (externo) clima.regiao = world.region === "vila" ? "vila" : "costa";
+      const r = climaAvancarPasso(clima, { externo, interior: !externo });
+      world.expansao.clima = clima;
+      if (r.mudou) events.push({ type: "clima.mudou", atual: r.atual });
+    }
     world.clockSteps = (Number.isInteger(world.clockSteps)
       ? world.clockSteps : world.steps * 2 - 2) + 1; // r141: relógio 2x autoritativo
     // Lua Sangrenta: mesmo relógio coletivo para os dois; o sorteio da

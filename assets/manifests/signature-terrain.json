@@ -1,0 +1,1884 @@
+{
+ "schema": "aldenor-signature-terrain/1",
+ "biome": "pedraverde",
+ "frente": "E — Art Pipeline 2.0 (2026-12-18)",
+ "verdict": "PARTIAL",
+ "light": "NW (shadow SE)",
+ "palette": "pedraverde + aldenor-master (closed)",
+ "method": "composition/adaptation of B Ninja CC0 components + pixel editing; primitives not final for trees/main vegetation",
+ "b_reference": {
+  "colors_per_asset": 3.7,
+  "top1": 0.63,
+  "top2": 0.86,
+  "dark_edge_object": 0.53,
+  "dl_nw_se": 0.01,
+  "transition": 0.2,
+  "singleton": 0.026,
+  "note": "B fails NW light (+0.010 < +0.04 gate), material separation (one terracotta), canon sizes (tree 48x48, pine 16x32, fence 32x32 w/ baked ground, stump 32x64)"
+ },
+ "rejections": [
+  "B tree-big-01/02 as-is: 48x48 canopy blob, no legible trunk, stamp repetition (08 §1) — silhouette family reused at 32x48 with trunk, not the asset",
+  "B pine-01 as-is: 16x32 = 0.33x canon, terracotta trunk column — mirror-widened tiers instead",
+  "B fence-wood-01 as-is: 32x32 with grass baked in (fill 95%) — texture transplanted to 32x16 posts/rails",
+  "B stump-big as-is: 32x64, house-height trunk — only ring-top crop reused at prop size",
+  "B dirt-edge-e: mis-cropped top blob, not an east edge — east derived by rotating west mask",
+  "B flower-anim as ground decor: 31% live ivory square (08 §4.1) — replaced by flowers-01/02",
+  "B mushroom-01: transition 0.50 noise (08 §1) — mushroom-02 clusters used",
+  "B path-pale-01 as common ground: L 0.637 too light (08 §4.1) — pale kept only as wet-sand rim",
+  "B stone-floor recolor: collapsed to path brown, lost stone identity — stone ramp restored",
+  "B rock-01 as-is: mossy 16x32 read as bush — cropped, moss stripped",
+  "Signature v1 (internal, sheet olhada): pine tiers collapsed (B pine bands empty below tip), oak/round side lobes read as hanging boxes, path/water autotile blobs read as framed tiles, grass speckle, rock half-ivory, mushrooms abstract — all rebuilt in v2 (half-plane edges, merged lobes, tier composition)"
+ ],
+ "assets": [
+  {
+   "id": "pedraverde/signature/tree-oak-01",
+   "file": "assets/sprites/signature/terrain/tree-oak-01.png",
+   "width": 32,
+   "height": 48,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x1-foot",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/tree-small-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/fence-wood-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "canopy silhouette = tree-small-01 + bush lobes (composition)",
+     "re-shaded NW (5-step vegetation ramp, cluster noise)",
+     "trunk/branches = B wood texture transplant, terracotta->wood browns",
+     "selective outline SE + NW rim; canon 32x48 (B big was 48x48 blob)"
+    ]
+   },
+   "metrics": {
+    "colors": 7,
+    "top1": 0.311,
+    "top2": 0.593,
+    "dark": 0.127,
+    "light": 0.157,
+    "dl_nw_se": 0.184,
+    "transition": 0.183,
+    "singleton": 0.004,
+    "dark_edge": 0.539,
+    "fill": 0.527,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "4cf588f49993e0c4c3aa1e9c3cf225977e873b3d871af91a2aa4936cf89df5b7"
+  },
+  {
+   "id": "pedraverde/signature/tree-oak-02",
+   "file": "assets/sprites/signature/terrain/tree-oak-02.png",
+   "width": 32,
+   "height": 48,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x1-foot",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/tree-small-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/fence-wood-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "anti-stamp variant: different shade seed/lobe balance, same B parts"
+    ]
+   },
+   "metrics": {
+    "colors": 7,
+    "top1": 0.398,
+    "top2": 0.636,
+    "dark": 0.125,
+    "light": 0.119,
+    "dl_nw_se": 0.165,
+    "transition": 0.182,
+    "singleton": 0.004,
+    "dark_edge": 0.539,
+    "fill": 0.525,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "2277449426ee1054751fcb9764ef95d0f4d65401e64c79c93290a976a17d5855"
+  },
+  {
+   "id": "pedraverde/signature/tree-round-01",
+   "file": "assets/sprites/signature/terrain/tree-round-01.png",
+   "width": 32,
+   "height": 48,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x1-foot",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/tree-small-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-clump-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/fence-wood-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "round canopy = tree-small-02 + clump/bush skirt, NW re-shade",
+     "visible trunk from B wood texture (B small had terracotta stub)"
+    ]
+   },
+   "metrics": {
+    "colors": 7,
+    "top1": 0.449,
+    "top2": 0.762,
+    "dark": 0.092,
+    "light": 0.056,
+    "dl_nw_se": 0.162,
+    "transition": 0.142,
+    "singleton": 0.001,
+    "dark_edge": 0.482,
+    "fill": 0.561,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "613f9cd23f1fede6016b6f58615958cfe51d78c1145d75d3b0d6916d53318f42"
+  },
+  {
+   "id": "pedraverde/signature/tree-pine-01",
+   "file": "assets/sprites/signature/terrain/tree-pine-01.png",
+   "width": 32,
+   "height": 48,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x1-foot",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/pine-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/fence-wood-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B pine 16x32 mirror-widened in 4 tiers to canon 32x48",
+     "NW re-shade; trunk B wood texture (was terracotta column)"
+    ]
+   },
+   "metrics": {
+    "colors": 6,
+    "top1": 0.415,
+    "top2": 0.739,
+    "dark": 0.159,
+    "light": 0.08,
+    "dl_nw_se": 0.145,
+    "transition": 0.172,
+    "singleton": 0.007,
+    "dark_edge": 0.495,
+    "fill": 0.499,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "9a91cb109867fa1ab47dd44f4e501bcb65896792aa461c5cc0e59d4aad0c3d77"
+  },
+  {
+   "id": "pedraverde/signature/bush-01",
+   "file": "assets/sprites/signature/terrain/bush-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B silhouette kept; 2 flat greens -> 5-step NW ramp (doc 08 adapt)"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.352,
+    "top2": 0.625,
+    "dark": 0.267,
+    "light": 0.108,
+    "dl_nw_se": 0.229,
+    "transition": 0.233,
+    "singleton": 0.0,
+    "dark_edge": 0.522,
+    "fill": 0.688,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "b4e8e53ea8abb4eb7a6cea46bc2bd80f3283ce325d0940a53821ee9d86f155b9"
+  },
+  {
+   "id": "pedraverde/signature/bush-02",
+   "file": "assets/sprites/signature/terrain/bush-02.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B silhouette kept; NW re-shade, SE outline"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.494,
+    "top2": 0.771,
+    "dark": 0.169,
+    "light": 0.06,
+    "dl_nw_se": 0.122,
+    "transition": 0.222,
+    "singleton": 0.0,
+    "dark_edge": 0.532,
+    "fill": 0.648,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "146d25e1fbd76a834787d96caa7468e32f323a06c705ea24124c13df2747b5ba"
+  },
+  {
+   "id": "pedraverde/signature/bush-berry-01",
+   "file": "assets/sprites/signature/terrain/bush-berry-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "berry clusters (architecture-light) on lit cells; accent <=3%"
+    ]
+   },
+   "metrics": {
+    "colors": 6,
+    "top1": 0.301,
+    "top2": 0.572,
+    "dark": 0.295,
+    "light": 0.133,
+    "dl_nw_se": 0.164,
+    "transition": 0.321,
+    "singleton": 0.012,
+    "dark_edge": 0.553,
+    "fill": 0.648,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "7c44b0644898cd8a705b7759b8f9bf94713762c1578e91b26a6c61420d1e9398"
+  },
+  {
+   "id": "pedraverde/signature/bush-flower-01",
+   "file": "assets/sprites/signature/terrain/bush-flower-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-clump-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "flower dots ivory-mid (never live ivory on ground decor)"
+    ]
+   },
+   "metrics": {
+    "colors": 6,
+    "top1": 0.38,
+    "top2": 0.754,
+    "dark": 0.146,
+    "light": 0.099,
+    "dl_nw_se": 0.153,
+    "transition": 0.301,
+    "singleton": 0.0,
+    "dark_edge": 0.488,
+    "fill": 0.668,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "fe2edc28d5055802f7dc1d0cdd1c5b663b70ca1b661ffececb5b2859d4f1b6be"
+  },
+  {
+   "id": "pedraverde/signature/grass-tuft-01",
+   "file": "assets/sprites/signature/terrain/grass-tuft-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-clump-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "clump silhouette trimmed to blades, NW re-shade"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.405,
+    "top2": 0.81,
+    "dark": 0.129,
+    "light": 0.061,
+    "dl_nw_se": 0.159,
+    "transition": 0.207,
+    "singleton": 0.0,
+    "dark_edge": 0.488,
+    "fill": 0.637,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "2e9416da2b9744698ad6b20413e37f6880974a6a2cd2ab5622ef1b7c9511f722"
+  },
+  {
+   "id": "pedraverde/signature/grass-tuft-02",
+   "file": "assets/sprites/signature/terrain/grass-tuft-02.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "mirrored bush silhouette trimmed to tuft, NW re-shade"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.479,
+    "top2": 0.859,
+    "dark": 0.11,
+    "light": 0.031,
+    "dl_nw_se": 0.124,
+    "transition": 0.17,
+    "singleton": 0.0,
+    "dark_edge": 0.383,
+    "fill": 0.637,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "ae9a8565e156987be2a0472fdc6da5064301436c8fc29fb07e347acd52d75570"
+  },
+  {
+   "id": "pedraverde/signature/flowers-01",
+   "file": "assets/sprites/signature/terrain/flowers-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-03.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B grass-detail clusters as foliage; ivory-mid heads <=2% (flower-anim rejected)"
+    ]
+   },
+   "metrics": {
+    "colors": 3,
+    "top1": 0.405,
+    "top2": 0.784,
+    "dark": 0.0,
+    "light": 0.216,
+    "dl_nw_se": 0.228,
+    "transition": 0.216,
+    "singleton": 0.0,
+    "dark_edge": 0.0,
+    "fill": 0.453,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "c75fbce25d2849640ed6532183da7ae439e18b68f832fd1ba4f5eafc65cc2e51"
+  },
+  {
+   "id": "pedraverde/signature/flowers-02",
+   "file": "assets/sprites/signature/terrain/flowers-02.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-03.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-02.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "warm terracotta-light heads, bronze-mid centres, accent budget kept"
+    ]
+   },
+   "metrics": {
+    "colors": 3,
+    "top1": 0.517,
+    "top2": 0.793,
+    "dark": 0.0,
+    "light": 0.207,
+    "dl_nw_se": 0.114,
+    "transition": 0.216,
+    "singleton": 0.0,
+    "dark_edge": 0.0,
+    "fill": 0.453,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "6d67c8cc40bf0345c7f00f819c1ae862430d771634b36a051d74350ec7a702f8"
+  },
+  {
+   "id": "pedraverde/signature/mushrooms-01",
+   "file": "assets/sprites/signature/terrain/mushrooms-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/mushroom-02.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "cap silhouette recomposed 2 sizes; stems ivory-dark; mushroom-01/02 crops rejected"
+    ]
+   },
+   "metrics": {
+    "colors": 6,
+    "top1": 0.52,
+    "top2": 0.755,
+    "dark": 0.388,
+    "light": 0.071,
+    "dl_nw_se": 0.134,
+    "transition": 0.315,
+    "singleton": 0.0,
+    "dark_edge": 0.469,
+    "fill": 0.383,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "48ab8990aabcd4c31cbf7ca4d9208519f9bb09c792ee73f21ac189d89616999f"
+  },
+  {
+   "id": "pedraverde/signature/grass-01",
+   "file": "assets/sprites/signature/terrain/grass-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-03.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "detail clusters transplanted+wrapped (seamless), sparse lit blades"
+    ]
+   },
+   "metrics": {
+    "colors": 2,
+    "top1": 0.906,
+    "top2": 1.0,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": 0.006,
+    "transition": 0.117,
+    "singleton": 0.008,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "c6e066e6d7af3e2cea05f9beb04049f5f0950232acf3952de2a39d4dc195d29f"
+  },
+  {
+   "id": "pedraverde/signature/grass-02",
+   "file": "assets/sprites/signature/terrain/grass-02.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-03.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "detail clusters transplanted+wrapped (seamless), sparse lit blades"
+    ]
+   },
+   "metrics": {
+    "colors": 2,
+    "top1": 0.906,
+    "top2": 1.0,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": 0.013,
+    "transition": 0.106,
+    "singleton": 0.008,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "b7b53092b1fa60709a5e48bc89771b8a2a04da5147901400e6b8f1b25a32b015"
+  },
+  {
+   "id": "pedraverde/signature/grass-03",
+   "file": "assets/sprites/signature/terrain/grass-03.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-03.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "detail clusters transplanted+wrapped (seamless), sparse lit blades"
+    ]
+   },
+   "metrics": {
+    "colors": 2,
+    "top1": 0.906,
+    "top2": 1.0,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": 0.009,
+    "transition": 0.117,
+    "singleton": 0.008,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "b1b7ea12c988383f5ab63238946f15962ad5c80487b9d1ccc255ea4e58ad8f8c"
+  },
+  {
+   "id": "pedraverde/signature/grass-04",
+   "file": "assets/sprites/signature/terrain/grass-04.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-03.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "detail clusters transplanted+wrapped (seamless), sparse lit blades"
+    ]
+   },
+   "metrics": {
+    "colors": 2,
+    "top1": 0.906,
+    "top2": 1.0,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": 0.011,
+    "transition": 0.108,
+    "singleton": 0.016,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "8ca31186001cb79ad0fcd8f0adcf4caca7db0ecd2542b9256e717804222edbc4"
+  },
+  {
+   "id": "pedraverde/signature/grass-dark-01",
+   "file": "assets/sprites/signature/terrain/grass-dark-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-02.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-03.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "forest-floor value step down (deep shadow, doc 08 §2), same clusters"
+    ]
+   },
+   "metrics": {
+    "colors": 3,
+    "top1": 0.902,
+    "top2": 0.996,
+    "dark": 0.996,
+    "light": 0.0,
+    "dl_nw_se": 0.008,
+    "transition": 0.117,
+    "singleton": 0.012,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "4204112595846ab6efdc02a47db62362303d04657cede9974474ed550afb0744"
+  },
+  {
+   "id": "pedraverde/signature/path-01",
+   "file": "assets/sprites/signature/terrain/path-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/stones-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "full dirt tile re-valued (pale path L0.637 rejected), pebble clusters"
+    ]
+   },
+   "metrics": {
+    "colors": 2,
+    "top1": 0.633,
+    "top2": 1.0,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": -0.086,
+    "transition": 0.065,
+    "singleton": 0.0,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "e24916b1fce9c036239f1feac22547cbd964937d24d341fcd813d79106f5ccfb"
+  },
+  {
+   "id": "pedraverde/signature/path-02",
+   "file": "assets/sprites/signature/terrain/path-02.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/stones-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "variant seed, same B dirt clusters"
+    ]
+   },
+   "metrics": {
+    "colors": 2,
+    "top1": 0.762,
+    "top2": 1.0,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": -0.009,
+    "transition": 0.048,
+    "singleton": 0.0,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "e8ab3e480b0d933fca90139235d9b58c513267e54eebe9633e5f36e1ffabd84e"
+  },
+  {
+   "id": "pedraverde/signature/path-edge-n",
+   "file": "assets/sprites/signature/terrain/path-edge-n.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-edge-n.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B autotile blob mask over Signature grass; dark worn rim"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.398,
+    "top2": 0.723,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": -0.013,
+    "transition": 0.163,
+    "singleton": 0.0,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "ec51435ab7b2f3735d8baf5d9044538ab503eb8e2a88228ca089296d5bc98c6d"
+  },
+  {
+   "id": "pedraverde/signature/path-edge-s",
+   "file": "assets/sprites/signature/terrain/path-edge-s.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-edge-s.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B autotile blob mask over Signature grass; dark worn rim"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.328,
+    "top2": 0.598,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": -0.013,
+    "transition": 0.223,
+    "singleton": 0.0,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "b26f87be2d53815a6267bc71ddeb544ebe2a4d0564b5edbe8bf5c6349803f940"
+  },
+  {
+   "id": "pedraverde/signature/path-edge-w",
+   "file": "assets/sprites/signature/terrain/path-edge-w.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-edge-w.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B autotile blob mask over Signature grass; dark worn rim"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.34,
+    "top2": 0.668,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": 0.06,
+    "transition": 0.194,
+    "singleton": 0.0,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "5554f65701a0670c519b5ddbc4d094267473b2af602f80e7efd719ce2a98d58e"
+  },
+  {
+   "id": "pedraverde/signature/path-edge-e",
+   "file": "assets/sprites/signature/terrain/path-edge-e.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-edge-w.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B autotile blob mask over Signature grass; dark worn rim; east = west rotated (B edge-e mis-crop rejected)"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.34,
+    "top2": 0.664,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": -0.008,
+    "transition": 0.198,
+    "singleton": 0.004,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "dc0d7da7fef455db956547132dea74e940b89a803746cac9e5f89cf1e74dfe4f"
+  },
+  {
+   "id": "pedraverde/signature/path-corner-nw",
+   "file": "assets/sprites/signature/terrain/path-corner-nw.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-corner-nw.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B autotile corner mask over Signature grass"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.395,
+    "top2": 0.758,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": 0.067,
+    "transition": 0.237,
+    "singleton": 0.035,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "f43a0f062a7dce9c174d2e529266e23b9dec0345bac2de0c6c05110eca3c082c"
+  },
+  {
+   "id": "pedraverde/signature/path-corner-ne",
+   "file": "assets/sprites/signature/terrain/path-corner-ne.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-corner-ne.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B autotile corner mask over Signature grass"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.492,
+    "top2": 0.746,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": 0.044,
+    "transition": 0.227,
+    "singleton": 0.027,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "186a33b8133c3956e951286717d6edef3e5311e39246a8ee0ec802cca283ec54"
+  },
+  {
+   "id": "pedraverde/signature/path-corner-sw",
+   "file": "assets/sprites/signature/terrain/path-corner-sw.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-corner-sw.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B autotile corner mask over Signature grass"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.348,
+    "top2": 0.586,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": 0.007,
+    "transition": 0.275,
+    "singleton": 0.039,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "4d0edf79e177c30104de971e0534231e3428ed52e2f6d1286300e81c10e1e934"
+  },
+  {
+   "id": "pedraverde/signature/path-corner-se",
+   "file": "assets/sprites/signature/terrain/path-corner-se.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-corner-se.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B autotile corner mask over Signature grass"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.355,
+    "top2": 0.586,
+    "dark": 0.0,
+    "light": 0.0,
+    "dl_nw_se": -0.011,
+    "transition": 0.275,
+    "singleton": 0.035,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "68c06f70ffc19e561e2b0941269b0eda749bb5b3f07cdfd347d7ae7061998cab"
+  },
+  {
+   "id": "pedraverde/signature/cobble-01",
+   "file": "assets/sprites/signature/terrain/cobble-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/stone-floor-01.png",
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/stones-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "stone identity restored (warm-grey ramp), irregular joints, NW light"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.723,
+    "top2": 0.957,
+    "dark": 0.234,
+    "light": 0.012,
+    "dl_nw_se": -0.013,
+    "transition": 0.258,
+    "singleton": 0.02,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "83652816cf9c1064bec3370964ef4901b78b7025e940cbc5f0ee4cdb76a20845"
+  },
+  {
+   "id": "pedraverde/signature/water-01",
+   "file": "assets/sprites/signature/terrain/water-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-water",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-02.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "no B water exists (09 §2.2): fluid ramp + B ripple clusters, phase 0"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.75,
+    "top2": 0.969,
+    "dark": 0.012,
+    "light": 0.02,
+    "dl_nw_se": -0.016,
+    "transition": 0.175,
+    "singleton": 0.012,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "4ac548a018ccb803719b1e6551164f299a8844f45d09fc83c8b29745941838b6"
+  },
+  {
+   "id": "pedraverde/signature/water-02",
+   "file": "assets/sprites/signature/terrain/water-02.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-water",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/grass-03.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "animation phase 1, clusters shifted"
+    ]
+   },
+   "metrics": {
+    "colors": 3,
+    "top1": 0.797,
+    "top2": 0.996,
+    "dark": 0.004,
+    "light": 0.0,
+    "dl_nw_se": -0.033,
+    "transition": 0.185,
+    "singleton": 0.043,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "07b7ef647c9697c712acc00cebfd07fe60446aa81925b62c6c7f5a9d5c45d7ce"
+  },
+  {
+   "id": "pedraverde/signature/water-edge-n",
+   "file": "assets/sprites/signature/terrain/water-edge-n.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-water",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-edge-n.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "shoreline = B autotile mask; sand rim + foam + fluid ramp"
+    ]
+   },
+   "metrics": {
+    "colors": 7,
+    "top1": 0.332,
+    "top2": 0.648,
+    "dark": 0.004,
+    "light": 0.121,
+    "dl_nw_se": 0.036,
+    "transition": 0.292,
+    "singleton": 0.035,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "795904e9ac5b846ff8d562d677674527aff3b597bbc3cf8168933c3d26850e59"
+  },
+  {
+   "id": "pedraverde/signature/water-edge-s",
+   "file": "assets/sprites/signature/terrain/water-edge-s.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-water",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-edge-s.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "shoreline = B autotile mask; sand rim + foam + fluid ramp"
+    ]
+   },
+   "metrics": {
+    "colors": 6,
+    "top1": 0.359,
+    "top2": 0.629,
+    "dark": 0.0,
+    "light": 0.047,
+    "dl_nw_se": -0.022,
+    "transition": 0.258,
+    "singleton": 0.016,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "73d6ed4b5d80ef9c9adbae338be682e1c0ad2b5c1e0c4346d4ea89398896716a"
+  },
+  {
+   "id": "pedraverde/signature/water-edge-w",
+   "file": "assets/sprites/signature/terrain/water-edge-w.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-water",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-edge-w.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "shoreline = B autotile mask; sand rim + foam + fluid ramp"
+    ]
+   },
+   "metrics": {
+    "colors": 6,
+    "top1": 0.336,
+    "top2": 0.668,
+    "dark": 0.0,
+    "light": 0.098,
+    "dl_nw_se": 0.028,
+    "transition": 0.244,
+    "singleton": 0.016,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "63da65d62580fe89bc70b7fafe01f12175b767d4999e70642bfb15ddb65f0768"
+  },
+  {
+   "id": "pedraverde/signature/water-edge-e",
+   "file": "assets/sprites/signature/terrain/water-edge-e.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-water",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-edge-w.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "shoreline = B autotile mask; sand rim + foam + fluid ramp"
+    ]
+   },
+   "metrics": {
+    "colors": 6,
+    "top1": 0.332,
+    "top2": 0.664,
+    "dark": 0.0,
+    "light": 0.062,
+    "dl_nw_se": -0.051,
+    "transition": 0.277,
+    "singleton": 0.043,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "de63e5070200c08fb3d47dd9dc0dfb6f257f3a49ecc2ea712b6bcde7e6315210"
+  },
+  {
+   "id": "pedraverde/signature/water-corner-nw",
+   "file": "assets/sprites/signature/terrain/water-corner-nw.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-water",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-corner-nw.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "corner shoreline from B autotile mask"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.371,
+    "top2": 0.68,
+    "dark": 0.0,
+    "light": 0.062,
+    "dl_nw_se": 0.027,
+    "transition": 0.304,
+    "singleton": 0.062,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "2ca1de2f7a2cc32891e2c414b1fafc7443474c8813875f85c57ea8ec256fe2b6"
+  },
+  {
+   "id": "pedraverde/signature/water-corner-se",
+   "file": "assets/sprites/signature/terrain/water-corner-se.png",
+   "width": 16,
+   "height": 16,
+   "layer": "ground",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-water",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/dirt-corner-se.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "corner shoreline from B autotile mask"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.406,
+    "top2": 0.625,
+    "dark": 0.0,
+    "light": 0.062,
+    "dl_nw_se": -0.037,
+    "transition": 0.312,
+    "singleton": 0.055,
+    "dark_edge": 0.0,
+    "fill": 1.0,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "ddfe0f051691be6f9be84cbc15b75a788845be774dd90fb4b41b8c9fb6bd06e8"
+  },
+  {
+   "id": "pedraverde/signature/rock-01",
+   "file": "assets/sprites/signature/terrain/rock-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x1",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/rock-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "silhouette cropped to prop canon, moss stripped, stone ramp NW facet"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.479,
+    "top2": 0.679,
+    "dark": 0.308,
+    "light": 0.201,
+    "dl_nw_se": 0.396,
+    "transition": 0.193,
+    "singleton": 0.0,
+    "dark_edge": 0.519,
+    "fill": 0.914,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "92f0321a7f30919b39d4a030bcb518e25685a893239aa66118cbdb0335345132"
+  },
+  {
+   "id": "pedraverde/signature/rock-big-01",
+   "file": "assets/sprites/signature/terrain/rock-big-01.png",
+   "width": 32,
+   "height": 16,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-2x1",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/rock-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "two B rock silhouettes composed, stone ramp"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.525,
+    "top2": 0.776,
+    "dark": 0.199,
+    "light": 0.251,
+    "dl_nw_se": 0.464,
+    "transition": 0.143,
+    "singleton": 0.0,
+    "dark_edge": 0.523,
+    "fill": 0.934,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "e2cdad5da1960fe19ac7b9b37c3426d7b7a06a1f1090da3e48330792fbbe7e9d"
+  },
+  {
+   "id": "pedraverde/signature/stones-01",
+   "file": "assets/sprites/signature/terrain/stones-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "decor",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/stones-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "pebble shapes kept, green filler removed, stone ramp"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.566,
+    "top2": 0.755,
+    "dark": 0.151,
+    "light": 0.094,
+    "dl_nw_se": 0.183,
+    "transition": 0.233,
+    "singleton": 0.019,
+    "dark_edge": 0.39,
+    "fill": 0.414,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "407d722c8b1824e78eca9d92943c84f9be3fa634ae4ee091c3015b1b03cb5361"
+  },
+  {
+   "id": "pedraverde/signature/fence-h-01",
+   "file": "assets/sprites/signature/terrain/fence-h-01.png",
+   "width": 32,
+   "height": 16,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-2x1",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/fence-wood-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "B wood texture on posts/rails; baked grass removed; canon 32x16"
+    ]
+   },
+   "metrics": {
+    "colors": 3,
+    "top1": 0.391,
+    "top2": 0.765,
+    "dark": 0.391,
+    "light": 0.0,
+    "dl_nw_se": 0.046,
+    "transition": 0.322,
+    "singleton": 0.0,
+    "dark_edge": 0.543,
+    "fill": 0.449,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "ec1eed1314e0b6dc57c4f44e9e4e776898773ee0485f73a266a532569db396b0"
+  },
+  {
+   "id": "pedraverde/signature/fence-v-01",
+   "file": "assets/sprites/signature/terrain/fence-v-01.png",
+   "width": 16,
+   "height": 32,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x2",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/fence-wood-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "vertical run, same B wood texture"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.382,
+    "top2": 0.647,
+    "dark": 0.538,
+    "light": 0.0,
+    "dl_nw_se": 0.067,
+    "transition": 0.346,
+    "singleton": 0.0,
+    "dark_edge": 0.516,
+    "fill": 0.338,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "381ed20c693cf6aec50263430f852ef59bb160cab17fb3b9820e82222c203d7b"
+  },
+  {
+   "id": "pedraverde/signature/fence-post-01",
+   "file": "assets/sprites/signature/terrain/fence-post-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x1",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/fence-wood-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "single post, B wood texture"
+    ]
+   },
+   "metrics": {
+    "colors": 3,
+    "top1": 0.52,
+    "top2": 0.773,
+    "dark": 0.253,
+    "light": 0.0,
+    "dl_nw_se": 0.116,
+    "transition": 0.254,
+    "singleton": 0.0,
+    "dark_edge": 0.528,
+    "fill": 0.293,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "f4d00cdb203ea4e5e747ec19d6e1abf52310976c4b32a94b75cdcafd94ae274a"
+  },
+  {
+   "id": "pedraverde/signature/stump-01",
+   "file": "assets/sprites/signature/terrain/stump-01.png",
+   "width": 16,
+   "height": 16,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x1",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/stump-big.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "ring top cropped from B stump, bark = B wood texture; prop canon"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.414,
+    "top2": 0.723,
+    "dark": 0.123,
+    "light": 0.0,
+    "dl_nw_se": 0.155,
+    "transition": 0.309,
+    "singleton": 0.0,
+    "dark_edge": 0.54,
+    "fill": 0.859,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "d17e6bec886a44d329c28f6480cd86e0d3312534cd3498bfa01b55d84198b340"
+  },
+  {
+   "id": "pedraverde/signature/log-01",
+   "file": "assets/sprites/signature/terrain/log-01.png",
+   "width": 32,
+   "height": 16,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-2x1",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/stump-big.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "fallen trunk: B bark texture + ring cut face, moss NW"
+    ]
+   },
+   "metrics": {
+    "colors": 5,
+    "top1": 0.476,
+    "top2": 0.673,
+    "dark": 0.131,
+    "light": 0.0,
+    "dl_nw_se": 0.153,
+    "transition": 0.25,
+    "singleton": 0.0,
+    "dark_edge": 0.507,
+    "fill": 0.537,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "bbbf98e0297d42f5140aade5b1afc7c7c15bfe8a6e3d1d80d2de78f2d5985c75"
+  },
+  {
+   "id": "pedraverde/signature/signpost-01",
+   "file": "assets/sprites/signature/terrain/signpost-01.png",
+   "width": 16,
+   "height": 32,
+   "layer": "object",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "solid-1x1",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/fence-wood-01.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "village signpost from B wood texture; groove, no fake text"
+    ]
+   },
+   "metrics": {
+    "colors": 4,
+    "top1": 0.491,
+    "top2": 0.759,
+    "dark": 0.241,
+    "light": 0.0,
+    "dl_nw_se": 0.105,
+    "transition": 0.255,
+    "singleton": 0.0,
+    "dark_edge": 0.511,
+    "fill": 0.438,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "52322df13c9abc36b469ecb51be1773e818ad42e9025da8a8f73730ab07e5743"
+  },
+  {
+   "id": "pedraverde/signature/shadow-contact-16",
+   "file": "assets/sprites/signature/terrain/shadow-contact-16.png",
+   "width": 16,
+   "height": 16,
+   "layer": "shadow",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "squashed B silhouette, SE offset, alpha 86 (declared exception)"
+    ]
+   },
+   "metrics": {
+    "colors": 1,
+    "top1": 1.0,
+    "top2": 1.0,
+    "dark": 1.0,
+    "light": 0.0,
+    "dl_nw_se": 0.0,
+    "transition": 0.0,
+    "singleton": 0.0,
+    "dark_edge": 1.0,
+    "fill": 0.418,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "b9a81e023c4a283042c7e8d3fb2ec5aeef056bda7051c6e92798e271ff575772"
+  },
+  {
+   "id": "pedraverde/signature/shadow-contact-32",
+   "file": "assets/sprites/signature/terrain/shadow-contact-32.png",
+   "width": 32,
+   "height": 16,
+   "layer": "shadow",
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "collision": "none",
+   "origin": {
+    "type": "composition/adaptation of licensed B components + pixel editing",
+    "sources": [
+     "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/bush-02.png"
+    ],
+    "license": "CC0-1.0",
+    "author": "Pixel-Boy & AAA (Ninja Adventure); composition/shading Aldenor Frente E",
+    "transformations": [
+     "wide stamp for trees/props, SE offset, alpha 86"
+    ]
+   },
+   "metrics": {
+    "colors": 1,
+    "top1": 1.0,
+    "top2": 1.0,
+    "dark": 1.0,
+    "light": 0.0,
+    "dl_nw_se": 0.0,
+    "transition": 0.0,
+    "singleton": 0.0,
+    "dark_edge": 1.0,
+    "fill": 0.457,
+    "off_palette": 0
+   },
+   "gate": "pass",
+   "sha256": "df9b0f21c4fae79f17780bf567fcae2d4bf7edc5ae32e78e4097dd5a697bdc74"
+  }
+ ]
+}

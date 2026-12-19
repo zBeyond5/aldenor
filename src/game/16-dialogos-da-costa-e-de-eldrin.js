@@ -18,6 +18,16 @@
         if (!S.luaFalas[chaveM]) { S.luaFalas[chaveM] = true;
           S.msg = AldenorCore.luaFalaNpcOf("maren", faseMaren); } }
       S.knownNpcs.maren = true;
+      /* Expansão 20: após a cerimônia, o livro revela nevasca anterior
+         ao roubo; pista independente, recuperável no retorno, sem
+         revelar a terceira pedra. */
+      if (S.capitulo2 && !(S.expansao && S.expansao.campanha.pistas.maren_nevasca)) {
+        if (!S.expansao) S.expansao = AldenorCore.expansaoDefaults();
+        AldenorCore.pistaRegistrar(S.expansao.campanha.pistas, "maren_nevasca");
+        startDialog([costaLine("Maren, a faroleira",
+          "Depois da sua cerimônia reli o livro do Farol: houve uma nevasca na costa na véspera do roubo da Lâmina — neve aqui, Kael, antes de qualquer sinal. Anotei a data. Não sei ainda o que ela liga.")]);
+        scheduleAutosave(); return;
+      }
       var lines = [];
       var claimed = claimPendingLoot();
       if (claimed) lines.push(costaLine("Maren, a faroleira", "Guardei isto para você: " + claimed));
@@ -262,6 +272,7 @@
       var cls = S.player && S.player.class;
       var farolActive = S.quests.o_farol_apagado === "active";
       if (pointId === "placa") {
+        if(typeof examineFx==="function")examineFx(3,9); //436 placa
         S.msg = "Placa da estrada: “" + costaHint() +
           " Acampamento ao sul; Farol Partido a leste.”";
         renderPanel(); return true;
@@ -271,6 +282,7 @@
           S.msg = "O baú está dentro do casco, além da passagem guardada pelo Brigão.";
         } else if (S.quests.destrocos_de_familia === "active" && !costaMark("pertences_de_familia")) {
           setCostaMark("pertences_de_familia", "done");
+          if(typeof tileFx==="function")tileFx(null,13,9,"#E8C476",true,"BAÚ ABERTO!"); //437 bau casco
           S.msg = "Você abriu o baú do casco e pegou os pertences embrulhados em pano azul. Leve-os a Tomas, no acampamento.";
           sfx("coin"); scheduleAutosave();
         } else if (costaMark("pertences_de_familia")) {
@@ -290,6 +302,7 @@
           S.msg = "A rede já foi recolhida. O mar guarda as cordas até a próxima maré.";
         } else {
           setCostaMark("rede_de_dois", "done");
+          if(typeof tileFx==="function")tileFx("ripple",18,9,"#3FE0C5",true,"REDE RECOLHIDA!"); //437 rede
           S.gold += 40; checkRich();
           var rum = grantRestorativeOrGold("infusao_da_mare", 1);
           S.msg = "Rede de dois: você segurou as duas cordas sozinho e recolheu a rede — 40 de ouro (80% do que a dupla tiraria) e " +
@@ -306,6 +319,7 @@
           S.msg = "O baú exposto pela maré já foi aberto hoje. A próxima Maré Baixa traz outro.";
         } else {
           setCostaMark("mare_baixa_" + mb.dia, "done");
+          if(typeof tileFx==="function")tileFx("ripple",16,9,"#E8C476",true,"BAÚ ABERTO!"); //437 bau mare
           S.gold += 25; checkRich(); addBag("fibra_costeira", 1);
           S.msg = "Maré Baixa! O baú encalhado tinha 25 de ouro e 1 Fibra Costeira.";
           sfx("coin"); scheduleAutosave();
@@ -332,6 +346,7 @@
         renderPanel(); return true;
       }
       if (pointId === "lanterna_farol") {
+        if(typeof tileFx==="function")tileFx("ember",15,3,"#FFE9A8",false,"◆"); //436 lanterna
         S.msg = "A lanterna do Farol Partido gira devagar, varrendo o salão com um feixe macio.";
         renderPanel(); return true;
       }
@@ -465,6 +480,7 @@
       if (tryNpc(true) || tryPoint(true) || tryEncounter(true)) return;
       if (classPoint && tryPoint(false, classPoint)) return;
       if (tryNpc(false) || tryEncounter(false) || tryPoint(false)) return;
+      if(typeof examineFx==="function")examineFx(f.x,f.y,"#D8C69E"); //436 costa nada
       S.msg = "Areia, sal e destroços. O acampamento fica a sudoeste; o Farol Partido, a leste.";
       renderPanel();
     }
@@ -572,7 +588,7 @@
           : retorno
           ? "Malachar caiu de novo, Kael. Seu caminho continua o mesmo — a estrada do Capítulo II se abre outra vez."
           : "Malachar caiu, Kael. Pedraverde celebra. Antes de seguir viagem, escolha o caminho que quer trilhar.";
-        acts = '<button class="act-btn gold" data-act="cont" type="button">CONTINUAR ▸</button>';
+        acts = '<button class="act-btn gold" data-act="cont" type="button">Continuar ▸</button>';
       } else if (cer.step === "lista") {
         text = troca ? "Qual caminho você quer seguir?" : "Qual caminho você quer conhecer?";
         extra = '<div class="actions dialog-actions">' + CLASSES.map(function (c) {
@@ -583,7 +599,7 @@
             '<span class="cer-l2">' + ci.line2 + '</span></button>';
         }).join("") + '</div>';
         acts = '<button class="act-btn alt" data-act="cer-close" type="button">' +
-          (troca ? "MANTER MEU CAMINHO" : "AGORA NÃO") + '</button>';
+          (troca ? "Manter meu caminho" : "Agora não") + '</button>';
       } else if (cer.step === "previa" && info) {
         text = troca ? "Veja como será seu novo treino." : "Veja como será seu treino.";
         var scale = classPreviewScale(cer.classId);
@@ -627,7 +643,7 @@
             ? '<br>Arma equipada: ' + cer.equippedName + '.'
             : '<br>Nenhuma arma permitida equipada — veja a mochila no MENU.') +
           '</div></div>';
-        acts = '<button class="act-btn gold" data-act="cont" type="button">CONTINUAR ▸</button>';
+        acts = '<button class="act-btn gold" data-act="cont" type="button">Continuar ▸</button>';
       }
       panel.innerHTML =
         '<div class="dialog-wrap"><div class="portrait-frame">' +
@@ -644,16 +660,7 @@
       if (poseCv && cer.classId) paintClassPose(poseCv, cer.classId);
     }
 
-    /* ---------- Fechamento: sessão de Eldrin em 5 caixas ----------
-       A sessão vive só neste diálogo: avançar preserva o save
-       inteiro; fechar, sair do alcance, mudar de mapa ou carregar
-       uma partida descarta a sessão e uma nova interação elegível
-       reabre na caixa 1. Contexto e elegibilidade são revalidados
-       a cada avanço e na confirmação. A confirmação e o resgate
-       preparam o estado candidato, validam pelo codec v4 e só
-       publicam após persistir pelo autosave vigente; falha de
-       gravação restaura o estado anterior e mantém a caixa para
-       nova tentativa. Confirmações repetidas são bloqueadas. */
+    /* ---------- Fechamento: sessão de Eldrin em 5 caixas ---------- */
     var fechamentoCommitBusy = false;
     function fechamentoContextOk(f) {
       if (!f || !S || S.mode !== "dialog" || !S.dialog || S.dialog.fechamento !== f)
@@ -873,6 +880,9 @@
       if (id === "goblins") { S.gold += 40; excessGold = grantRestorativeOrGold("potions", 1).gold; }
       if (id === "shrooms") excessGold = grantRestorativeOrGold("elixirs", 2).gold;
       sfx("coin");
+      if (typeof celebrateFx === "function") { var qp = exploreHeroPos();
+        celebrateFx(qp.x, qp.y + 8, "explore", "#E8C476", true);
+        floatText(qp.x, qp.y - 22, "MISSÃO COMPLETA!", "level", "explore"); }
       S.msg = "Missão completa: " + q.name + "! Recompensa: " + q.rewardText + "." +
         (excessGold ? " Bolsa cheia: o excedente virou " + excessGold + " de ouro." : "");
       if (S.quests.slimes === "done" && S.quests.goblins === "done" && S.quests.shrooms === "done") unlock("quests3");
@@ -894,6 +904,8 @@
       // (a recompensa acima não muda; isto é só a apresentação).
       var chestPos = { x: CHEST.x * TILE + 8, y: CHEST.y * TILE + 4 };
       feedback(null, chestPos, { profile: "bau", target: "chest:" + CHEST.x + "," + CHEST.y, colors: ["#C9A66B", "#E9D9B6"] });
+      if (typeof celebrateFx === "function")
+        celebrateFx(chestPos.x, chestPos.y + 6, "explore", "#E8C476", false);
       floatText(chestPos.x, chestPos.y - 10, "BAÚ ABERTO!", "info");
       scheduleAutosave(); // recompensa do baú: grava ao fechar o diálogo (retry na fronteira segura)
       startDialog(["bau.abrir.1"], function () { updateHUD(); renderPanel(); });

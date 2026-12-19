@@ -1,23 +1,4 @@
-    /* ============================================================
-       CAPÍTULO II — FASE 3: COSTA DO NAUFRÁGIO (regras)
-       Mapa MAP3 com encontros fixos, NPCs Maren/Tomas/Irmã Lúcia,
-       quests O farol apagado / A Rainha do farol / Destroços de
-       família, loot por inimigo, loja de Tomas e reforço de Borin
-       com Fibra Costeira. Progresso nas marcas nativas de quests
-       (none/active/done; ausência = inicial). Consumíveis e
-       materiais vivem em S.bag (contagens por catalogId, no save
-       v4); equipamentos são instâncias nativas do inventário com
-       catalogId e grade (0 ou +1 do Borin). O Fragmento da Maré é
-       marca de posse única, emitida só na vitória da Rainha.
-       Recompensas de quest = base do Capítulo I × 1,5: farol ←
-       Ferramentas roubadas (0 XP/40 ouro → 0/60 + Fibra), Rainha
-       ← Rei Esqueleto (75/90 → 113/135 + Tônico), Destroços ←
-       Slimes demais (0/25 → 0/38 + Rum). Preços de Tomas pelos
-       equivalentes nativos (Poção 15, Essência 12, Espada de Aço
-       60, Armadura 45): Tônico 8, Rum 12, Anel da Maré 70,
-       Amuleto da Costa 40; compra de materiais a metade do valor
-       de referência (Casca 6, Fibra 8, Pena 18, Insígnia 25).
-       ============================================================ */
+    /* ============================================================ */
     var COSTA_ENCOUNTERS = {
       entrada_brigao:  { enemy: "brigao_do_naufragio", x: 10, y: 10, distance: 0, basicOnly: true,
                          intro: "Um Brigão do Naufrágio bloqueia a passagem pelo casco, a distância 0 (Engajado)!" },
@@ -103,6 +84,11 @@
       if (id === "fragmento_da_brasa") return "Fragmento da Brasa";
       if (id === "pocao_maior") return "Poção Maior";
       if (id === "chave_da_mina") return "Chave da Mina";
+      if (id === "espiral_de_bronze") return "Espiral de Bronze";
+      if (id === "sinete_de_trilha") return "Sinete de Trilha";
+      var espC = AldenorCore.ESPECIES_EXPANSAO.concat(AldenorCore.TROFEUS_ANTIGOS).find(function (e) {
+        return e.drop === id || e.uso === id; });
+      if (espC) return espC.drop === id ? espC.dropNome : espC.usoNome;
       if (typeof id === "string" && id.indexOf("amanhecer:") === 0)
         return slotDef(id.split(":")[1]).label + " do Amanhecer";
       var c = catalogItem(id);
@@ -129,20 +115,20 @@
          pendente para resgate, sem consumir a origem. */
       if (isRestorativeCatalogId(id) && !restorativeFits(1)) {
         (S.pendingLoot ? (S.pendingLootQueue = S.pendingLootQueue || []).push(id) : S.pendingLoot = id);
-        return { ok: false, pending: true,
+        return { ok: false, pending: true, pick: id,
           line: "Sua bolsa de restauração está cheia (" + restorativeCount() + "/" +
             RESTORATIVE_CAP + "): " + catalogName(id) +
             " ficou guardado para resgate — use um consumível e fale com Maren, Tomas ou Brann." };
       }
-      if (id === "elixir_mp") { S.ess++; return { ok: true, line: "Você encontrou: Elixir de MP (essências: " + S.ess + ")." }; }
-      if (id === "pocao_maior") { S.potionsMaior = (S.potionsMaior || 0) + 1; return { ok: true, line: "Você encontrou: Poção Maior (poções maiores: " + S.potionsMaior + ")." }; }
+      if (id === "elixir_mp") { S.ess++; return { ok: true, pick: id, line: "Você encontrou: Elixir de MP (essências: " + S.ess + ")." }; }
+      if (id === "pocao_maior") { S.potionsMaior = (S.potionsMaior || 0) + 1; return { ok: true, pick: id, line: "Você encontrou: Poção Maior (poções maiores: " + S.potionsMaior + ")." }; }
       var c = catalogItem(id);
       if (!c) return { ok: false, line: "" };
       if (c.slot) {
         if (S.inventory.length >= 500) {
           if (S.pendingLoot) (S.pendingLootQueue = S.pendingLootQueue || []).push(id);
           else S.pendingLoot = id;
-          return { ok: false, pending: true,
+          return { ok: false, pending: true, pick: id,
             line: "Sua mochila está cheia: " + c.name + " ficou guardado para resgate — fale com Maren, Tomas ou Brann depois de abrir espaço." };
         }
         var it = makeCatalogEquipment(id);
@@ -153,7 +139,7 @@
             slotDef(it.slot).label + " · " + itemStatsText(it) + ". Veja e equipe na mochila (MENU)." };
       }
       var total = addBag(id, 1);
-      return { ok: true, line: "Você encontrou: " + c.name + " (total: " + total + "). Veja na mochila (MENU)." };
+      return { ok: true, pick: id, line: "Você encontrou: " + c.name + " (total: " + total + "). Veja na mochila (MENU)." };
     }
     function claimPendingLoot() {
       ensureLootState(); ensureBagState();
@@ -198,7 +184,7 @@
         S.fragments++;
         var fragInfo = { fragment: true, rarity: d.rarity, total: S.fragments };
         S.lastLoot = fragInfo;
-        return { ok: true, line: lootLines(fragInfo)[0] };
+        return { ok: true, fragment: true, rarity: d.rarity, line: lootLines(fragInfo)[0] };
       }
       var it = makeItem(d.slot, d.rarity, S.lvl);
       S.obtained[String(d.rarity)].push(d.slot);
@@ -206,7 +192,7 @@
         var pendId = "amanhecer:" + d.slot + ":" + d.rarity;
         if (S.pendingLoot) (S.pendingLootQueue = S.pendingLootQueue || []).push(pendId);
         else S.pendingLoot = pendId;
-        return { ok: false, pending: true,
+        return { ok: false, pending: true, pick: pendId,
           line: "Sua mochila está cheia: " + it.name + " ficou guardado para resgate — fale com Maren, Tomas ou Brann depois de abrir espaço." };
       }
       S.inventory.push(it);
@@ -319,6 +305,13 @@
         var hpB = Math.min(AldenorCore.consumableEffectOf(id, effMaxHp(), effMaxMp()).hp, effMaxHp() - S.hp); S.hp += hpB;
         var mpB = Math.min(AldenorCore.consumableEffectOf(id, effMaxHp(), effMaxMp()).mp, effMaxMp() - S.mp); S.mp += mpB;
         S.msg = "Você usou um Bálsamo da Mina: +" + hpB + " de HP e +" + mpB + " de MP.";
+      } else if (AldenorCore.ESPECIES_EXPANSAO.concat(AldenorCore.TROFEUS_ANTIGOS).some(function (e) { return e.drop === id; })) {
+        if (!S.expansao) S.expansao = AldenorCore.expansaoDefaults();
+        var espU = AldenorCore.ESPECIES_EXPANSAO.concat(AldenorCore.TROFEUS_ANTIGOS).find(function (e) { return e.drop === id; });
+        var usoR = AldenorCore.especieUsarDrop(S.bag, S.expansao.jogador.colecao, espU.id);
+        if (!usoR.ok) { S.msg = usoR.erro; renderPanel(); return false; }
+        S.msg = "Você aplicou " + espU.dropNome + ": " + espU.usoNome +
+          " registrado na coleção (cosmético, sem efeito de cura ou dano).";
       } else return false;
       sfx("heal"); updateHUD(); renderPanel();
       scheduleAutosave();
@@ -349,6 +342,10 @@
     }
     function sellCostaItem(id) {
       ensureBagState();
+      if (!AldenorCore.trofeuPodeVender(S.bag, id)) { // expansão 24
+        S.msg = catalogName(id) + " é seu único troféu: venda bloqueada para não perder por acidente.";
+        renderPanel(); return;
+      }
       var price = COSTA_SELL[id];
       if (!price || bagCount(id) <= 0) return;
       addBag(id, -1);
@@ -421,19 +418,7 @@
     }
 
 
-    /* ============================================================
-       CAPÍTULO II · MINAS DE BRASA E O CORAÇÃO DA MINA
-       Região atrás da cerimônia + Fragmento da Maré. Encontros
-       fixos nas passagens (uma vez por save), quests de Brann,
-       loot específico e o chefe em duas fases. XP/ouro a 1,5× as
-       bases do Capítulo I no mesmo arquétipo (catálogo acima);
-       entregas: Fumaça ← Ferramentas roubadas (0/40→0/60 +
-       Minério), Coração ← chefe (75/90→113/135 + Bálsamo), Baú ←
-       secundária de recuperação (0/25→0/38 + Lasca). Preços da
-       oferta do Borin pelos equivalentes nativos (Espada de Aço
-       60, Armadura 45, Poção 15): armas incomuns 60, Colete 35,
-       Fibra 16 (Tomas compra a 8), Bálsamo 18.
-       ============================================================ */
+    /* ============================================================ */
     var MINAS_ENCOUNTERS = {
       vigia_da_galeria: { map: MINAS_MAP_ID, x: 16, y: 6,
         foes: [{ enemy: "morcego_de_fumaca", distance: 0, distanceByClass: { patrulheiro: 2, mago: 2 } }],
@@ -627,12 +612,14 @@
        trava está aberta, depositando no tile livre do outro lado. */
     function minasGateInteract(x, y) {
       function pass(nx, ny, msg) {
+        if(typeof tileFx==="function")tileFx("ember",x,y,"#C9A66B",true,"PORTÃO!"); //438 portao abre/passagem
         S.px = nx; S.py = ny; S.grace = 3;
         snapCamera(); S.msg = msg; updateHUD(); renderPanel(); scheduleAutosave();
       }
       if (S.mapId === MINAS_MAP_ID && x === 8 && y === 6) {
         var fum = S.quests.fumaca_nas_montanhas;
         if (fum !== "active" && fum !== "done") {
+          if(typeof tileFx==="function")tileFx("ember",x,y,"#9FB4C7",false,"FECHADO"); //438 galeria fechada
           S.msg = "A galeria da fumaça está fechada. Procure Brann no acampamento de resgate, ao sul.";
           renderPanel(); return true;
         }
@@ -642,6 +629,7 @@
       }
       if (S.mapId === MINAS_MAP_ID && x === 28 && y === 6) {
         if (!costaMark("chave_da_mina")) {
+          if(typeof tileFx==="function")tileFx(null,x,y,"#E33F2E",false,"TRANCADO"); //438 portao trancado reage
           S.msg = "A fechadura pede a Chave da Mina. O Capataz Possuído a guarda no portão.";
           renderPanel(); return true;
         }
@@ -669,6 +657,7 @@
     }
     function minasRest(label) {
       S.hp = effMaxHp(); S.mp = effMaxMp(); sfx("heal");
+      typeof heroFx==="function"&&heroFx("#A8C686", false, "DESCANSO"); //429 descansar no refúgio
       S.msg = label + ": você descansou e recuperou todo o HP e MP.";
       updateHUD(); renderPanel(); scheduleAutosave();
     }
@@ -695,6 +684,17 @@
       ensureDialogState(); ensureBagState();
       S.knownNpcs.brann = true;
       var lines = [];
+      /* Expansão 23: selo da forja ligado à data do livro de Maren;
+         se vier primeiro, anota a data e adia a conexão. */
+      if (!(S.expansao && S.expansao.campanha.pistas.brann_selo_data)) {
+        if (!S.expansao) S.expansao = AldenorCore.expansaoDefaults();
+        var tinhaMaren = !!S.expansao.campanha.pistas.maren_nevasca;
+        AldenorCore.pistaRegistrar(S.expansao.campanha.pistas, "brann_selo_data");
+        startDialog([costaLine("Brann, o mineiro", tinhaMaren
+          ? "O selo da forja tem a mesma data da nevasca do livro da Maren, Kael. Na véspera do roubo alguém selou a forja por fora. Isso liga as duas pistas."
+          : "O selo da forja foi refeito numa data estranha, na véspera do roubo. Anotei aqui; se a Maren tiver registro dessa data, a gente liga os pontos depois.")]);
+        scheduleAutosave(); return;
+      }
       var claimed = claimPendingLoot();
       if (claimed) lines.push(costaLine("Brann, o mineiro", "Guardei isto para você: " + claimed));
       var fum = S.quests.fumaca_nas_montanhas;
@@ -873,6 +873,7 @@
           S.msg = "O veio deste Tremor já foi recolhido. O próximo tremor traz outro.";
         } else {
           setCostaMark("tremor_" + tr.dia, "done");
+          if(typeof tileFx==="function")tileFx("ember",S.px,S.py,"#FF7A2E",true,"VEIO ABERTO!"); //438 veio tremor
           addBag("minerio_das_minas", 1); S.fragments = (S.fragments || 0) + 1;
           S.msg = "Tremor nas Minas! O veio rendeu 1 Minério do Amanhecer e 1 Fragmento do Amanhecer. (A Bênção da Forja não acumula aqui.)";
           sfx("coin"); scheduleAutosave();
@@ -894,6 +895,7 @@
       } else if (pointId === "bau_capataz") {
         if (S.quests.o_bau_do_capataz === "active" && !costaMark("bau_do_capataz")) {
           setCostaMark("bau_do_capataz", "done");
+          if(typeof tileFx==="function")tileFx(null,15,8,"#E8C476",true,"BAÚ ABERTO!"); //437 capataz
           S.msg = "Você recolheu o baú do capataz junto ao armário. Leve-o a Brann, no acampamento.";
           sfx("coin"); scheduleAutosave();
         } else if (costaMark("bau_do_capataz") && S.quests.o_bau_do_capataz === "active") {
@@ -906,6 +908,7 @@
       } else if (pointId === "maca_06") { minasRest("Maca da enfermaria"); return true; }
       else if (pointId === "maca_09") { minasRest("Maca da antecâmara"); return true; }
       else if (pointId === "bigorna") {
+        if(typeof tileFx==="function")tileFx("ember",S.px,S.py,"#FF9A3C",false,"◆"); //436 bigorna
         S.msg = costaMark("minas_forja_cega")
           ? "A bigorna rachada esfriou. A forja cega está em silêncio."
           : "Inscrição na bigorna: “A fenda na bigorna se abre quando o martelo sobe. Afaste-se do golpe.”";
@@ -930,6 +933,7 @@
       if (S.mapId === GALERIA_MAP_ID) for (var gpid2 in GALERIA_POINTS) {
         var gpt = GALERIA_POINTS[gpid2];
         if (gpt.x === f.x && gpt.y === f.y || adj(gpt)) {
+          if(typeof tileFx==="function")tileFx(gpid2==="tocha_galeria"?"ember":null,gpt.x,gpt.y,"#FF9A3C",false,"◆"); //433/436 tocha galeria
           S.msg = gpid2 === "tocha_galeria"
             ? "A tocha da galeria tremula sobre a água rasa; o reflexo marca o caminho."
             : "Placa: “Saída ao sul, pelo portal — Minas de Brasa.”";
@@ -943,6 +947,7 @@
         }
       }
       if (tileAt(f.x, f.y) === "D" && minasGateInteract(f.x, f.y)) return;
+      if(typeof examineFx==="function")examineFx(f.x,f.y,"#C9A66B"); //436 minas nada
       S.msg = S.mapId === CORACAO_MAP_ID
         ? "Cinza, trilhos e o bafo quente das forjas. A rota do mapa segue pelas salas numeradas."
         : "Cinza e fumaça sob a Fortaleza Negra. Brann espera no acampamento, a sudoeste.";

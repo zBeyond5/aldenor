@@ -1,19 +1,8 @@
-    /* ---------- Save v4 (Capítulo II Fase 0): envelope + migrações ----------
-       Formato exportado: base64 de JSON { schemaVersion:4, payload, checksum,
-       meta:{ game:"aldenor", version:"4.0" } }. O checksum é o mesmo CRC32
-       numérico do v3, sobre o JSON canônico do payload (chaves ordenadas) —
-       o codec nativo vale para as duas versões. Saves v3 são verificados na
-       forma original e migrados com os padrões do Capítulo II
-       (player.class "cavaleiro", capitulo2 false, skillPoints 0, aparência
-       preservada); saves legados v2 (base64 de JSON nu, sem envelope) seguem
-       v2→v3→v4. Ao exportar/gravar, já saem no formato v4. Slots manuais
-       persistem em chaves próprias (r58, paralelo P1) e o save automático
-       local da Etapa 1c (abaixo) usa este mesmo envelope; nenhum dos dois
-       substitui o código/arquivo. Sem backend. */
+    /* Save v4 (Capítulo II Fase 0): envelope + migrações */
     var saveSlots = [null, null, null];
     var saveConfirmSlot = -1, loadConfirmSlot = -1; // Fase 3: confirmação inline
     var lastValidSnapshot = null; // último snapshot válido da sessão (backup restaurável)
-    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","potionsMaior","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","clockSteps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","pendingLootQueue","desafio","ngPlus","rng","luaSangrenta","luaGolemVitorias","rumor","bencaoForja","luaVigilia","luaTalisma","luaCenaAmanhecer","luaFalas","luaTecela","bencaoForjaNoite","jornada","endgame"]; // r180/leva113 compra paga persiste
+    var SAVE_KEYS = ["px","py","dir","hp","maxHp","mp","maxMp","atk","def","lvl","xp","gold","potions","potionsMaior","ess","quest","bossDead","chestOpen","sword","armor","kills","name","diff","appearance","ng","mapId","steps","clockSteps","talentPts","talents","elixirs","amulet","quests","qprog","mushTaken","shroomsGot","killTypes","seen","kingDead","cryptChestOpen","achv","inventory","equipped","fragments","pity","obtained","nextItemId","setTier4Applied","dialogSeen","knownNpcs","visitedMaps","dialogHistory","player","capitulo2","capitulo2Concluido","skillPoints","bag","pendingLoot","pendingLootQueue","desafio","ngPlus","rng","luaSangrenta","luaGolemVitorias","rumor","bencaoForja","luaVigilia","luaTalisma","luaCenaAmanhecer","luaFalas","luaTecela","bencaoForjaNoite","jornada","endgame","expansao"]; // r180/leva113 compra paga persiste
     /* Campos desconhecidos de um save importado são preservados e
        reexportados como vieram; as chaves conhecidas sempre vencem. */
     var extraSaveFields = {};
@@ -413,6 +402,11 @@
           for (var oi = 0; oi < ov.length; oi++) if (slotIds3.indexOf(ov[oi]) < 0) return bad("Save recusado: o campo “obtained” tem um slot inválido.");
         }
       }
+      if (p.expansao !== undefined) {
+        var expVal = AldenorCore.expansaoValidate(p.expansao);
+        if (!expVal.ok)
+          return bad("Save recusado: o campo “expansao” está inválido (" + expVal.errors[0] + ").");
+      }
       if (p.luaGolemVitorias !== undefined &&
           (typeof p.luaGolemVitorias !== "number" || Math.floor(p.luaGolemVitorias) !== p.luaGolemVitorias ||
            p.luaGolemVitorias < 0 || p.luaGolemVitorias > 1000000))
@@ -466,6 +460,8 @@
            forma original: padrões preenchem o que falta, sem tocar
            em nenhum valor antigo (inclusive aparência). */
         ensureChapter2State(obj.payload);
+        // Expansão: migração aditiva em cópia (original do envelope intocado).
+        obj.payload = AldenorCore.migrateExpansaoSave(obj.payload);
         return { ok: true, payload: obj.payload, migrated: obj.schemaVersion < 4, fromVersion: obj.schemaVersion };
       }
       /* Legado v2: JSON nu, sem envelope — validar as chaves conhecidas
@@ -473,7 +469,7 @@
       var valL = validatePayload(obj);
       if (!valL.ok) return valL;
       ensureChapter2State(obj);
-      return { ok: true, payload: obj, migrated: true, fromVersion: 2 };
+      return { ok: true, payload: AldenorCore.migrateExpansaoSave(obj), migrated: true, fromVersion: 2 };
     }
     /* Defesa em profundidade contra soft-lock de posição: um save antigo
        (autosave, slot, código ou arquivo) pode guardar Kael num tile
@@ -533,6 +529,7 @@
         S.clockSteps = (S.steps || 0) * 2;
       S.luaSangrenta = AldenorCore.luaSanitizeState(S.luaSangrenta, S.clockSteps);
       S.jornada = AldenorCore.jornadaSanitize(S.jornada); // r191 aditivo, legado=defaults
+      S.expansao = AldenorCore.expansaoSanitize(o.expansao); // expansão aditiva, legado=defaults
       S.endgame = AldenorCore.endgameSanitize(S.endgame);
       // leva179: chave fora do charset é descartada (provisório ⚖ registrado), resto importa
       ["knownNpcs", "bag", "seen", "visitedMaps", "dialogSeen"].forEach(function (campo) {
@@ -599,6 +596,7 @@
       S.msg = "Save carregado. Bem-vindo de volta, " + S.name + " (nível " + S.lvl + ")." +
         (rescued ? " " + SAVE_RESCUE_MSG : "");
       updateHUD(); renderPanel();
+      typeof heroFx==="function"&&heroFx("#E8C476", false, "JORNADA RETOMADA"); //426 carregar nasce
       scheduleAutosave(); // estado substituído (carregar/importar/restaurar) vira o autosave
       return rescued; // quem sobrescreve S.msg reaproveita o aviso do resgate
     }
@@ -678,42 +676,7 @@
       };
     } catch (e) {}
 
-    /* ---------- Save automático local (3.0 Etapa 1c + 3.1 Fase 0) ----------
-       Em ADIÇÃO ao save manual por código/arquivo (que não muda): grava o
-       MESMO envelope v4 de encodeSaveV4() (schemaVersion 4, payload,
-       checksum CRC32, meta game/version) em localStorage, na MESMA
-       chave "aldenor.autosave.v3" — a chave não muda para o autosave
-       antigo continuar sendo encontrado e migrado na leitura.
-       Fase 0 (integridade): toda mutação relevante de estado agenda a
-       gravação com debounce de 1,5 s (scheduleAutosave), coalescendo
-       mudanças seguidas numa única gravação — uso de consumível no
-       mundo, fuga concluída, equipar/desequipar (e reroll/subir
-       raridade), compra na loja, gasto de talento, recompensa (baús,
-       cogumelo, conquista), missão aceita/entregue, cura, entrar na
-       Cripta, carregar/restaurar um save e Novo Jogo+. As fronteiras
-       maiores que já gravavam na hora continuam gravando na hora
-       (tryAutosave: vitória/level-up, fechar diálogo que mudou o
-       estado, sair da loja, voltar a Pedraverde, renascer, salvar num
-       slot) — e se tryAutosave for chamado numa fronteira insegura
-       (ex.: completeQuest dentro do diálogo), ele agenda e a gravação
-       acontece assim que o estado voltar a ser seguro, em vez de se
-       perder. NUNCA grava por frame, no meio da resolução de um turno,
-       durante combate ou diálogo aberto, em tile de transição
-       (portão G / escada X) ou em tile inválido/cercado: flushAutosave
-       confere autosaveSafeNow() e valida o payload inteiro
-       (validatePayload) antes de escrever — estado parcial nunca é
-       gravado; a pendência fica e tenta de novo na próxima fronteira
-       segura. Se a escrita falhar (quota, modo privado), o último save
-       válido guardado e o progresso atual ficam intactos, o painel de
-       save avisa o modo sessão e o código/arquivo continua sendo o
-       caminho portátil. Sem beforeunload: fechar a página nos
-       primeiros instantes após uma mudança pode não gravar essa última
-       mudança — o painel mostra a hora da última gravação efetiva.
-       Desligar o interruptor cancela gravações agendadas, mas NÃO apaga
-       o save já guardado; apagar é só pelo botão com confirmação, que
-       também cancela qualquer gravação agendada (para ela não
-       ressuscitar o save apagado). A data/hora fica numa chave
-       separada, para o envelope continuar idêntico ao código exportado. */
+    /* ---------- Save automático local (3.0 Etapa 1c + 3.1 Fase 0) ---------- Em ADIÇÃO ao save manual por código/arquivo (que não muda): grava o MESMO envelope v4 de (histórico no git) */
     var AUTOSAVE_KEY = "aldenor.autosave.v3";
     var AUTOSAVE_TIME_KEY = "aldenor.autosave.time";
     var AUTOSAVE_ENABLED_KEY = "aldenor.autosave.enabled";
@@ -831,14 +794,17 @@
       if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
       flushAutosave(true);
     });
-    var autosaveFirstPendingAt = 0;
+    var autosaveFirstPendingAt = 0, autosaveDeadline = 0;
     function scheduleAutosave() { // leva159 teto de rollback: max-wait 10s
       if (!lsAvailable || !autosaveEnabled) return;
       if (!autosavePending) autosaveFirstPendingAt = Date.now();
       autosavePending = true;
-      if (autosaveTimer) clearTimeout(autosaveTimer);
       var espera = Math.min(AUTOSAVE_DEBOUNCE_MS,
         Math.max(0, 10000 - (Date.now() - autosaveFirstPendingAt)));
+      var deadline = Date.now() + espera;
+      if (autosaveTimer && autosaveDeadline && autosaveDeadline <= deadline) return;
+      if (autosaveTimer) clearTimeout(autosaveTimer);
+      autosaveDeadline = deadline;
       autosaveTimer = setTimeout(flushAutosave, espera);
     }
     function flushAutosave(fechando) {
@@ -848,7 +814,7 @@
          (posição/relógio do andar). L76-2: fronteira insegura ao
          fechar deixa aviso p/ próxima abertura — rollback não é
          silencioso. */
-      if (fechando && S && S.mode !== "title") autosavePending = true;
+      if (fechando && S && S.mode !== "title" && !autosavePending && Date.now() - (Date.parse(autosaveLastWriteAt||0)||0) > 30000) autosavePending = true;
       if (!autosavePending) return;
       if (!lsAvailable || !autosaveEnabled) { autosavePending = false; return; }
       if (!autosaveSafeNow()) {
@@ -875,7 +841,12 @@
         // encodeSaveV4() relê o mesmo estado síncrono validado acima;
         // o envelope v4 + CRC32 é idêntico ao do código exportado.
         rotateAutosaveBackup();
-        window.localStorage.setItem(AUTOSAVE_KEY, encodeSaveV4());
+        var escrita = AldenorCore.writeSaveWithBackup(
+          { get: function (k) { return window.localStorage.getItem(k); },
+            set: function (k, v) { window.localStorage.setItem(k, v); } },
+          AUTOSAVE_KEY, encodeSaveV4(),
+          function (v) { return decodeSave(v).ok; });
+        if (!escrita.ok) throw new Error(escrita.error || "escrita recusada");
       } catch (e) {
         autosaveQuotaFailed = !!e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
         if (autosaveQuotaFailed) showSaveBanner("quotaSave",
@@ -901,6 +872,7 @@
         window.localStorage.setItem(AUTOSAVE_KEY + ".tab", autosaveTabId + "@" + autosaveLastWriteAt); }
       catch (e) { /* save gravado; só a hora guardada pode ficar antiga */ }
       refreshAutosavePanelNotes();
+      typeof panelFx==="function"&&panelFx("#A8C686", document.querySelector(".auto-last-write"), true); //426 autosave
       requestStoragePersist();
     }
     /* Fronteira maior: grava já se estiver seguro (comportamento da
@@ -1048,10 +1020,19 @@
          e lobos sem abrir o Bestiário. Derivado do relógio. */
       var luaHud = AldenorCore.luaStatusOf(S.luaSangrenta, clockNow());
       var faseHud = phase();
+      var climaHud = (typeof climaCampanha === "function") ? climaCampanha() : null;
+      var condHud = climaHud && AldenorCore.climaRegional
+        ? AldenorCore.climaRegional(climaHud,
+            S.mapId === COSTA_MAP_ID ? "costa" : S.mapId === MINAS_MAP_ID ? "minas" : "vila")
+        : null;
+      var climaTxt = { ceu_aberto: "Céu aberto", chuva: "☂ Chuva",
+        neblina: "Neblina", tempestade: "Tempestade", neve: "Neve",
+        cinzas: "Cinzas" }[condHud] || "";
       hudSet("phase", E.hudPhase,
-        luaHud.ativa ? "● Lua Sangrenta"
+        (climaTxt ? climaTxt + " · " : "") +
+        (luaHud.ativa ? "● Lua Sangrenta"
         : luaHud.aviso ? "◐ Lua esta noite"
-        : (faseHud === "Dia" ? "☀ " : faseHud === "Entardecer" ? "◐ " : "☾ ") + faseHud);
+        : (faseHud === "Dia" ? "☀ " : faseHud === "Entardecer" ? "◐ " : "☾ ") + faseHud));
       if (E.hudPhase) E.hudPhase.classList.toggle("lua", !!(luaHud.ativa || luaHud.aviso));
       var hudMaxHp = effMaxHp(), hudMaxMp = effMaxMp();
       hudSet("hpTxt", E.hudHpTxt, S.hp + "/" + hudMaxHp);

@@ -1,25 +1,11 @@
-    /* ============================================================
-       Capítulo II · Fase 3 do roadmap — JUICE (perfil Hades)
-       Camada SÓ de apresentação sobre o feedback(tier, pos) da
-       Etapa 4a: consome impactos já resolvidos pelo combate e
-       devolve hit-stop, trauma de câmera (só na arena), squash,
-       flash local no alvo, partículas, números e som no quadro
-       do impacto. NUNCA executa dano, gasto de MP, drops ou XP,
-       e nunca chama o RNG de combate — partículas usam ângulos
-       uniformes e o pitch usa um RNG exclusivo de apresentação.
-       Gate: golpe soca, passo não treme. Na exploração o offset
-       de impacto é sempre (0,0); o trauma só existe na arena.
-       ============================================================ */
-    /* Perfis por evento confirmado (tabela da especificação):
-       trauma, hit-stop, squash inicial (100 ms), flash local,
-       partículas/vida e janela do shake. Celebrações não têm
-       trauma nem pausa. O tier pequeno legado conserva 0,15. */
+    /*Capítulo II · Fase 3 do roadmap — JUICE (perfil Hade*/
+    /*Perfis por evento confirmado (tabela da especificaçã*/
     var JUICE_PROFILES = {
       basico:     { trauma: 0.40, hitStop: 50,  squash: 0.12, flash: 80,  count: 12, life: 300, window: 200 },
-      critico:    { trauma: 0.85, hitStop: 125, squash: 0.20, flash: 100, count: 20, life: 400, window: 300 },
+      critico:    { trauma: 0.70, hitStop: 110, squash: 0.20, flash: 100, count: 20, life: 400, window: 300 },
       habilidade: { trauma: 0.40, hitStop: 60,  squash: 0.16, flash: 90,  count: 16, life: 350, window: 200 },
       inimigo:    { trauma: 0.40, hitStop: 50,  squash: 0.14, flash: 80,  count: 12, life: 300, window: 200 },
-      derrota:    { trauma: 0.85, hitStop: 125, squash: 0.18, flash: 100, count: 20, life: 400, window: 300 },
+      derrota:    { trauma: 0.70, hitStop: 110, squash: 0.18, flash: 100, count: 20, life: 400, window: 300 },
       vitoria:    { trauma: 0,    hitStop: 0,   squash: 0.12, flash: 60,  count: 16, life: 350, window: 0 },
       bau:        { trauma: 0,    hitStop: 0,   squash: 0.10, flash: 60,  count: 12, life: 300, window: 0 },
       nivel:      { trauma: 0,    hitStop: 0,   squash: 0.16, flash: 80,  count: 16, life: 350, window: 0 },
@@ -31,32 +17,23 @@
       small:   { trauma: 0.15, hitStop: 0,   window: 100 },
       medio:   { trauma: 0.40, hitStop: 50,  window: 200 },
       medium:  { trauma: 0.40, hitStop: 50,  window: 200 },
-      grande:  { trauma: 0.85, hitStop: 125, window: 300 },
-      large:   { trauma: 0.85, hitStop: 125, window: 300 }
+      grande:  { trauma: 0.75, hitStop: 110, window: 300 },
+      large:   { trauma: 0.75, hitStop: 110, window: 300 }
     };
     var MAX_PARTICLES = 240, MAX_NUMBERS = 12, MAX_PROJECTILES = 4;
-    /* Textos da exploração em alta resolução: o mundo é desenhado
-       num offscreen pequeno (vista ~195px) e ampliado sem
-       suavização — texto ali sai em baixa resolução (playtest
-       2026-12-14). Números/nomes/setas são enfileirados em
-       coordenadas de mundo e desenhados DEPOIS do blit, na
-       resolução do backing; sprites continuam pixel art. */
+    /*Textos da exploração em alta resolução: o mundo é de*/
     var hiTexts = [];
     var FX = {
       trauma: 0, hitStopStart: 0, hitStopUntil: 0,
       shakeX: 0, shakeY: 0, shakeStart: 0, shakeEnd: 0, shakeGain0: 0,
       particles: [], numbers: [], projectiles: [], lastFrameMs: 0,
       emitBudget: 40, emitSeq: 0, closing: null, pendingCelebration: null,
-      /* 3.5 gamefeel: transição de entrada/saída da batalha e
-         gramática do golpe (antecipação → impacto → recuperação).
-         Só apresentação: nenhum valor de combate depende disto. */
+      /* 3.5 gamefeel: transição de entrada/saída da batalha e gramática do golpe (antecipação → impacto → */
       transition: null, heroImpactAt: 0, enemyImpactAt: 0,
       lastHeroAnimAt: 0, impactSeq: 0,
       squash: new Map(), flash: new Map()
     };
-    /* Pool pré-alocado de 240 slots: nenhuma alocação por emissão.
-       Ativos limitados a 120 em retrato mobile e 240 nos demais
-       perfis; emissão por quadro limitada a 20/40 (ver loop). */
+    /*Pool pré-alocado de 240 slots: nenhuma alocação por */
     var FX_PART_POOL = [], FX_NUM_POOL = [], FX_PROJ_POOL = [];
     for (var fxi = 0; fxi < MAX_PARTICLES; fxi++)
       FX_PART_POOL.push({ x: 0, y: 0, vx: 0, vy: 0, age: 0, life: 1, size: 2,
@@ -67,25 +44,39 @@
     function fxParticleCap() { return fxPortraitMobile() ? 120 : 240; }
     function fxEmitCap() { return fxPortraitMobile() ? 20 : 40; }
 
-    /* --- Acessibilidade: reduzir movimento / reduzir flashes.
-       Interruptores no MENU do jogo. prefers-reduced-motion do
-       sistema é só o padrão inicial: depois que o jogador escolhe
-       no interruptor interno, a escolha dele vence a do sistema
-       (correção 2026-12-12: desktop com animações do SO desligadas
-       prendia o jogo sem animação e o interruptor não desligava).
-       As preferências ficam neste navegador; NÃO entram no save. --- */
+    /*--- Acessibilidade: reduzir movimento / reduzir flas*/
     var prefReduceMotion = false, prefReduceFlash = false;
     var prefPixelLight = true;
     try {
       prefPixelLight = window.localStorage.getItem("aldenor.luz.aprimorada") !== "0";
     } catch (e) {}
+    var prefOneHand = false;
+    try { prefOneHand = window.localStorage.getItem("aldenor.controles.uma-mao") === "1"; } catch (e) {}
+    function applyOneHand() {
+      try { document.body.classList.toggle("one-hand", prefOneHand); } catch (e) {}
+    }
+    function setOneHand(v) {
+      prefOneHand = !!v;
+      try { window.localStorage.setItem("aldenor.controles.uma-mao", prefOneHand ? "1" : "0"); } catch (e) {}
+      applyOneHand();
+    }
+    applyOneHand();
+    var prefVibracao = true;
+    try { prefVibracao = window.localStorage.getItem("aldenor.a11y.vibracao") !== "0"; } catch (e) {}
+    function setVibracao(v) {
+      prefVibracao = !!v;
+      try { window.localStorage.setItem("aldenor.a11y.vibracao", prefVibracao ? "1" : "0"); } catch (e) {}
+    }
+    var HAPTIC_PATTERNS = { basico: 10, habilidade: 14, critico: [18, 40, 24], inimigo: 28, derrota: [30, 60, 30] };
+    function hapticImpact(profile) {
+      if (!prefVibracao || prefReduceMotion || !HAPTIC_PATTERNS[profile]) return;
+      try { navigator.vibrate(HAPTIC_PATTERNS[profile]); } catch (e) {}
+    }
     function setPixelLight(v) {
       prefPixelLight = !!v;
       try { window.localStorage.setItem("aldenor.luz.aprimorada", prefPixelLight ? "1" : "0"); } catch (e) {}
     }
-    /* Fase 5: desativar o aperto cronometrado (acessibilidade)
-       prevalece sobre a opção da campanha e remove cronômetro e
-       bônus; religar vale a partir da luta seguinte. */
+    /* Fase 5: desativar o aperto cronometrado (acessibilidade) prevalece sobre a opção da campanha e remove */
     var prefSemCronometro = false;
     var userReduceMotion = false, mqReduceMotion = false, userChoseMotion = false;
     (function initA11yPrefs() {
@@ -140,6 +131,7 @@
     } catch (e) {}
     function setReduceFlash(v) {
       prefReduceFlash = !!v;
+      try { document.body.classList.toggle("reduce-flash", prefReduceFlash); } catch (e) {}
       if (prefReduceFlash) FX.flash.clear();
       a11yStorePrefs();
     }
@@ -148,8 +140,7 @@
       try {
         window.localStorage.setItem("aldenor.a11y.aperto", prefSemCronometro ? "1" : "0");
       } catch (e) { /* preferência continua valendo nesta sessão */ }
-      /* Desligar no meio da luta remove cronômetro e bônus na hora;
-         religar não reativa o aperto em curso. */
+      /*Desligar no meio da luta remove cronômetro e bônus n*/
       if (prefSemCronometro && typeof S !== "undefined" && S && S.battle &&
           S.battle.aperto) {
         S.battle.aperto.ativo = false;
@@ -157,10 +148,7 @@
       }
     }
 
-    /* --- Controles da pilha de juice: 11 individuais + global,
-       em Ajustes, persistidos neste navegador (fora do save).
-       Desligar qualquer camada limpa seu estado na hora; dano,
-       RNG e turnos são idênticos ligados ou desligados. --- */
+    /*--- Controles da pilha de juice: 11 individuais + gl*/
     var JUICE_LAYERS = ["pausa", "shake", "squash", "flash", "particulas",
       "numeros", "cadeados", "camera", "somImpacto", "somPasso", "pitch"];
     var JUICE_MOTION_LAYERS = { pausa: 1, shake: 1, squash: 1, particulas: 1, camera: 1 };
@@ -207,8 +195,7 @@
       juicePrefs[key] = !!v;
       juiceStorePrefs();
       juiceApplyCleanup();
-      /* Câmera suave: ao religar, sincroniza com a âncora limitada;
-         ao desligar, volta à câmera base nativa — snap nos dois. */
+      /*Câmera suave: ao religar, sincroniza com a âncora li*/
       if (key === "camera" || key === "global") {
         if (typeof snapCamera === "function") snapCamera();
         if (typeof battleCamSnap === "function") battleCamSnap();
@@ -229,8 +216,7 @@
         '">' + label + ": " + (juicePrefs[key] ? "LIGADO" : "DESLIGADO") + "</button>";
     }
 
-    /* Pitch de golpe/passo: playbackRate 0,9–1,1 de um RNG
-       exclusivo de apresentação (nunca o RNG de combate). */
+    /*Pitch de golpe/passo: playbackRate 0,9–1,1 de um RNG*/
     var pitchSeed = 0x51AB3;
     function pitchRnd() {
       pitchSeed = (Math.imul(pitchSeed, 1664525) + 1013904223) >>> 0;
@@ -241,17 +227,14 @@
     }
 
     function fxNow() { return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); }
-    /* Ganho da janela do shake: sobe em 20 ms a partir do ganho
-       corrente e volta a zero linearmente nos últimos 50 ms. */
+    /*Ganho da janela do shake: sobe em 20 ms a partir do */
     function juiceShakeGain(now) {
       if (now >= FX.shakeEnd) return 0;
       var up = Math.min(1, Math.max(0, (now - FX.shakeStart) / 20));
       var down = Math.min(1, Math.max(0, (FX.shakeEnd - now) / 50));
       return Math.min(FX.shakeGain0 + (1 - FX.shakeGain0) * up, down);
     }
-    /* Deslocamento de impacto em px lógicos: A = T²×12, seno de
-       20 Hz com fase contínua, dx = A×janela×seno×0,8 e
-       dy = A×janela×seno×0,6. Fora da arena é sempre (0,0). */
+    /*Deslocamento de impacto em px lógicos: A = T²×12, se*/
     function juiceShakeOffset(now) {
       if (!juiceLayerOn("shake") || FX.trauma <= 0) return [0, 0];
       var g = juiceShakeGain(now);
@@ -278,17 +261,11 @@
       var t = (fxNow() - e.start) / e.dur;
       return t >= 1 ? 0 : 0.35 * (1 - t); // branco 35% decaindo a zero
     }
-    /* Entrada da camada: feedback(tier, pos, opts). opts.profile
-       escolhe o perfil da tabela; opts.target (objeto do alvo ou
-       chave) recebe squash/flash locais. Trauma e hit-stop só
-       existem no espaço de batalha — celebrações e exploração
-       nunca tremem nem pausam. */
+    /*Entrada da camada: feedback(tier, pos, opts). opts.p*/
     var IMPACT_PROFILES = { basico: 1, critico: 1, habilidade: 1, inimigo: 1, derrota: 1 };
     function feedback(tier, pos, opts) {
       opts = opts || {};
-      /* Impacto sincronizado com o fim da antecipação: o golpe já
-         foi resolvido pelo combate; partículas/flash/squash/som só
-         aparecem quando a pose de execução chega ao alvo. */
+      /* Impacto sincronizado com o fim da antecipação: o golpe já foi resolvido pelo combate; */
       if (!opts._impactNow && opts.profile && IMPACT_PROFILES[opts.profile]) {
         var impactAt = opts.target === "hero" ? FX.enemyImpactAt : FX.heroImpactAt;
         var waitMs = impactAt - fxNow();
@@ -332,13 +309,10 @@
       }
       spawnParticles(p.x, p.y, opts, prof, t);
       if (opts.sfx) sfx(opts.sfx); // som exatamente no quadro do impacto
+      if (opts.profile) hapticImpact(opts.profile);
       return t;
     }
-    /* Cada efeito nasce num espaço — "battle" (lógico 480×320) ou
-       "explore" (px de mundo) — e só é desenhado na sua cena; na
-       exploração, velocidade/tamanho/texto são corrigidos pelo
-       zoom (k = viewW/480) para o tamanho na tela continuar o
-       mesmo, sem o HUD flutuante crescer junto com o mundo. */
+    /*Cada efeito nasce num espaço — "battle" (lógico 480×*/
     function fxSpaceOf(opts) {
       if (opts && opts.space) return opts.space;
       return (typeof S !== "undefined" && S && S.battle) ? "battle" : "explore";
@@ -356,16 +330,14 @@
         : tierDef && tierDef.trauma >= 0.3 ? 9 : 5;
       if (typeof lowFxMode !== "undefined" && lowFxMode)
         count = Math.max(1, Math.ceil(count / 2)); // aparelho lento corta partículas primeiro
-      /* Tetos da especificação: ativos do pool e emissão do quadro.
-         Excedente é descartado, sem fila para quadros futuros. */
+      /*Tetos da especificação: ativos do pool e emissão do */
       count = Math.min(count, FX.emitBudget,
         fxParticleCap() - FX.particles.length, FX_PART_POOL.length);
       if (count <= 0) return;
       FX.emitBudget -= count;
       var colors = opts.colors || ["#C9A66B", "#E9D9B6"];
       var space = fxSpaceOf(opts), fk = fxScaleOf(space);
-      /* Ângulos uniformemente espaçados na emissão; a fase gira
-         pelo número áureo entre golpes para não repetir o desenho. */
+      /*Ângulos uniformemente espaçados na emissão; a fase g*/
       var phase = (FX.emitSeq++ * 2.399963) % (Math.PI * 2);
       for (var i = 0; i < count; i++) {
         var p = FX_PART_POOL.pop();
@@ -373,16 +345,14 @@
         p.x = x; p.y = y; p.space = space; p.k = fk; p.age = 0;
         p.color = colors[i % colors.length];
         if (fromTable) {
-          /* Perfil da tabela: quadrados de 2 px lógicos, velocidade
-             radial de 40 px/s, vida da tabela, fade linear. */
+          /*Perfil da tabela: quadrados de 2 px lógicos, velocid*/
           p.vx = Math.cos(ang) * 40 * fk;
           p.vy = Math.sin(ang) * 40 * fk;
           p.life = prof.life;
           p.size = Math.max(1, Math.round(2 * fk));
           p.grav = 0;
         } else {
-          /* Efeito local legado (cura, defesa, veneno…): conserva
-             quantidade, cores, subida e gravidade de sempre. */
+          /*Efeito local legado (cura, defesa, veneno…): conserv*/
           var speed = (opts.speed || 2.4) * fk;
           var sp = (0.5 + Math.random() * speed) * 60; // px/quadro → px/s
           p.vx = Math.cos(ang) * sp;
@@ -394,14 +364,7 @@
         FX.particles.push(p);
       }
     }
-    /* Números flutuantes: o inteiro já contabilizado pelo jogo.
-       Físico #FFF1D0, mágico #B8DEFF, recebido #FF9C9C (prioridade),
-       cura #9FE8AD com +. Crítico conserva a cor do tipo, ganha
-       16 px, peso forte e prefixo CRÍT (o registro diz "Crítico").
-       Sobe 24 px; opacidade total nas duas primeiras terças partes
-       e fade no terço final. Com movimento reduzido, fica fixo e
-       sem fade. Textos informativos (DESVIOU!, NÍVEL!) continuam
-       mesmo com os números desligados. */
+    /*Números flutuantes: o inteiro já contabilizado pelo */
     var NUMBER_COLORS = { dmg: "#FFF1D0", dmgMagic: "#B8DEFF",
       crit: "#FFF1D0", critMagic: "#B8DEFF", dmgHero: "#FF9C9C",
       heal: "#9FE8AD", mana: "#9FB4C7", poison: "#B7A6D9",
@@ -435,11 +398,15 @@
       var sp = space || fxSpaceOf(null);
       n.x = x; n.y0 = y; n.text = String(text); n.kind = kind;
       n.space = sp; n.k = fxScaleOf(sp); n.age = 0;
-      n.crit = kind === "crit" || kind === "critMagic";
+      n.crit = kind === "crit" || kind === "critMagic"; n.color = opts.color; n.big = opts.big;
       n.life = opts.life || (n.crit ? 800
         : kind === "level" ? 1500 : kind === "info" ? 900 : 700);
       FX.numbers.push(n);
     }
+    /*414 projétil por elemento: rampa escuro→claro→núcleo*/
+    var PROJ_FX = { fire: ["#e33f2e", "#ff9a3c", "#C9A66B"],
+      gelo: ["#5FB8D9", "#8FE3FF", "#FFF1D0"], luz: ["#E8C476", "#FFE9A8", "#FFF1D0"],
+      sombra: ["#7A4FD0", "#9B6BFF", "#E9D9B6"], flecha: ["#8B93A1", "#C9A66B", "#FFF1D0"] };
     function spawnProjectile(kind, from, to) {
       if (prefReduceMotion) return; // sem viagem do projétil: o impacto já foi aplicado
       var pr;
@@ -454,15 +421,13 @@
     }
     function battleEnemyPos() {
       var b = S && S.battle;
-      /* Fase 2: a distância também se vê — o inimigo do Capítulo II
-         fica mais longe conforme 0/1/2 (só apresentação). */
+      /*Fase 2: a distância também se vê — o inimigo do Capí*/
       var dx = b && b.chapter === 2 ? b.distance * 34 : 0;
       return { x: 240 + dx, y: b && b.isBoss ? 92 : 102 };
     }
     function battleHeroPos() { return { x: 72, y: 246 }; }
     function exploreHeroPos() { return { x: S.px * TILE + 8, y: S.py * TILE + 6 }; }
-    /* Coreografia de cura (Luz Restauradora, poções): partículas que
-       sobem + número de cura em texto. Só apresentação. */
+    /*Coreografia de cura (Luz Restauradora, poções): part*/
     function presentHeal(amount, isMp) {
       var pos = S.battle ? battleHeroPos() : exploreHeroPos();
       feedback("pequeno", pos, { noShake: true, noFlash: true, colors: ["#93A478", "#C9A66B"], count: 7, up: true });
@@ -470,9 +435,7 @@
         floatText(pos.x, pos.y - (S.battle ? 42 : 18), "+" + amount + (isMp ? " MP" : " HP"), isMp ? "mana" : "heal");
       if (S.battle) S.battle.healT = 14;
     }
-    /* Relógio de apresentação em primeiro plano: partículas,
-       números, squash, flash e trauma avançam também durante o
-       hit-stop (a pose e a coreografia é que seguram). */
+    /*Relógio de apresentação em primeiro plano: partícula*/
     function updateFxPresentation(dtMs) {
       var i, p;
       for (i = FX.particles.length - 1; i >= 0; i--) {
@@ -500,46 +463,38 @@
       }
       updateLuaFx(dtMs);
       var now = fxNow();
-      FX.squash.forEach(function (e, k) { if (now - e.start >= e.dur) FX.squash.delete(k); });
-      FX.flash.forEach(function (e, k) { if (now - e.start >= e.dur) FX.flash.delete(k); });
+      for (var sq of FX.squash) if (now - sq[1].start >= sq[1].dur) FX.squash.delete(sq[0]);
+      for (var fl of FX.flash) if (now - fl[1].start >= fl[1].dur) FX.flash.delete(fl[0]);
       if (FX.trauma > 0) FX.trauma = Math.max(0, FX.trauma - 1.25 * dtMs / 1000);
       computeShake();
     }
-    /* Projéteis são coreografia: avançam no passo fixo da
-       simulação, segurados pelo hit-stop junto com a pose. */
+    /*Projéteis são coreografia: avançam no passo fixo da */
     function updateProjectiles() {
       for (var i = FX.projectiles.length - 1; i >= 0; i--) {
         var pr = FX.projectiles[i]; pr.t++;
-        if (pr.kind === "fire" && pr.t % 2 === 0) {
+        var pc = PROJ_FX[pr.kind] || PROJ_FX.fire;
+        if (pr.t % 2 === 0) {
           var prg = pr.t / pr.dur;
           spawnParticles(pr.x0 + (pr.x1 - pr.x0) * prg, pr.y0 + (pr.y1 - pr.y0) * prg - Math.sin(prg * Math.PI) * 26,
-            { colors: ["#ff9a3c", "#C9A66B"], count: 1 }, null, FEEDBACK_TIERS.pequeno);
+            { colors: [pc[1], pc[2]], count: 1 }, null, FEEDBACK_TIERS.pequeno);
         }
         if (pr.t >= pr.dur) { // chegada: só faíscas visuais, nenhum efeito de jogo
-          spawnParticles(pr.x1, pr.y1, { colors: ["#ff9a3c", "#C9A66B", "#e33f2e"], count: 5 }, null, FEEDBACK_TIERS.pequeno);
+          spawnParticles(pr.x1, pr.y1, { colors: pc, count: 5 }, null, FEEDBACK_TIERS.pequeno);
           FX.projectiles[i] = FX.projectiles[FX.projectiles.length - 1];
           FX.projectiles.pop(); FX_PROJ_POOL.push(pr);
         }
       }
     }
-    /* Partículas em lote por cor, retângulos simples, sem filtro
-       por partícula. Na arena tremem com ela; números não. */
-    function drawFxParticles(scene) {
-      var colors = [], i, p;
-      for (i = 0; i < FX.particles.length; i++) {
-        p = FX.particles[i];
+    /*Partículas em lote por cor, retângulos simples, sem */
+    function drawFxParticles(scene) { //471 passe unico, sem alocacao
+      var last = null;
+      for (var i = 0; i < FX.particles.length; i++) {
+        var p = FX.particles[i];
         if ((p.space || "battle") !== scene) continue;
-        if (colors.indexOf(p.color) < 0) colors.push(p.color);
-      }
-      for (var c = 0; c < colors.length; c++) {
-        ctx.fillStyle = colors[c];
-        for (i = 0; i < FX.particles.length; i++) {
-          p = FX.particles[i];
-          if ((p.space || "battle") !== scene || p.color !== colors[c]) continue;
-          if (scene === "explore" && !rectVisible(p.x, p.y, p.size, p.size, 24)) continue;
-          ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
-          ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size);
-        }
+        if (scene === "explore" && !rectVisible(p.x, p.y, p.size, p.size, 24)) continue;
+        if (p.color !== last) { ctx.fillStyle = p.color; last = p.color; }
+        ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+        ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size);
       }
       ctx.globalAlpha = 1;
     }
@@ -547,47 +502,149 @@
       for (var i = 0; i < FX.projectiles.length; i++) {
         var pr = FX.projectiles[i], t = pr.t / pr.dur;
         var x = pr.x0 + (pr.x1 - pr.x0) * t, y = pr.y0 + (pr.y1 - pr.y0) * t - Math.sin(t * Math.PI) * 26;
-        if (pr.kind === "fire") {
-          ctx.fillStyle = "#e33f2e"; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 6, 12, 12);
-          ctx.fillStyle = "#ff9a3c"; ctx.fillRect(Math.round(x) - 4, Math.round(y) - 4, 8, 8);
-          ctx.fillStyle = "#C9A66B"; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+        var pc2 = PROJ_FX[pr.kind] || PROJ_FX.fire;
+        ctx.globalCompositeOperation = "lighter";
+        if (pr.kind === "flecha") { /* haste + ponta, sem glow de magia*/
+          ctx.fillStyle = pc2[1]; ctx.fillRect(Math.round(x) - 8, Math.round(y) - 1, 13, 3);
+          ctx.fillStyle = pc2[2]; ctx.fillRect(Math.round(x) + 5, Math.round(y) - 2, 4, 5);
+          ctx.fillStyle = pc2[0]; ctx.fillRect(Math.round(x) - 11, Math.round(y) - 3, 4, 7);
+        } else if (pr.kind === "gelo") { /* losango de cristal*/
+          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = pc2[0]; ctx.fillRect(-6, -6, 12, 12);
+          ctx.fillStyle = pc2[1]; ctx.fillRect(-4, -4, 8, 8);
+          ctx.fillStyle = pc2[2]; ctx.fillRect(-2, -2, 4, 4); ctx.restore();
+        } else { /* orbe smoky neon: halo + corpo + núcleo*/
+          ctx.globalAlpha = .35; ctx.fillStyle = pc2[0];
+          ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1; ctx.fillStyle = pc2[0];
+          ctx.fillRect(Math.round(x) - 6, Math.round(y) - 6, 12, 12);
+          ctx.fillStyle = pc2[1]; ctx.fillRect(Math.round(x) - 4, Math.round(y) - 4, 8, 8);
+          ctx.fillStyle = pc2[2]; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
         }
+        ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
       }
     }
 
-    /* ============================================================
-       Lua Sangrenta — efeitos PixelFX reimplementados por código
-       (aprovado por Christyan em 2026-12-17). O gerador
-       PixelGridMaker/pixelfx (MIT) é só referência de paleta,
-       seed e timing; nenhum sprite sheet entra no jogo. Receitas:
-       shadow/eclipse (coroa carmesim, ~2,2 s), projectiles/flare
-       (sinal do entardecer, 1,6 s), weather/fog (névoa baixa no
-       pool ambiental, módulo 10), spawn/spawn-portal (fenda,
-       0,9 s), spawn/summon-rise (círculo do Golem, 1,4 s),
-       arcane/arcane-beam (olhar do Vigia, 0,45 s),
-       melee/claw-swipe (garrada, 0,42 s), impacts/ground-slam
-       (pesado do Golem, poeira tingida de carmesim, 0,7 s),
-       nature/toxic-puddle (poça visual fases 2–3, estática),
-       pickups/loot-beam (pilar do drop, 1,2 s),
-       weather/god-rays (amanhecer, 2,4 s). Rampa blood corrigida:
-       sem verde nem cinza — #2A0E16 #7E1B2A #C1273B #E33F2E
-       #FF9A8A, núcleo marfim só sem reduzir flashes.
-       Só apresentação local: nenhum dado novo no protocolo coop,
-       nenhuma regra/balanceamento muda. Reduzir movimento corta
-       os efeitos de movimento; eclipse e raios viram presença
-       estática curta. Pool fixo de 24, sem alocação por quadro.
-       ============================================================ */
+    /*shadow/eclipse projectiles/flare weather/fog spawn/s*/
+    /* shadow/eclipse projectiles/flare weather/fog spawn/spawn-portal spawn/summon-rise arcane/arcane-beam melee/claw-swipe impacts/ground-slam pickups/loot-beam weather/god-rays pixelfx smoky neon */
     var LUA_FX_RECIPES = {
       eclipse: 2200, flare: 1600, portal: 900, summon: 1400,
       beam: 450, claw: 420, slam: 700, lootbeam: 1200, godrays: 2400,
-      dissolve: 800
+      dissolve: 1000, sk_arc: 520, sk_line: 420, sk_burst: 520,
+      sk_slash: 440, sk_column: 600, ringfx: 580, riser: 880,
+      ripple: 640, ember: 760, leaves: 980
     };
+/*401 celebração pixelfx*/
+    /*413 morte por tipo; playtest: desintegração SAO ~1s, só no
+       contato (não no clique), corpo some e vira fragmentos. */
+    function deathFx(key, x, y, foe) {
+      if (foe && foe._deathFxDone) return;
+      if (foe && S.battle === foe) // centro real do sprite (distancia/aliados)
+        x = 240 + (foe.chapter === 2 ? (foe.distance || 0) * 34 : 0) -
+          ((foe.allies || []).length > 1 ? 34 : (foe.allies || []).length ? 12 : 0);
+      if (foe) foe._deathFxDone = true;
+      var wait = FX.heroImpactAt - fxNow();
+      if (foe) foe._deathAt = wait > 16 ? FX.heroImpactAt : fxNow();
+      if (wait > 16) { var q = FX.impactSeq;
+        setTimeout(function () { if (q === FX.impactSeq) deathFxSpawn(key, x, y, foe); }, wait);
+        return; }
+      deathFxSpawn(key, x, y, foe);
+    }
+    function deathFxSpawn(key, x, y, foe) {
+      var col = { amorfo: "#7FB069", aracnideo: "#9B6BFF", constructo: "#8B93A1",
+        dragao: "#E33F2E", rei: "#E9D9B6", olho: "#E33F2E", voador: "#B7A6D9",
+        quadrupede: "#9FB4C7", afogado: "#3FE0C5", crustaceo: "#FF7A2E",
+        conjurador: "#9B6BFF", forjador: "#FF7A2E" }
+        [(typeof mobProfile === "function" ? mobProfile(key || "") : {}).fam] || "#C9A66B";
+      var fxAntes = LUA_FX.length;
+      spawnLuaFx("dissolve", x, y, "battle");
+      var e = LUA_FX.length > fxAntes ? LUA_FX[LUA_FX.length - 1] : null;
+      if (e) { e.color = col;
+        var fam = (typeof mobProfile === "function" ? mobProfile(key || "") : {}).fam;
+        var wide = ["amorfo", "crustaceo", "quadrupede"].indexOf(fam) >= 0;
+        e.w = foe && foe.isBoss ? 88 : wide ? 78 : 58;
+        e.h = foe && foe.isBoss ? 96 : wide ? 46 : 82; }
+      feedback(null, { x: x, y: y - 34 }, { noShake: true, noFlash: true,
+        colors: [col, col], count: 6, up: true, space: "battle" });
+      hapticImpact("derrota"); sfx("morte");
+    }
+    function foeVisible(foe) {
+      return foe.hp > 0 || fxNow() < (foe._deathAt || 0);
+    }
+    /* Silhueta fantasma: corpo esmaece ~260ms enquanto os
+       fragmentos nascem dentro dele (leitura SAO, nao confete). */
+    function foeGhost(foe) {
+      if (foe.hp > 0 || !foe._deathAt || prefReduceMotion) return 0;
+      var age = fxNow() - foe._deathAt;
+      return age >= 0 && age < 260 ? .5 * (1 - age / 260) : 0;
+    }
+    function celebrateFx(x, y, space, color, strong) {
+      var ck=Math.round(x/8)+":"+Math.round(y/8)+color,cn=fxNow();
+      if(FX.celKey===ck&&cn-FX.celAt<400)return;FX.celKey=ck;FX.celAt=cn;
+      spawnLuaFx("ringfx", x, y, space); var e = LUA_FX[LUA_FX.length - 1];
+      if (e) { e.color = color; e.small = strong ? 0 : 1; }
+      spawnLuaFx("riser", x, y, space); e = LUA_FX[LUA_FX.length - 1];
+      if (e) { e.color = color; e.small = strong ? 0 : 1; }
+      feedback(null, { x: x, y: y - 18 }, { noShake: true, noFlash: true,
+        colors: [color, "#FFF1D0"], count: strong ? 12 : 5, up: true, space: space });
+    }
+    /*421-429 atalhos: herói (anel+motes+rótulo) e painel (brilho)*/
+    function heroFx(c, strong, label, dy) { var p = exploreHeroPos();
+      celebrateFx(p.x, p.y + 8, "explore", c, strong);
+      if (label) floatText(p.x, p.y - 22 - (dy || 0), label, "level", "explore", { color: c, big: strong }); }
+/*431-439 ambiente*/
+    function tileFx(kind,x,y,c,strong,label){var px=x*TILE+8,py=y*TILE+10;
+      if(kind)spawnLuaFx(kind,px,py,"explore");
+      var e=LUA_FX[LUA_FX.length-1];if(e&&c)e.color=c;
+      if(strong)celebrateFx(px,py+2,"explore",c||"#E8C476",false);
+      if(label)floatText(px,py-14,label,"info","explore",{color:c});}
+    function examineFx(x,y,c){tileFx("ringfx",x,y,c||"#E8C476",false,"◆");}
+    function panelFx(c, el, weak) { if (prefReduceMotion || prefReduceFlash) return;
+      el = el || document.getElementById("panel"); if (!el) return;
+      el.style.setProperty("--fxc", c || "#E8C476");
+      if (getComputedStyle(el).position === "static") el.style.position = "relative";
+      el.classList.remove("fxshine"); void el.offsetWidth;
+      el.classList.toggle("fxweak", !!weak); el.classList.add("fxshine");
+      setTimeout(function () { el.classList.remove("fxshine"); }, 570); }
+    /*332 forma+cor por habilidade/elemento: silhueta dist*/
+    var SKILL_FX = {
+      golpe_giratorio:["sk_arc","#E8A33C"], tiro_potente:["sk_line","#9FD66B"],
+      bola_de_fogo:["sk_burst","#FF7A2E"], mag:["sk_burst","#FF7A2E"],
+      golpe_furtivo:["sk_slash","#3FE0C5"], cura:["sk_column","#FFE9A8"],
+      healspell:["sk_column","#FFE9A8"], brutal:["sk_slash","#E8C476"],
+      storm:["sk_column","#AA93FA"], stance:["sk_arc","#9FB4C7"],
+      item:["sk_column","#A8C686"], fogo:["sk_burst","#FF7A2E"],
+      gelo:["sk_burst","#8FE3FF"], luz:["sk_column","#FFE9A8"],
+      sombra:["sk_burst","#9B6BFF"],
+      muralha:["sk_arc","#C9A66B"], quebra_guarda:["sk_slash","#E8C476"],
+      passo_recuado:["sk_line","#7FB069"], marca_caca:["sk_line","#E9D9B6"],
+      cortina_fumaca:["sk_burst","#9FB4C7"], lamina_retorno:["sk_arc","#3FE0C5"],
+      laco_gelo:["sk_burst","#8FE3FF"], descarga_arcana:["sk_burst","#AA93FA"],
+      elo_luz:["sk_column","#FFE9A8"], selo_aurora:["sk_column","#FFF5CF"] };
+    function spawnSkillFx(skill, element, pos, from) {
+      var cfg = SKILL_FX[skill]; if (!cfg || !pos) return;
+      var at = FX.heroImpactAt - fxNow();
+      if (at > 16) { var q = FX.impactSeq;
+        setTimeout(function(){ if (q===FX.impactSeq)
+          spawnSkillFx(skill, element, pos, from); }, at); return; }
+      var oy = ["cura","healspell","stance","item"].indexOf(skill) >= 0 ? 0 : 48;
+      spawnLuaFx(cfg[0], pos.x, pos.y + oy, "battle",
+        from ? from.x : pos.x, from ? from.y : pos.y);
+      var e = LUA_FX[LUA_FX.length-1]; if (e) e.color = cfg[1];
+      if (element && SKILL_FX[element] && element !== skill &&
+          cfg[0]!==SKILL_FX[element][0]) {
+        spawnLuaFx(SKILL_FX[element][0], pos.x, pos.y+oy-14, "battle", pos.x, pos.y+oy);
+        e = LUA_FX[LUA_FX.length-1]; if (e) { e.color = SKILL_FX[element][1]; e.small = 1; }
+      }
+    }
     var LUA_FX = [], LUA_FX_POOL = [];
     for (var lfi = 0; lfi < 24; lfi++)
       LUA_FX_POOL.push({ kind: "", x: 0, y: 0, x2: 0, y2: 0, age: 0, life: 1, space: "battle", seed: 0 });
     function spawnLuaFx(kind, x, y, space, x2, y2) {
       var life = LUA_FX_RECIPES[kind];
       if (!life || !juiceLayerOn("particulas")) return;
+      if(/ripple|ember|leaves/.test(kind)){if(typeof lowFxMode!=="undefined"&&lowFxMode)return;var ak=kind+Math.round(x/16)+":"+Math.round(y/16),an=fxNow();
+        if(FX.ambKey===ak&&an-FX.ambAt<300)return;FX.ambKey=ak;FX.ambAt=an;}
       if (prefReduceMotion && kind !== "eclipse" && kind !== "godrays") return;
       if (LUA_FX.length >= 24) { var old = LUA_FX.shift(); LUA_FX_POOL.push(old); }
       var e = LUA_FX_POOL.pop();
@@ -597,6 +654,7 @@
         life = Math.min(life, 300);
       e.age = 0; e.life = prefReduceMotion ? Math.min(life, 900) : life;
       e.space = space || fxSpaceOf(null); e.seed = (FX.emitSeq++ * 0.61803) % 1;
+      e.color = null; e.small = 0; e.w = 0; e.h = 0; //462 pool não herda cor/escala
       LUA_FX.push(e);
     }
     function updateLuaFx(dtMs) {
@@ -612,9 +670,7 @@
       var v = Math.sin(seed * 127.1 + i * 311.7) * 43758.5453;
       return v - Math.floor(v);
     }
-    /* Poça de sangue visual (nature/toxic-puddle): presença
-       estática sob o Golem nas fases 2–3, bolhas lentas; com
-       movimento reduzido, só a poça. Não é zona de dano. */
+    /*Poça de sangue visual (nature/toxic-puddle): presenç*/
     function drawLuaPuddle(x, y, w) {
       ctx.save();
       ctx.globalAlpha = 0.5;
@@ -634,36 +690,122 @@
       }
       ctx.restore();
     }
+    function drawLuaEclipse(x, y, r, fade, t) {
+      var flashK = prefReduceFlash ? 0.55 : 1;
+      var pulse = prefReduceMotion ? 0 : Math.sin(tick / 14) * 1.5;
+      ctx.globalAlpha = 0.35 * fade * flashK; ctx.fillStyle = "#C1273B";
+      ctx.beginPath(); ctx.arc(x, y, r + 5 + pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.8 * fade; ctx.fillStyle = "#E33F2E";
+      ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = fade; ctx.fillStyle = "#16060C";
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#C1273B";
+      ctx.fillRect(Math.round(x - 1), Math.round(y + r), 2, Math.round(r * 0.5 * t));
+      ctx.globalAlpha = 1;
+    }
     function drawLuaFx(scene) {
       for (var n = 0; n < LUA_FX.length; n++) {
         var e = LUA_FX[n];
         if (e.space !== scene) continue;
         var t = Math.min(1, e.age / e.life);
-        var fade = Math.min(1, t * 6, (1 - t) * 3);
+        var fade = Math.min(1, t * 8) * (t < .55 ? 1 : 1 - (t - .55) / .45);
         if (fade <= 0) continue;
         var flashK = prefReduceFlash ? 0.55 : 1;
         ctx.save();
-        /* Exploração: mundo ampliado ~2x na tela; escala o efeito
-           para o mesmo tamanho visual da arena (480 lógicos). */
+        /*Exploração: mundo ampliado ~2x na tela; escala o efe*/
         if (scene === "explore") {
           var ek = fxScaleOf("explore");
           ctx.translate(e.x, e.y); ctx.scale(ek, ek); ctx.translate(-e.x, -e.y);
         }
-        if (e.kind === "eclipse") {
-          // disco negro com coroa carmesim respirando (energia, não chama)
-          var r = (scene === "battle" ? 30 : 27) * (0.7 + 0.3 * Math.min(1, t * 3));
-          var pulse = prefReduceMotion ? 0 : Math.sin(tick / 14) * 1.5;
-          ctx.globalAlpha = 0.35 * fade * flashK;
-          ctx.fillStyle = "#C1273B";
-          ctx.beginPath(); ctx.arc(e.x, e.y, r + 5 + pulse, 0, Math.PI * 2); ctx.fill();
-          ctx.globalAlpha = 0.8 * fade;
-          ctx.fillStyle = "#E33F2E";
-          ctx.beginPath(); ctx.arc(e.x, e.y, r + 2, 0, Math.PI * 2); ctx.fill();
-          ctx.globalAlpha = fade;
-          ctx.fillStyle = "#16060C";
-          ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#C1273B";
-          ctx.fillRect(Math.round(e.x - 1), Math.round(e.y + r), 2, Math.round(r * 0.5 * t));
+        if (e.kind.indexOf("sk_") === 0) {
+          var col = e.color || "#E8C476", R = (e.small ? 30 : 66) * (0.35 + 0.65 * t);
+          ctx.globalCompositeOperation = "lighter";
+          for (var wi = 0; wi < 7; wi++) { /* fumaça neon */
+            var wa = wi / 7 * Math.PI * 2 + e.seed * 6 + t * 1.6;
+            var wx = e.x + Math.cos(wa) * R * .55, wy = e.y + Math.sin(wa) * R * .34 - t * 16;
+            var wg = ctx.createRadialGradient(wx, wy, 0, wx, wy, R * .42);
+            wg.addColorStop(0, col); wg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.globalAlpha = .16 * fade * flashK; ctx.fillStyle = wg;
+            ctx.beginPath(); ctx.ellipse(wx, wy, R*.42, R*.30, 0, 0, Math.PI*2); ctx.fill();
+          }
+          ctx.globalAlpha = .95 * fade; ctx.strokeStyle = col; ctx.fillStyle = col;
+          ctx.lineCap = "round";
+          if (e.kind === "sk_arc") { ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.ellipse(e.x, e.y+18, R, R*.30, 0, Math.PI*(1.05-t*.2), Math.PI*(2.15+t*.35)); ctx.stroke();
+            ctx.lineWidth = 2; ctx.strokeStyle = "#FFF1D0";
+            ctx.beginPath(); ctx.ellipse(e.x, e.y+18, R*.82, R*.24, 0, Math.PI*1.2, Math.PI*2); ctx.stroke();
+          } else if (e.kind === "sk_line") { ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(e.x2, e.y2-24); ctx.lineTo(e.x, e.y-18); ctx.stroke();
+            ctx.lineWidth = 2; ctx.strokeStyle = "#FFF1D0";
+            ctx.beginPath(); ctx.moveTo(e.x2, e.y2-24); ctx.lineTo(e.x, e.y-18); ctx.stroke();
+            ctx.fillStyle="#FFF1D0";ctx.beginPath();ctx.moveTo(e.x+8,e.y-18);ctx.lineTo(e.x-4,e.y-25);ctx.lineTo(e.x-2,e.y-18);ctx.lineTo(e.x-4,e.y-11);ctx.closePath();ctx.fill();
+          } else if (e.kind === "sk_slash") { ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(e.x-R*.8, e.y-R*.7); ctx.lineTo(e.x+R*.8, e.y+R*.45); ctx.stroke();
+            ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(e.x-R*.55, e.y+R*.55); ctx.lineTo(e.x+R*.7, e.y-R*.6); ctx.stroke();
+            ctx.lineWidth=2;ctx.strokeStyle="#FFF1D0";ctx.beginPath();ctx.moveTo(e.x-R*.72,e.y-R*.62);ctx.lineTo(e.x+R*.72,e.y+R*.38);ctx.stroke();
+          } else if (e.kind === "sk_column") {
+            for (var cii = 0; cii < 12; cii++) {
+              var cx2 = e.x + (luaFxHash(e.seed, cii)-.5) * R * 1.15;
+              var cy2 = e.y + 26 - ((t * 95 + cii * 13) % 96);
+              ctx.globalAlpha = fade * (cii % 3 ? .75 : .4);
+              if(cii%3){ctx.fillRect(Math.round(cx2),Math.round(cy2),3,3);}else{ctx.save();ctx.translate(cx2,cy2);ctx.rotate(Math.PI/4);ctx.fillRect(-3,-3,6,6);ctx.restore();}
+            }
+            ctx.globalAlpha = .5 * fade; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(e.x, e.y+28, R*.72, R*.18, 0, 0, Math.PI*2); ctx.stroke();
+          } else { /* burst: núcleo + estilhaços radiais */
+            ctx.globalAlpha = .85 * fade; ctx.beginPath();
+            ctx.arc(e.x, e.y-12, R*.24*(1-t*.45), 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "#FFF1D0"; ctx.beginPath();
+            ctx.arc(e.x, e.y-12, R*.09*(1-t*.4), 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = col; ctx.lineWidth = 3;
+            for (var bi2 = 0; bi2 < 8; bi2++) { var ba = bi2/8*Math.PI*2 + e.seed*4;
+              ctx.globalAlpha = fade * .8; ctx.beginPath();
+              ctx.moveTo(e.x+Math.cos(ba)*R*.28, e.y-12+Math.sin(ba)*R*.28);
+              ctx.lineTo(e.x+Math.cos(ba)*R*.78, e.y-12+Math.sin(ba)*R*.62); ctx.stroke();
+              ctx.fillStyle=col;ctx.fillRect(Math.round(e.x+Math.cos(ba)*R*.86),Math.round(e.y-12+Math.sin(ba)*R*.7),4,4); }
+          }
+          ctx.globalCompositeOperation = "source-over";
+        } else if (e.kind === "ringfx" || e.kind === "riser") {
+          var cc = e.color || "#E8C476", RR = e.small ? 20 : 52;
+          ctx.globalCompositeOperation = "lighter";
+          if (e.kind === "ringfx") { /* anel facetado que abre e dissolve */
+            for (var rgi = 0; rgi < 14; rgi++) {
+              var ra2 = rgi / 14 * Math.PI * 2 + e.seed * 6;
+              var rr2 = RR * (0.25 + 0.95 * (1 - Math.pow(1 - t, 3)));
+              ctx.globalAlpha = fade * (rgi % 3 ? .8 : .45) * flashK;
+              ctx.fillStyle = rgi % 5 ? cc : "#FFF1D0";
+              var rs = Math.max(2, Math.round(5 * (1 - t) + 2));
+              ctx.fillRect(Math.round(e.x + Math.cos(ra2) * rr2 - rs / 2),
+                Math.round(e.y + Math.sin(ra2) * rr2 * .30 - rs / 2), rs, rs);
+            }
+            ctx.globalAlpha = .5 * fade; ctx.strokeStyle = cc; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(e.x, e.y, RR * (0.25 + t), RR * .30 * (0.25 + t), 0, 0, Math.PI * 2); ctx.stroke();
+          } else { /* motes + fumaça neon subindo, losangos raros */
+            for (var rmi = 0; rmi < (e.small ? 8 : 16); rmi++) {
+              var mx2 = e.x + (luaFxHash(e.seed, rmi) - .5) * RR * 1.5;
+              var my2 = e.y - ((t * 110 + rmi * 17) % 112);
+              ctx.globalAlpha = fade * (rmi % 4 ? .85 : .4) * flashK;
+              ctx.fillStyle = rmi % 5 ? cc : "#FFF1D0";
+              if (rmi % 5 === 0) { ctx.save(); ctx.translate(mx2, my2); ctx.rotate(Math.PI / 4);
+                ctx.fillRect(-3, -3, 6, 6); ctx.restore(); }
+              else ctx.fillRect(Math.round(mx2), Math.round(my2), 3, 3);
+            }
+          }
+          ctx.globalCompositeOperation = "source-over";
+        } else if (e.kind==="ripple"||e.kind==="ember"||e.kind==="leaves") {
+          var ec=e.color||"#8FE3FF";ctx.globalCompositeOperation="lighter";
+          if(e.kind==="ripple"){for(var ri=0;ri<3;ri++){var rt=Math.max(0,t-ri*.22);
+            if(rt<=0)continue;ctx.globalAlpha=fade*(.75-ri*.2)*flashK;ctx.strokeStyle=ri?"#DFF6FF":ec;ctx.lineWidth=2;
+            ctx.beginPath();ctx.ellipse(e.x,e.y+6,(6+rt*26),(6+rt*26)*.32,0,0,Math.PI*2);ctx.stroke();}}
+          else for(var pi=0;pi<10;pi++){var ph=luaFxHash(e.seed,pi);
+            var px2=e.x+(ph-.5)*(e.kind==="leaves"?34:16)+Math.sin(t*7+pi)*3*(e.kind==="ember"?1:2);
+            var py2=e.kind==="ember"?e.y-4-((t*46+pi*9)%48):e.y-26+((t*54+pi*11)%56);
+            ctx.globalAlpha=fade*(pi%3?.75:.4)*flashK;ctx.fillStyle=pi%6?ec:"#FFF1D0";
+            if(e.kind==="leaves"){ctx.save();ctx.translate(px2,py2);ctx.rotate(t*5+pi);ctx.fillRect(-4,-2,8,4);ctx.restore();}
+            else ctx.fillRect(Math.round(px2),Math.round(py2),pi%3?3:4,pi%3?3:4);}
+          ctx.globalCompositeOperation="source-over";
+        } else if (e.kind === "eclipse") {
+          drawLuaEclipse(e.x, e.y, (scene === "battle" ? 30 : 27) * (0.7 + 0.3 * Math.min(1, t * 3)), fade, t);
         } else if (e.kind === "flare") {
           // sinal vermelho subindo e pairando sobre o herói
           var fy = e.y - 46 * Math.min(1, t * 2.2) + (prefReduceMotion ? 0 : Math.sin(tick / 10) * 1.5);
@@ -766,16 +908,27 @@
             ctx.fillRect(Math.round(e.x + (luaFxHash(e.seed, mi) - 0.5) * 14), Math.round(my), 2, 2);
           }
         } else if (e.kind === "dissolve") {
-          // SpriteJuice pixel dissolve (referência): o corpo vira
-          // quadrados carmesim que sobem e somem, por cima da pose
-          for (var qi = 0; qi < 26; qi++) {
-            var qx = e.x + (luaFxHash(e.seed, qi) - 0.5) * 72;
-            var qy = e.y - luaFxHash(e.seed, qi + 31) * 84 - t * 34;
-            ctx.globalAlpha = fade * (1 - t * luaFxHash(e.seed, qi + 7));
-            ctx.fillStyle = qi % 3 ? "#C1273B" : "#FF9A8A";
-            var qs = 3 + Math.floor(luaFxHash(e.seed, qi + 13) * 4);
+          /* SAO: o corpo estilhaça em fragmentos pixel na cor da
+             família, que sobem acelerando, encolhem e somem em ~1s. */
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = .32 * fade; ctx.strokeStyle = e.color || "#C1273B";
+          ctx.lineWidth = 2; ctx.beginPath();
+          ctx.ellipse(e.x, e.y + 2, 12 + t * 40, (12 + t * 40) * .26, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          for (var qi = 0; qi < ((e.h || 0) > 90 ? 130 : 90); qi++) {
+            var qh = luaFxHash(e.seed, qi + 31);
+            var qDelay = qh * .22, qt = Math.max(0, (t - qDelay) / (1 - qDelay));
+            var qx = e.x + (luaFxHash(e.seed, qi) - 0.5) * (e.w || 62) +
+              (luaFxHash(e.seed, qi + 17) - .5) * 34 * qt;
+            var qy = e.y - qh * (e.h || 88) - qt * qt * 54 - qt * 18;
+            ctx.globalAlpha = Math.min(1, fade * 1.8) * (1 - qt * .72) *
+              (qi % 4 ? .95 : .55) * flashK;
+            ctx.fillStyle = qi % 5 ? (e.color || "#C1273B") : "#FFF1D0";
+            var qs = Math.max(2, Math.round((5 + Math.floor(luaFxHash(e.seed, qi + 13) * 3)) *
+              (1 - qt * .45)));
             ctx.fillRect(Math.round(qx), Math.round(qy), qs, qs);
           }
+          ctx.globalCompositeOperation = "source-over";
         } else if (e.kind === "godrays") {
           // feixes dourados do amanhecer dissolvendo a lua
           var gw = scene === "battle" ? 480 : 220;
@@ -794,8 +947,7 @@
       ctx.globalAlpha = 1;
     }
 
-    /* Números projetados na câmera base, fora da transformação de
-       impacto: 12 px lógicos (16 no crítico), contorno escuro. */
+    /*Números projetados na câmera base, fora da transform*/
     function drawFxNumbers(scene) {
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       for (var i = 0; i < FX.numbers.length; i++) {
@@ -804,16 +956,20 @@
         if (scene === "explore" && !rectVisible(n.x, n.y0, 1, 1, 48)) continue;
         var prog = Math.min(1, n.age / n.life);
         var nk = n.k || 1;
-        var y = n.y0 - (prefReduceMotion ? 0 : 24 * nk * prog);
+        /*307: subida com ease-out e pop de escala no nascimen*/
+        var ease = 1 - Math.pow(1 - prog, 3);
+        var y = n.y0 - (prefReduceMotion ? 0 : 26 * nk * ease);
         var a = prefReduceMotion ? 1 : Math.min(1, 3 * (1 - prog));
         if (n.kind === "info" || n.kind === "level")
           a = Math.min(a, n.age / 100);
         ctx.globalAlpha = Math.max(0, a);
-        var size = (n.crit ? 16
-          : n.kind === "level" ? 18 : n.kind === "info" ? 14 : 12) * nk;
+        var pop = prefReduceMotion ? 1
+          : 1 + (n.crit ? 0.55 : 0.3) * Math.max(0, 1 - n.age / 140);
+        var size = (n.crit ? 17
+          : n.kind === "level" ? 18 : n.kind === "info" ? 14 : 12.5) * nk * pop;
         if (scene === "explore") {
           hiTexts.push({ txt: n.crit ? "CRÍT " + n.text : n.text, x: n.x, y: y,
-            size: size / 2, fill: NUMBER_COLORS[n.kind] || "#FFF1D0",
+            size: n.kind === "level" ? (n.big ? 11 : 10) : n.kind === "info" ? 9 : size / 2, fill: n.color || NUMBER_COLORS[n.kind] || "#FFF1D0",
             alpha: Math.max(0, a), font: "'VT323', monospace" });
           continue;
         }
@@ -828,12 +984,7 @@
       ctx.globalAlpha = 1;
       ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
     }
-    /* Telegraph de ataque grande: consome {nomeAtaque, total,
-       restante, estado} publicado pelo resolvedor (Fase 5 fornece
-       os dados). Sem metadados, só a intenção nativa aparece.
-       Contagem e estado avançam só por publicação do resolvedor,
-       sem temporizador visual. Com os cadeados desligados, o
-       texto permanece. */
+    /*Telegraph de ataque grande: consome {nomeAtaque, tot*/
     function juiceTelegraph(carga) {
       if (!carga || typeof carga.total !== "number" || !carga.nomeAtaque) return null;
       var total = Math.max(1, Math.min(3, Math.round(carga.total)));
@@ -848,18 +999,7 @@
       return { texto: rotulo + ": " + carga.nomeAtaque + " · " + restante + "/" + total,
         cadeados: locks };
     }
-    function juiceLockSvg(fechado) {
-      var cor = fechado ? "#E8C476" : "#8B93A1";
-      var arco = fechado
-        ? "M3.5 6V4.6a2.5 2.5 0 0 1 5 0V6"
-        : "M3.5 6V4.6a2.5 2.5 0 0 1 4.9-.7";
-      return '<svg class="lock-ico" viewBox="0 0 12 14" aria-hidden="true">' +
-        '<path d="' + arco + '" fill="none" stroke="' + cor + '" stroke-width="1.6"/>' +
-        '<rect x="2" y="6" width="8" height="6.4" rx="1.2" fill="' + cor + '"/>' +
-        '<circle cx="6" cy="9.2" r="1.1" fill="#101820"/></svg>';
-    }
-    /* Descarte da apresentação transitória (skip, aba oculta,
-       entrada de batalha): nenhum efeito pendente é reproduzido. */
+    /*Descarte da apresentação transitória (skip, aba ocul*/
     function fxClearTransient() {
       FX.trauma = 0; FX.shakeX = 0; FX.shakeY = 0; FX.shakeEnd = 0;
       FX.hitStopUntil = 0;
@@ -869,6 +1009,10 @@
       FX.closing = null; FX.pendingCelebration = null;
       FX.transition = null; FX.heroImpactAt = 0; FX.enemyImpactAt = 0;
       FX.impactSeq++; // impactos agendados são descartados
+      /* Pular/aba oculta conclui o encerramento adiado, sem travar. */
+      if (typeof S !== "undefined" && S && S.battle && S.battle._finishEnd) {
+        var fin = S.battle._finishEnd; S.battle._finishEnd = null; fin();
+      }
       if (typeof S !== "undefined" && S && S.battle) {
         S.battle.pAnim = null; S.battle.eAnim = null;
         if (S.battle._enterLock) {
@@ -876,22 +1020,12 @@
           if (S.battle._enterTimer) {
             clearTimeout(S.battle._enterTimer); S.battle._enterTimer = null;
           }
-          /* busy da trava de entrada cai aqui; se um turno já
-             assumiu (busy com _release), quem libera é ele. */
+          /*busy da trava de entrada cai aqui; se um turno já as*/
           if (!S.battle._release) S.battle.busy = false;
         }
       }
     }
-    /* --- Gramática do golpe: antecipação → execução → impacto →
-       reação → recuperação. O atacante recua e carrega (~300 ms,
-       r84 playtest item 4: 170 ms era rápido demais para ler o
-       telegraph), avança rápido e o impacto (flash/partículas/
-       número/som) só dispara no contato; depois volta à posição
-       com respiro. O inimigo só começa depois da recuperação do
-       herói, para os turnos se lerem em sequência, não
-       sobrepostos. Timings em ticks do passo fixo (60 Hz);
-       impacto agendado em ms. Reduzir Movimento: sem animação e
-       impacto imediato, como antes. */
+    /*--- Gramática do golpe: antecipação → execução → imp*/
     var WINDUP_MS = 340, ENEMY_DELAY_MS = 560;
     function heroAttackAnim(amp) {
       var b = S && S.battle; if (!b) return;
@@ -909,8 +1043,7 @@
       b.eAnim = { t: -Math.round(delay / (1000 / 60)), amp: amp || -18 };
       FX.enemyImpactAt = now + delay + WINDUP_MS + 80;
     }
-    /* Curva da pose: recuo (antecipação) → avanço (execução) →
-       retorno (recuperação), com easing em cada trecho. */
+    /*Curva da pose: recuo (antecipação) → avanço (execuçã*/
     function attackPoseOffset(anim, recoil) {
       if (!anim || anim.t < 0) return 0;
       var t = anim.t, amp = anim.amp;
@@ -934,12 +1067,7 @@
         if (b.eAnim.t >= 50) { b.eAnim = null; b.eLunge = 0; }
       }
     }
-    /* --- Transição de batalha: véu de carvão com faixas de bronze
-       (letterbox) e o nome do encontro surgindo em Cinzel, sem
-       clarão. Entrada cobre a troca de cena; saída dá respiro
-       (vitória/fuga/derrota) antes do mapa reassumir. Reduzir
-       Movimento: só fade curto, sem faixas nem deslocamento.
-       Skip e aba oculta descartam na hora. */
+    /*--- Transição de batalha: véu de carvão com faixas d*/
     function battleTransition(kind, title, sub, dur) {
       if (typeof document !== "undefined" && document.hidden) return;
       FX.transition = { kind: kind, title: title || "", sub: sub || "",
@@ -984,11 +1112,11 @@
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         var size = Math.max(20, Math.min(44, W * 0.062));
         ctx.font = "700 " + size + "px Cinzel, 'Times New Roman', serif";
-        ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+        ctx.lineWidth = 4; ctx.strokeStyle = "rgba(8,9,11,.9)";
+        ctx.strokeText(tr.title, W / 2, cy, W * 0.92);
         ctx.fillStyle = tr.kind === "derrota" ? "#E09AA0" : "#E9D9B6";
         ctx.fillText(tr.title, W / 2, cy, W * 0.92);
         var ruleW = Math.min(W * 0.34, ctx.measureText(tr.title).width * 0.8 + 40);
-        ctx.shadowBlur = 0;
         ctx.fillStyle = "#C9A66B";
         ctx.fillRect(W / 2 - ruleW / 2, cy + size * 0.72, ruleW, 2);
         ctx.fillRect(W / 2 - 3, cy + size * 0.72 - 2, 6, 6); // losango central
@@ -998,6 +1126,18 @@
           ctx.fillText(tr.sub, W / 2, cy + size * 1.25, W * 0.92);
         }
         ctx.globalAlpha = 1;
+      }
+      if (!prefReduceMotion && titleA > .01) {
+        ctx.globalAlpha = titleA * .8; ctx.strokeStyle = "#E8C476";
+        ctx.lineWidth = 3; ctx.beginPath();
+        if (tr.kind === "enter") { var sx = W * (.08 + .84 * easeOut(p));
+          ctx.moveTo(sx - W*.14, H*.345); ctx.lineTo(sx, H*.395); }
+        else if (tr.kind === "vitoria") { for (var vi=0;vi<14;vi++){
+          ctx.fillStyle = vi%3 ? "#E8C476" : "#FFF1D0";
+          ctx.fillRect(W*(.14+.72*luaFxHash(vi,3)), H*(.62-.34*((p+vi/14)%1)), 3, 3); } }
+        else if (tr.kind === "derrota") { ctx.strokeStyle = "#7E1B2A";
+          ctx.lineWidth = 14; ctx.strokeRect(7, 7, W-14, H-14); }
+        ctx.stroke(); ctx.globalAlpha = 1;
       }
       ctx.restore();
     }
@@ -1009,9 +1149,8 @@
       var nome = (typeof foeName === "function" ? foeName(b) : b.enemy.name) || "";
       var dur = b.isBoss ? 1200 : 950;
       battleTransition("enter", nome.toUpperCase(),
-        b.isBoss ? "— CHEFE —" : b.elite ? "— ELITE —" : "", dur);
-      /* Trava de entrada: comandos e Aperto só começam quando o
-         véu já abriu; skip libera na hora (ver skipPresentation). */
+        b.isBoss ? "— CHEFE —" : b.elite ? "— ELITE —" : "— TURNO 1 · VOCÊ AGE —", dur);
+      /*Trava de entrada: comandos e Aperto só começam quand*/
       b.busy = true; b._enterLock = true;
       var unlockMs = prefReduceMotion ? 120 : dur - 220;
       b._enterTimer = setTimeout(function () {
@@ -1024,11 +1163,7 @@
       FX.trauma = 0; FX.shakeX = 0; FX.shakeY = 0; FX.shakeEnd = 0;
       FX.hitStopUntil = 0;
     }
-    /* Pular animação (botão e tecla P): conclui a sequência visual
-       corrente pelo caminho de skip existente e descarta efeitos
-       temporários. Não gasta nem repete ação nenhuma — se o turno
-       inimigo só aguardava a pausa visual, ele é concluído uma
-       única vez (a liberação é idempotente, ver enemyTurn). */
+    /*Pular animação (botão e tecla P): conclui a sequênci*/
     function skipPresentation() {
       fxClearTransient();
       if (typeof S !== "undefined" && S && S.battle) {
@@ -1044,11 +1179,7 @@
         if (b.busy && b._release) b._release();
       }
     }
-    /* Aba em segundo plano: conclui e descarta a apresentação
-       transitória, suprime novas emissões enquanto oculta e, na
-       volta, reinicia a amostragem de tempo sem reproduzir
-       impactos acumulados. Commits, prazos e a política nativa de
-       turnos são preservados. */
+    /*Aba em segundo plano: conclui e descarta a apresenta*/
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) {
         fxClearTransient();

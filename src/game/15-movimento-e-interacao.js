@@ -52,6 +52,12 @@
         if (mushroomAvailable(mi) && MUSHROOMS[mi].x === x && MUSHROOMS[mi].y === y) return true;
       for (var j = 0; j < NPCS.length; j++)
         if (NPCS[j].x === x && NPCS[j].y === y) return true;
+      if (S.mapId === "vila" && typeof climaCampanha === "function" &&
+          AldenorCore.caramujoPresente(climaCampanha()) &&
+          x === AldenorCore.CARAMUJO_POS.x && y === AldenorCore.CARAMUJO_POS.y)
+        return true; // expansão 08
+      /* spawn-areas: especie nova nao bloqueia tile; nasce ao andar
+         na area de spawn (Core AREAS_SPAWN), como o matagal. */
       return false;
     }
     var lastStepAt = 0;
@@ -64,11 +70,17 @@
       var nowStep = Date.now();
       if (nowStep - lastStepAt < PASSO_MIN_MS) return;
       var nx = S.px + dx, ny = S.py + dy;
-      if (isBlocked(nx, ny)) { syncActionButton(); return; }
+      if (isBlocked(nx, ny)) { /*434 esbarrar: folhas/poeira/ondulacao, com trava*/
+        var bt=tileAt(nx,ny),bn=Date.now();
+        if(typeof tileFx==="function"&&bn-(tryMove.bumpAt||0)>650){tryMove.bumpAt=bn;
+          tileFx(bt==="T"?"leaves":bt==="W"?"ripple":"ember",nx,ny,
+            bt==="T"?"#A8C686":bt==="W"?"#8FE3FF":"#C9A66B",false,null);}
+        syncActionButton(); return; }
       lastStepAt = nowStep;
       var fromX = S.px, fromY = S.py;
       var wasInVillage = inVillageArea();
       S.px = nx; S.py = ny; S.stepAlt = !S.stepAlt; S.steps++; S.clockSteps = clockNow() + 1;
+      (typeof guiaObs === "function" ? guiaObs : function () {})("andar"); if (S.quest) (typeof guiaObs === "function" ? guiaObs : function () {})("seguir_marcador"); (typeof climaPasso === "function" ? climaPasso : function () {})(); // expansão 05/07
       if (typeof advanceLua === "function") advanceLua(); // relógio do evento anda com o passo
       if (wasInVillage && !inVillageArea() && registerVillageExit())
         scheduleAutosave(); // saída de Pedraverde após a cerimônia: classe selada
@@ -77,6 +89,27 @@
       sfx("step");
       afterStep();
       syncActionButton();
+    }
+    /* Area de spawn (playtest Christyan): andar na area sorteia
+       encontro — comum da regiao ou especie da expansao no clima.
+       Vila/Cripta mantem tabelas legadas; demais mapas entram aqui. */
+    function spawnPasso() {
+      if (typeof climaCampanha !== "function") return false;
+      var r = AldenorCore.spawnSorteio(S.mapId, S.px, S.py, tileAt(S.px, S.py),
+        climaCampanha(), gameRng("encounters"), gameRng("encounters"));
+      if (!r) return false;
+      var esp = AldenorCore.especieDe(r.key);
+      if (esp) { S.msg = esp.nome + " surge na area de spawn: " + esp.pista;
+        guiaObs("localizar_especie"); startBattle(r.key, false); }
+      else if (r.tier === 2) {
+        var res = startBattleTier2(r.key, { lootPools:
+          (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID || S.mapId === GALERIA_MAP_ID)
+            ? MINAS_LOOT : COSTA_LOOT,
+          markPrefix: (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID || S.mapId === GALERIA_MAP_ID)
+            ? "minas_" : "costa_" });
+        if (res && !res.ok) { S.msg = res.error; renderPanel(); return false; }
+      } else startBattle(r.key, false);
+      return true;
     }
     function afterStep() {
       if (S.rumor && S.rumor.map === S.mapId &&
@@ -94,10 +127,10 @@
         S.mapId = COSTA_MAP_ID; S.px = 26; S.py = 13; S.dir = "left"; S.grace = 5;
         snapCamera(); S.msg = "Você saiu do Farol Partido para a Costa do Naufrágio.";
         updateHUD(); renderPanel(); scheduleAutosave(); return; }
-      if (S.mapId === FAROL_MAP_ID) { if (S.grace > 0) S.grace--; return; }
+      if (S.mapId === FAROL_MAP_ID) { if (S.grace > 0) { S.grace--; return; } spawnPasso(); return; }
       if (S.mapId === COSTA_MAP_ID && t === "V") { exitCosta(); return; }
       if (S.mapId === COSTA_MAP_ID && S.px === 2 && S.py === 8) { enterMinas("costa"); return; }
-      if (S.mapId === COSTA_MAP_ID) { if (S.grace > 0) S.grace--; return; }
+      if (S.mapId === COSTA_MAP_ID) { if (S.grace > 0) { S.grace--; return; } spawnPasso(); return; }
       if (S.mapId === MINAS_MAP_ID && t === "P") {
         exitMinas(S.py === 3 ? "costa" : "vila"); return;
       }
@@ -106,12 +139,15 @@
         S.mapId = MINAS_MAP_ID; S.px = 6; S.py = 15; S.dir = "left"; S.grace = 5;
         snapCamera(); S.msg = "Você saiu da Galeria Inundada para as Minas de Brasa.";
         updateHUD(); renderPanel(); scheduleAutosave(); return; }
-      if (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID) {
-        if (S.grace > 0) S.grace--; return;
+      if (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID || S.mapId === GALERIA_MAP_ID) {
+        if (S.grace > 0) { S.grace--; return; } spawnPasso(); return;
       }
       if (S.grace > 0) { S.grace--; return; }
       if (S.mapId === "cripta") {
-        if (t === "c" && gameRng("encounters") < 0.15) {
+        /* encontro so nas alcovas de spawn (proporcao do matagal),
+           nao no piso inteiro da Cripta (playtest 2026-12-19) */
+        if (AldenorCore.spawnAreaDe("cripta", S.px, S.py, t) &&
+            gameRng("encounters") < 0.15) {
           var rk = gameRng("encounters");
           var keyC = rk < 0.38 ? "bat" : rk < 0.72 ? "spider" : "golem";
           startBattle(keyC, false);
@@ -129,6 +165,20 @@
         if (estreia) { S._gramaEstreia = (S._gramaEstreia || 0) + 1;
           if (S._gramaEstreia >= 12) rate = 1; }
         if (gameRng("encounters") < rate) {
+          /* especie da expansao presente no clima: 40% do matagal
+             (Lua mantem tabela propria). */
+          if (!lua && typeof climaCampanha === "function") {
+            var espVila = AldenorCore.spawnEspecies(
+              AldenorCore.AREAS_SPAWN[0], climaCampanha());
+            var rEsp = gameRng("encounters");
+            if (espVila.length && rEsp < 0.4) {
+              var espKey = espVila[Math.min(espVila.length - 1,
+                Math.floor(rEsp / 0.4 * espVila.length))];
+              S.msg = AldenorCore.especieDe(espKey).nome +
+                " surge no matagal: " + AldenorCore.especieDe(espKey).pista;
+              guiaObs("localizar_especie"); startBattle(espKey, false); return;
+            }
+          }
           var r = gameRng("encounters");
           var key, bossLua = false;
           if (lua) {
@@ -224,6 +274,7 @@
       if (!nodes.length) { if (onEnd) onEnd(null); return; }
       S.dialog = { lines: nodes, i: 0, onEnd: onEnd || null, choice: null, typed: 0, typing: false, historyDone: false };
       S.mode = "dialog";
+      heroFx("#C9A66B", false); //421 abrir: anel bronze no herói
       beginDialogLine();
       renderPanel();
     }
@@ -305,6 +356,7 @@
         dialogChangedState = false;
         S.dialog = null;
         S.mode = "explore";
+        spawnLuaFx("dissolve", exploreHeroPos().x, exploreHeroPos().y, "explore"); //421 fechar: dissolve
         renderPanel();
         if (cb) cb(lastChoice);
         // Correção Etapa 6: diálogo fechado já em exploração segura — se ele
@@ -338,6 +390,7 @@
         dialogChangedState = false;
         S.dialog = null;
         S.mode = "explore";
+        spawnLuaFx("dissolve", exploreHeroPos().x, exploreHeroPos().y, "explore"); //421 fechar: dissolve
         renderPanel();
         if (cb) cb(choiceId);
         // Correção Etapa 6: idem advanceDialog — aceitar a missão numa
@@ -375,6 +428,7 @@
     function interact() {
       if (S.mode === "dialog") { advanceDialog(); return; }
       if (S.mode !== "explore") return;
+      (typeof guiaObs === "function" ? guiaObs : function () {})("interagir"); // expansão 05: domínio por ação observada
       var f = frontTile();
       function adj(o) { return Math.abs(o.x - S.px) + Math.abs(o.y - S.py) === 1 || (o.x === f.x && o.y === f.y); }
       var CANCAO_TILES = { vila: [8, 14], cripta: [15, 10], costa_do_naufragio: [4, 14],
@@ -403,6 +457,7 @@
           startDialog(["cripta.bau.1"], function () { updateHUD(); renderPanel(); });
           return;
         }
+        if(typeof examineFx==="function")examineFx(f.x,f.y,"#B7A6D9"); //436 examinar cripta
         S.msg = "Pedra fria e silêncio. A escada ao sul leva de volta à vila.";
         renderPanel(); return;
       }
@@ -419,6 +474,7 @@
           S.msg = "Você deixou uma flor no memorial do turno. Missão completa: O turno que não voltou! Recompensa: 45 de ouro e 1 Fragmento do Amanhecer.";
           updateHUD(); renderPanel(); scheduleAutosave();
         } else {
+          if(typeof examineFx==="function")examineFx(19,16,"#E9D9B6"); //436 memorial
           S.msg = "Memorial dos mineiros de Pedraverde: pedra, flores e nomes que a vila não esquece.";
           renderPanel();
         }
@@ -433,6 +489,9 @@
             renderPanel(); return;
           }
           S.mushTaken[mi] = clockNow(); S.shroomsGot++; sfx("coin");
+          if (typeof celebrateFx === "function")
+            celebrateFx(MUSHROOMS[mi].x * TILE + 8, MUSHROOMS[mi].y * TILE + 14,
+              "explore", "#B7A6D9", false);
           S.qprog.shrooms = (S.qprog.shrooms || 0) + 1;
           S.msg = "Você coletou um cogumelo brilhante. Progresso da missão da Mira: " +
             Math.min(S.qprog.shrooms, 3) + "/3." +
@@ -440,6 +499,24 @@
           scheduleAutosave();
           renderPanel(); return;
         }
+      }
+      if (S.mapId === "vila" && adj(AldenorCore.BUSCA_TUBO_POS) &&
+          S.expansao.campanha.pistas.busca_tracado) { // expansão 25: tubo persistido
+        var rTubo = AldenorCore.buscaColetarTubo(S.expansao.campanha.pistas);
+        guiaObs("seguir_busca"); scheduleAutosave(); updateHUD();
+        startDialog([{ id: null, who: "Tubo do mensageiro", text: rTubo.texto },
+          { id: null, who: "Kael", text: rTubo.duvida }], function () { renderPanel(); });
+        return;
+      }
+      if (S.mapId === "vila" && adj(AldenorCore.CARAMUJO_POS)) { // expansão 08
+        if (AldenorCore.caramujoPresente(climaCampanha())) {
+          S.msg = "O Caramujo de Bronze desliza na margem molhada. Recolhido, protege-se; na saída, fica vulnerável.";
+          startBattle("caramujo_de_bronze", false);
+        } else {
+          S.msg = "Rastros brilhantes na margem seca: o Caramujo de Bronze só sai na chuva. Sibila lê a previsão.";
+          renderPanel();
+        }
+        return;
       }
       // NPC à frente (ou adjacente, para facilitar no celular)
       var npc = null;
@@ -466,7 +543,8 @@
         }
       }
       var prop = villagePropAt(f);
-      if (prop && PROP_TEXT[prop.kind]) { S.msg = PROP_TEXT[prop.kind][1]; renderPanel(); return; }
+      if (prop && PROP_TEXT[prop.kind]) { if(typeof examineFx==="function")examineFx(prop.x,prop.y); S.msg = PROP_TEXT[prop.kind][1]; renderPanel(); return; } //436 prop
+      if(typeof examineFx==="function")examineFx(f.x,f.y,"#9FB4C7"); //436 nada: olhar tambem reage
       S.msg = "Nada por aqui. Fale com os moradores, explore a floresta ao norte ou siga a estrada de terra.";
       renderPanel();
     }
@@ -507,6 +585,8 @@
     }
     function talkTo(npc) {
       ensureDialogState();
+      (typeof guiaObs === "function" ? guiaObs : function () {})("interagir"); if (npc.id === "anciao") (typeof guiaObs === "function" ? guiaObs : function () {})("falar_eldrin");
+      if (npc.id === "lia") (typeof guiaObs === "function" ? guiaObs : function () {})(S.bossDead ? "falar_lia_pos_lamina" : "falar_lia");
       /* r189 tecelã desfeita: etapas fora da noite da Lua. */
       if ((S.luaGolemVitorias || 0) >= 1 && !luaStatus().ativa) {
         var tcEtapa = AldenorCore.tecelaEtapaOf(S.luaTecela);
@@ -653,20 +733,73 @@
         }
         return;
       }
-      if (npc.id === "sibila") { // r178
+      if (npc.id === "sibila") { // r178 + expansão 07: previsão e expedição
+        var climaS = climaCampanha();
+        guiaObs("ver_previsao");
+        var escolhas = [{ id: "aceitar", label: "COMPRAR RUMOR (20 OURO)", effects: [] }];
+        if (AldenorCore.climaExpedicaoDisponivel(climaS))
+          escolhas.push({ id: "expedicao", label: "EXPEDIÇÃO NA CHUVA (SEM ESPERA)", effects: [] });
+        if (AldenorCore.caramujoAtalhoDisponivel(S.bag, S.expansao.campanha.pistas))
+          escolhas.push({ id: "atalho", label: "ATALHO DA TRILHA (OPCIONAL)", effects: [] });
+        var pistasS = S.expansao.campanha.pistas; // expansão 25
+        if (doisDeTresDone() && !pistasS.busca_concluida)
+          escolhas.push({ id: "busca", label: pistasS.busca_iniciada
+            ? "REVELAR TRAÇADO (CHUVA/CARVÃO/ESPIRAL)" : "ORDEM DE BUSCA — ESTRADA ABANDONADA", effects: [] });
+        escolhas.push({ id: "depois", label: "DEPOIS", effects: [] });
         startDialog([
           { id: null, who: "Sibila, a cartógrafa",
-            text: "Não vejo o caminho, Kael. Ouço onde ele pisa. Um rumor de região que você já conhece: 20 de ouro, marcado no seu minimapa." },
-          { id: null, who: "Sibila, a cartógrafa", text: "Quer que eu desenhe?",
-            choices: [{ id: "aceitar", label: "COMPRAR RUMOR (20 OURO)", effects: [] },
-                      { id: "depois", label: "DEPOIS", effects: [] }] }
+            text: "Não vejo o caminho, Kael. Ouço onde ele pisa. " +
+              AldenorCore.climaTexto(climaS, { lua: luaStatus().ativa }) +
+              (AldenorCore.climaExpedicaoDisponivel(climaS)
+                ? " A chuva anda fugindo da trilha — posso guiar uma expedição local agora, sem esperar o céu."
+                : "") },
+          { id: null, who: "Sibila, a cartógrafa",
+            text: "Um rumor de região que você já conhece: 20 de ouro, marcado no seu minimapa. Quer que eu desenhe?",
+            choices: escolhas }
         ], function (choice) {
+          if (choice === "busca") { // expansão 25: convergência + traçado
+            var pB = S.expansao.campanha.pistas;
+            if (!pB.busca_iniciada) {
+              var rI = AldenorCore.buscaIniciar(pB, { cap2Concluido: doisDeTresDone(),
+                veterano: !(pB.maren_nevasca && pB.brann_selo_data) });
+              S.msg = rI.texto;
+            } else {
+              var rT = AldenorCore.buscaRevelarTracado(pB, {
+                chovendo: climaCampanha().atual === "chuva", copiaCarvao: true,
+                temEspiral: bagCount("espiral_de_bronze") > 0 || bagCount("sinete_de_trilha") > 0 });
+              S.msg = rT.ok ? rT.texto + " Siga o ◆ até o tubo do mensageiro." : rT.erro;
+              guiaObs("seguir_busca");
+            }
+            scheduleAutosave(); updateHUD();
+          }
           if (choice === "aceitar") { S.msg = comprarRumor(); updateHUD(); }
+          if (choice === "atalho") { // expansão 08: atalho opcional, rota normal intacta
+            S.px = 14; S.py = 6; S.dir = "up"; S.grace = 5; snapCamera();
+            S.msg = "Sibila lê o sinete e a trilha se abre: você surge na estrada da floresta. O caminho normal continua lá, para quando quiser.";
+            scheduleAutosave(); updateHUD();
+          }
+          if (choice === "expedicao") {
+            AldenorCore.climaIniciarExpedicao(climaCampanha());
+            S.msg = "Sibila guia você pela trilha molhada: chuva local, sem espera real. " +
+              AldenorCore.climaTexto(climaCampanha(), {});
+            scheduleAutosave(); updateHUD();
+          }
           renderPanel();
         });
         return;
       }
-      if (npc.id === "lia") {
+      if (npc.id === "lia" && !S.bossDead && !S.expansao.campanha.pistas.lia_terra_seca) {
+        S.expansao.campanha.pistas.lia_terra_seca = true; scheduleAutosave(); // expansão 25
+        startDialog([{ id: null, who: "Lia, a aldeã",
+          text: "Olha a plantação, Kael: choveu a noite toda e a terra continua seca, murcha. Por que a terra continua seca?" },
+          { id: null, who: "Kael", text: "Algo drena Pedraverde. Vou perguntar a Eldrin." }]);
+        return;
+      }
+      if (npc.id === "lia") { // expansão 19: reação à chuva conforme a Lâmina
+        var falaChuva = AldenorCore.liaChuvaFala(!!S.bossDead,
+          climaCampanha().atual === "chuva");
+        if (falaChuva) { startDialog([{ id: null, who: "Lia, a aldeã",
+          text: falaChuva.replace(/^Lia: /, "") }]); return; }
         if (S.quests.slimes === "none") {
           startDialog(celebrationPrefix(npc).concat(["lia.oferta.1", "lia.oferta.2"]), function (choice) {
             if (choice === "depois") S.msg = "A Lia continua na vila. Fale com ela de novo para aceitar a missão dos slimes quando quiser.";
@@ -683,12 +816,21 @@
         return;
       }
       if (npc.id === "mira" && ensureJornada().vizinhos.viz_mira !== "done" && S.quests.shrooms === "done") { if (vizinhoTalk(npc)) return; }
+      if (npc.id === "mira" && bagCount("membrana_de_cristal") > 0) { // expansão 19
+        startDialog([{ id: null, who: "Mira, a curandeira",
+          text: "Membrana de Cristal! Eu a visto num frasco: a cura brilha como vidro molhado, mas cura o mesmo tanto — efeito visual, não força. Use a membrana na mochila." }],
+          function () { S.hp = effMaxHp(); S.mp = effMaxMp(); sfx("heal");
+            S.msg = "Mira restaurou seu HP e MP. O frasco de cristal é só brilho: cura inalterada.";
+            renderPanel(); });
+        return;
+      }
       if (npc.id === "mira") {
         // Sequência por pré-condições: base (cura) + oferta/entrega/andamento.
         // A entrega (complete_shrooms) é efeito do próprio nó, idempotente.
         var hadShroomReward = S.quests.shrooms === "active" && S.qprog.shrooms >= 3;
         startDialog(celebrationPrefix(npc).concat(["mira.base.1", "mira.oferta.1", "mira.entrega.1", "mira.andamento.1"]), function (choice) {
           S.hp = effMaxHp(); S.mp = effMaxMp(); sfx("heal");
+          heroFx("#A8C686", false, "DESCANSO"); //429 cura da Mira
           if (hadShroomReward) {
             // completeQuest já rodou como efeito do nó de entrega e pôs a
             // mensagem da recompensa; prepende a cura, como já era.
@@ -704,7 +846,36 @@
         });
         return;
       }
-      if (npc.id === "borin") { openShopIntro(); return; }
+      if (npc.id === "borin") { // expansão 08: Espiral→sinete / resgate pendente
+        if (!S.expansao) S.expansao = AldenorCore.expansaoDefaults();
+        var pendC = S.expansao.jogador.colecao.caramujo &&
+          S.expansao.jogador.colecao.caramujo.pendente;
+        if (pendC || bagCount("espiral_de_bronze") > 0) {
+          startDialog([
+            { id: null, who: "Borin, o ferreiro",
+              text: pendC ? "Guardei sua Espiral de Bronze enquanto a mochila estava cheia. Quer resgatar?"
+                : "Uma Espiral de Bronze! Posso fazer dela um sinete de trilha: Sibila revela um atalho opcional com ele." },
+            { id: null, who: "Borin, o ferreiro", text: "O que manda?",
+              choices: [
+                { id: pendC ? "resgatar" : "sinete",
+                  label: pendC ? "RESGATAR ESPIRAL" : "FORJAR SINETE DE TRILHA", effects: [] },
+                { id: "loja", label: "VER A LOJA", effects: [] }] }
+          ], function (choice) {
+            if (choice === "resgatar") {
+              var itemC = AldenorCore.caramujoResgatarPendente(S.expansao.jogador.colecao);
+              if (itemC) { addBag(itemC, 1); S.msg = "Espiral de Bronze resgatada para a mochila."; }
+              scheduleAutosave(); renderPanel();
+            } else if (choice === "sinete") {
+              var rS = AldenorCore.caramujoForjarSinete(S.bag, S.expansao.campanha.pistas);
+              S.msg = rS.ok ? "Borin forjou o Sinete de Trilha. Mostre-o a Sibila para revelar o atalho opcional."
+                : rS.erro;
+              scheduleAutosave(); renderPanel();
+            } else openShopIntro();
+          });
+          return;
+        }
+        openShopIntro(); return;
+      }
     }
 
 

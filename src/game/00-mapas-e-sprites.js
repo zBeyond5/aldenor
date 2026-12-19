@@ -65,10 +65,16 @@
       "....DDD..DDD....",
       "...FFFF..FFFF..."
     ];
+    /* sprites-10 r2: costas com a MESMA anatomia da frente
+       (cabeca 0-7, torso 8-11, cinto 12, pernas 13-14, pes 15).
+       Antes o torso subia 1px e as pernas ganhavam uma linha:
+       virar de costas "pulava" e a camada de equipamento
+       (desenhada nas linhas da frente) assentava 1px baixa. */
     var KNIGHT_UP = [
       "......PPPP......",
       ".....PPPPPP.....",
       "....HHHHHHHH....",
+      "...HHHHHHHHHH...",
       "...HHHHHHHHHH...",
       "...HHHHHHHHHH...",
       "...HHHHHHHHHH...",
@@ -80,23 +86,25 @@
       "....FFFFFFFF....",
       "....DDDDDDDD....",
       "....DDD..DDD....",
-      "....DDD..DDD....",
       "...FFFF..FFFF..."
     ];
+    /* sprites-10 r7: sem espada embutida no mapa lateral — a arma
+       e overlay do slot equipado; a lamina horizontal antiga
+       duplicava arco/cajado/maca/adaga/Lua e aparecia desarmado. */
     var KNIGHT_SIDE = [
       "......PPPP......",
       ".....PPPPPP.....",
-      "....HHHHHHHH....",
-      "...HHHHHHHHHH...",
-      "...HHSSSSSSHH...",
-      "...HSSSSSSSSH...",
-      "...HSSSSSSKS....",
+      "....VVHHHHHH....",
+      "...VVVHHHHHHH...",
+      "...VVSSSSSSHH...",
+      "...VSSSSSSSSH...",
+      "...VSSSSSSKS....",
       "....SSSSSSS.....",
-      "...BBBBBBBBB....",
-      "..SBBBLLBBBBS...",
-      "..SBBBLLBBBB.C..",
-      "..SBBBLLBBBBCLLL",
-      "...BBBBBBBBB....",
+      "...DDBBBBBBB....",
+      "..SSDBLLBBBBS...",
+      "..SSDBLLBBBBS...",
+      "..SDDBLLBBBBS...",
+      "...DDBBBBBBB....",
       "....FFFFFFFF....",
       "....DDD.DDD.....",
       "...FFFF.FFFF...."
@@ -248,6 +256,38 @@
       "....DDD..DDD....",
       "...FFFF..FFFF..."
     ];
+    var CARAMUJO_SPR = [
+      "................",
+      "....NNNN........",
+      "...NCCCCN.......",
+      "..NCWWCCCN......",
+      "..NCNCCNCN..K.K.",
+      ".NCCNCCNCCN.KSK.",
+      ".NCCCCNCCCN.GGG.",
+      ".NCCNNCCCCNGGGG.",
+      "..NCCCCCCN.GGGG.",
+      "..NNCCCCNN.GGGG.",
+      "...NNNNNN.GGGGG.",
+      "..GGGGGGGGGGGGG.",
+      ".GGGGGGGGGGGGGG.",
+      ".GGMGGGGGGGGMGG.",
+      "..MMMMMMMMMMMM..",
+      "................"
+    ];
+
+    /* Expansão 18-23: sprites 16x16 por espécie (mapa+batalha). */
+    var BESOURO_SPR = ["................","..K..........K..","...K..NNNN..K...","....NCCCCCCN....","...NCCWWWWCCN...","..NCCWCCCCWCCN..","..NCCCCNNCCCCN..",".KNCCCNCCNCCCNK.",".K.NCCCCCCCCN.K.","....NCCNNCCN....","...NNCCCCCCNN...","..K..NNNNNN..K..",".K....K..K....K.","................","................","................"];
+    var GAVIAO_SPR = ["................","................","KK............KK","KNNK........KNNK","KNNNK..WW..KNNNK",".KNNNKWWWWKNNNK.","..KNNNWWWWNNNK..","...KNNWKKWNNK...","....KNNCCNNK....",".....NNNNNN.....","....NNNCCNNN....","...NN.NCCN.NN...","......NCCN......",".....KK..KK.....","....K......K....","................"];
+    var RA_SPR = ["................","................","...KK......KK...","..KIIK....KIIK..","..KIKK....KKIK..","...KGGGGGGGGK...","..KGGGGGGGGGGK..",".KGGWWGGGGWWGGK.",".KGGGGGGGGGGGGK.","..KGGGGGGGGGGK..","...KKGGGGGGKK...","..K..K....K..K..",".K....K..K....K.","................","................","................"];
+    var CAO_SPR = ["................","................","..KK........KK..",".KVVK......KVVK.",".KVVVK....KVVVK.","..KVVVVVVVVVVK..","...KVWKVVKWVK...","...KVVVVVVVVK...","....KVVKKVVK....",".....KVVVVK.....","....KVVVVVVK....","...K.K....K.K...","..K...K..K...K..","................","................","................"];
+    var MARIPOSA_SPR = ["................",".KK..........KK.","KWWK...KK...KWWK","KWWWK.KWWK.KWWWK",".KWWKKWWWWKKWWK.","..KWWKWWWWKWWK..","...KKKWWWWKKK...","......KWWK......","......KWWK......",".....KWWWWK.....","....K.KWWK.K....","...K...KK...K...","................","................","................","................"];
+    var CARANGUEJO_SPR = ["................",".KK..........KK.","KRRK........KRRK","KRRRK..KK..KRRRK",".KRRKKRRRRKKRRK.","..KRRRRRRRRRRK..","..KRWKRRRRKWRK..","...KRRRRRRRRK...","....KKRRRRKK....","..K.K.KRRK.K.K..",".K...K....K...K.","................","................","................","................","................"];
+    var RAIA_SPR = ["................","................","KK............KK","KLLK........KLLK",".KLLLK....KLLLK.","..KLLLLKKLLLLK..","...KLLLLLLLLK...","....KLWKKWLK....",".....KLLLLK.....","......KLLK......",".......KK.......","......K..K......",".....K....K....","................","................","................"];
+    var LOBO_GEADA_SPR = ["................","..KK........KK..",".KIIK......KIIK.",".KIIIK....KIIIK.","..KIIIIIIIIIIK..","...KIWKIIKWIK...","...KIIIIIIIIK...","....KIIKKIIK....",".....KIIIIK.....","....KIIIIIIK....","...K.K....K.K...","..K...K..K...K..","................","................","................","................"];
+    var IBEX_SPR = ["................",".KK..........KK.","KIIK........KIIK","KIIK..KKKK..KIIK",".KIK.KIIIIK.KIK.","..K.KIWKKWIK.K..","...KIIIIIIIIK...","....KIIKKIIK....",".....KIIIIK.....","....KIIIIIIK....","...K.K....K.K...","..K...K..K...K..","................","................","................","................"];
+    var SALAMANDRA_FULIGEM_SPR = ["................","................","...KK......KK...","..KEEK....KEEK..","..KFFFFFFFFFFK..",".KFFEEFFFFEEFFK.",".KFFFFFFFFFFFFK.","..KFFWWWWWWFFK..","...KWWWWWWWWK...","....KKWWWWKK....","..K.K.K..K.K.K..",".K...K....K...K.","................","................","................","................"];
+    var CORVO_SPR = ["................","......KKKK......",".....KJJJJK.....","....KJWKJJJK....","....KJJJJJKKK...","...KJJJJJJJJEK..","..KJJJJJJJJJK...",".KJJJKJJJJK.....","KJJJK.KJJJK.....",".KK...KJJJK.....","......KJJJK.....",".....KK.KK......","....K....K......","................","................","................"];
+    var ESPECIES_SPR = { besouro_de_ambar: BESOURO_SPR, gaviao_do_meio_dia: GAVIAO_SPR, ra_de_vidro: RA_SPR, cao_de_cerracao: CAO_SPR, mariposa_do_farol: MARIPOSA_SPR, caranguejo_para_raios: CARANGUEJO_SPR, raia_de_vendaval: RAIA_SPR, lobo_de_geada: LOBO_GEADA_SPR, ibex_de_cristal: IBEX_SPR, salamandra_de_fuligem: SALAMANDRA_FULIGEM_SPR, corvo_da_forja: CORVO_SPR };
     var SLIME = [
       "................",
       "................",
@@ -421,28 +461,28 @@
       "...WWWW..WWWW..."
     ];
     var DRAGON = [
-      "QQ............................QQ",
-      "QQQQ........................QQQQ",
-      ".QQQQQ....................QQQQQ.",
-      "..QQQQQ.HH............HH.QQQQQ..",
-      "...QQQQHHH............HHHQQQQ...",
-      "....QQQHHDDDDDDDDDDDDDDHHQQQ....",
-      ".....QQDDDDDDDDDDDDDDDDDDQQ.....",
-      "......QDDDDDDDDDDDDDDDDDDQ......",
-      ".......DDDRRDDDDDDRRDDDDD.......",
-      "........DDKDDDDDDDDKDDD.........",
-      "........DDDDDDDDDDDDDD..........",
-      ".........DWWDDDDDDWWD...........",
-      "..........DDDDDDDDDD............",
-      ".........DDDCCCCCCDDD...........",
-      "........DDDDCCCCCCDDDD.....ZZ...",
-      ".......DDDDDDCCCCDDDDDD...ZZZZ..",
-      ".......DDDDDCCCCCCDDDDD..ZZZZ...",
-      ".......DDDDDDCCCCDDDDDD...ZZ....",
-      "........DDDCCCCCCDDD............",
-      ".......HHHHH....HHHHH..........."
+      "DD............................DD",
+      "DQQD........................DQQD",
+      "DQQQQD....................DQQQQD",
+      ".DQQQQQD................DQQQQQD.",
+      ".DQQqQQQD...d......d...DQQQqQQD.",
+      "..DQQQQQQD.ldDD..DDdl.DQQQQQQD..",
+      "..DQQqQQQDDDddddddddDDDQQQqQQD..",
+      "...DQQQQDDlDRKDDDDKRDlDDQQQQD...",
+      "...DQ.QQD.DDDDDDDDDDDD.DQQ.QD...",
+      "....D..QD.DlDDKDDKDDlD.DQ..D....",
+      "........D.DDWK....KWDD.D........",
+      "......DDDDDDDDCCCCDDDDDDDD......",
+      ".....DDDDDDDDDccccDDDDDDDDD.....",
+      "....DlDDDD.DDDCCCCDDD.DDDDlD....",
+      "...DDDDDDD.DDDccccDDD.DDDDDDD...",
+      "...DDDDDD..DDDCCCCDDD..DDDDDZ...",
+      "..DlDDDDd..DDDccccDDD..dDDDDDZ..",
+      "..DDDDDD...DDDCCCCDDD...DDDDdD..",
+      "..DDD......DDD....DDD....DdDDD..",
+      ".dddH......Hddd..dddH......Hddd."
     ];
-    var DRAGON_PAL = { D:"#2E3D4D", H:"#E9D9B6", R:"#ff5340", K:"#101820", W:"#E9D9B6", B:"#C9A66B", F:"#E9D9B6", Q:"#4A3A63", C:"#C9A66B", Z:"#5E2A2E", E:"#E07B39" };
+    var DRAGON_PAL = { D:"#36485C", d:"#22303F", l:"#52687E", H:"#E9D9B6", R:"#ff5340", K:"#101820", W:"#E9D9B6", B:"#C9A66B", F:"#E9D9B6", Q:"#3D2F52", q:"#2C2140", C:"#A8843F", c:"#7A5C2E", Z:"#5E2A2E", E:"#E07B39" };
 
     /* ---------- Mundo: casas, NPCs, baú ---------- */
     var HOUSES = [
@@ -1007,20 +1047,20 @@
 
     var WOLF = [
       "................",
-      "..BB......BB....",
-      "..BVB....BVB....",
-      "..BVVBBBBVVB....",
-      "...VVVVVVVV.....",
-      "...VKVVVVKV.....",
-      "...VVLLLLVV.....",
-      "....VLKKLV......",
-      ".....LLLL.......",
-      "..BVVVVVVVVB....",
-      ".BVVVLLLLVVVB...",
-      ".BVVLLLLLLVVB...",
-      "..VVVLLLLVVV....",
-      "..VVV....VVV....",
-      ".BBBB....BBBB...",
+      "................",
+      "...BB...........",
+      "...BVB.......BB.",
+      "..BVVVB.....BVV.",
+      "..BVEVV....BVV..",
+      ".BBBVVVBBBBVV...",
+      "BBBBBBBBBBBBB...",
+      ".BBWBBBBBBBBB...",
+      "..BLLBBBBBBBB...",
+      "....BBBBBBBB....",
+      "....BVVBBBVB....",
+      "....BB.BB.BBB...",
+      "....BB.BB..BB...",
+      "...BBB.BBB.BBB..",
       "................"
     ];
     var SPIDER = [

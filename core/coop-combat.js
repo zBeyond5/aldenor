@@ -13,9 +13,11 @@ import { CLASSES, WEAPON_RANGES, SKILLS, classByIdOf, derivedStatsOf, rangeAllow
 import { computeRewards, applyXp } from "./rewards.js";
 import { rollLoot, rollLuaLoot, LUA_DROP_CATALOG, SLOT_DEFS, consumableEffectOf } from "./loot.js";
 import { decideBossIntent } from "./combat.js";
+import { especieDe, especieIntent, especieDanoRecebido, especieReflete, rajadaDistancia } from "./expansao-especies.js";
 import { vigiaIntentOf } from "./lua-sangrenta.js";
 import { golemSanguePhaseOf } from "./lua-sangrenta.js";
 import { openChargeLocksOf } from "./desafio.js";
+import { ELO_PRIORIDADE, arvoreSanear, arvoreBonusBasico, arvoreCustoAtiva, arvoreCuraPocao, arvoreDanoRecebido, arvoreMpReserva, ATIVAS_CLASSE, classeAtivaErro, ARVORES_CLASSE, arvoreSanearClasse } from "./expansao-arvore.js";
 import { decideTier2IntentOf, decideScriptedBossIntentOf, nextBossStepOf,
   rollTier2LootOf, grantTier2LootOf, tier2RewardsOf,
   COSTA_LOOT_OF, MINAS_LOOT_OF } from "./tier2.js";
@@ -65,6 +67,7 @@ export function setCoopEnemies(catalog) {
 const CLASS_WEAPON = { cavaleiro: "espada", patrulheiro: "arco", mago: "cajado", ladino: "adaga", clerigo: "maca" };
 const CLASS_PRIORITY = { ladino: 30, patrulheiro: 25, mago: 20, clerigo: 15, cavaleiro: 10 };
 const SKILL_COSTS = { brutal: 3, storm: 7, mag: 4, healspell: 5, stance: 2, fireball: 4, heal: 5 };
+for (const k of Object.keys(ATIVAS_CLASSE)) SKILL_COSTS[k] = ATIVAS_CLASSE[k].mp;
 const SIG_BY_CLASS = { cavaleiro: "golpe_giratorio", patrulheiro: "tiro_potente", ladino: "golpe_furtivo", clerigo: "cura" };
 export const COOP_ACTIONS = ["attack", "defend", "protect", "potion", "potion_maior", "essence", "elixir",
   "bag", "rescue", "skill", "sig", "recuar", "flee", "duo", "incapacitado", "wait"];
@@ -175,6 +178,24 @@ export function createCoopBattle({ id, chapter, region, foes, players, rng, fixt
       equippedPieces: p.equippedPieces || 0, mareSet: !!p.mareSet, minaSet: !!p.minaSet,
       classChosen: p.classChosen !== false,
       talents: { poder: 0, vital: 0, arcano: 0, guarda: 0, ...(p.talents || {}) },
+      especs: arvoreSanear({ especs: p.especs ||
+          ((p.expansao && p.expansao.arvore && p.expansao.arvore.especs) || []) },
+        { poder: 0, vital: 0, arcano: 0, guarda: 0, ...(p.talents || {}) }).especs,
+      arvoreUso: {},
+      // Servidor revalida a árvore de classe antes de qualquer gasto:
+      // ramos/passivas só valem com marco creditado no save do jogador.
+      ...(() => { const cl = arvoreSanearClasse(
+          (p.expansao && p.expansao.arvore && p.expansao.arvore.classe) ||
+          { marcos: p.ramosClasse ? ["fragmento_da_mare", "fragmento_da_brasa"] : [],
+            ramos: p.ramosClasse || [], passivas: p.passivasClasse || [],
+            equipadas: p.passivasClasse || [], pontos: 0 },
+          p.classId || "cavaleiro",
+          ((p.expansao && p.expansao.arvore && p.expansao.arvore.classe &&
+            p.expansao.arvore.classe.marcos) ||
+            (p.ramosClasse ? ["fragmento_da_mare", "fragmento_da_brasa"] : [])),
+          ARVORES_CLASSE);
+        return { ramosClasse: cl.ramos, passivasClasse: cl.equipadas }; })(),
+      recargas: {}, muralha: null,
       bag: { ...(p.bag || {}) },
       activeWeaponId: p.activeWeaponId ?? null,
       weapons: (p.weapons || []).map((w) => ({ ...w })),
@@ -251,6 +272,10 @@ export function decideCoopIntents(battle, rng) {
         ? { type: "poison", bruto: Math.max(1, f.atk - 4) + roll } : { type: "attack", bruto: f.atk + roll };
       else if (f.key === "golem") d = step % 3 === 2
         ? { type: "heavy", bruto: f.atk + 5 + roll } : { type: "attack", bruto: f.atk + roll };
+      else if (especieDe(f.key)) { const ei = especieIntent(f.key, step,
+          { alvo: target ? target.name : null, ultimaAcao: f.ultimaAcaoHeroi || null });
+        d = { type: ei.tipo, bruto: ei.bruto === null ? null : ei.bruto + roll,
+          label: ei.label, aviso: ei.aviso }; }
       else if (f.key === "goblin") d = { type: "attack",
         bruto: f.atk + roll + (target && target.hp <= target.maxHp * 0.3 ? 2 : 0) };
       else d = { type: "attack", bruto: f.atk + roll };
@@ -258,8 +283,8 @@ export function decideCoopIntents(battle, rng) {
     f.intent = {
       type: d.type, bruto: d.bruto ?? null, status: d.status || null,
       targetId: target ? target.id : null,
-      label: (INTENT_LABEL[d.type] || "Vai atacar") +
-        (target ? " → " + target.name : ""),
+      label: (d.label || INTENT_LABEL[d.type] || "Vai atacar") +
+        (target ? " → " + target.name : "") + (d.aviso ? " — " + d.aviso : ""),
       charge: d.charge ? { name: d.charge.name, locks: d.charge.locks,
         statusOnHit: d.charge.statusOnHit, remaining: d.charge.locks.length, opened: [] } : null,
     };
@@ -280,14 +305,16 @@ export function validateCoopChoice(battle, playerId, choice) {
   if (choice.action === "wait") return "aguardar é só para caído";
   const foe = choice.targetId ? battle.foes.find((f) => f.id === choice.targetId) : null;
   const needsFoe = ["attack", "recuar", "duo"].includes(choice.action) ||
-    (choice.action === "skill" && ["brutal", "storm", "mag", "fireball"].includes(choice.skill)) ||
+    (choice.action === "skill" && ["brutal", "storm", "mag", "fireball", "quebra_guarda",
+      "passo_recuado", "marca_caca", "lamina_retorno", "laco_gelo", "descarga_arcana",
+      "selo_aurora"].includes(choice.skill)) ||
     (choice.action === "sig" && p.classId !== "clerigo" && p.classId !== "cavaleiro");
   if (needsFoe && (!foe || foe.hp <= 0)) return "alvo inválido";
   const dist = foe ? p.distances[foe.id] ?? 0 : 0;
   if (choice.action === "attack") {
     const wr = WEAPON_RANGES[p.weaponType];
     if (!wr || !rangeAllowsOf(wr.range, dist)) return "fora do alcance da arma";
-    if (p.mp < wr.mpCost) return "MP insuficiente para o cajado";
+    if (p.mp + (p.concentracao ? 1 : 0) < wr.mpCost) return "MP insuficiente para o cajado";
   }
   if (choice.action === "recuar" && dist !== 0) return "só recua de inimigo engajado";
   if (choice.action === "protect") {
@@ -324,6 +351,13 @@ export function validateCoopChoice(battle, playerId, choice) {
   if (choice.action === "duo" && battle.synchrony < COOP_PARAMS.duoCost)
     return "sincronia insuficiente para o Golpe em Dupla";
   if (choice.action === "skill") {
+    if (ATIVAS_CLASSE[choice.skill]) {
+      const alvo = ["muralha", "elo_luz"].includes(choice.skill)
+        ? (choice.allyId ? battle.players[choice.allyId] : p)
+        : (foe ? { ...foe, distance: dist } : null);
+      const cavErro = classeAtivaErro(choice.skill, p, alvo);
+      if (cavErro) return cavErro;
+    }
     const cost = SKILL_COSTS[choice.skill];
     if (cost === undefined) return "habilidade desconhecida";
     // Portões de talento do solo (21-menu/20-painel); Bola de Fogo
@@ -332,7 +366,7 @@ export function validateCoopChoice(battle, playerId, choice) {
       healspell: ["vital", 2], heal: ["vital", 2], stance: ["guarda", 1] }[choice.skill];
     if (gate && ((p.talents || {})[gate[0]] || 0) < gate[1])
       return "habilidade exige talento " + gate[0] + " nível " + gate[1];
-    if (p.mp < cost) return "MP insuficiente";
+    if (p.mp < Math.max(1, cost - ((p.especs || []).includes("economia") && !p.arvoreUso?.economia ? 2 : 0))) return "MP insuficiente";
     if (["healspell", "heal"].includes(choice.skill)) {
       const t = choice.allyId ? battle.players[choice.allyId] : p;
       if (!t || t.hp <= 0 || t.hp >= t.maxHp) return "alvo de cura inválido";
@@ -344,7 +378,7 @@ export function validateCoopChoice(battle, playerId, choice) {
     if (!sigId) return "assinatura indisponível (Mago usa Bola de Fogo)";
     const sig = SKILLS.find((s) => s.id === sigId);
     if (p.level < sig.unlockLevel) return "assinatura desbloqueia no nível " + sig.unlockLevel;
-    if (p.mp < sig.mp) return "MP insuficiente para a assinatura";
+    if (p.mp < Math.max(1, sig.mp - ((p.especs || []).includes("economia") && !p.arvoreUso?.economia ? 2 : 0) - (p.respiracao && sigId === "tiro_potente" ? 1 : 0))) return "MP insuficiente para a assinatura";
     if (sigId === "golpe_giratorio" &&
         !aliveFoes(battle).some((f) => (p.distances[f.id] ?? 0) === 0))
       return "Golpe Giratório só atinge engajados";
@@ -488,6 +522,20 @@ export function resolveCoopRound(battle, rng, now) {
 
   // 2) Distância
   for (const p of players) {
+    if (p.hp > 0 && p.choice.action === "skill" && p.choice.skill === "passo_recuado") {
+      p.mp -= arvoreCustoAtiva(SKILL_COSTS.passo_recuado, p.especs || [], p.arvoreUso || (p.arvoreUso = {}));
+      (p.recargas || (p.recargas = {})).passo_recuado = ATIVAS_CLASSE.passo_recuado.recarga + 1;
+      const foeP = battle.foes.find((f) => f.id === p.choice.targetId && f.hp > 0);
+      if (foeP && (p.distances[foeP.id] ?? 0) < 2) {
+        p.distances[foeP.id] = (p.distances[foeP.id] ?? 0) + 1;
+        log(p.name + " usa Passo Recuado (folhas levantadas): distância " + p.distances[foeP.id] + " de " + foeP.name + ".");
+        events.push({ type: "distance", actorId: p.id, data: { target: foeP.id, distance: p.distances[foeP.id] } });
+      } else {
+        p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.3), fonte: "passo", de: p.id };
+        log(p.name + " está encurralado: Passo Recuado vira guarda breve (-30%).");
+      }
+      if ((p.passivasClasse || []).includes("respiracao")) p.respiracao = true;
+    }
     if (p.choice.action !== "recuar" || p.hp <= 0) continue;
     const foe = battle.foes.find((f) => f.id === p.choice.targetId && f.hp > 0);
     if (foe && (p.distances[foe.id] ?? 0) === 0) {
@@ -519,11 +567,49 @@ export function resolveCoopRound(battle, rng, now) {
     if (opts.halfDef) def = Math.floor(def / 2);
     const couraca = foe.boss && foe.chapter === 2 && opts.ability ? 0.6 : 1;
     let dmg = heroDamageOf(p, raw * factor * couraca, def);
+    if (foe.vulneravel && dmg > 0 && opts.skill !== "quebra_guarda") {
+      dmg = Math.max(1, Math.round(dmg * 1.3)); foe.vulneravel = false;
+    }
+    if (foe.marca && dmg > 0 && opts.skill !== "marca_caca") {
+      const olho = (p.passivasClasse || []).includes("olho_vivo") ? 0.10 : 0;
+      dmg = Math.max(1, Math.round(dmg * (1.25 + olho))); foe.marca = null;
+      log("Marca da Caça consumida" + (olho ? " com Olho Vivo (crítico)" : " (+25%)") + ".");
+    }
     let guarded = false;
-    if (foe.guardTurns > 0 && dmg > 0) {
-      dmg = Math.max(1, Math.floor(dmg / 2)); foe.guardTurns--; guarded = true;
+    if (foe.selo && dmg > 0 && opts.skill !== "selo_aurora") {
+      foe.selo = null;
+      const usoP = p.arvoreUso || (p.arvoreUso = {});
+      if ((p.muralha?.reducao || 0) >= 0.25 &&
+          (p.passivasClasse || []).includes("misericordia") && !usoP.misericordia) {
+        usoP.misericordia = true;
+        p.mp = Math.min(p.maxMp, p.mp + 2);
+        log("Selo da Aurora: barreira excedente de " + p.name + " vira +2 MP (Misericórdia).");
+      } else {
+        if ((p.muralha?.reducao || 0) < 0.25)
+          p.muralha = { reducao: 0.25, fonte: "selo", de: p.id };
+        log("Selo da Aurora: " + p.name + " ganha barreira -25%.");
+      }
+    }
+    if (p.abordagem && dmg > 0) {
+      const emb = (p.passivasClasse || []).includes("emboscada");
+      dmg = Math.max(1, Math.round(dmg * (emb ? 1.35 : 1.15)));
+      p.abordagem = false;
+      log(emb ? "Emboscada de " + p.name + "!" : "Abordagem da fumaça de " + p.name + ".");
+    }
+    if (especieDe(foe.key) && dmg > 0)
+      dmg = especieDanoRecebido(foe.key, dmg,
+        especieIntent(foe.key, foe.patternStep || 0).estado, foe);
+    else if (foe.guardTurns > 0 && dmg > 0) {
+      dmg = Math.max(1, Math.floor(dmg / 2)); foe.guardTurns--; guarded = true; (p.arvoreUso || (p.arvoreUso = {})).guardaQuebrada = true;
     }
     foe.hp = Math.max(0, foe.hp - dmg);
+    if (foe.hp > 0 && especieReflete(foe.key,
+        especieIntent(foe.key, foe.patternStep || 0).estado, "attack")) {
+      const ref = Math.max(1, Math.floor(dmg / 2));
+      p.hp = Math.max(0, p.hp - ref);
+      log("Asas de âmbar refletem " + ref + " de dano em " + p.name + " (sem ciclo).");
+      events.push({ type: "reflect", actorId: foe.id, data: { target: p.id, dmg: ref } });
+    }
     hitsByFoe[foe.id] = hitsByFoe[foe.id] || new Set();
     if (dmg > 0) hitsByFoe[foe.id].add(p.id);
     log((opts.label || p.name + " ataca") + ": " + dmg + " de dano em " + foe.name +
@@ -534,6 +620,8 @@ export function resolveCoopRound(battle, rng, now) {
     if (foe.hp > 0 && dmg > 0 && opts.statusId &&
         applyStatusEffectOf(foe, opts.statusId, { isBoss: foe.boss })) {
       appliedStatus = opts.statusId;
+      if (opts.statusId === "veneno") { foe.venenoAutor = p.id; foe.venenoProlongado = false; }
+      if (opts.statusId === "queimadura") foe.queimaduraAutor = p.id;
       log(STATUS_DEFS_OF[opts.statusId].label + " em " + foe.name + ".");
       events.push({ type: "status.applied", data: { target: foe.id, status: opts.statusId } });
     }
@@ -585,6 +673,7 @@ export function resolveCoopRound(battle, rng, now) {
     if (p.hp <= 0) continue;
     const c = p.choice;
     const healAlly = (t, amount, label) => {
+      if (!t || t.hp <= 0) { log(label + ": alvo caído não é curado (use Resgate)."); return; }
       const healed = Math.min(amount, t.maxHp - t.hp);
       if (healed > 0) {
         t.hp += healed; syncGain += t.id !== p.id ? 1 : 0;
@@ -604,7 +693,7 @@ export function resolveCoopRound(battle, rng, now) {
         log(p.name + " resgata " + ally.name + " (" + ally.hp + " HP)!");
         events.push({ type: "rescue", actorId: p.id, data: { target: ally.id, hp: ally.hp } });
       }
-    } else if (c.action === "potion") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.potions--; healAlly(p, consumableEffectOf("pocao", p.maxHp, p.maxMp).hp, p.name + " bebe uma poção"); }
+    } else if (c.action === "potion") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.potions--; healAlly(p, arvoreCuraPocao(consumableEffectOf("pocao", p.maxHp, p.maxMp).hp, p.especs || [], p.arvoreUso || (p.arvoreUso = {})), p.name + " bebe uma poção"); }
     else if (c.action === "potion_maior") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.potionsMaior = (p.potionsMaior || 0) - 1; healAlly(p, consumableEffectOf("pocao_maior", p.maxHp, p.maxMp).hp, p.name + " bebe uma Poção Maior"); }
     else if (c.action === "essence") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.essences--; p.mp = Math.min(p.maxMp, p.mp + consumableEffectOf("essencia", p.maxHp, p.maxMp).mp); log(p.name + " restaura MP com a essência."); }
     else if (c.action === "elixir") { p.consumablesUsed = (p.consumablesUsed || 0) + 1; p.elixirs--; p.hp = p.maxHp; p.mp = p.maxMp; log(p.name + " usa um Elixir!"); }
@@ -619,11 +708,51 @@ export function resolveCoopRound(battle, rng, now) {
       }
     }
     else if (c.action === "skill" && ["healspell", "heal"].includes(c.skill)) {
-      p.mp -= SKILL_COSTS[c.skill];
-      healAlly(c.allyId ? battle.players[c.allyId] : p, 18, p.name + " conjura Luz Restauradora");
+      const t = c.allyId ? battle.players[c.allyId] : p;
+      if (t && t.hp > 0) {
+        p.mp -= arvoreCustoAtiva(SKILL_COSTS[c.skill], p.especs || [], p.arvoreUso || (p.arvoreUso = {}));
+        healAlly(t, 18, p.name + " conjura Luz Restauradora");
+      } else log(p.name + ": alvo caído não é curado (use Resgate); sem gasto.");
     } else if (c.action === "sig" && p.classId === "clerigo") {
-      p.mp -= 5;
-      healAlly(c.allyId ? battle.players[c.allyId] : p, 18, p.name + " conjura Cura");
+      const t = c.allyId ? battle.players[c.allyId] : p;
+      if (t && t.hp > 0) { p.mp -= 5; healAlly(t, 18, p.name + " conjura Cura"); }
+      else log(p.name + ": alvo caído não é curado (use Resgate); sem gasto.");
+    } else if (c.action === "skill" && c.skill === "elo_luz") {
+      const t = c.allyId ? battle.players[c.allyId] : p;
+      if (!t || t.hp <= 0) {
+        log(p.name + ": Elo de Luz em alvo caído não tem efeito nem gasto (use Resgate).");
+      } else {
+        p.mp -= arvoreCustoAtiva(SKILL_COSTS.elo_luz, p.especs || [], p.arvoreUso || (p.arvoreUso = {}));
+        (p.recargas || (p.recargas = {})).elo_luz = ATIVAS_CLASSE.elo_luz.recarga + 1;
+        const removido = ELO_PRIORIDADE.find(id => (t.heroStatus.efeitos[id] || 0) > 0);
+        if (removido) removeStatusEffectOf(t.heroStatus, removido);
+        else if (t.poison) t.poison = null;
+        let reducaoElo = 0.35;
+        if (removido && (p.passivasClasse || []).includes("purificacao")) reducaoElo += 0.15;
+        if (t.hp <= t.maxHp * 0.35 && (p.passivasClasse || []).includes("amparo")) reducaoElo += 0.15;
+        t.muralha = { reducao: Math.max(t.muralha?.reducao || 0, Math.min(0.65, reducaoElo)),
+          fonte: "elo", de: p.id };
+        log(p.name + " tece o Elo de Luz sobre " + t.name + " (fio dourado, -" +
+          Math.round(reducaoElo * 100) + "%)" +
+          (removido ? " e limpa " + STATUS_DEFS_OF[removido].label : "") + ".");
+        events.push({ type: "elo_luz", actorId: p.id, data: { target: t.id, removido: removido || null } });
+      }
+    } else if (c.action === "skill" && c.skill === "muralha") {
+      p.mp -= arvoreCustoAtiva(SKILL_COSTS.muralha, p.especs || [], p.arvoreUso || (p.arvoreUso = {}));
+      (p.recargas || (p.recargas = {})).muralha = ATIVAS_CLASSE.muralha.recarga + 1;
+      const alvoM = c.allyId ? battle.players[c.allyId] : p;
+      if (alvoM && alvoM.hp > 0) {
+        alvoM.muralha = { reducao: 0.5, fonte: "muralha", de: p.id };
+        log(p.name + " ergue a Muralha sobre " + alvoM.name + " (escudo de bronze).");
+        events.push({ type: "muralha", actorId: p.id, data: { target: alvoM.id } });
+      }
+    } else if (c.action === "skill" && c.skill === "cortina_fumaca") {
+      p.mp -= arvoreCustoAtiva(SKILL_COSTS.cortina_fumaca, p.especs || [], p.arvoreUso || (p.arvoreUso = {}));
+      (p.recargas || (p.recargas = {})).cortina_fumaca = ATIVAS_CLASSE.cortina_fumaca.recarga + 1;
+      p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.4), fonte: "fumaca", de: p.id };
+      p.abordagem = true;
+      log(p.name + " ergue a Cortina de Fumaça (nuvem curta; intenção inimiga visível).");
+      events.push({ type: "cortina_fumaca", actorId: p.id, data: { target: p.id } });
     } else if (c.action === "skill" && c.skill === "stance") {
       if (!p.stance) p.mp -= SKILL_COSTS.stance; p.stance = 4; // r175 reuso 0 MP
       log(p.name + " assume Postura de Ferro (DEF +4).");
@@ -638,7 +767,7 @@ export function resolveCoopRound(battle, rng, now) {
     log("Golpe em Dupla sem confirmação do parceiro vira ataque comum.");
   const attackers = players.filter((p) => p.hp > 0 &&
     ["attack", "skill", "sig", "duo"].includes(p.choice.action) &&
-    !(p.choice.action === "skill" && ["healspell", "heal", "stance"].includes(p.choice.skill)) &&
+    !(p.choice.action === "skill" && ["healspell", "heal", "stance", "muralha", "passo_recuado", "cortina_fumaca", "elo_luz"].includes(p.choice.skill)) &&
     !(p.choice.action === "sig" && p.classId === "clerigo"));
   const tieSlot = battle.round % 2 === 1 ? 0 : 1; // alterna, sem privilegiar anfitrião
   attackers.sort((a, b) =>
@@ -669,10 +798,12 @@ export function resolveCoopRound(battle, rng, now) {
         log(p.name + " está fora de alcance de " + foe.name + ".");
         continue;
       }
-      p.mp -= wr.mpCost;
+      p.mp -= Math.max(0, wr.mpCost -
+        (p.concentracao && p.weaponType === "cajado" ? (p.concentracao = false, 1) : 0));
       const roll = p.weaponType === "espada" ? rng.int("combat", 0, 3) : 0;
-      let raw = (p.weaponType === "cajado" ? p.magicAtk : p.atk) + roll;
-      if (hasStatusOf(p.heroStatus, "lentidao")) raw = Math.max(1, raw - 2);
+      let raw = (p.weaponType === "cajado" ? p.magicAtk : p.atk) + roll + arvoreBonusBasico(p.especs || [], p.arvoreUso || (p.arvoreUso = {})) + (p.arvoreUso?.brecha ? (p.arvoreUso.brecha = false, 4) : 0);
+      if (hasStatusOf(p.heroStatus, "lentidao"))
+        raw = Math.max(1, raw - ((p.passivasClasse || []).includes("pe_leve") ? 1 : 2));
       if (p.weaponType === "arco" && foe.counter?.id === "voador") raw *= foe.counter.rawMult || 1.5;
       if (foe.counter?.id === "blindado" && p.weaponType !== "cajado") raw *= 0.75;
       if (hasStatusOf(p.heroStatus, "enfraquecer")) raw *= 0.75;
@@ -682,7 +813,7 @@ export function resolveCoopRound(battle, rng, now) {
         element: meta?.element, statusId: meta?.status });
       if (dealt > 0 && battle.chapter === 2 && p.mp < p.maxMp) p.mp++;
     } else if (c.action === "skill") {
-      p.mp -= SKILL_COSTS[c.skill];
+      p.mp -= arvoreCustoAtiva(SKILL_COSTS[c.skill], p.especs || [], p.arvoreUso || (p.arvoreUso = {}));
       const weak = hasStatusOf(p.heroStatus, "enfraquecer") ? 0.75 : 1;
       if (c.skill === "brutal") {
         const roll = rng.int("combat", 0, 3);
@@ -693,6 +824,76 @@ export function resolveCoopRound(battle, rng, now) {
           foe.intent = { ...foe.intent, type: "interrupted", bruto: null };
           log(p.name + " interrompeu o golpe pesado de " + foe.name + "!");
         }
+      } else if (c.skill === "quebra_guarda") {
+        (p.recargas || (p.recargas = {})).quebra_guarda = ATIVAS_CLASSE.quebra_guarda.recarga + 1;
+        hitFoe(p, foe, p.atk * 0.8 * weak,
+          { phys: true, ability: true, label: p.name + " usa Quebra-Guarda (fissura no escudo)", skill: c.skill });
+        if (foe.hp > 0) foe.vulneravel = true;
+        if ((p.passivasClasse || []).includes("brecha")) (p.arvoreUso || (p.arvoreUso = {})).brecha = true;
+      } else if (c.skill === "marca_caca") {
+        (p.recargas || (p.recargas = {})).marca_caca = ATIVAS_CLASSE.marca_caca.recarga + 1;
+        foe.marca = { de: p.id, turnos: (p.passivasClasse || []).includes("perseguicao") ? 3 : 2, fresca: true };
+        log(p.name + " marca " + foe.name + " (retículo de pena): próximo acerto da equipe +25%.");
+        events.push({ type: "marca_caca", actorId: p.id, data: { target: foe.id } });
+      } else if (c.skill === "lamina_retorno") {
+        (p.recargas || (p.recargas = {})).lamina_retorno = ATIVAS_CLASSE.lamina_retorno.recarga + 1;
+        const envenenado = (foe.efeitos?.veneno || 0) > 0;
+        let rawL = p.atk * 0.9 * weak;
+        if (envenenado) rawL *= 1.3;
+        if ((p.passivasClasse || []).includes("precisao") && foe.hp < foe.maxHp / 2) rawL *= 1.15;
+        hitFoe(p, foe, rawL, { phys: true, ability: true,
+          label: p.name + " usa Lâmina de Retorno (rastro curvo" +
+            (envenenado ? ", veneno consultado sem pulso extra" : "") + ")", skill: c.skill });
+        if (envenenado && foe.hp > 0 && foe.venenoAutor === p.id && !foe.venenoProlongado &&
+            (p.passivasClasse || []).includes("toxina_lenta")) {
+          foe.efeitos.veneno++; foe.venenoProlongado = true;
+          log("Toxina Lenta: veneno de " + p.name + " dura 1 turno a mais.");
+        }
+      } else if (c.skill === "laco_gelo") {
+        (p.recargas || (p.recargas = {})).laco_gelo = ATIVAS_CLASSE.laco_gelo.recarga + 1;
+        const imune = !!foe.imuneControle || (!!foe.boss && !!(foe.statusUsados || {}).lentidao);
+        hitFoe(p, foe, p.magicAtk * (imune ? 1.1 : 0.7) * weak,
+          { halfDef: true, ability: true, element: "gelo",
+            label: p.name + " usa Laço de Gelo (cristais nos pés" +
+              (imune ? ", imune ao controle" : "") + ")", skill: c.skill });
+        if (!imune && foe.hp > 0) {
+          if ((foe.efeitos?.lentidao || 0) > 0) foe.efeitos.lentidao = Math.max(foe.efeitos.lentidao, 1);
+          else if (applyStatusEffectOf(foe, "lentidao", { isBoss: foe.boss }))
+            foe.efeitos.lentidao = 1;
+          log("Lentidão em " + foe.name + " por 1 turno.");
+        }
+        if ((p.passivasClasse || []).includes("cristal"))
+          p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.3), fonte: "cristal", de: p.id };
+        if ((p.passivasClasse || []).includes("concentracao")) p.concentracao = true;
+      } else if (c.skill === "descarga_arcana") {
+        (p.recargas || (p.recargas = {})).descarga_arcana = ATIVAS_CLASSE.descarga_arcana.recarga + 1;
+        const turnosQ = foe.efeitos?.queimadura || 0;
+        const propria = turnosQ > 0 && foe.queimaduraAutor === p.id;
+        const tickQ = foe.statusTickOverride?.queimadura ?? 4;
+        const antecipado = propria ? Math.ceil(turnosQ * tickQ / 2) : 0;
+        const ress = !turnosQ && (p.passivasClasse || []).includes("ressonancia");
+        hitFoe(p, foe, p.magicAtk * (ress ? 1.0 : 0.6) * weak + antecipado,
+          { halfDef: true, ability: true,
+            label: p.name + " usa Descarga Arcana (anel violeta" +
+              (propria ? ", queimadura própria antecipada +" + antecipado : "") + ")",
+            skill: c.skill });
+        if (propria && foe.hp > 0) {
+          foe.efeitos.queimadura = 1;
+          foe.statusTickOverride = { ...(foe.statusTickOverride || {}),
+            queimadura: turnosQ * tickQ - antecipado };
+        }
+        if (propria && (p.passivasClasse || []).includes("catalisador")) {
+          p.mp = Math.min(p.maxMp, p.mp + 2);
+          log("Catalisador: " + p.name + " recupera 2 MP.");
+        }
+      } else if (c.skill === "selo_aurora") {
+        (p.recargas || (p.recargas = {})).selo_aurora = ATIVAS_CLASSE.selo_aurora.recarga + 1;
+        const integro = foe.hp >= foe.maxHp;
+        hitFoe(p, foe, p.magicAtk * 0.8 *
+          (integro && (p.passivasClasse || []).includes("alvorada") ? 1.25 : 1) * weak,
+          { halfDef: true, ability: true, element: "luz",
+            label: p.name + " usa Selo da Aurora (selo no chão)", skill: c.skill });
+        if (foe.hp > 0) foe.selo = { de: p.id, turnos: 2, fresca: true };
       } else if (c.skill === "storm") {
         const roll = rng.int("combat", 0, 5);
         hitFoe(p, foe, (p.magicAtk + 13 + roll) * weak,
@@ -707,7 +908,8 @@ export function resolveCoopRound(battle, rng, now) {
     } else if (c.action === "sig") {
       const sigId = SIG_BY_CLASS[p.classId];
       const sig = SKILLS.find((s) => s.id === sigId);
-      p.mp -= sig.mp;
+      p.mp -= Math.max(1, arvoreCustoAtiva(sig.mp, p.especs || [], p.arvoreUso || (p.arvoreUso = {})) -
+        (p.respiracao && sigId === "tiro_potente" ? (p.respiracao = false, 1) : 0));
       const weak = hasStatusOf(p.heroStatus, "enfraquecer") ? 0.75 : 1;
       const statusId = { golpe_giratorio: "atordoamento", tiro_potente: "lentidao",
         golpe_furtivo: "veneno" }[sigId];
@@ -786,11 +988,42 @@ export function resolveCoopRound(battle, rng, now) {
           (hasStatusOf(f, "enfraquecer") ? 0.75 : 1), def);
         const wasDefending = receiver.defending;
         if (wasDefending) (battle._posturaFirme ||= new Set()).add(receiver.id);
-        if (receiver.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); receiver.defending = false; }
-        if (mitigated) dmg = Math.max(1, Math.floor(dmg * COOP_PARAMS.protectMitigation));
+        if (receiver.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); receiver.defending = false;
+          const mpR = arvoreMpReserva(receiver.especs || [], receiver.arvoreUso || (receiver.arvoreUso = {}));
+          if (mpR) receiver.mp = Math.min(receiver.maxMp, receiver.mp + mpR); }
+        if (!receiver.defending && !receiver.muralha && receiver.desvioPronto) {
+          receiver.desvioPronto = false;
+          dmg = Math.max(1, Math.floor(dmg * 0.8));
+          log("Desvio de " + receiver.name + ": impacto atenuado (-20%).");
+        }
+        if (receiver.muralha) {
+          dmg = Math.max(1, Math.floor(dmg * Math.min(1 - receiver.muralha.reducao,
+            mitigated ? COOP_PARAMS.protectMitigation : 1)));
+          const fonteB = receiver.muralha.fonte;
+          if (fonteB === "fumaca" && (receiver.passivasClasse || []).includes("desvio"))
+            receiver.desvioPronto = true;
+          receiver.muralha = null;
+          if (fonteB === "muralha" && (receiver.passivasClasse || []).includes("aco_vivo") &&
+              !(receiver.arvoreUso || (receiver.arvoreUso = {})).acoVivo) {
+            receiver.arvoreUso.acoVivo = true;
+            receiver.mp = Math.min(receiver.maxMp, receiver.mp + 2);
+            log("Aço Vivo: " + receiver.name + " recupera 2 MP ao bloquear.");
+          }
+        } else if (mitigated) dmg = Math.max(1, Math.floor(dmg * COOP_PARAMS.protectMitigation));
+        dmg = arvoreDanoRecebido(dmg, receiver.especs || [], receiver.arvoreUso || (receiver.arvoreUso = {}), receiver);
         receiver.hp = Math.max(0, receiver.hp - dmg);
         log(label + ": " + receiver.name + " perde " + dmg + " de HP.");
         events.push({ type: "damage", actorId: f.id, data: { target: receiver.id, dmg, protected: mitigated } });
+        if (dmg > 0 && receiver.hp > 0 && f.hp > 0 &&
+            (receiver.passivasClasse || []).includes("replica") &&
+            !(receiver.arvoreUso || (receiver.arvoreUso = {})).replicaTurno) {
+          receiver.arvoreUso.replicaTurno = true;
+          const rd = damage(receiver.atk * 0.5, f.def);
+          f.hp = Math.max(0, f.hp - rd);
+          log("Réplica de " + receiver.name + ": " + f.name + " perde " + rd + " de HP.");
+          events.push({ type: "replica", actorId: receiver.id, data: { target: f.id, dmg: rd } });
+          if (f.hp === 0) events.push({ type: "foe.defeated", data: { target: f.id } });
+        }
         if (wasDefending && (it.type === "heavy" || it.type === "carga" || it.type === "martelo") && receiver.hp > 0 && f.hp > 0) {
           const cd = damage(receiver.atk + rng.int("combat", 0, 3), f.def);
           f.hp = Math.max(0, f.hp - cd);
@@ -868,6 +1101,12 @@ export function resolveCoopRound(battle, rng, now) {
       } else {
         const dealt = dealTo(target, it.bruto,
           f.name + (it.type === "heavy" ? " usa golpe pesado" : " ataca"));
+        if (f.key === "raia_de_vendaval" &&
+            especieIntent(f.key, f.patternStep || 0).estado === "rajada") {
+          target.distances[f.id] = rajadaDistancia(target.distances[f.id] ?? 0);
+          log("A rajada empurra " + target.name + " uma faixa (distância " +
+            target.distances[f.id] + "), sem sair do modelo de distância.");
+        }
         if (dealt > 0 && target.hp > 0) {
           if (it.type === "poison") {
             target.poison = { turns: 3, dmg: 2, fresh: true };
@@ -936,10 +1175,15 @@ export function resolveCoopRound(battle, rng, now) {
   if (victory()) return finishRound(battle, events, syncGain, "won");
   if (!alivePlayers(battle).length) return finishRound(battle, events, syncGain, "lost");
   battle.synchrony = Math.min(COOP_PARAMS.synchronyMax, battle.synchrony + Math.min(2, syncGain));
+  for (const f of battle.foes) for (const k of ["marca", "selo"])
+    if (f[k]) { if (f[k].fresca) f[k].fresca = false;
+      else if (--f[k].turnos <= 0) f[k] = null; }
   battle.round++;
   battle.phase = "PLAN";
   if (battle.aperto) battle.aperto.planStartedAt = typeof now === "number" ? now : null;
-  for (const p of players) { p.choice = null; p.defending = false; p.swapped = false; }
+  for (const p of players) { p.choice = null; p.defending = false; p.swapped = false;
+    p.muralha = null; if (p.arvoreUso) p.arvoreUso.replicaTurno = false;
+    for (const k of Object.keys(p.recargas || {})) if (p.recargas[k] > 0) p.recargas[k]--; }
   decideCoopIntents(battle, rng);
   events.push({ type: "round.plan", data: { round: battle.round, synchrony: battle.synchrony } });
   return { ok: true, events };

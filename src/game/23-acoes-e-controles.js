@@ -18,7 +18,28 @@
       if (!btn || btn.disabled) return;
       var act = btn.dataset.act;
       try { sfx("ui"); } catch (e) {} // leva160 recusa/toque audível
-      if (act === "cont") advanceDialog();
+      if (act === "guia-fechar" || act === "guia-dispensar" || act === "guia-pular") {
+        if (act === "guia-pular") AldenorCore.guiaPularTudo(guiaAjuda());
+        else AldenorCore.guiaFechar(guiaAjuda(), act === "guia-dispensar");
+        scheduleAutosave(); renderPanel(); }
+      else if (act.indexOf("guia-perfil-") === 0) {
+        AldenorCore.guiaPerfil(guiaAjuda(), act.slice(12)); scheduleAutosave(); renderPanel(); }
+      else if (act === "guia-treino") {
+        var tr = AldenorCore.guiaTreinoDupla({
+          player: { id: "kael", hp: 32, maxHp: 32, mp: 0, maxMp: 10, atk: 7, def: 2,
+            potions: 1, level: 1, xp: 0, gold: 20, inventory: [], bag: {} },
+          foes: [{ id: "treino", hp: 20, maxHp: 20, atk: 10, def: 0, xp: 0, gold: 0,
+            key: "slime", name: "Slime de treino", intent: { type: "heavy", bruto: 20 } }],
+          turn: 1, phase: "player", chapter: 1 }, "defend",
+          function (s2, cmd, r2) { return AldenorCore.applyBattleCommand(s2, cmd, r2); },
+          function () { return new AldenorCore.GameRng(42); });
+        guiaObs("treinar_dupla");
+        S.msg = "Treino de dupla (simulação, sem gastar turno nem progresso): golpe anunciado de 20, você defendeu e recebeu " +
+          tr.danoRecebido + " de dano. Planejar, travar e resolver juntos é isso — sem risco.";
+        renderPanel(); }
+      else if (act.indexOf("guia-rever-") === 0) {
+        AldenorCore.guiaRever(guiaAjuda(), act.slice(11)); scheduleAutosave(); renderPanel(); }
+      else if (act === "cont") advanceDialog();
       else if (act.indexOf("cer-") === 0) ceremonyAction(act);
       else if (act.indexOf("fech-") === 0) fechamentoAction(act);
       else if (act.indexOf("choice-") === 0) chooseDialog(act.slice(7));
@@ -33,6 +54,9 @@
       else if (act === "storm") battleAct("storm");
       else if (act === "healspell") battleAct("healspell");
       else if (act === "stance") battleAct("stance");
+      else if (["muralha", "quebra_guarda", "passo_recuado", "marca_caca",
+        "cortina_fumaca", "lamina_retorno", "laco_gelo", "descarga_arcana",
+        "elo_luz", "selo_aurora"].indexOf(act) >= 0) battleAct(act);
       else if (act === "elixir") battleAct("elixir");
       else if (act === "tonico") battleAct("tonico");
       else if (act === "balsamo") battleAct("balsamo");
@@ -58,11 +82,14 @@
       else if (act.indexOf("refugio-") === 0) { // r198 cosmetico, revenda 50%
         var rid = act.slice(8), rj = ensureJornada();
         var rit = AldenorCore.REFUGIO_ITENS.filter(function (x) { return x.id === rid; })[0];
-        if (rit) { var ri = rj.refugio.indexOf(rid);
-          if (ri >= 0) { rj.refugio.splice(ri, 1); S.gold += AldenorCore.refugioRevendaOf(rit.preco); }
-          else if (S.gold >= rit.preco) { S.gold -= rit.preco; rj.refugio.push(rid); }
+        if (rit) { var ri = rj.refugio.indexOf(rid), decorou = false;
+          if (ri >= 0) { rj.refugio.splice(ri, 1); S.gold += AldenorCore.refugioRevendaOf(rit.preco); decorou = true; }
+          else if (S.gold >= rit.preco) { S.gold -= rit.preco; rj.refugio.push(rid); decorou = true; }
           else S.msg = "Ouro insuficiente para " + rit.nome + " (" + rit.preco + ").";
-          scheduleAutosave(); updateHUD(); renderPanel(); } }
+          scheduleAutosave(); updateHUD(); renderPanel();
+          if (decorou) { //429 decorar
+            heroFx("#E8C476", false, ri >= 0 ? "REFÚGIO" : rit.nome.toUpperCase());
+            panelFx("#E8C476"); } } }
       
       else if (act.indexOf("eco-duplo") === 0) {
         var egD = ensureEndgame();
@@ -126,7 +153,10 @@
       else if (act === "ess") battleAct("ess");
       else if (act === "flee") battleAct("flee");
       else if (act === "skip-anim") skipPresentation();
-      else if (act === "log-toggle") { battleLogCollapsed = !battleLogCollapsed; renderPanel(); }
+      else if (act === "log-toggle") { // aba Registro do deck (r5-abas)
+        battleCmdOpen = battleCmdOpen === "log" ? null : "log"; renderPanel(); }
+      else if (act.indexOf("shop-tab-") === 0) { shopTab = act.slice(9); renderPanel();
+        var sp = document.querySelector(".panel"); if (sp) sp.scrollTop = 0; }
       else if (act === "cmd-back") { battleCmdOpen = null; renderPanel(); }
       else if (act === "cmd-skills" || act === "cmd-items") {
         var which = act === "cmd-skills" ? "skills" : "items";
@@ -187,6 +217,7 @@
         S.msg = slotOk1 ? "Progresso salvo no slot " + (sci + 1) + " (" + saveSlots[sci].label + "), substituindo o anterior."
           : "Não foi possível gravar o slot " + (sci + 1) + " neste aparelho (sem espaço?). O slot vale só nesta sessão — exporte o código de save ou libere espaço.";
         renderPanel();
+        panelFx(slotOk1 ? "#A8C686" : "#E33F2E"); //426 salvar
         tryAutosave();
       }
       else if (act === "save-cancel") {
@@ -225,6 +256,20 @@
         S.msg = prefReduceFlash
           ? "Reduzir flashes LIGADO: nada de clarão branco no alvo — o impacto aparece pelo contorno dourado, pelo tremor e pelo número de dano."
           : "Reduzir flashes DESLIGADO: o clarão breve no alvo voltou (só no sprite atingido, nunca na tela inteira).";
+        renderPanel();
+      }
+      else if (act === "a11y-vibracao") {
+        setVibracao(!prefVibracao);
+        S.msg = prefVibracao
+          ? "Vibração de impacto LIGADA: vibra curto no impacto, mais no crítico e no dano recebido."
+          : "Vibração de impacto DESLIGADA.";
+        renderPanel();
+      }
+      else if (act === "one-hand") {
+        setOneHand(!prefOneHand);
+        S.msg = prefOneHand
+          ? "Modo uma mão LIGADO: o joystick veio para a direita, mais rumo ao centro, para o polegar alcançar sem esticar; a mochila foi para a esquerda."
+          : "Modo uma mão DESLIGADO: joystick de volta à esquerda e mochila à direita.";
         renderPanel();
       }
       else if (act === "desafio-preset") {
@@ -320,6 +365,68 @@
       else if (act === "go-bestiary") { S.mode = "bestiary"; renderPanel(); }
       else if (act === "go-achv") { S.mode = "achv"; renderPanel(); }
       else if (act === "go-save") { S.mode = "save"; autoDeleteConfirm = false; saveConfirmSlot = -1; loadConfirmSlot = -1; renderPanel(); }
+      else if (act === "hab-treino") {
+        var trC = AldenorCore.arvoreTreinoClasse({
+          player: { id: "kael", hp: 40, maxHp: 40, mp: 10, maxMp: 10, atk: 10, def: 4,
+            potions: 1, level: 4, xp: 0, gold: 0,
+            especs: (S.expansao.jogador.arvore.especs || []).slice() },
+          foes: [{ id: "treino", hp: 30, maxHp: 30, atk: 10, def: 0, xp: 0, gold: 0,
+            key: "slime", name: "Alvo de treino", intent: { type: "heavy", bruto: 16 } }],
+          turn: 1, phase: "player", chapter: 1 }, "defend",
+          function (s2, cmd, r2) { return AldenorCore.applyBattleCommand(s2, cmd, r2); },
+          function () { return new AldenorCore.GameRng(42); });
+        guiaObs("prever_no");
+        S.msg = "Treino isolado: você defendeu o golpe anunciado e ficou com " +
+          trC.estadoTreino.player.hp + " HP na simulação. Progresso, recompensas e save intocados.";
+        renderPanel();
+      }
+      else if (act.indexOf("ramo-") === 0 || act.indexOf("passiva-") === 0 ||
+               act === "reembolso-classe") {
+        var ctxC = { arvore: S.expansao.jogador.arvore };
+        var classIdC = (S.player && S.player.class) || "cavaleiro";
+        AldenorCore.arvoreCreditarMarcos(ctxC, habMarcosFeitos());
+        var rC = act === "reembolso-classe"
+          ? AldenorCore.arvoreReembolsarClasse(ctxC, { emCombate: !!S.battle })
+          : act.indexOf("ramo-") === 0
+            ? AldenorCore.arvoreEscolherRamo(ctxC, classIdC, act.slice(5), AldenorCore.ARVORES_CLASSE || {})
+            : (AldenorCore.arvoreClasseEstado(ctxC).equipadas.indexOf(act.slice(8)) >= 0
+              ? AldenorCore.arvoreDesequiparPassiva(ctxC, act.slice(8), { emCombate: !!S.battle })
+              : AldenorCore.arvoreComprarPassiva(ctxC, classIdC, act.slice(8),
+                  AldenorCore.ARVORES_CLASSE || {}, { emCombate: !!S.battle }));
+        S.msg = rC.ok ? "Árvore de classe atualizada." : rC.erro + ".";
+        if (rC.ok) scheduleAutosave();
+        renderPanel();
+      }
+      else if (act.indexOf("hab-vista-") === 0) { S._habVista = act.slice(10); renderPanel(); }
+      else if (act.indexOf("espec-") === 0) {
+        var especId = act.slice(6);
+        var ctxE = { talents: S.talents, talentPts: S.talentPts, arvore: S.expansao.jogador.arvore };
+        var rE = (S.expansao.jogador.arvore.especs || []).indexOf(especId) >= 0
+          ? AldenorCore.arvoreDesequiparEspec(ctxE, especId)
+          : AldenorCore.arvoreEquiparEspec(ctxE, especId);
+        S.expansao.jogador.arvore = ctxE.arvore;
+        S.msg = rE.ok ? "Especialização atualizada (" + ctxE.arvore.especs.length + "/2 equipadas)."
+          : rE.erro + ".";
+        if (rE.ok) scheduleAutosave();
+        renderPanel();
+      }
+      else if (act.indexOf("reembolso-confirm-") === 0) {
+        var raizR = act.slice(18);
+        var ctxR = { talents: S.talents, talentPts: S.talentPts, arvore: S.expansao.jogador.arvore };
+        var rR = AldenorCore.arvoreReembolsarGlobal(ctxR, raizR, { emCombate: !!S.battle });
+        if (rR.ok) {
+          S.talentPts = ctxR.talentPts; S.expansao.jogador.arvore = ctxR.arvore;
+          if (rR.atributos.atk) S.atk += rR.atributos.atk;
+          if (rR.atributos.def) S.def += rR.atributos.def;
+          if (rR.atributos.maxHp) { S.maxHp += rR.atributos.maxHp; S.hp = Math.min(S.hp, effMaxHp()); }
+          if (rR.atributos.maxMp) { S.maxMp += rR.atributos.maxMp; S.mp = Math.min(S.mp, effMaxMp()); }
+          S.msg = "Reembolso feito: " + rR.pontosDevolvidos + " ponto(s) devolvidos.";
+          scheduleAutosave();
+        } else S.msg = rR.erro + ".";
+        S._habReembolso = null; updateHUD(); renderPanel();
+      }
+      else if (act === "reembolso-cancel") { S._habReembolso = null; renderPanel(); }
+      else if (act.indexOf("reembolso-") === 0) { S._habReembolso = act.slice(10); renderPanel(); }
       else if (act.indexOf("tal-") === 0) spendTalent(act.slice(4));
       else if (act.indexOf("eq-") === 0) { equipItem(parseInt(act.slice(3), 10)); renderPanel(); }
       else if (act.indexOf("uneq-") === 0) { unequipSlot(act.slice(5)); renderPanel(); }
@@ -350,6 +457,7 @@
           S.msg = slotOk2 ? "Progresso salvo no slot " + (si + 1) + " (" + saveSlots[si].label + ")."
             : "Não foi possível gravar o slot " + (si + 1) + " neste aparelho (sem espaço?). O slot vale só nesta sessão — exporte o código de save ou libere espaço.";
           renderPanel();
+          panelFx(slotOk2 ? "#A8C686" : "#E33F2E"); //426 salvar
           tryAutosave(); // Correção Etapa 6: salvar num slot manual também atualiza o autosave
         }
       }
@@ -434,6 +542,7 @@
       }
       else if (act === "save-import") {
         var codeIn = document.getElementById("saveCode").value.trim();
+        if (!codeIn) { S.msg = "Cole um código de save na caixa acima antes de importar. Seu progresso atual não foi alterado."; S.mode = "save"; renderPanelKeepCode(codeIn); return; }
         var res = decodeSave(codeIn); // valida TUDO antes de tocar no estado
         if (!res.ok) {
           S.msg = res.error + " Seu progresso atual não foi alterado.";
@@ -528,6 +637,13 @@
         (S.talents[id] === 2 && id !== "guarda" ? " Nova habilidade liberada na batalha!" : "") +
         (S.talents[id] === 1 && id === "guarda" ? " Postura de Ferro liberada na batalha!" : "");
       updateHUD(); renderPanel();
+      var desbloqueou = (S.talents[id] === 2 && id !== "guarda") ||
+        (S.talents[id] === 1 && id === "guarda");
+      var tcor = { poder: "#FF7A2E", vital: "#A8C686", arcano: "#9B6BFF",
+        guarda: "#8FE3FF" }[id];
+      heroFx(tcor, desbloqueou, //425 gastar/desbloquear
+        desbloqueou ? "NOVA HABILIDADE!" : tname.toUpperCase() + " " + S.talents[id]);
+      panelFx(tcor, null, !desbloqueou); //466 painel na cor do talento
       scheduleAutosave(); // gasto de talento: grava com debounce
     }
 

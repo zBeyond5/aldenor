@@ -7,6 +7,9 @@ import { apertoBonusOf, openChargeLocksOf, chargeFactorOf } from "./desafio.js";
 import { WEAPON_RANGES, SKILLS, basicAttackErrorOf, recuarErrorOf, swapErrorOf, counterAttackAllowedOf, rangeAllowsOf } from "./classes.js";
 import { STATUS_DEFS_OF, WEAPON_ELEMENT_STATUS_OF, elementFactorOf, applyStatusEffectOf, removeStatusEffectOf, hasStatusOf, controlledByStatusOf, endPhaseStatusOf } from "./elements.js";
 import { golemSanguePhaseOf } from "./lua-sangrenta.js";
+import { caramujoDanoRecebido, caramujoIntent } from "./expansao-caramujo.js";
+import { especieDe, especieIntent, especieDanoRecebido, especieReflete, rajadaDistancia, especieDefesaQuebra } from "./expansao-especies.js";
+import { ELO_PRIORIDADE, arvoreBonusBasico, arvoreCustoAtiva, arvoreCuraPocao, arvoreDanoRecebido, arvoreMpReserva, arvoreDuracaoEstado, ATIVAS_CLASSE, classeAtivaErro } from "./expansao-arvore.js";
 /** Plural sem "(s)" (r88 solo, r99 D2 leva11 no Core). */
 export function turnosTextOf(n) { return n + (n === 1 ? " turno" : " turnos"); }
 /**
@@ -18,11 +21,11 @@ export function turnosTextOf(n) { return n + (n === 1 ? " turno" : " turnos"); }
  *   atk:number, def:number, maxMp?:number, distance?:number, elite?:boolean, boss?:boolean,
  *   status?:{poison?:number}, summon?:boolean, xp?:number, gold?:number, key?:string,
  *   intent?:{type:string, bruto?:number|null}, guardTurns?:number,
- *   dodgesLeft?:number, dodgeChance?:number, patternStep?:number, phase?:number }} Combatant
+ *   dodgesLeft?:number, dodgeChance?:number, patternStep?:number, phase?:number, vulneravel?:boolean }} Combatant
  * @typedef {{ player:Combatant & {potions:number, essences?:number, elixirs?:number, consumablesUsed?:number, maxMp:number,
  *   level?:number, xp?:number, gold?:number, equippedPieces?:number,
  *   poison?:{turns:number,dmg:number,fresh:boolean}|null, magicAtk?:number,
- *   arcano?:number, stance?:number}, foes:Combatant[],
+ *   arcano?:number, stance?:number, especs?:string[], arvoreUso?:any, passivasClasse?:string[], recargas?:any, muralha?:any}, foes:Combatant[],
  *   turn:number, phase:"player"|"won"|"lost"|"fled", defending:boolean,
  *   defeatedFoes?:Combatant[], ngDmgFactor?:number, ngPlusTier?:number, chapter?:number,
  *   lootPools?:any, aperto?:any, scriptedBoss?:boolean,
@@ -84,6 +87,8 @@ export function decideBossIntent(f, rng) {
 /** @param {BattleState} s @param {any} cmd @param {any} rng */
 export function applyBattleCommand(s, cmd, rng) {
   const events = [];
+  const especs = s.player.especs || [];
+  const uso = s.player.arvoreUso || (especs.length || (s.player.passivasClasse || []).length ? (s.player.arvoreUso = {}) : {});
   if (s.phase !== "player") return { ok: false, error: "batalha encerrada", events };
   const victoryReached = () => s.scriptedBoss
     ? scriptedVictoryOf((s.foes.find(f => f.boss) || s.foes[0]).hp)
@@ -160,7 +165,7 @@ export function applyBattleCommand(s, cmd, rng) {
   if (action === "skill") {
     const cost = { fireball: 4, heal: 5, brutal: 3, storm: 7, mag: 4, healspell: 5, stance: 2 }[cmd.payload.skill];
     if (cost === undefined) return { ok: false, error: `habilidade desconhecida: ${cmd.payload.skill}`, events };
-    if (s.player.mp < cost) return { ok: false, error: "MP insuficiente", events };
+    if (s.player.mp < Math.max(1, cost - (especs.includes("economia") && !uso.economia ? 2 : 0))) return { ok: false, error: "MP insuficiente", events };
     if (cmd.payload.skill === "healspell" && s.player.hp >= s.player.maxHp) {
       return { ok: false, error: "HP já está cheio", events };
     }
@@ -180,7 +185,7 @@ export function applyBattleCommand(s, cmd, rng) {
     // Habilidades Cap I fiéis ao legado (18-turnos-e-desfechos.js).
     const skill = cmd.payload.skill;
     const costs = { brutal: 3, storm: 7, mag: 4, healspell: 5, stance: 2, fireball: 4, heal: 5 };
-    s.player.mp -= costs[skill];
+    s.player.mp -= arvoreCustoAtiva(costs[skill], especs, uso);
     const setBonus = (d) => (s.player.equippedPieces || 0) >= 2
       ? Math.max(1, Math.round(d * 1.05)) : d;
     const hit = (raw, def, crit, kind) => {
@@ -193,12 +198,21 @@ export function applyBattleCommand(s, cmd, rng) {
       }
       let dmg = setBonus(damage(raw, def));
       let guarded = false;
-      if ((foe.guardTurns || 0) > 0 && dmg > 0) {
-        dmg = Math.max(1, Math.floor(dmg / 2)); foe.guardTurns--; guarded = true;
+      if (foe.key === "caramujo_de_bronze") // expansão 08: concha/vulnerável
+        dmg = caramujoDanoRecebido(dmg, caramujoIntent(foe.patternStep || 0).estado);
+      else if (especieDe(foe.key)) // expansão 18-23: estado anunciado
+        dmg = especieDanoRecebido(foe.key, dmg, especieIntent(foe.key, foe.patternStep || 0).estado, foe);
+      else if ((foe.guardTurns || 0) > 0 && dmg > 0) {
+        dmg = Math.max(1, Math.floor(dmg / 2)); foe.guardTurns--; guarded = true; uso.guardaQuebrada = true;
       }
       foe.hp = Math.max(0, foe.hp - dmg);
       events.push({ type: "damage", actorId: cmd.actorId,
         data: { target: foe.id, dmg, crit, guarded, skill, kind } });
+      if (foe.hp > 0 && especieReflete(foe.key, especieIntent(foe.key, foe.patternStep || 0).estado, kind)) {
+        const ref = Math.max(1, Math.floor(dmg / 2)); // sem ciclo: reflexo não reflete
+        s.player.hp = Math.max(0, s.player.hp - ref);
+        events.push({ type: "reflect", actorId: foe.id, data: { target: s.player.id, dmg: ref } });
+      }
       if (foe.hp === 0) events.push({ type: "foe.defeated", data: { target: foe.id } });
     };
     const magic = s.player.magicAtk ?? s.player.atk;
@@ -237,14 +251,23 @@ export function applyBattleCommand(s, cmd, rng) {
       foe.dodgesLeft--;
       events.push({ type: "dodge", actorId: foe.id, data: { target: foe.id, dodgesLeft: foe.dodgesLeft } });
     } else {
-      let dmg = damage(s.player.atk + roll, foe.def);
+      let dmg = damage(s.player.atk + roll + arvoreBonusBasico(especs, uso), foe.def);
       if ((s.player.equippedPieces || 0) >= 2) dmg = Math.max(1, Math.round(dmg * 1.05));
       let guarded = false;
-      if ((foe.guardTurns || 0) > 0 && dmg > 0) {
-        dmg = Math.max(1, Math.floor(dmg / 2)); foe.guardTurns--; guarded = true;
+      if (foe.key === "caramujo_de_bronze") // expansão 08: concha/vulnerável
+        dmg = caramujoDanoRecebido(dmg, caramujoIntent(foe.patternStep || 0).estado);
+      else if (especieDe(foe.key)) // expansão 18-23: estado anunciado
+        dmg = especieDanoRecebido(foe.key, dmg, especieIntent(foe.key, foe.patternStep || 0).estado, foe);
+      else if ((foe.guardTurns || 0) > 0 && dmg > 0) {
+        dmg = Math.max(1, Math.floor(dmg / 2)); foe.guardTurns--; guarded = true; uso.guardaQuebrada = true;
       }
       foe.hp = Math.max(0, foe.hp - dmg);
       events.push({ type: "damage", actorId: cmd.actorId, data: { target: foe.id, dmg, crit, guarded } });
+      if (foe.hp > 0 && especieReflete(foe.key, especieIntent(foe.key, foe.patternStep || 0).estado, "attack")) {
+        const ref = Math.max(1, Math.floor(dmg / 2));
+        s.player.hp = Math.max(0, s.player.hp - ref);
+        events.push({ type: "reflect", actorId: foe.id, data: { target: s.player.id, dmg: ref } });
+      }
     }
     if (foe.hp === 0) events.push({ type: "foe.defeated", data: { target: foe.id } });
     // Cap II: básico aceito com dano devolve 1 MP até o teto.
@@ -256,12 +279,19 @@ export function applyBattleCommand(s, cmd, rng) {
     }
   } else if (action === "defend") {
     s.defending = true;
+    if (foe && especieDe(foe.key)) { // expansão 22: quebra/vulnerável
+      const est = especieIntent(foe.key, foe.patternStep || 0).estado;
+      foe.patternStep = (foe.patternStep || 0) + especieDefesaQuebra(foe.key, est);
+      if (foe.key === "ibex_de_cristal" && est === "investida") foe.vulneravel = true;
+      if (foe.key === "corvo_da_forja" && est === "imitando")
+        foe.intent = { type: "interrupted", bruto: null };
+    }
     events.push({ type: "defend", actorId: cmd.actorId });
   } else if (action === "potion") {
     if (s.player.potions <= 0) return { ok: false, error: "sem poções", events };
     s.player.consumablesUsed = (s.player.consumablesUsed || 0) + 1;
     s.player.potions--;
-    const healed = Math.min(consumableEffectOf("pocao", s.player.maxHp, s.player.maxMp).hp, s.player.maxHp - s.player.hp); 
+    const healed = Math.min(arvoreCuraPocao(consumableEffectOf("pocao", s.player.maxHp, s.player.maxMp).hp, especs, uso), s.player.maxHp - s.player.hp); 
     s.player.hp += healed;
     events.push({ type: "heal", actorId: cmd.actorId, data: { healed } });
   } else if (action === "essence") {
@@ -317,7 +347,10 @@ export function applyBattleCommand(s, cmd, rng) {
     const hitHero = (bruto, kind) => {
       let dmg = damage(bruto * (s.ngDmgFactor || 1), s.player.def + (s.player.stance || 0));
       const wasDefending = s.defending;
-      if (s.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); s.defending = false; }
+      if (s.defending) { dmg = Math.max(1, Math.floor(dmg / 2)); s.defending = false;
+        const mpR = arvoreMpReserva(especs, uso);
+        if (mpR) s.player.mp = Math.min(s.player.maxMp, s.player.mp + mpR); }
+      dmg = arvoreDanoRecebido(dmg, especs, uso, s.player);
       s.player.hp = Math.max(0, s.player.hp - dmg);
       events.push({ type: "damage", actorId: f.id, data: { target: s.player.id, dmg, kind } });
       // Defender absorve e contra-ataca (metade do básico): sem isso
@@ -344,6 +377,11 @@ export function applyBattleCommand(s, cmd, rng) {
       events.push({ type: "poison.applied", actorId: f.id, data: { turns: 3, dmg: 2 } });
     } else {
       hitHero(bruto, intent.type === "heavy" ? "heavy" : "attack");
+      if (f.key === "raia_de_vendaval" &&
+          especieIntent(f.key, f.patternStep || 0).estado === "rajada") {
+        f.distance = rajadaDistancia(f.distance || 0); // máx. 1 faixa
+        events.push({ type: "distance", actorId: f.id, data: { target: f.id, distance: f.distance } });
+      }
     }
     if (s.player.hp === 0) {
       s.phase = "lost";
@@ -378,6 +416,8 @@ export function applyBattleCommand(s, cmd, rng) {
  */
 function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
   const p = s.player;
+  const especs = p.especs || [];
+  const uso = p.arvoreUso || (especs.length || (p.passivasClasse || []).length ? (p.arvoreUso = {}) : {});
   const action = cmd.payload && cmd.payload.action;
   const foe = s.foes[cmd.payload && cmd.payload.target || 0];
   const reliquias = (s.desafio && s.desafio.reliquias) || {};
@@ -408,7 +448,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
   const bagCount = (id) => (p.bag && p.bag[id]) || 0;
   const validations = {
     attack: () => basicAttackErrorOf({ weaponType: p.weaponType,
-      allowed: p.allowedWeapons || [], mp: p.mp,
+      allowed: p.allowedWeapons || [], mp: p.mp + (p.concentracao ? 1 : 0),
       foeHp: foe && foe.hp, foeDistance: foe && foe.distance }),
     recuar: () => recuarErrorOf({ foeHp: foe && foe.hp, foeDistance: foe && foe.distance }),
     "swap-weapon": () => swapErrorOf({ classId: p.classId, ceremony: !!p.ceremony,
@@ -428,7 +468,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     sig: () => {
       if (!sig) return "Assinatura indisponível.";
       if ((p.level || 1) < sig.unlockLevel) return `Assinatura desbloqueia no nível ${sig.unlockLevel}.`;
-      if (p.mp < sig.mp) return `MP insuficiente para a assinatura (custa ${sig.mp}).`;
+      if (p.mp < Math.max(1, sig.mp - (especs.includes("economia") && !uso.economia ? 2 : 0) - (p.respiracao && sig.id === "tiro_potente" ? 1 : 0))) return `MP insuficiente para a assinatura (custa ${sig.mp}).`;
       if (sig.id === "golpe_giratorio") {
         if (p.weaponType !== "espada") return "Golpe Giratório exige espada ativa.";
         if (!s.foes.some(f => f.hp > 0 && f.distance === 0))
@@ -446,10 +486,13 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     },
   };
   const skillCosts = { brutal: 3, storm: 7, mag: 4, healspell: 5, stance: 2 };
+  for (const k of Object.keys(ATIVAS_CLASSE)) skillCosts[k] = ATIVAS_CLASSE[k].mp;
   if (action === "skill") {
+    const cavErro = classeAtivaErro(cmd.payload.skill, p, foe);
+    if (cavErro) return { ok: false, error: cavErro, events };
     const cost = skillCosts[cmd.payload.skill];
     if (cost === undefined) return { ok: false, error: `habilidade desconhecida: ${cmd.payload.skill}`, events };
-    if (p.mp < cost) return { ok: false, error: "MP insuficiente", events };
+    if (p.mp < Math.max(1, cost - (especs.includes("economia") && !uso.economia ? 2 : 0))) return { ok: false, error: "MP insuficiente", events };
     if (cmd.payload.skill === "healspell" && p.hp >= p.maxHp)
       return { ok: false, error: "Seu HP já está cheio.", events };
     if (["brutal", "storm", "mag"].includes(cmd.payload.skill) && (!foe || foe.hp <= 0))
@@ -507,8 +550,36 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
   const hitEnemy = (f, dmg, text, opts = {}) => {
     heroAttackedFoe = f.id;
     let guarded = false;
+    if (f.vulneravel && dmg > 0 && opts.skill !== "quebra_guarda") {
+      dmg = Math.max(1, Math.round(dmg * 1.3)); f.vulneravel = false;
+      text += " (Quebra-Guarda: vulnerável +30%)";
+    }
+    if (f.marca && dmg > 0 && opts.skill !== "marca_caca") {
+      const olho = (p.passivasClasse || []).includes("olho_vivo") ? 0.10 : 0;
+      dmg = Math.max(1, Math.round(dmg * (1.25 + olho))); f.marca = null;
+      text += olho ? " (Marca da Caça + Olho Vivo: crítico!)" : " (Marca da Caça: +25%)";
+    }
+    if (f.selo && dmg > 0 && opts.skill !== "selo_aurora") {
+      f.selo = null;
+      if ((p.muralha?.reducao || 0) >= 0.25 &&
+          (p.passivasClasse || []).includes("misericordia") && !uso.misericordia) {
+        uso.misericordia = true;
+        p.mp = Math.min(p.maxMp, p.mp + 2);
+        text += " (Selo da Aurora: barreira excedente vira +2 MP — Misericórdia)";
+      } else {
+        if ((p.muralha?.reducao || 0) < 0.25)
+          p.muralha = { reducao: 0.25, fonte: "selo" };
+        text += " (Selo da Aurora: barreira -25%)";
+      }
+    }
+    if (p.abordagem && dmg > 0) {
+      const emb = (p.passivasClasse || []).includes("emboscada");
+      dmg = Math.max(1, Math.round(dmg * (emb ? 1.35 : 1.15)));
+      p.abordagem = false;
+      text += emb ? " (Emboscada!)" : " (Abordagem da fumaça)";
+    }
     if ((f.guardTurns || 0) > 0 && dmg > 0) {
-      dmg = Math.max(1, Math.floor(dmg / 2)); f.guardTurns--; guarded = true;
+      dmg = Math.max(1, Math.floor(dmg / 2)); f.guardTurns--; guarded = true; uso.guardaQuebrada = true;
       text += " (Guarda inimiga: dano reduzido pela metade)";
     }
     f.hp -= dmg;
@@ -525,6 +596,8 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       if (opts.statusId) {
         if (applyStatusEffectOf(f, opts.statusId, { isBoss: !!f.boss })) {
           appliedStatus = opts.statusId;
+          if (opts.statusId === "veneno") { f.venenoAutor = p.id; f.venenoProlongado = false; }
+          if (opts.statusId === "queimadura") f.queimaduraAutor = p.id;
           log(`${STATUS_DEFS_OF[opts.statusId].label} em ${foeName(f)} (${turnosTextOf(f.efeitos[opts.statusId])}).`);
           events.push({ type: "status.applied", data: { target: f.id, status: opts.statusId } });
         } else if (f.boss && f.statusUsados && f.statusUsados[opts.statusId]) {
@@ -572,6 +645,13 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     events.push({ type: "distance", data: { target: foe.id, distance: 1 } });
   } else if (action === "defend") {
     s.defending = true;
+    if (foe && especieDe(foe.key)) { // expansão 22: quebra/vulnerável
+      const est = especieIntent(foe.key, foe.patternStep || 0).estado;
+      foe.patternStep = (foe.patternStep || 0) + especieDefesaQuebra(foe.key, est);
+      if (foe.key === "ibex_de_cristal" && est === "investida") foe.vulneravel = true;
+      if (foe.key === "corvo_da_forja" && est === "imitando")
+        foe.intent = { type: "interrupted", bruto: null };
+    }
     log("Você ergue a guarda: o próximo dano recebido cai pela metade.");
     events.push({ type: "defend", actorId: cmd.actorId });
   } else if (action === "flee") {
@@ -586,7 +666,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     p.consumablesUsed = (p.consumablesUsed || 0) + 1;
     const healHp = (n) => { const h = Math.min(n, p.maxHp - p.hp); p.hp += h; return h; };
     const healMp = (n) => { const m = Math.min(n, p.maxMp - p.mp); p.mp += m; return m; };
-    if (action === "potion") { p.potions--; const h = healHp(consumableEffectOf("pocao", p.maxHp, p.maxMp).hp);
+    if (action === "potion") { p.potions--; const h = healHp(arvoreCuraPocao(consumableEffectOf("pocao", p.maxHp, p.maxMp).hp, especs, uso));
       log(`Você bebeu uma poção e recuperou ${h} de HP.`);
       events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h } }); }
     else if (action === "potion_maior") { p.potionsMaior = (p.potionsMaior || 0) - 1;
@@ -613,7 +693,8 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       log(`Você bebeu um Rum de Cura: +${h} de HP e +${m} de MP.`);
       events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h } }); }
   } else if (action === "sig") {
-    p.mp -= sig.mp;
+    p.mp -= Math.max(1, arvoreCustoAtiva(sig.mp, especs, uso) -
+      (p.respiracao && sig.id === "tiro_potente" ? (p.respiracao = false, 1) : 0));
     if (sig.id === "cura") {
       const h = Math.min(18, p.maxHp - p.hp); p.hp += h;
       log(`Cura fecha seus ferimentos: +${h} de HP.`);
@@ -640,9 +721,118 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     }
   } else if (action === "skill") {
     const skill = cmd.payload.skill;
-    p.mp -= skillCosts[skill];
+    p.mp -= arvoreCustoAtiva(skillCosts[skill], especs, uso);
     const magic = p.magicAtk ?? p.atk;
-    if (skill === "brutal") {
+    if (skill === "muralha") {
+      p.muralha = { reducao: 0.5, fonte: "muralha" };
+      (p.recargas || (p.recargas = {})).muralha = ATIVAS_CLASSE.muralha.recarga + 1;
+      log("Muralha: escudo de bronze erguido — o próximo impacto cai pela metade.");
+      events.push({ type: "muralha", actorId: cmd.actorId, data: { target: p.id } });
+    } else if (skill === "quebra_guarda") {
+      (p.recargas || (p.recargas = {})).quebra_guarda = ATIVAS_CLASSE.quebra_guarda.recarga + 1;
+      const dmgQ = impactDamage(foe, p.atk * 0.8 * heroRawFactor(), null, false, 0.6);
+      hitEnemy(foe, dmgQ, `Quebra-Guarda! ${dmgQ} de dano no ${foeName(foe)} — fissura no escudo, guarda aberta!`,
+        { kind: "phys", skill });
+      if (foe.hp > 0) foe.vulneravel = true;
+      if ((p.passivasClasse || []).includes("brecha")) uso.brecha = true;
+      events.push({ type: "quebra_guarda", actorId: cmd.actorId, data: { target: foe.id } });
+    } else if (skill === "passo_recuado") {
+      (p.recargas || (p.recargas = {})).passo_recuado = ATIVAS_CLASSE.passo_recuado.recarga + 1;
+      if ((foe.distance || 0) < 2) {
+        foe.distance = (foe.distance || 0) + 1;
+        log(`Passo Recuado: folhas levantadas — ${foeName(foe)} fica a distância ${foe.distance}.`);
+        events.push({ type: "distance", actorId: cmd.actorId, data: { target: foe.id, distance: foe.distance } });
+      } else {
+        p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.3), fonte: "passo" };
+        log("Passo Recuado encurralado: guarda breve (-30% no próximo impacto).");
+      }
+      if ((p.passivasClasse || []).includes("respiracao")) p.respiracao = true;
+      events.push({ type: "passo_recuado", actorId: cmd.actorId, data: { target: foe.id } });
+    } else if (skill === "marca_caca") {
+      (p.recargas || (p.recargas = {})).marca_caca = ATIVAS_CLASSE.marca_caca.recarga + 1;
+      foe.marca = { de: p.id, turnos: (p.passivasClasse || []).includes("perseguicao") ? 3 : 2, fresca: true };
+      log(`Marca da Caça: retículo de pena sobre ${foeName(foe)} — o próximo acerto da equipe é +25%.`);
+      events.push({ type: "marca_caca", actorId: cmd.actorId, data: { target: foe.id } });
+    } else if (skill === "cortina_fumaca") {
+      (p.recargas || (p.recargas = {})).cortina_fumaca = ATIVAS_CLASSE.cortina_fumaca.recarga + 1;
+      p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.4), fonte: "fumaca" };
+      p.abordagem = true;
+      log("Cortina de Fumaça: nuvem curta — próximo impacto -40%, abordagem preparada. A intenção inimiga continua visível.");
+      events.push({ type: "cortina_fumaca", actorId: cmd.actorId, data: { target: p.id } });
+    } else if (skill === "lamina_retorno") {
+      (p.recargas || (p.recargas = {})).lamina_retorno = ATIVAS_CLASSE.lamina_retorno.recarga + 1;
+      const envenenado = (foe.efeitos?.veneno || 0) > 0;
+      let rawL = p.atk * 0.9 * heroRawFactor();
+      if (envenenado) rawL *= 1.3;
+      if ((p.passivasClasse || []).includes("precisao") && foe.hp < foe.maxHp / 2) rawL *= 1.15;
+      const dmgL = impactDamage(foe, rawL, null, false, 0.6);
+      hitEnemy(foe, dmgL, `Lâmina de Retorno! ${dmgL} de dano no ${foeName(foe)}${envenenado ? " (veneno consultado, sem pulso extra)" : ""} — rastro curvo de volta à mão.`,
+        { kind: "phys", skill });
+      if (envenenado && foe.hp > 0 && foe.venenoAutor === p.id && !foe.venenoProlongado &&
+          (p.passivasClasse || []).includes("toxina_lenta")) {
+        foe.efeitos.veneno++; foe.venenoProlongado = true;
+        log("Toxina Lenta: seu veneno dura 1 turno a mais (uma vez por aplicação).");
+      }
+      events.push({ type: "lamina_retorno", actorId: cmd.actorId, data: { target: foe.id } });
+    } else if (skill === "laco_gelo") {
+      (p.recargas || (p.recargas = {})).laco_gelo = ATIVAS_CLASSE.laco_gelo.recarga + 1;
+      const imune = !!foe.imuneControle || (!!foe.boss && !!(foe.statusUsados || {}).lentidao);
+      const dmgG = impactDamage(foe, magic * (imune ? 1.1 : 0.7) * heroRawFactor(), "gelo", true, 0.6);
+      hitEnemy(foe, dmgG, `Laço de Gelo! ${dmgG} de dano no ${foeName(foe)} — cristais nos pés${imune ? " (imune ao controle: dano maior)" : ""}.`,
+        { kind: "magic", element: "gelo", skill });
+      if (!imune && foe.hp > 0) {
+        if ((foe.efeitos?.lentidao || 0) > 0) foe.efeitos.lentidao = Math.max(foe.efeitos.lentidao, 1);
+        else if (applyStatusEffectOf(foe, "lentidao", { isBoss: !!foe.boss }))
+          foe.efeitos.lentidao = 1;
+        log(`Lentidão em ${foeName(foe)} por 1 turno: o avanço reduz.`);
+      }
+      if ((p.passivasClasse || []).includes("cristal"))
+        p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.3), fonte: "cristal" };
+      if ((p.passivasClasse || []).includes("concentracao")) p.concentracao = true;
+      events.push({ type: "laco_gelo", actorId: cmd.actorId, data: { target: foe.id } });
+    } else if (skill === "descarga_arcana") {
+      (p.recargas || (p.recargas = {})).descarga_arcana = ATIVAS_CLASSE.descarga_arcana.recarga + 1;
+      const turnosQ = foe.efeitos?.queimadura || 0;
+      const propria = turnosQ > 0 && foe.queimaduraAutor === p.id;
+      const tickQ = foe.statusTickOverride?.queimadura ?? 4;
+      const antecipado = propria ? Math.ceil(turnosQ * tickQ / 2) : 0;
+      const ress = !turnosQ && (p.passivasClasse || []).includes("ressonancia");
+      const dmgD = impactDamage(foe, magic * (ress ? 1.0 : 0.6) * heroRawFactor(), null, true, 0.6)
+        + antecipado;
+      hitEnemy(foe, dmgD, `Descarga Arcana! ${dmgD} de dano no ${foeName(foe)} — anel violeta${propria ? ` (queimadura própria antecipada: +${antecipado}, residual subtraído)` : ress ? " (Ressonância)" : ""}.`,
+        { kind: "magic", skill });
+      if (propria && foe.hp > 0) {
+        foe.efeitos.queimadura = 1;
+        foe.statusTickOverride = { ...(foe.statusTickOverride || {}),
+          queimadura: turnosQ * tickQ - antecipado };
+      }
+      if (propria && (p.passivasClasse || []).includes("catalisador")) {
+        p.mp = Math.min(p.maxMp, p.mp + 2);
+        log("Catalisador: +2 MP ao consumir a própria queimadura.");
+      }
+      events.push({ type: "descarga_arcana", actorId: cmd.actorId, data: { target: foe.id } });
+    } else if (skill === "elo_luz") {
+      (p.recargas || (p.recargas = {})).elo_luz = ATIVAS_CLASSE.elo_luz.recarga + 1;
+      const removido = ELO_PRIORIDADE.find(id => (heroStatus.efeitos[id] || 0) > 0);
+      if (removido) removeStatusEffectOf(heroStatus, removido);
+      else if (p.poison) p.poison = null;
+      let reducaoElo = 0.35;
+      if (removido && (p.passivasClasse || []).includes("purificacao")) reducaoElo += 0.15;
+      if (p.hp <= p.maxHp * 0.35 && (p.passivasClasse || []).includes("amparo")) reducaoElo += 0.15;
+      p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, Math.min(0.65, reducaoElo)), fonte: "elo" };
+      log(`Elo de Luz: fio dourado protege (-${Math.round(reducaoElo * 100)}%)${removido ? " e limpa " + STATUS_DEFS_OF[removido].label : ""}.`);
+      events.push({ type: "elo_luz", actorId: cmd.actorId, data: { target: p.id, removido: removido || null } });
+    } else if (skill === "selo_aurora") {
+      (p.recargas || (p.recargas = {})).selo_aurora = ATIVAS_CLASSE.selo_aurora.recarga + 1;
+      const integro = foe.hp >= foe.maxHp;
+      const rawS = magic * 0.8 * (integro && (p.passivasClasse || []).includes("alvorada") ? 1.25 : 1)
+        * heroRawFactor();
+      const dmgS = impactDamage(foe, rawS, "luz", true, 0.6);
+      hitEnemy(foe, dmgS, `Selo da Aurora! ${dmgS} de dano sagrado no ${foeName(foe)} — selo no chão aguarda o próximo golpe aliado.`,
+        { kind: "magic", element: "luz", skill });
+      if (foe.hp > 0) foe.selo = { de: p.id, turnos: 2, fresca: true };
+      events.push({ type: "selo_aurora", actorId: cmd.actorId, data: { target: foe.id } });
+    } else if (skill === "brutal") {
       interrupted = !!(foe.intent && foe.intent.type === "heavy");
       const roll = rng.int("combat", 0, 3);
       const dmg = impactDamage(foe, (p.atk + 9 + roll) * heroRawFactor(), null, false, 0.6);
@@ -672,10 +862,12 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     }
   } else if (action === "attack") {
     const type = p.weaponType;
-    p.mp -= WEAPON_RANGES[type].mpCost;
+    p.mp -= Math.max(0, WEAPON_RANGES[type].mpCost -
+      (p.concentracao && type === "cajado" ? (p.concentracao = false, 1) : 0));
     const roll = type === "espada" ? rng.int("combat", 0, 3) : 0;
-    let raw = (type === "cajado" ? (p.magicAtk ?? p.atk) : p.atk) + roll;
-    if (hasStatusOf(heroStatus, "lentidao")) raw = Math.max(1, raw - 2);
+    let raw = (type === "cajado" ? (p.magicAtk ?? p.atk) : p.atk) + roll + arvoreBonusBasico(especs, uso) + (uso.brecha ? (uso.brecha = false, 4) : 0);
+    if (hasStatusOf(heroStatus, "lentidao"))
+      raw = Math.max(1, raw - ((p.passivasClasse || []).includes("pe_leve") ? 1 : 2));
     if (type === "arco" && foe.counter && foe.counter.id === "voador" &&
         typeof foe.counter.rawMult === "number") raw *= foe.counter.rawMult;
     if (foe.counter && foe.counter.id === "blindado" && type !== "cajado") raw *= 0.75;
@@ -733,8 +925,39 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       (hasStatusOf(f, "enfraquecer") ? 0.75 : 1) * (chargeFactor || 1);
     let d = damage(raw, heroDef());
     const wasDefending = s.defending;
-    if (s.defending) { d = Math.max(1, Math.floor(d / 2)); s.defending = false; }
+    const tinhaMuralha = !!p.muralha;
+    const fonteBarreira = p.muralha && p.muralha.fonte;
+    if (!s.defending && !tinhaMuralha && p.desvioPronto) {
+      p.desvioPronto = false;
+      d = Math.max(1, Math.floor(d * 0.8));
+      log("Desvio: o impacto seguinte também é atenuado (-20%).");
+    }
+    if (s.defending || tinhaMuralha) {
+      // Uma única redução: a maior entre Defender e barreira.
+      d = Math.max(1, Math.floor(d * (1 - Math.max(s.defending ? 0.5 : 0,
+        tinhaMuralha ? p.muralha.reducao : 0))));
+      if (fonteBarreira === "fumaca" && (p.passivasClasse || []).includes("desvio"))
+        p.desvioPronto = true;
+      s.defending = false; p.muralha = null;
+      const mpR = arvoreMpReserva(especs, uso);
+      if (mpR) p.mp = Math.min(p.maxMp, p.mp + mpR);
+      if ((p.passivasClasse || []).includes("aco_vivo") && !uso.acoVivo &&
+          (wasDefending || fonteBarreira === "muralha")) {
+        uso.acoVivo = true; p.mp = Math.min(p.maxMp, p.mp + 2);
+        log("Aço Vivo: o bloqueio devolve 2 MP.");
+      }
+    }
+    d = arvoreDanoRecebido(d, especs, uso, p);
     p.hp -= d;
+    if (d > 0 && p.hp > 0 && f.hp > 0 && (p.passivasClasse || []).includes("replica") &&
+        !uso.replicaTurno) {
+      uso.replicaTurno = true;
+      const rd = damage(p.atk * 0.5, f.def);
+      f.hp = Math.max(0, f.hp - rd);
+      log(`Réplica: ${foeName(f)} perde ${rd} de HP.`);
+      events.push({ type: "replica", actorId: p.id, data: { target: f.id, dmg: rd } });
+      if (f.hp === 0) events.push({ type: "foe.defeated", data: { target: f.id } });
+    }
     if (d > 0 && hasStatusOf(heroStatus, "congelar_dormir")) {
       removeStatusEffectOf(heroStatus, "congelar_dormir");
       log("Você acordou com o impacto.");
@@ -812,9 +1035,14 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
             (carga.ataque.statusOnHit === "atordoamento" ||
              carga.ataque.statusOnHit === "congelar_dormir"))
           log(`Postura firme: você defendeu e não foi ${STATUS_DEFS_OF[carga.ataque.statusOnHit].label.toLowerCase()}.`);
+        else if (dealt > 0 && p.hp > 0 && (p.passivasClasse || []).includes("pes_firmes") &&
+            !uso.pesFirmes && ["atordoamento", "congelar_dormir"].includes(carga.ataque.statusOnHit)) {
+          uso.pesFirmes = true; log("Pés Firmes: você resiste ao empurrão e não cai.");
+        }
         else if (dealt > 0 && p.hp > 0 &&
-            applyStatusEffectOf(heroStatus, carga.ataque.statusOnHit, { isHero: true }))
-          log(`${STATUS_DEFS_OF[carga.ataque.statusOnHit].label} em você (${turnosTextOf(heroStatus.efeitos[carga.ataque.statusOnHit])}).`);
+            applyStatusEffectOf(heroStatus, carga.ataque.statusOnHit, { isHero: true })) {
+          heroStatus.efeitos[carga.ataque.statusOnHit] = arvoreDuracaoEstado(heroStatus.efeitos[carga.ataque.statusOnHit], especs, uso);
+          log(`${STATUS_DEFS_OF[carga.ataque.statusOnHit].label} em você (${turnosTextOf(heroStatus.efeitos[carga.ataque.statusOnHit])}).`); }
       }
     } else if (f.behavior === "corpo_a_corpo" && f.distance !== 0 && it.type !== "defend") {
       log(`Ataque de ${foeName(f)} fora de alcance.`);
@@ -840,9 +1068,14 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       if (dealt > 0 && p.hp > 0 && defendia &&
           (it.status === "atordoamento" || it.status === "congelar_dormir"))
         log(`Postura firme: você defendeu e não foi ${STATUS_DEFS_OF[it.status].label.toLowerCase()}.`);
+      else if (dealt > 0 && p.hp > 0 && (p.passivasClasse || []).includes("pes_firmes") &&
+          !uso.pesFirmes && ["atordoamento", "congelar_dormir"].includes(it.status)) {
+        uso.pesFirmes = true; log("Pés Firmes: você resiste ao empurrão e não cai.");
+      }
       else if (dealt > 0 && p.hp > 0 &&
-          applyStatusEffectOf(heroStatus, it.status, { isHero: true }))
-        log(`${STATUS_DEFS_OF[it.status].label} em você (${turnosTextOf(heroStatus.efeitos[it.status])}).`);
+          applyStatusEffectOf(heroStatus, it.status, { isHero: true })) {
+        heroStatus.efeitos[it.status] = arvoreDuracaoEstado(heroStatus.efeitos[it.status], especs, uso);
+        log(`${STATUS_DEFS_OF[it.status].label} em você (${turnosTextOf(heroStatus.efeitos[it.status])}).`); }
     } else {
       dealToHero(f, it.bruto, `${foeName(f)} ataca`);
       if (f.bossScript && s.bossPhase === 1) s.bossStep = "sustentar";
@@ -870,6 +1103,12 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       }
     }
   }
+  p.muralha = null; uso.replicaTurno = false;
+  for (const f of s.foes) for (const k of ["marca", "selo"])
+    if (f[k]) { if (f[k].fresca) f[k].fresca = false;
+      else if (--f[k].turnos <= 0) f[k] = null; }
+  for (const k of Object.keys(p.recargas || {}))
+    if (p.recargas[k] > 0) p.recargas[k]--;
   if (p.hp > 0 && victoryReached()) return finishVictory();
   if (p.hp <= 0) {
     p.hp = 0; s.phase = "lost";

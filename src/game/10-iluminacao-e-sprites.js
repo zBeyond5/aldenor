@@ -178,6 +178,11 @@
         if (lamp > 0.03) {
           add(CRYPT_DOOR.x * TILE + 8, CRYPT_DOOR.y * TILE + 8, 26, "170,150,255", 0.55 * lamp);
           add(10 * TILE + 8, 14 * TILE + 4, 24, "255,200,110", 0.6 * lamp); // lamparina do poço
+          if (typeof artMode !== "undefined" && artMode === "signature" &&
+              typeof AssetManager !== "undefined" && AssetManager.ready()) {
+            add(14 * TILE + 8, 13 * TILE - 6, 30, "255,200,110", 0.65 * lamp);
+            add(5 * TILE + 8, 14 * TILE - 6, 30, "255,200,110", 0.65 * lamp);
+          }
           NPCS.forEach(function (n) {
             if (n.id === "anciao") add(n.x * TILE + 14, n.y * TILE + 6, 22, "255,210,130", 0.55 * lamp);
           });
@@ -285,6 +290,19 @@
         var teleported = AMB.lastMapId !== S.mapId ||
           Math.abs(S.px - (AMB.lastPx || 0)) > 2 || Math.abs(S.py - (AMB.lastPy || 0)) > 2;
         AMB.lastPx = S.px; AMB.lastPy = S.py; AMB.lastMapId = S.mapId;
+        /*415 porta/teleporte: anel de chegada na cor do destino*/
+        if (teleported && S.mode === "explore" && !S.battle &&
+            typeof celebrateFx === "function") { var hp = exploreHeroPos();
+          celebrateFx(hp.x, hp.y + 8, "explore",
+            S.mapId === "cripta" ? "#B7A6D9" : S.mapId === COSTA_MAP_ID ? "#3FE0C5"
+            : S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID ? "#FF7A2E"
+            : "#E8C476", false); }
+        /*429 entrar no refúgio sob a Lua: anel quente de segurança*/
+        var refugioAgora = typeof luaStatus === "function" && luaStatus().ativa &&
+          AldenorCore.luaIsRefuge(S.mapId, S.py, S.px);
+        if (refugioAgora && !AMB.wasRefuge && S.mode === "explore")
+          heroFx("#E8C476", false, "REFÚGIO");
+        AMB.wasRefuge = refugioAgora;
         if (!teleported && S.mode === "explore") {
           AMB.lastMoveTick = tick;
           var t = tileAt(S.px, S.py);
@@ -337,6 +355,9 @@
           if (vrnd() < ambTab[1]) { pos = ambRandomInView(); ambSpawn(ambTab[0], pos.x, pos.y); }
           if (vrnd() < ambTab[3]) { pos = ambRandomInView(); ambSpawn(ambTab[2], pos.x, pos.y); }
         }
+      } else if (region === "costa") { /*418 maresia + areia no vento*/
+        if (vrnd() < 0.016) { pos = ambRandomInView(); ambSpawn("nevoa", CAM.rx - 24, pos.y); }
+        if (vrnd() < 0.045) { pos = ambRandomInView(); ambSpawn("poeira", pos.x, pos.y); }
       } else if (region === "cripta") {
         if (vrnd() < 0.014) { pos = ambRandomInView(); ambSpawn("nevoa", CAM.rx - 20, pos.y); }
         if (vrnd() < 0.05) { pos = ambRandomInView(); ambSpawn("gota", pos.x, pos.y - 14); }
@@ -400,7 +421,8 @@
           ctx.beginPath(); ctx.ellipse(p.x, p.y, 38, 6, 0, 0, Math.PI * 2); ctx.fill();
         } else if (p.type === "nevoa") {
           ctx.globalAlpha = 0.055 * fade;
-          ctx.fillStyle = S.mapId === "cripta" ? "#B7A6D9" : "#D8E4E8";
+          ctx.fillStyle = S.mapId === "cripta" ? "#B7A6D9"
+            : S.mapId === COSTA_MAP_ID ? "#9FD8D2" : "#D8E4E8";
           ctx.beginPath(); ctx.ellipse(p.x, p.y, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
         } else if (p.type === "gota") {
           ctx.globalAlpha = 0.7 * fade;
@@ -434,11 +456,7 @@
        uma única vez num offscreen; o quadro quente só faz drawImage.
        Antes: ~150 fillRect por sprite, por quadro (herói, NPCs e,
        na batalha, inimigo em escala 5–7). */
-    /* Contorno sel-out (Etapa 2A): cada célula de borda projeta, nas
-       casas vazias vizinhas, o tom escuro e frio do próprio material
-       — nunca preto puro. Só atores passam por spriteCanvas (herói,
-       NPCs, inimigos); cenário não ganha contorno e o olho acha quem
-       importa. O canvas ganha 1 célula de margem por lado. */
+    /*Contorno sel-out (Etapa 2A): cada célula de borda projeta…*/
     var OUTLINE_CACHE = {};
     function outlineColor(col) {
       var hit = OUTLINE_CACHE[col];
@@ -470,27 +488,261 @@
         }
       }
     }
+    /* Personagens B Pro (etapa 8, só ?art=pro): composição gate B
+       sobre o modelo existente — nenhum sprite novo/genérico.
+       Contorno seletivo só no lado da sombra (E/S, fino em escala
+       grande), luz quente NW e sombra fria SE por borda de cluster
+       (forma segue a silhueta, sem véu/gradiente sobre o rosto) e
+       oclusão suave na base. Baseline/hybrid/signature intocados:
+       o gradiente antigo escurecia NW e clareava SE (luz invertida)
+       e o contorno integral engrossava 1 célula em toda volta. */
+    function artProChars() {
+      return typeof artMode !== "undefined" && artMode === "pro";
+    }
+    function spriteLum(col) {
+      var m = /^#([0-9a-f]{6})$/i.exec(col || "");
+      if (!m) return 0.5;
+      var n = parseInt(m[1], 16);
+      return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) +
+        0.0722 * (n & 255)) / 255;
+    }
+    function drawSpritePro(g, map, pal, scale, flip) {
+      var H = map.length, W = map[0].length;
+      var cell = function (r, c) { /* grade em ordem de tela */
+        if (r < 0 || r >= H || c < 0 || c >= W) return null;
+        return pal[map[r][flip ? W - 1 - c : c]] || null;
+      };
+      var white = true;
+      for (var k in pal) if (pal[k] !== "#ffffff" && pal[k] !== "#fff") white = false;
+      var rem = typeof artRemasterChars === "function" && artRemasterChars();
+      var t = 1; /* crisp: fio de 1px, nunca fracao da celula */
+      var r, c, col;
+      if (!white && scale >= 3) { /* contorno seletivo SE: sombra assenta, luz respira.
+         sprites-10 r5: externo FECHADO — o lado NW ganha fio fino
+         (1px na exploracao) do mesmo tom tingido; antes a silhueta
+         derretia no fundo claro (areia/caminho/neve) pelo topo e
+         pela esquerda. Interno segue seletivo (luz/sombra por
+         cluster abaixo), sem vitral. */
+        var tn = 1;
+        for (r = 0; r < H; r++) for (c = 0; c < W; c++) {
+          col = cell(r, c); if (!col) continue;
+          g.fillStyle = outlineColor(col);
+          if (!cell(r, c + 1))
+            g.fillRect((c + 2) * scale, (r + 1) * scale, t, scale);
+          if (!cell(r + 1, c))
+            g.fillRect((c + 1) * scale, (r + 2) * scale, scale, t);
+          if (!cell(r + 1, c + 1) && cell(r, c + 1) && cell(r + 1, c))
+            g.fillRect((c + 2) * scale, (r + 2) * scale, t, t);
+          if (!cell(r, c - 1))
+            g.fillRect((c + 1) * scale - tn, (r + 1) * scale, tn, scale);
+          if (!cell(r - 1, c))
+            g.fillRect((c + 1) * scale, (r + 1) * scale - tn, scale, tn);
+          if (!cell(r - 1, c - 1) && cell(r, c - 1) && cell(r - 1, c))
+            g.fillRect((c + 1) * scale - tn, (r + 1) * scale - tn, tn, tn);
+        }
+      }
+      drawSpriteCtx(g, map, pal, scale, scale, scale, flip);
+      if (white) return; /* clarão de impacto: silhueta limpa */
+      if (rem) { /* bancada3 anti-emborrachado + visual-20 r1:
+         material por cluster, nao massa lisa. Sem bevel/gradiente.
+         (a) costura dura onde dois clusters se encontram (segmenta
+         anatomia: pescoco/ombro/cintura/placa leem separados);
+         (b) interior de cluster grande ganha textura de material
+         por faixa de valor — escuro=escama/couro (chevron), medio=
+         tecido (trama diagonal), claro=metal/pele (brilho pontual
+         NW + costura) — padrao deterministico por posicao, nunca
+         speckle: so celula com os 4 vizinhos da mesma cor. */
+        for (r = 0; r < H; r++) for (c = 0; c < W; c++) {
+          col = cell(r, c); if (!col) continue;
+          var x2 = (c + 1) * scale, y2 = (r + 1) * scale;
+          if (scale >= 3 && !cell(r - 1, c)) {
+            g.fillStyle = "rgba(255,238,196,0.85)";
+            g.fillRect(x2, y2, scale, 1);
+          }
+          if (scale >= 3 && !cell(r + 1, c)) {
+            g.fillStyle = "rgba(8,8,14,0.55)";
+            g.fillRect(x2, y2 + scale - 1, scale, 1);
+          }
+          if (scale < 4) continue;
+          var lum2 = spriteLum(col);
+          /* costura entre clusters: linha de sombra no lado SE da
+             fronteira + fio de luz no cluster vizinho mais claro */
+          var below = cell(r + 1, c), right = cell(r, c + 1);
+          if (below && below !== col) {
+            g.fillStyle = "rgba(10,8,10,0.38)";
+            g.fillRect(x2, y2 + scale - 1, scale, 1);
+          }
+          if (right && right !== col) {
+            g.fillStyle = "rgba(10,8,10,0.30)";
+            g.fillRect(x2 + scale - 1, y2, 1, scale);
+          }
+          var interior = cell(r - 1, c) === col && below === col &&
+            cell(r, c - 1) === col && right === col;
+          if (!interior) continue;
+          var ph = (r * 3 + c * 5) % 4;
+          if (lum2 < 0.30) { /* escama/couro: chevron em degrau */
+            if (ph === 0) {
+              g.fillStyle = "rgba(255,232,190,0.20)";
+              g.fillRect(x2 + 1, y2 + scale - 2, scale - 2, 1);
+              g.fillStyle = "rgba(0,0,0,0.35)";
+              g.fillRect(x2 + 1, y2 + scale - 1, scale - 2, 1);
+            }
+          } else if (lum2 < 0.62) { /* tecido: trama diagonal curta */
+            if (ph === 1) {
+              g.fillStyle = "rgba(0,0,0,0.20)";
+              g.fillRect(x2 + 1, y2 + 2, 2, 1);
+              g.fillRect(x2 + 3, y2 + 3, 2, 1);
+              g.fillStyle = "rgba(255,240,205,0.16)";
+              g.fillRect(x2 + 1, y2 + 1, 2, 1);
+            }
+          } else { /* metal/pele/osso: brilho pontual, sem gloss */
+            if (ph === 2) {
+              g.fillStyle = "rgba(255,250,230,0.55)";
+              g.fillRect(x2 + 1, y2 + 1, 2, 1);
+              g.fillStyle = "rgba(60,44,28,0.28)";
+              g.fillRect(x2 + 2, y2 + scale - 2, scale - 3, 1);
+            }
+          }
+        }
+        return;
+      }
+      /* anti-emborrachado (playtest 2026-12-19): sem bevel por
+         celula nem gradiente source-atop. Em escala 1 o bevel de
+         0.3 celula arredondava para a celula inteira e cada pixel
+         ganhava luz/sombra propria; em batalha virava faixa de
+         40% da celula. A matriz (mapa cru) era normal, o jogo nao.
+         Volume vem dos tons do proprio mapa (M/m/d), como na matriz. */
+    }
+    
+    var VIVID_CACHE = {};
+    function vividColor(col) {
+      var hit = VIVID_CACHE[col];
+      if (hit) return hit;
+      var m = /^#([0-9a-f]{6})$/i.exec(col || "");
+      if (!m) return (VIVID_CACHE[col] = col);
+      var n = parseInt(m[1], 16);
+      var r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255,
+          b = (n & 255) / 255;
+      var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      var h = 0;
+      if (d > 0) {
+        if (mx === r) h = ((g - b) / d) % 6;
+        else if (mx === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h = (h / 6 + 1) % 1;
+      }
+      var s = mx === 0 ? 0 : d / mx, v = mx;
+      if (s >= 0.08) {
+        var target = v < 0.45 ? 0.72 : (v > 0.72 ? 0.12 : null);
+        if (target !== null) {
+          var dh = ((target - h + 0.5) % 1 + 1) % 1 - 0.5;
+          h = (h + dh * (v < 0.45 ? 0.10 : 0.08) + 1) % 1;
+        }
+        s = Math.min(0.78, s * 1.24 + 0.03);
+      }
+      v = v < 0.35 ? v * 0.82 : (v > 0.8 ? Math.min(1, v * 1.03) : v);
+      var i = Math.floor(h * 6), f = h * 6 - i;
+      var p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+      var rgb = [[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i % 6];
+      var out = "#" + rgb.map(function (c) {
+        return ("0" + Math.round(c * 255).toString(16)).slice(-2);
+      }).join("");
+      return (VIVID_CACHE[col] = out);
+    }
+    var vividPalCache = new WeakMap();
+    function vividPal(pal) {
+      var hit = vividPalCache.get(pal);
+      if (hit) return hit;
+      var out = {};
+      for (var k in pal) out[k] = vividColor(pal[k]);
+      vividPalCache.set(pal, out);
+      return out;
+    }
+    function artRemasterChars() {
+      return typeof artRemasterOn === "function" && artRemasterOn();
+    }
     var spriteCache = new WeakMap();
     function spriteCanvas(map, pal, scale, flip) {
+      if (artRemasterChars()) pal = vividPal(pal);
       var byPal = spriteCache.get(map);
       if (!byPal) { byPal = new WeakMap(); spriteCache.set(map, byPal); }
       var byKey = byPal.get(pal);
       if (!byKey) { byKey = {}; byPal.set(pal, byKey); }
-      var key = scale + (flip ? "f" : "n");
+      var pro = artProChars();
+      var key = (pro ? "p" : "") + scale + (flip ? "f" : "n");
       var cv = byKey[key];
       if (!cv) {
         cv = document.createElement("canvas");
         cv.width = (map[0].length + 2) * scale;
         cv.height = (map.length + 2) * scale;
         var g = cv.getContext("2d");
+        if (pro) { drawSpritePro(g, map, pal, scale, flip); byKey[key] = cv; return cv; }
         drawSpriteOutline(g, map, pal, scale, flip);
         drawSpriteCtx(g, map, pal, scale, scale, scale, flip);
+        /*321-330*/
+        g.globalCompositeOperation = "source-atop";
+        var vg = g.createLinearGradient(0, 0, cv.width, cv.height);
+        vg.addColorStop(0, "rgba(16,14,34,0.30)");
+        vg.addColorStop(0.45, "rgba(16,14,34,0)");
+        vg.addColorStop(0.78, "rgba(255,214,150,0.10)");
+        vg.addColorStop(1, "rgba(255,214,150,0.20)");
+        g.fillStyle = vg; g.fillRect(0, 0, cv.width, cv.height);
+        var bg = g.createLinearGradient(0, cv.height * 0.55, 0, cv.height);
+        bg.addColorStop(0, "rgba(8,6,18,0)");
+        bg.addColorStop(1, "rgba(8,6,18,0.26)");
+        g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+        g.globalCompositeOperation = "source-over";
         byKey[key] = cv;
       }
       return cv;
     }
+    
+    var rimCache = new WeakMap();
+    function spriteRim(map, pal, scale, flip, luz) {
+      var dir = (luz.dx < -0.33 ? "L" : luz.dx > 0.33 ? "R" : "C") +
+        (luz.dy < -0.33 ? "U" : luz.dy > 0.33 ? "D" : "M");
+      var key = scale + (flip ? "f" : "n") + dir + "|" + luz.cor;
+      var byKey = rimCache.get(map);
+      if (!byKey) { byKey = {}; rimCache.set(map, byKey); }
+      if (byKey[key]) return byKey[key];
+      var H = map.length, W = map[0].length;
+      var cv = document.createElement("canvas");
+      cv.width = (W + 2) * scale; cv.height = (H + 2) * scale;
+      var g = cv.getContext("2d");
+      var cell = function (r, c) {
+        if (r < 0 || r >= H || c < 0 || c >= W) return null;
+        return pal[map[r][flip ? W - 1 - c : c]] || null;
+      };
+      var strip = Math.max(1, Math.round(scale * 0.34));
+      g.fillStyle = "rgb(" + luz.cor + ")";
+      for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) {
+        if (!cell(r, c)) continue;
+        var x = (c + 1) * scale, y = (r + 1) * scale;
+        if (dir[1] === "U" && !cell(r - 1, c)) g.fillRect(x, y, scale, strip);
+        if (dir[1] === "D" && !cell(r + 1, c))
+          g.fillRect(x, y + scale - strip, scale, strip);
+        if (dir[0] === "L" && !cell(r, c - 1)) g.fillRect(x, y, strip, scale);
+        if (dir[0] === "R" && !cell(r, c + 1))
+          g.fillRect(x + scale - strip, y, strip, scale);
+      }
+      byKey[key] = cv;
+      return cv;
+    }
     function drawSprite(map, pal, dx, dy, scale, flip) {
       ctx.drawImage(spriteCanvas(map, pal, scale, flip), dx - scale, dy - scale);
+      if (typeof artRemasterChars !== "function" || !artRemasterChars() ||
+          typeof artGlobalLightAt !== "function") return;
+      var white = true;
+      for (var k in pal) if (pal[k] !== "#ffffff" && pal[k] !== "#fff") white = false;
+      if (white) return;
+      var luz = artGlobalLightAt(dx + map[0].length * scale / 2,
+        dy + map.length * scale / 2);
+      ctx.save();
+      ctx.globalAlpha = Math.min(ART_LIGHT_GLOBAL.reflexoMax,
+        0.22 + 0.30 * luz.local + 0.10 * luz.inten);
+      ctx.drawImage(spriteRim(map, pal, scale, flip, luz),
+        dx - scale, dy - scale);
+      ctx.restore();
     }
     /* Última linha com conteúdo: âncora no chão por sprite, para
        aranha/salamandra/caranguejo não flutuarem sobre a sombra. */
@@ -567,12 +819,31 @@
     }
     /* Ícone de slot/consumível num canvas DOM. rarityIdx null =
        silhueta de slot vazio (forma legível, sem cor de item). */
+    /* Etapa 9 (só pro): silhueta única por slot onde o modelo lia
+       outra peça — luvas eram um blob de elmo, elmo lia rosto,
+       botas liam "LL". Mapas baseline preservados fora do pro. */
+    var SLOT_ICONS_PRO = {
+      luvas: [
+        ".VVV....VVV.", ".VVVV..VVVV.", ".V.VV..VV.V.", ".VVVV..VVVV.",
+        "..VVV..VVV..", "..CCC..CCC..", "..CCC..CCC..", "............",
+        "............", "............", "............", "............"],
+      elmo: [
+        ".....PP.....", "....PPPP....", "...VVVVVV...", "..VVVVVVVV..",
+        "..VVVVVVVV..", "..VVVCCVVV..", "..VVVCCVVV..", "...V.CC.V...",
+        "...V....V...", "..VV....VV..", "............", "............"],
+      botas: [
+        "..NN....NN..", "..NN....NN..", "..NN....NN..", "..NN....NN..",
+        "..NN....NN..", "..NN....NN..", "..NNN...NNN.", "..NNNN..NNNN",
+        ".FFFFF.FFFFF", "............", "............", "............"]
+    };
     function paintIcon(cv, iconId, rarityIdx) {
       if (!cv || !cv.getContext) return;
       var g = cv.getContext("2d");
       var luaKey = typeof iconId === "string" && iconId.indexOf("lua:") === 0
         ? iconId.slice(4) : null;
-      var map = (luaKey && LUA_ICONS[luaKey]) || SLOT_ICONS[iconId] || SLOT_ICONS.espada;
+      var pro = artProChars();
+      var map = (luaKey && LUA_ICONS[luaKey]) ||
+        (pro && SLOT_ICONS_PRO[iconId]) || SLOT_ICONS[iconId] || SLOT_ICONS.espada;
       var dim = map[0].length;
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
@@ -581,16 +852,63 @@
       var pal;
       if (rarityIdx === null || rarityIdx === undefined) {
         pal = {};
-        Object.keys(PAL).forEach(function (k) { pal[k] = "#3E5468"; });
+        /* silhueta de slot vazio: carvão claro no pro (nunca o
+           azul-ardósia histórico), modelo preservado fora dele */
+        Object.keys(PAL).forEach(function (k) { pal[k] = pro ? "#3A3022" : "#3E5468"; });
       } else if (luaKey) {
         pal = Object.assign({}, PAL, LUA_PAL);
       } else {
         pal = Object.assign({}, PAL, { T: RARITY_GEM[rarityIdx] || PAL.T });
       }
+      if (pro) {
+        /* mesma luz NW por cluster do mundo (etapa 8) + filete de
+           raridade na base: raridade por forma, não só pela gema */
+        paintSpritePro(g, map, pal, ox, oy, scale);
+        if (rarityIdx !== null && rarityIdx !== undefined) {
+          g.fillStyle = RARITY_GEM[rarityIdx] || "#B08D57";
+          g.fillRect(ox, cv.height - 3, dim * scale, 2);
+        }
+        return;
+      }
       drawSpriteCtx(g, map, pal, ox, oy, scale, false);
     }
-    /* Retrato de diálogo a partir do sprite real do personagem. */
+    /* Retrato de diálogo a partir do sprite real do personagem.
+       Etapa 8 (pro): cada NPC nomeado com a PRÓPRIA silhueta —
+       Maren/Tomas reusavam VILLAGER, Lúcia a Mira e Sibila/Violeta/
+       Criança/Ivo/Brann caíam no retrato do herói (genérico). */
+    function portraitForPro(who) {
+      var own = {
+        "Ancião Eldrin": [ELDER, PAL],
+        "Lia, a aldeã": [LIA_SPR, Object.assign({}, PAL, { A: "#a05a2c" })],
+        "Mira, a curandeira": [MIRA_SPR, PAL],
+        "Borin, o ferreiro": [BORIN, PAL],
+        "Sibila, a cartógrafa": [SIBILA_SPR, Object.assign({}, PAL, { A: "#E9D9B6", U: "#3E4A52" })],
+        "Violeta, a violeira": [VIOLETA_SPR, Object.assign({}, PAL, { A: "#4A2E52", U: "#69547C" })],
+        "Criança da Vila": [CRIANCA_SPR, Object.assign({}, PAL, { A: "#a05a2c", U: "#557653" })],
+        "Maren, a faroleira": [MAREN_SPR, Object.assign({}, PAL, { A: "#2E7D8A", U: "#294C60" })],
+        "Tomas, o sucateiro": [TOMAS_SPR, Object.assign({}, PAL, { A: "#61493A", U: "#8A6F42" })],
+        "Irmã Lúcia": [LUCIA_SPR, Object.assign({}, PAL, { A: "#E9D9B6", U: "#E4D6B2" })],
+        "Ivo, vigia aposentado": [IVO_SPR, Object.assign({}, PAL, { A: "#E9D9B6", U: "#4B5860" })],
+        "Brann, o mineiro": [BRANN_SPR, Object.assign({}, PAL, { A: "#322e32", U: "#d66d33" })],
+        "Malachar": [DRAGON, DRAGON_PAL],
+        "Rei Esqueleto": [KING, PAL],
+        "Narrador": [SCROLL_SPR, PAL]
+      };
+      /* visual-20 r4: retrato do Malachar remaster = cabeca/asa do
+         mapa de batalha B Pro recortado (antes DRAGON simetrico =
+         borboleta azul no dialogo, defeito nomeado da validacao) */
+      if (who === "Malachar" && artRemasterChars() &&
+          typeof artRemasterDragonMap === "function") {
+        var dm = artRemasterDragonMap(0, 0)
+          .slice(2, 22).map(function (r) { return r.slice(0, 30); });
+        return { spr: dm, pal: DRAGON_PRO_PAL };
+      }
+      if (own[who]) return { spr: own[who][0], pal: own[who][1] };
+      var hs = heroSprite("down", KNIGHT_DOWN, "down");
+      return { spr: hs.map, pal: hs.pal };
+    }
     function portraitFor(who) {
+      if (artProChars()) return portraitForPro(who);
       if (who === "Ancião Eldrin") return { spr: ELDER, pal: PAL };
       if (who === "Lia, a aldeã") return { spr: LIA_SPR, pal: Object.assign({}, PAL, { A: "#a05a2c" }) };
       if (who === "Mira, a curandeira") return { spr: MIRA_SPR, pal: PAL };
@@ -604,16 +922,42 @@
       var hs = heroSprite("down", KNIGHT_DOWN, "down");
       return { spr: hs.map, pal: hs.pal }; // herói (nome e aparência editáveis)
     }
+    /* Fundo de retrato pro: carvão do DESIGN.md com luz quente NW
+       contida e sombra de contato — profundidade sutil, sem cena
+       inventada atrás do personagem. */
+    function paintCharBackdrop(g, cv) {
+      g.fillStyle = "#201B14"; g.fillRect(0, 0, cv.width, cv.height);
+      var rg = g.createRadialGradient(cv.width * 0.34, cv.height * 0.3, 2,
+        cv.width * 0.5, cv.height * 0.55, cv.width * 0.85);
+      rg.addColorStop(0, "rgba(232,196,118,0.14)");
+      rg.addColorStop(0.6, "rgba(232,196,118,0.03)");
+      rg.addColorStop(1, "rgba(0,0,0,0.22)");
+      g.fillStyle = rg; g.fillRect(0, 0, cv.width, cv.height);
+      g.fillStyle = "rgba(0,0,0,0.35)";
+      g.beginPath();
+      g.ellipse(cv.width / 2, cv.height - Math.max(3, cv.height * 0.07),
+        cv.width * 0.3, Math.max(2, cv.height * 0.045), 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    function paintSpritePro(g, spr, pal, ox, oy, scale) {
+      /* mesmo raster do mundo (contorno SE + luz NW), margem inclusa */
+      g.drawImage(spriteCanvas(spr, pal, scale, false), ox - scale, oy - scale);
+    }
     function paintPortrait(cv, who) {
       if (!cv || !cv.getContext) return;
       var g = cv.getContext("2d");
       var p = portraitFor(who);
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
-      g.fillStyle = "#1E2C38"; g.fillRect(0, 0, cv.width, cv.height);
       var w = p.spr[0].length, h = p.spr.length;
       var scale = Math.max(1, Math.floor(Math.min(cv.width / w, cv.height / h)));
       var ox = Math.round((cv.width - w * scale) / 2), oy = Math.round((cv.height - h * scale) / 2);
+      if (artProChars()) {
+        paintCharBackdrop(g, cv);
+        paintSpritePro(g, p.spr, p.pal, ox, oy, scale);
+        return;
+      }
+      g.fillStyle = "#201B14"; /* DESIGN.md: retrato em carvão, sem azul órfão */ g.fillRect(0, 0, cv.width, cv.height);
       drawSpriteCtx(g, p.spr, p.pal, ox, oy, scale, false);
     }
     /* Pinta todos os ícones declarados no painel (data-icon/data-rar) */
@@ -640,7 +984,7 @@
       var g = cv.getContext("2d");
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
-      g.fillStyle = "#1E2C38"; g.fillRect(0, 0, cv.width, cv.height);
+      g.fillStyle = "#201B14"; /* DESIGN.md: retrato em carvão, sem azul órfão */ g.fillRect(0, 0, cv.width, cv.height);
       /* halo soft do acento atrás do herói (energia, não chama) */
       g.globalAlpha = 0.16; g.fillStyle = spec.accent;
       g.beginPath(); g.ellipse(cv.width / 2, cv.height / 2, 30, 26, 0, 0, Math.PI * 2); g.fill();
@@ -649,14 +993,35 @@
       g.globalAlpha = 1;
       var idle = battleIdleMap(spec.phase);
       var hs = heroSprite("cerimonia" + spec.phase, idle.map, "side");
-      var scale = 4, ox = Math.round(cv.width / 2 - 8 * scale) - 8;
+      /* visual-20 r2: pose da classe ocupa o quadro (antes scale 4
+         fixo = boneco minusculo identico nas 5 classes, arma
+         invisivel). Remaster: escala pelo canvas, faixa de acento
+         da classe no peito e arma em escala do corpo. */
+      var rem2 = artRemasterChars();
+      var scale = rem2
+        ? Math.max(4, Math.floor(Math.min(cv.width, cv.height) / 19)) : 4;
+      var ox = Math.round(cv.width / 2 - 8 * scale) - (rem2 ? scale : 8);
       var oy = Math.round(cv.height / 2 - 8 * scale);
       /* sombra de contato */
       g.fillStyle = "rgba(10,16,22,0.4)";
       g.beginPath(); g.ellipse(cv.width / 2 - 6, oy + 16 * scale - 2, 18, 4, 0, 0, Math.PI * 2); g.fill();
-      drawSpriteCtx(g, hs.map, hs.pal, ox, oy, scale, false);
-      /* arma afastada, na mão da frente (x≈13, y≈10+handDy) */
+      if (artProChars()) paintSpritePro(g, hs.map, hs.pal, ox, oy, scale);
+      else drawSpriteCtx(g, hs.map, hs.pal, ox, oy, scale, false);
+      if (rem2) { /* identidade da classe no corpo: faixa + emblema
+           losango no peito, cor de acento com forma (nao so cor) */
+        g.fillStyle = spec.accent;
+        g.fillRect(ox + 5 * scale, oy + 9 * scale, 6 * scale, Math.max(2, scale - 2));
+        g.fillStyle = "#201B14";
+        var ex2 = ox + 8 * scale, ey2 = oy + 9 * scale + Math.max(1, (scale - 2) / 2);
+        g.beginPath(); g.moveTo(ex2, ey2 - scale * 0.45);
+        g.lineTo(ex2 + scale * 0.45, ey2); g.lineTo(ex2, ey2 + scale * 0.45);
+        g.lineTo(ex2 - scale * 0.45, ey2); g.closePath(); g.fill();
+      }
+      /* arma afastada, na mão da frente (x≈13, y≈10+handDy);
+         remaster desenha em unidades de scale (proporcional) */
       var hx = ox + 14 * scale, hy = oy + (10 + idle.handDy) * scale;
+      var u2 = rem2 ? scale / 4 : 1;
+      g.save(); g.translate(hx, hy); g.scale(u2, u2); hx = 0; hy = 0;
       g.fillStyle = "#8B95A5";
       if (spec.weapon === "espada") {
         g.fillRect(hx, hy - 14, 3, 16); g.fillStyle = "#C9A66B"; g.fillRect(hx - 3, hy + 1, 9, 3);
@@ -680,6 +1045,7 @@
         g.lineTo(hx + 2 + 13 * Math.cos(1.25), hy - 2 + 13 * Math.sin(1.25));
         g.stroke();
       }
+      g.restore();
     }
     /* Miniatura do bestiário: sprite real se descoberto; "?" sem
        spoiler se ainda não encontrado. */
@@ -688,7 +1054,7 @@
       var g = cv.getContext("2d");
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
-      g.fillStyle = "#1E2C38"; g.fillRect(0, 0, cv.width, cv.height);
+      g.fillStyle = "#201B14"; /* DESIGN.md: retrato em carvão, sem azul órfão */ g.fillRect(0, 0, cv.width, cv.height);
       if (!seen) {
         g.fillStyle = "#A9BCC7";
         g.font = "20px 'Press Start 2P', monospace";
@@ -700,7 +1066,8 @@
       var w = e.sprite[0].length, h = e.sprite.length;
       var scale = Math.max(1, Math.floor(Math.min(cv.width / w, cv.height / h)));
       var ox = Math.round((cv.width - w * scale) / 2), oy = Math.round((cv.height - h * scale) / 2);
-      drawSpriteCtx(g, e.sprite, e.pal || PAL, ox, oy, scale, false);
+      if (artProChars()) { paintCharBackdrop(g, cv); paintSpritePro(g, e.sprite, e.pal || PAL, ox, oy, scale); }
+      else drawSpriteCtx(g, e.sprite, e.pal || PAL, ox, oy, scale, false);
     }
 
     /* Chama discreta de tocha/vela/lamparina (quadro visual; com
