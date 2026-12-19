@@ -1,0 +1,229 @@
+/* ============================================================
+   Etapa 9 — UI/título/coop como B Pro (só ?art=pro).
+   Camada de apresentação sobre os modelos existentes: baseline,
+   hybrid, signature e o padrão não mudam um pixel. Materiais do
+   DESIGN.md (carvão/bronze/marfim), losango único, luz NW,
+   baixa poluição: placa onde havia texto sobre o mundo, linhas
+   compactas onde havia scroll desnecessário, ícone pixel onde
+   havia linha fina. Interface de missões (Diário) preservada:
+   nenhuma regra de layout abaixo mira .quest-item/#panel journal.
+   ============================================================ */
+
+/* ---------- fundação: peso e seleção ---------- */
+html[data-art="pro"] .panel{
+  background:linear-gradient(180deg,rgba(32,27,20,.97),rgba(23,20,16,.98));
+  border-top:1px solid rgba(217,184,120,.45);
+  box-shadow:0 -3px 0 rgba(0,0,0,.35);
+}
+html[data-art="pro"] .inner-tab.active,
+html[data-art="pro"] .tab-btn.active{color:var(--ivory-100,#F6ECD6)}
+html[data-art="pro"] .inner-tab.active::after{
+  content:"";display:block;width:6px;height:6px;margin:2px auto 0;
+  background:var(--bronze-400,#D9B878);transform:rotate(45deg);
+}
+html[data-art="pro"] .act-btn{border-radius:10px}
+html[data-art="pro"] .act-btn:active:not(:disabled){transform:translateY(2px)}
+html[data-art="pro"] .ico{shape-rendering:crispEdges}
+
+/* ---------- HUD de exploração: sem placa (direção dos estratos), legível sobre o mundo ---------- */
+html[data-art="pro"] .hud{
+  text-shadow:0 1px 3px rgba(10,8,6,.95),0 0 8px rgba(10,8,6,.55);
+}
+html[data-art="pro"] .hud .track{background:rgba(58,48,34,.9);height:6px;border-radius:999px}
+html[data-art="pro"] .hud .fill.hp{background:#B0555A}
+html[data-art="pro"] .hud .fill.mp{background:#9B84B5}
+html[data-art="pro"] .hud .fill.xp{background:var(--bronze-400,#D9B878)}
+html[data-art="pro"] .objective-chip{
+  text-shadow:0 1px 3px rgba(10,8,6,.95),0 0 8px rgba(10,8,6,.55);
+}
+html[data-art="pro"] .toast-card{
+  border-left:2px solid rgba(217,184,120,.65)!important;
+  padding-left:10px;
+}
+html[data-art="pro"] #joystick{
+  background:radial-gradient(circle at 35% 30%,rgba(58,48,34,.55),rgba(18,16,13,.55) 70%);
+  border:1px solid rgba(176,141,87,.5);
+}
+html[data-art="pro"] #joystick .stick{
+  background:radial-gradient(circle at 35% 30%,#8A6F42,#3A3022 75%)!important;
+  border:1px solid rgba(18,16,13,.6)!important;
+  box-shadow:0 3px 0 rgba(0,0,0,.4);
+}
+html[data-art="pro"] #btnInteract{
+  background:linear-gradient(180deg,#D9B878,#B08D57)!important;
+  color:#12100D!important;border:1px solid #7A5C22!important;
+  box-shadow:0 3px 0 #4A3812!important;
+}
+html[data-art="pro"] #btnMenu,html[data-art="pro"] #btnQuick,
+html[data-art="pro"] .map-btn{
+  color:var(--ivory-100,#F6ECD6);
+  filter:drop-shadow(0 1px 3px rgba(10,8,6,.9));
+}
+html[data-art="pro"] .act-btn .ico-pixel{width:20px!important;height:20px!important;flex:0 0 auto}
+html[data-art="pro"] .talent-row .ico-pixel{width:20px;height:20px;vertical-align:-4px}
+html[data-art="pro"] #btnMenu .ico-pixel,html[data-art="pro"] #btnQuick .ico-pixel,
+html[data-art="pro"] .map-btn .ico-pixel{width:22px;height:22px}
+html[data-art="pro"] .minimap-card{
+  background:#171410;border:1px solid rgba(176,141,87,.55);
+  border-radius:10px;box-shadow:0 3px 0 rgba(0,0,0,.4);padding:6px;
+}
+html[data-art="pro"] .minimap-region{color:var(--bronze-400,#D9B878);letter-spacing:.12em}
+html[data-art="pro"] #quickBag{
+  background:rgba(23,20,16,.97);border:1px solid rgba(176,141,87,.4);
+  border-radius:10px;box-shadow:0 3px 0 rgba(0,0,0,.4);
+}
+
+/* ---------- diálogo: sem cartão, retrato com filete ---------- */
+html[data-art="pro"] body[data-mode="dialog"] .hud{opacity:.35}
+html[data-art="pro"] .dialog-wrap{padding:2px 0}
+html[data-art="pro"] .dialog-wrap .portrait-frame{
+  border:1px solid rgba(176,141,87,.55);border-radius:8px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.5);
+}
+html[data-art="pro"] .dialog-wrap .speaker{color:var(--bronze-400,#D9B878)}
+
+/* ---------- combate: deck sem caixa dentro de caixa ---------- */
+html[data-art="pro"] body[data-mode="battle"] .cmd-deck{
+  border:0;box-shadow:none;background:transparent;padding:0;height:auto;
+}
+html[data-art="pro"] body[data-mode="battle"] .cmd-tab{
+  border-radius:10px 10px 0 0;border-bottom:2px solid transparent;
+}
+html[data-art="pro"] body[data-mode="battle"] .cmd-tab.active{
+  border-bottom-color:var(--bronze-400,#D9B878);
+  background:rgba(176,141,87,.16);
+}
+html[data-art="pro"] .mp-cost{color:#B7A6D9;font-variant-numeric:tabular-nums}
+html[data-art="pro"] .deck-meta{color:var(--ivory-300,#E9D9B6)}
+
+/* ---------- menu: compacto, sem scroll desnecessário ---------- */
+html[data-art="pro"] .loot-item{padding:8px 10px;margin:0;border-radius:0;
+  border-left:0;border-right:0;border-top:0}
+html[data-art="pro"] .loot-head{gap:10px;padding:2px 0;min-height:48px}
+html[data-art="pro"] .loot-item canvas[data-icon],
+html[data-art="pro"] .best-row canvas,
+html[data-art="pro"] .slot-cell canvas[data-icon]{
+  background:#201B14;border:1px solid rgba(176,141,87,.35);border-radius:8px;
+}
+html[data-art="pro"] .lname{font-size:15px}
+html[data-art="pro"] .lmeta{font-size:13px;line-height:1.35}
+/* raridade dessaturada p/ conviver com o carvão (forma+rótulo já dizem) */
+html[data-art="pro"] .lname.rar-0{color:#CBBFA5}
+html[data-art="pro"] .lname.rar-1{color:#93A478}
+html[data-art="pro"] .lname.rar-2{color:#93A8C4}
+html[data-art="pro"] .lname.rar-3{color:#B7A6D9}
+html[data-art="pro"] .lname.rar-4{color:#E8C476}
+html[data-art="pro"] .lname.rar-5{color:#E09AA0}
+html[data-art="pro"] .rar-frame-5{box-shadow:none;border-color:#B0555A}
+html[data-art="pro"] .slot-cell{border-radius:8px;background:rgba(32,27,20,.85)}
+html[data-art="pro"] .slot-cell.empty{opacity:.75}
+html[data-art="pro"] .panel[data-mode]:has(>.menu-head) .best-row{padding:6px 0;gap:9px}
+html[data-art="pro"] .panel[data-mode="bestiary"]:has(>.menu-head) .best-row canvas{width:30px;height:30px;flex-basis:30px}
+html[data-art="pro"] .panel[data-mode]:has(>.menu-head) .best-name{font-size:14px;line-height:1.22}
+html[data-art="pro"] .panel[data-mode]:has(>.menu-head) .best-meta{font-size:12px;line-height:1.32}
+html[data-art="pro"] .panel[data-mode]:has(>.menu-head) .achv-row{padding:6px 0;gap:10px}
+html[data-art="pro"] .panel[data-mode]:has(>.menu-head) .achv-row .act-btn{
+  background:transparent;border:1px solid rgba(176,141,87,.35);
+  color:var(--ivory-300,#E9D9B6);min-height:44px;padding:6px 12px;
+  box-shadow:none;font-size:13px;
+}
+html[data-art="pro"] .panel[data-mode]:has(>.menu-head) .prog-track{background:#3A3022;height:6px;border-radius:999px}
+html[data-art="pro"] .panel[data-mode]:has(>.menu-head) .prog-fill{background:linear-gradient(90deg,#B08D57,#D9B878);border-radius:999px}
+html[data-art="pro"] .panel[data-mode]:has(>.menu-head) .lst{padding-bottom:4px}
+html[data-art="pro"] .talent-row{padding:12px 4px;align-items:center}
+html[data-art="pro"] .talent-row .pips{color:var(--bronze-400,#D9B878);letter-spacing:3px}
+html[data-art="pro"] .talent-row .act-btn{min-height:48px}
+/* ajustes: estado legível por forma, não só pela palavra */
+html[data-art="pro"] [data-state="on"]{color:var(--ivory-100,#F6ECD6)}
+html[data-art="pro"] [data-state="on"]::before{
+  content:"◆ ";color:var(--bronze-400,#D9B878);
+}
+html[data-art="pro"] [data-state="off"]{color:var(--ivory-500,#CBBFA5)}
+html[data-art="pro"] [data-state="off"]::before{content:"◇ ";opacity:.6}
+
+/* ---------- título: menu em placa, sheets ancoradas no topo ---------- */
+html[data-art="pro"] #aldenorTitle nav.menu{
+  background:linear-gradient(180deg,rgba(18,16,13,0),rgba(18,16,13,.72) 26%);
+  border-top:1px solid rgba(176,141,87,.28);
+}
+html[data-art="pro"] #aldenorTitle .menu-btn{text-shadow:0 2px 0 rgba(0,0,0,.55)}
+html[data-art="pro"] #aldenorTitle .sheet{
+  background:linear-gradient(180deg,#201B14,#171410 180px);
+}
+html[data-art="pro"] #aldenorTitle [data-at-panel="heroi"],
+html[data-art="pro"] #aldenorTitle #atSheet-coop .at-tabpanel{justify-content:flex-start}
+html[data-art="pro"] #aldenorTitle #atSheet-continue #atContinueBody{margin-top:28px}
+html[data-art="pro"] #aldenorTitle #atSheet-continue .btn-row{margin-bottom:0}
+html[data-art="pro"] #aldenorTitle .at-stage-slot .hero-stage{
+  background:radial-gradient(circle at 35% 28%,rgba(232,196,118,.13),rgba(32,27,20,.9) 68%);
+  border:1px solid rgba(176,141,87,.4);border-radius:10px;
+  box-shadow:0 3px 0 rgba(0,0,0,.4);
+}
+html[data-art="pro"] #aldenorTitle .sheet-coop .coop-card{
+  background:rgba(32,27,20,.85);border:1px solid rgba(176,141,87,.35);
+  border-radius:10px;box-shadow:none;padding:14px;
+}
+html[data-art="pro"] .coop-duo-pro{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  padding:14px 0 4px;
+}
+html[data-art="pro"] .coop-duo-pro canvas{
+  background:#201B14;border:1px solid rgba(176,141,87,.45);border-radius:8px;
+}
+html[data-art="pro"] .coop-duo-pro .duo-mark{
+  color:var(--bronze-400,#D9B878);font-size:14px;letter-spacing:2px;
+}
+html[data-art="pro"] .coop-hero,html[data-art="pro"] .coop-card{
+  border-color:rgba(176,141,87,.35);
+}
+
+/* ---------- transições coesas (surgimento contido) ---------- */
+@keyframes ald-pro-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html[data-art="pro"] #aldenorTitle .sheet:not([hidden]){animation:ald-pro-rise 260ms cubic-bezier(.16,1,.3,1)}
+html[data-art="pro"] .dialog-wrap{animation:ald-pro-rise 180ms cubic-bezier(.16,1,.3,1)}
+html[data-art="pro"] .objective-chip{transition:opacity 180ms ease-out}
+@media (prefers-reduced-motion:reduce){
+  html[data-art="pro"] #aldenorTitle .sheet:not([hidden]),
+  html[data-art="pro"] .dialog-wrap{animation:none}
+}
+html[data-art="pro"] body.reduce-motion .sheet,
+html[data-art="pro"] body.reduce-motion .dialog-wrap{animation:none}
+/* lobby coop (dois navegadores): status não sobrepõe a nota,
+   corpo rola em vez de cortar, ghost continua ghost */
+html[data-art="pro"] #aldenorTitle .coop-stack>*{flex:0 0 auto}
+html[data-art="pro"] #aldenorTitle #atCoopBody{overflow-y:auto;scrollbar-width:none}
+html[data-art="pro"] #aldenorTitle .coop-status{line-height:1.45;height:auto}
+html[data-art="pro"] #aldenorTitle .sheet-coop .coop-btn.ghost{
+  background:transparent;color:var(--ivory-100,#F6ECD6);
+  border:1px solid rgba(176,141,87,.45);
+}
+
+/* ---------- visual-20 r19: UI remaster (só tier b/c) ----------
+   Cores vivas harmonizadas sobre a UI B Pro: HP/MP vivos, acento
+   bronze-âmbar no foco, deck de batalha com hierarquia de valor.
+   Diário/quests intocado; padrão e B Pro sem esta camada. */
+html[data-art="pro"][data-art-remaster="b"] .hud .fill.hp,
+html[data-art="pro"][data-art-remaster="c"] .hud .fill.hp{
+  background:linear-gradient(90deg,#C1273B,#E85A6A);}
+html[data-art="pro"][data-art-remaster="b"] .hud .fill.mp,
+html[data-art="pro"][data-art-remaster="c"] .hud .fill.mp{
+  background:linear-gradient(90deg,#7A5CA8,#B7A6D9);}
+html[data-art="pro"][data-art-remaster="b"] .hud .fill.xp,
+html[data-art="pro"][data-art-remaster="c"] .hud .fill.xp{
+  background:linear-gradient(90deg,#E8A33C,#F2C063);}
+html[data-art="pro"][data-art-remaster="b"] .inner-tab.active::after,
+html[data-art="pro"][data-art-remaster="c"] .inner-tab.active::after{background:#E8A33C;}
+html[data-art="pro"][data-art-remaster="b"] body[data-mode="battle"] .cmd-tab.active,
+html[data-art="pro"][data-art-remaster="c"] body[data-mode="battle"] .cmd-tab.active{
+  border-bottom-color:#E8A33C;background:rgba(232,163,60,.18);}
+html[data-art="pro"][data-art-remaster="b"] .toast-card,
+html[data-art="pro"][data-art-remaster="c"] .toast-card{
+  border-left:3px solid #E8A33C!important;}
+html[data-art="pro"][data-art-remaster="b"] .dialog-wrap .portrait-frame,
+html[data-art="pro"][data-art-remaster="c"] .dialog-wrap .portrait-frame{
+  border-color:rgba(232,163,60,.65);
+  box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.5);}
+html[data-art="pro"][data-art-remaster="b"] .lname.rar-4,
+html[data-art="pro"][data-art-remaster="c"] .lname.rar-4{color:#F2C063;}
+html[data-art="pro"][data-art-remaster="b"] .lname.rar-5,
+html[data-art="pro"][data-art-remaster="c"] .lname.rar-5{color:#FF8A9A;}

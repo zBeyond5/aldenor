@@ -1,0 +1,534 @@
+{
+ "$schema": "aldenor-signature-buildings/1 (parcial - nao e o manifesto principal)",
+ "front": "D - Art Pipeline 2.0 Signature Pedraverde construcoes",
+ "date": "2026-12-18",
+ "method": "composicao modular de componentes licenciados B Ninja CC0 (recorte/recolor/material por luminancia) + forma autoral pixel-a-pixel; primitivas Pillow nao usadas como arte final",
+ "component_origin": {
+  "barn": "Ninja Adventure CC0 (Pixel-Boy & AAA) via assets/sprites/pro/house-barn.png (crop tileset_village_abandoned [192,112,64,64]); tabuas/enxaimel e manchas de musgo recortadas e remapeadas por luminancia",
+  "fence": "Ninja Adventure CC0 via assets/sprites/pro/fence-wood-01.png; tabuas remapeadas",
+  "well": "Ninja Adventure CC0 via assets/sprites/pro/well-round.png (tileset_wall_simple); arco de pedra remapeado",
+  "floor": "Ninja Adventure CC0 candidato tileset_interior_floor.png; cobble escuro recortado e remapeado (motivo ornamental rejeitado)",
+  "crate/pot/bush": "Ninja Adventure CC0 via assets/sprites/pro/{crate,pot,bush}-01.png; recolor de material",
+  "weapons": "Ninja Adventure CC0 candidatos weapon-{axe,big-sword,book}-sprite.png; aco frio remapeado p/ aco quente/bronze",
+  "particles": "Ninja Adventure CC0 candidatos particle-{rock,wood}.png; remapeados p/ carvao/lenha",
+  "authored": "forma autoral pixel-a-pixel (mascaras de linha + mapas de caracteres) neste script; nenhuma primitiva Pillow como arte final"
+ },
+ "palette_exceptions": [
+  "telhado Lia/Eldrin: rampas dessaturadas das cores reais de HOUSES (#8D4145/#69547C)",
+  "pedra quente acinzentada: separacao de material (docs/art/08)",
+  "brasa da fornalha: acento emissivo raro"
+ ],
+ "parts": [
+  {
+   "id": "signature/buildings/parts/anvil",
+   "file": "assets/sprites/signature/buildings/parts/anvil.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/banner-eldrin",
+   "file": "assets/sprites/signature/buildings/parts/banner-eldrin.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/barrel-quench",
+   "file": "assets/sprites/signature/buildings/parts/barrel-quench.png",
+   "origin": "fence+authored"
+  },
+  {
+   "id": "signature/buildings/parts/bush-b",
+   "file": "assets/sprites/signature/buildings/parts/bush-b.png",
+   "origin": "crate/pot/bush"
+  },
+  {
+   "id": "signature/buildings/parts/chimney-stone",
+   "file": "assets/sprites/signature/buildings/parts/chimney-stone.png",
+   "origin": "well+authored"
+  },
+  {
+   "id": "signature/buildings/parts/coal-pile",
+   "file": "assets/sprites/signature/buildings/parts/coal-pile.png",
+   "origin": "particles"
+  },
+  {
+   "id": "signature/buildings/parts/crate-b",
+   "file": "assets/sprites/signature/buildings/parts/crate-b.png",
+   "origin": "crate/pot/bush"
+  },
+  {
+   "id": "signature/buildings/parts/door-arched",
+   "file": "assets/sprites/signature/buildings/parts/door-arched.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/door-iron",
+   "file": "assets/sprites/signature/buildings/parts/door-iron.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/door-wood",
+   "file": "assets/sprites/signature/buildings/parts/door-wood.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/flower-box",
+   "file": "assets/sprites/signature/buildings/parts/flower-box.png",
+   "origin": "crate/pot/bush+authored"
+  },
+  {
+   "id": "signature/buildings/parts/foundation-stone",
+   "file": "assets/sprites/signature/buildings/parts/foundation-stone.png",
+   "origin": "well"
+  },
+  {
+   "id": "signature/buildings/parts/hearth",
+   "file": "assets/sprites/signature/buildings/parts/hearth.png",
+   "origin": "floor+authored"
+  },
+  {
+   "id": "signature/buildings/parts/log-pile",
+   "file": "assets/sprites/signature/buildings/parts/log-pile.png",
+   "origin": "particles"
+  },
+  {
+   "id": "signature/buildings/parts/pot-b",
+   "file": "assets/sprites/signature/buildings/parts/pot-b.png",
+   "origin": "crate/pot/bush"
+  },
+  {
+   "id": "signature/buildings/parts/roof-shingle-brown",
+   "file": "assets/sprites/signature/buildings/parts/roof-shingle-brown.png",
+   "origin": "barn"
+  },
+  {
+   "id": "signature/buildings/parts/roof-shingle-plum",
+   "file": "assets/sprites/signature/buildings/parts/roof-shingle-plum.png",
+   "origin": "barn"
+  },
+  {
+   "id": "signature/buildings/parts/roof-shingle-red",
+   "file": "assets/sprites/signature/buildings/parts/roof-shingle-red.png",
+   "origin": "barn"
+  },
+  {
+   "id": "signature/buildings/parts/sign-anvil",
+   "file": "assets/sprites/signature/buildings/parts/sign-anvil.png",
+   "origin": "fence+authored"
+  },
+  {
+   "id": "signature/buildings/parts/sign-book",
+   "file": "assets/sprites/signature/buildings/parts/sign-book.png",
+   "origin": "fence+authored"
+  },
+  {
+   "id": "signature/buildings/parts/sign-coin",
+   "file": "assets/sprites/signature/buildings/parts/sign-coin.png",
+   "origin": "fence+authored"
+  },
+  {
+   "id": "signature/buildings/parts/sign-flower",
+   "file": "assets/sprites/signature/buildings/parts/sign-flower.png",
+   "origin": "fence+authored"
+  },
+  {
+   "id": "signature/buildings/parts/smoke-0",
+   "file": "assets/sprites/signature/buildings/parts/smoke-0.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/smoke-1",
+   "file": "assets/sprites/signature/buildings/parts/smoke-1.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/stele",
+   "file": "assets/sprites/signature/buildings/parts/stele.png",
+   "origin": "well+authored"
+  },
+  {
+   "id": "signature/buildings/parts/timber-plank",
+   "file": "assets/sprites/signature/buildings/parts/timber-plank.png",
+   "origin": "fence"
+  },
+  {
+   "id": "signature/buildings/parts/wall-plaster",
+   "file": "assets/sprites/signature/buildings/parts/wall-plaster.png",
+   "origin": "barn"
+  },
+  {
+   "id": "signature/buildings/parts/wall-stone",
+   "file": "assets/sprites/signature/buildings/parts/wall-stone.png",
+   "origin": "floor"
+  },
+  {
+   "id": "signature/buildings/parts/weapon-rack",
+   "file": "assets/sprites/signature/buildings/parts/weapon-rack.png",
+   "origin": "weapons+authored"
+  },
+  {
+   "id": "signature/buildings/parts/window-dark",
+   "file": "assets/sprites/signature/buildings/parts/window-dark.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/window-lit",
+   "file": "assets/sprites/signature/buildings/parts/window-lit.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/window-round-dark",
+   "file": "assets/sprites/signature/buildings/parts/window-round-dark.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/window-round-lit",
+   "file": "assets/sprites/signature/buildings/parts/window-round-lit.png",
+   "origin": "authored"
+  },
+  {
+   "id": "signature/buildings/parts/window-tall-lit",
+   "file": "assets/sprites/signature/buildings/parts/window-tall-lit.png",
+   "origin": "authored"
+  }
+ ],
+ "buildings": [
+  {
+   "id": "signature/buildings/house-lia",
+   "file": "assets/sprites/signature/buildings/house-lia.png",
+   "description": "residencia da Lia (HOUSES 6,13, telhado #8D4145; horta/floreira)",
+   "size": [
+    48,
+    48
+   ],
+   "footprint_tiles": [
+    3,
+    2
+   ],
+   "anchor": "pe (base sul), transbordo p/ norte",
+   "sha256": "84dc5e8704b271a81b1d466871417638d9116bb50705ed83c27619dcc9228821",
+   "metrics": {
+    "size": [
+     48,
+     48
+    ],
+    "colors": 16,
+    "top1": 0.189,
+    "top2": 0.341,
+    "value_dark": 0.307,
+    "value_mid": 0.629,
+    "value_light": 0.064,
+    "sat_mean": 0.42,
+    "sat_gt_0.5": 0.002,
+    "transition": 0.241,
+    "singleton": 0.0,
+    "edge_dark": 0.552,
+    "bbox_fill": 0.787,
+    "light_nw_se": 0.019
+   },
+   "gate_08": {
+    "colors<=16": true,
+    "top1<=0.55": true,
+    "top2<=0.80": true,
+    "dark 0.12-0.25": false,
+    "mid 0.55-0.70": true,
+    "light 0.08-0.18": false,
+    "sat_mean<=0.50": true,
+    "sat>0.5<=0.30": true,
+    "transition<=0.22": false,
+    "singleton<=0.03": true,
+    "edge_dark 0.35-0.65": true,
+    "bbox_fill 0.70-0.92": true,
+    "light_nw_se>=0.04": false
+   },
+   "gate_pass": false,
+   "verdict": "PARTIAL (ate playtest do Christyan)"
+  },
+  {
+   "id": "signature/buildings/house-eldrin",
+   "file": "assets/sprites/signature/buildings/house-eldrin.png",
+   "description": "residencia do Anciao Eldrin (HOUSES 11,13, #69547C; estandarte da cerimonia)",
+   "size": [
+    48,
+    48
+   ],
+   "footprint_tiles": [
+    3,
+    2
+   ],
+   "anchor": "pe (base sul), transbordo p/ norte",
+   "sha256": "82a7c949c38b2bae26a7ca979e5b7014f24893210df468c214e34f4a55e1434c",
+   "metrics": {
+    "size": [
+     48,
+     48
+    ],
+    "colors": 11,
+    "top1": 0.229,
+    "top2": 0.448,
+    "value_dark": 0.221,
+    "value_mid": 0.694,
+    "value_light": 0.085,
+    "sat_mean": 0.337,
+    "sat_gt_0.5": 0.025,
+    "transition": 0.223,
+    "singleton": 0.0,
+    "edge_dark": 0.549,
+    "bbox_fill": 0.832,
+    "light_nw_se": 0.008
+   },
+   "gate_08": {
+    "colors<=14": true,
+    "top1<=0.55": true,
+    "top2<=0.80": true,
+    "dark 0.12-0.25": true,
+    "mid 0.55-0.70": true,
+    "light 0.08-0.18": true,
+    "sat_mean<=0.50": true,
+    "sat>0.5<=0.30": true,
+    "transition<=0.22": false,
+    "singleton<=0.03": true,
+    "edge_dark 0.35-0.65": true,
+    "bbox_fill 0.70-0.92": true,
+    "light_nw_se>=0.04": false
+   },
+   "gate_pass": false,
+   "verdict": "PARTIAL (ate playtest do Christyan)"
+  },
+  {
+   "id": "signature/buildings/forge-borin",
+   "file": "assets/sprites/signature/buildings/forge-borin.png",
+   "description": "ferraria/loja do Borin (HOUSES 15,15 shop:true, #5a4632)",
+   "size": [
+    64,
+    48
+   ],
+   "footprint_tiles": [
+    4,
+    2
+   ],
+   "anchor": "pe (base sul), transbordo p/ norte",
+   "sha256": "c96b73330783d067c5378c052ec7ce350149b1c1fc5c3503e87495e0be119c59",
+   "metrics": {
+    "size": [
+     64,
+     48
+    ],
+    "colors": 16,
+    "top1": 0.268,
+    "top2": 0.444,
+    "value_dark": 0.371,
+    "value_mid": 0.531,
+    "value_light": 0.098,
+    "sat_mean": 0.398,
+    "sat_gt_0.5": 0.015,
+    "transition": 0.25,
+    "singleton": 0.0,
+    "edge_dark": 0.537,
+    "bbox_fill": 0.794,
+    "light_nw_se": 0.031
+   },
+   "gate_08": {
+    "colors<=18": true,
+    "top1<=0.55": true,
+    "top2<=0.80": true,
+    "dark 0.12-0.25": false,
+    "mid 0.55-0.70": false,
+    "light 0.08-0.18": true,
+    "sat_mean<=0.50": true,
+    "sat>0.5<=0.30": true,
+    "transition<=0.22": false,
+    "singleton<=0.03": true,
+    "edge_dark 0.35-0.65": true,
+    "bbox_fill 0.70-0.92": true,
+    "light_nw_se>=0.04": false
+   },
+   "gate_pass": false,
+   "verdict": "PARTIAL (ate playtest do Christyan)"
+  },
+  {
+   "id": "signature/buildings/market-stall",
+   "file": "assets/sprites/signature/buildings/market-stall.png",
+   "description": "barraca de comercio da praca",
+   "size": [
+    48,
+    32
+   ],
+   "footprint_tiles": [
+    3,
+    1
+   ],
+   "anchor": "pe (base sul), transbordo p/ norte",
+   "sha256": "080022e164c359476ac636a8fa72e04178f5128ac087153d3f709e1e1c04b6cf",
+   "metrics": {
+    "size": [
+     48,
+     32
+    ],
+    "colors": 10,
+    "top1": 0.356,
+    "top2": 0.512,
+    "value_dark": 0.138,
+    "value_mid": 0.75,
+    "value_light": 0.112,
+    "sat_mean": 0.436,
+    "sat_gt_0.5": 0.008,
+    "transition": 0.271,
+    "singleton": 0.0,
+    "edge_dark": 0.648,
+    "bbox_fill": 0.913,
+    "light_nw_se": 0.047
+   },
+   "gate_08": {
+    "colors<=12": true,
+    "top1<=0.55": true,
+    "top2<=0.80": true,
+    "dark 0.12-0.25": true,
+    "mid 0.55-0.70": false,
+    "light 0.08-0.18": true,
+    "sat_mean<=0.50": true,
+    "sat>0.5<=0.30": true,
+    "transition<=0.22": false,
+    "singleton<=0.03": true,
+    "edge_dark 0.35-0.65": true,
+    "bbox_fill 0.70-0.92": true,
+    "light_nw_se>=0.04": true
+   },
+   "gate_pass": false,
+   "verdict": "PARTIAL (ate playtest do Christyan)"
+  },
+  {
+   "id": "signature/buildings/memorial",
+   "file": "assets/sprites/signature/buildings/memorial.png",
+   "description": "memorial junto a forja (r177; missao da Galeria)",
+   "size": [
+    32,
+    32
+   ],
+   "footprint_tiles": [
+    2,
+    1
+   ],
+   "anchor": "pe (base sul), transbordo p/ norte",
+   "sha256": "a94a6080d818d73dce3b1cd2d646ce2c85841ae12cad5c60a12bd33d17620ab6",
+   "metrics": {
+    "size": [
+     32,
+     32
+    ],
+    "colors": 8,
+    "top1": 0.259,
+    "top2": 0.498,
+    "value_dark": 0.113,
+    "value_mid": 0.719,
+    "value_light": 0.168,
+    "sat_mean": 0.369,
+    "sat_gt_0.5": 0.0,
+    "transition": 0.213,
+    "singleton": 0.001,
+    "edge_dark": 0.545,
+    "bbox_fill": 0.667,
+    "light_nw_se": 0.111
+   },
+   "gate_08": {
+    "colors<=10": true,
+    "top1<=0.55": true,
+    "top2<=0.80": true,
+    "dark 0.12-0.25": false,
+    "mid 0.55-0.70": false,
+    "light 0.08-0.18": true,
+    "sat_mean<=0.50": true,
+    "sat>0.5<=0.30": true,
+    "transition<=0.22": true,
+    "singleton<=0.03": true,
+    "edge_dark 0.35-0.65": true,
+    "bbox_fill 0.70-0.92": false,
+    "light_nw_se>=0.04": true
+   },
+   "gate_pass": false,
+   "verdict": "PARTIAL (ate playtest do Christyan)"
+  },
+  {
+   "id": "signature/buildings/mausoleum",
+   "file": "assets/sprites/signature/buildings/mausoleum.png",
+   "description": "mausoleu/entrada da Cripta (CRYPT_DOOR 24,9)",
+   "size": [
+    48,
+    48
+   ],
+   "footprint_tiles": [
+    3,
+    2
+   ],
+   "anchor": "pe (base sul), transbordo p/ norte",
+   "sha256": "0f5edee2aa88e29a6b4b8704c65146312ad7c809dd29f822e4b270de8ae8c79d",
+   "metrics": {
+    "size": [
+     48,
+     48
+    ],
+    "colors": 8,
+    "top1": 0.463,
+    "top2": 0.643,
+    "value_dark": 0.223,
+    "value_mid": 0.703,
+    "value_light": 0.074,
+    "sat_mean": 0.291,
+    "sat_gt_0.5": 0.0,
+    "transition": 0.217,
+    "singleton": 0.0,
+    "edge_dark": 0.486,
+    "bbox_fill": 0.746,
+    "light_nw_se": 0.177
+   },
+   "gate_08": {
+    "colors<=10": true,
+    "top1<=0.55": true,
+    "top2<=0.80": true,
+    "dark 0.12-0.25": true,
+    "mid 0.55-0.70": false,
+    "light 0.08-0.18": false,
+    "sat_mean<=0.50": true,
+    "sat>0.5<=0.30": true,
+    "transition<=0.22": true,
+    "singleton<=0.03": true,
+    "edge_dark 0.35-0.65": true,
+    "bbox_fill 0.70-0.92": true,
+    "light_nw_se>=0.04": true
+   },
+   "gate_pass": false,
+   "verdict": "PARTIAL (ate playtest do Christyan)"
+  }
+ ],
+ "reference_b_house_barn_metrics": {
+  "size": [
+   64,
+   64
+  ],
+  "colors": 7,
+  "top1": 0.555,
+  "top2": 0.704,
+  "value_dark": 0.215,
+  "value_mid": 0.759,
+  "value_light": 0.026,
+  "sat_mean": 0.599,
+  "sat_gt_0.5": 0.786,
+  "transition": 0.28,
+  "singleton": 0.031,
+  "edge_dark": 0.348,
+  "bbox_fill": 0.914,
+  "light_nw_se": 0.015
+ },
+ "rejections": [
+  "v1: textura B remapeada em contraste total = speckle (transicao 0.47, singleton 7%) -> material esparso sobre massa + declutter por maioria",
+  "v4: telhados pastel/chapados e reboco lamacento -> base de telha um degrau abaixo, reboco dessaturado",
+  "v5/v6: porta/janela verdes (quantizacao caia no musgo), fornalha lia como pinheiro preto, arbusto laje verde -> madeira escura exata na paleta, boca larga baixa, volume NW/SE no arbusto",
+  "memorial v1-v6: estela redimensionada lia como rosto/blob -> estela nativa 20x26",
+  "house-barn B como casa: rejeitada (celeiro gambrel 64x64 sem parede, docs/art/08) - usada so como material",
+  "motivo ornamental do tileset_interior_floor: rejeitado (le tatami/templo, docs/art/09) - so o cobble escuro entrou",
+  "casas C primitivas (house-original-01/02): nao reutilizadas como final (primitiva rejeitada, ART_REQUIREMENTS H3)"
+ ],
+ "not_done": [
+  "renderer/manifesto principal/atlas nao editados (integracao e do integrador)",
+  "fumaca exportada como pecas smoke-0/1; animacao/VFX no renderer",
+  "sem staging, sem push"
+ ]
+}

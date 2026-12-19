@@ -1,0 +1,777 @@
+{
+  "frames": {
+    "pedraverde/crate-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 16,
+      "x": 106,
+      "y": 52
+    },
+    "pedraverde/signature/anvil": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 16,
+      "x": 124,
+      "y": 52
+    },
+    "pedraverde/signature/barrel": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 16,
+      "x": 142,
+      "y": 52
+    },
+    "pedraverde/signature/bush-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 160,
+      "y": 52
+    },
+    "pedraverde/signature/bush-02": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 178,
+      "y": 52
+    },
+    "pedraverde/signature/bush-berry-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 196,
+      "y": 52
+    },
+    "pedraverde/signature/bush-flower-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 214,
+      "y": 52
+    },
+    "pedraverde/signature/cobble-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 232,
+      "y": 52
+    },
+    "pedraverde/signature/fence-h": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 32,
+      "x": 250,
+      "y": 52
+    },
+    "pedraverde/signature/fence-h-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 32,
+      "x": 284,
+      "y": 52
+    },
+    "pedraverde/signature/fence-post-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 16,
+      "x": 318,
+      "y": 52
+    },
+    "pedraverde/signature/fence-v-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 32,
+      "layer": "object",
+      "w": 16,
+      "x": 354,
+      "y": 2
+    },
+    "pedraverde/signature/firewood": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 32,
+      "x": 336,
+      "y": 52
+    },
+    "pedraverde/signature/flowers-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 370,
+      "y": 52
+    },
+    "pedraverde/signature/flowers-02": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 388,
+      "y": 52
+    },
+    "pedraverde/signature/forge-borin": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 48,
+      "layer": "object",
+      "w": 64,
+      "x": 2,
+      "y": 2
+    },
+    "pedraverde/signature/grain-sack": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 406,
+      "y": 52
+    },
+    "pedraverde/signature/grass-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 424,
+      "y": 52
+    },
+    "pedraverde/signature/grass-02": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 2,
+      "y": 86
+    },
+    "pedraverde/signature/grass-03": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 20,
+      "y": 86
+    },
+    "pedraverde/signature/grass-04": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 38,
+      "y": 86
+    },
+    "pedraverde/signature/grass-dark-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 56,
+      "y": 86
+    },
+    "pedraverde/signature/grass-tuft-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 74,
+      "y": 86
+    },
+    "pedraverde/signature/grass-tuft-02": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 92,
+      "y": 86
+    },
+    "pedraverde/signature/house-eldrin": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 48,
+      "layer": "object",
+      "w": 48,
+      "x": 68,
+      "y": 2
+    },
+    "pedraverde/signature/house-lia": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 48,
+      "layer": "object",
+      "w": 48,
+      "x": 118,
+      "y": 2
+    },
+    "pedraverde/signature/lantern-post": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 32,
+      "layer": "object",
+      "w": 16,
+      "x": 372,
+      "y": 2
+    },
+    "pedraverde/signature/log-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 32,
+      "x": 110,
+      "y": 86
+    },
+    "pedraverde/signature/market-stall": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 32,
+      "layer": "object",
+      "w": 48,
+      "x": 390,
+      "y": 2
+    },
+    "pedraverde/signature/mausoleum": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 48,
+      "layer": "object",
+      "w": 48,
+      "x": 168,
+      "y": 2
+    },
+    "pedraverde/signature/memorial": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 32,
+      "layer": "object",
+      "w": 32,
+      "x": 2,
+      "y": 52
+    },
+    "pedraverde/signature/mushrooms-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 144,
+      "y": 86
+    },
+    "pedraverde/signature/path-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 162,
+      "y": 86
+    },
+    "pedraverde/signature/path-02": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 180,
+      "y": 86
+    },
+    "pedraverde/signature/path-corner-ne": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 198,
+      "y": 86
+    },
+    "pedraverde/signature/path-corner-nw": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 216,
+      "y": 86
+    },
+    "pedraverde/signature/path-corner-se": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 234,
+      "y": 86
+    },
+    "pedraverde/signature/path-corner-sw": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 252,
+      "y": 86
+    },
+    "pedraverde/signature/path-edge-e": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 270,
+      "y": 86
+    },
+    "pedraverde/signature/path-edge-n": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 288,
+      "y": 86
+    },
+    "pedraverde/signature/path-edge-s": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 306,
+      "y": 86
+    },
+    "pedraverde/signature/path-edge-w": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 324,
+      "y": 86
+    },
+    "pedraverde/signature/rock-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 16,
+      "x": 342,
+      "y": 86
+    },
+    "pedraverde/signature/rock-big-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 32,
+      "x": 360,
+      "y": 86
+    },
+    "pedraverde/signature/signpost": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 32,
+      "layer": "object",
+      "w": 16,
+      "x": 36,
+      "y": 52
+    },
+    "pedraverde/signature/signpost-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 32,
+      "layer": "object",
+      "w": 16,
+      "x": 54,
+      "y": 52
+    },
+    "pedraverde/signature/smoke-0": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "overhead",
+      "w": 16,
+      "x": 394,
+      "y": 86
+    },
+    "pedraverde/signature/smoke-1": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "overhead",
+      "w": 16,
+      "x": 412,
+      "y": 86
+    },
+    "pedraverde/signature/stones-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "decor",
+      "w": 16,
+      "x": 430,
+      "y": 86
+    },
+    "pedraverde/signature/stump-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "object",
+      "w": 16,
+      "x": 2,
+      "y": 104
+    },
+    "pedraverde/signature/tree-oak-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 48,
+      "layer": "object",
+      "w": 32,
+      "x": 218,
+      "y": 2
+    },
+    "pedraverde/signature/tree-oak-02": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 48,
+      "layer": "object",
+      "w": 32,
+      "x": 252,
+      "y": 2
+    },
+    "pedraverde/signature/tree-pine-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 48,
+      "layer": "object",
+      "w": 32,
+      "x": 286,
+      "y": 2
+    },
+    "pedraverde/signature/tree-round-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 48,
+      "layer": "object",
+      "w": 32,
+      "x": 320,
+      "y": 2
+    },
+    "pedraverde/signature/water-01": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 20,
+      "y": 104
+    },
+    "pedraverde/signature/water-02": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 38,
+      "y": 104
+    },
+    "pedraverde/signature/water-corner-nw": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 56,
+      "y": 104
+    },
+    "pedraverde/signature/water-corner-se": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 74,
+      "y": 104
+    },
+    "pedraverde/signature/water-edge-e": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 92,
+      "y": 104
+    },
+    "pedraverde/signature/water-edge-n": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 110,
+      "y": 104
+    },
+    "pedraverde/signature/water-edge-s": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 128,
+      "y": 104
+    },
+    "pedraverde/signature/water-edge-w": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 16,
+      "layer": "ground",
+      "w": 16,
+      "x": 146,
+      "y": 104
+    },
+    "pedraverde/well-original": {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "biome": "pedraverde",
+      "h": 32,
+      "layer": "object",
+      "w": 32,
+      "x": 72,
+      "y": 52
+    }
+  },
+  "meta": {
+    "anchor_default": [
+      0.5,
+      1.0
+    ],
+    "biome": "pedraverde",
+    "extrusion": 1,
+    "hash": "fe39d2d7618d6e5eb9d5ead89dd9026b75f0d73ff10ab819568f8d427d7803a8",
+    "height": 128,
+    "image": "pedraverde-signature.png",
+    "note": "Signature 2.0 = frentes D/E/F (material B CC0 + forma autoral) + poco/caixa compativeis",
+    "padding": 2,
+    "palette": "pedraverde+aldenor-master",
+    "tile_px": 16,
+    "variant": "signature",
+    "width": 448
+  }
+}

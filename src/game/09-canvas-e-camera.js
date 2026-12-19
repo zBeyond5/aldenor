@@ -34,45 +34,7 @@
     var worldCtx = worldCanvas.getContext("2d");
     var tick = 0;
 
-    /* ---------- Câmera de exploração (3.1 — Fase 1) ----------
-       Espaços separados, sem tocar em regra nenhuma:
-       - mundo: COLS×ROWS tiles de TILE px = 480×320 px de mundo;
-       - vista (viewW×viewH): janela do mundo, em px de mundo;
-       - viewport CSS: tamanho do canvas na página;
-       - backing FIXO de 720×480 (o do HTML), nunca redimensionado
-         por JS: a escala de renderização é backing ÷ vista.
-       Correção pós-validação ao vivo da v15: o caminho antigo
-       derivava a escala de clientWidth × DPR e redimensionava o
-       backing a cada quadro; no link compartilhado o zoom não
-       apareceu (mapa inteiro em APROXIMADO e GERAL). O caminho
-       novo não depende dessas medições para existir: a vista é
-       derivada do MODO a cada quadro (APROXIMADO sempre entre
-       168 e 240 px de mundo, GERAL sempre 480), a medição CSS
-       só calibra dentro dessa faixa e tem fallbacks, e a
-       transformação é backing ÷ vista — sem medição nenhuma, o
-       padrão já é a vista aproximada de 180×120.
-       Correção 2 (revalidação da v16: recorte ok, ampliação não
-       apareceu no link): a ampliação saiu do setTransform de
-       escala e virou estrutural — o mundo é desenhado 1:1 num
-       offscreen do tamanho da vista e ampliado via drawImage
-       para o backing inteiro (ver loop). Escala derivada da
-       vista a cada quadro, sem cache.
-       A transformação câmera+escala vale SÓ para o mundo da
-       exploração: HUD, painel, D-pad e botões são DOM e não
-       escalam; a batalha mantém o espaço lógico próprio de
-       480×320 (backing = 480 × battleScale inteiro) e não muda.
-       Zoom APROXIMADO (padrão): mira escala CSS de 2 px por px de
-       mundo — Kael, sprite de 16 px, com ~32 CSS px de altura —
-       com a vista quantizada em passos de 12 px de mundo e o zoom
-       preso entre 2× e ~2,86× em relação à visão geral. No celular
-       (canvas ~362 CSS px) a vista é 180×120 (zoom 2,67×, Kael
-       ~32 CSS px, ~11×7,5 tiles de contexto); no desktop (canvas
-       ~612 CSS px) a vista abre até 240×160 (zoom 2×, Kael ~41 CSS
-       px, mais caminho visível). Zoom GERAL é a visão antiga do
-       mapa inteiro, como opção no MENU. Sem zoom pulsante: a vista
-       só muda em resize/rotação ou ao alternar a opção, sempre com
-       snap. Só apresentação: colisão, spawn, encontros, velocidade,
-       save e combate nunca leem a câmera. */
+    /* Câmera de exploração (3.1 — Fase 1) */
     /* CAMERA-BEGIN (bloco extraível para testes de código) */
     var WORLD_W = COLS * TILE, WORLD_H = ROWS * TILE;
     var BATTLE_W = 480, BATTLE_H = 320;
@@ -272,14 +234,14 @@
       CAM.rx = Math.floor(CAM.x); CAM.ry = Math.floor(CAM.y);
       CAM.lastMapId = S.mapId; CAM.lastPx = S.px; CAM.lastPy = S.py;
     }
+    var TILE_RANGE = { x0: 0, x1: 0, y0: 0, y1: 0 };
     function visibleTileRange(marginTiles) {
       var m = marginTiles || 0;
-      return {
-        x0: Math.max(0, Math.floor(CAM.rx / TILE) - m),
-        x1: Math.min(COLS - 1, Math.floor((CAM.rx + CAM.viewW - 1) / TILE) + m),
-        y0: Math.max(0, Math.floor(CAM.ry / TILE) - m),
-        y1: Math.min(ROWS - 1, Math.floor((CAM.ry + CAM.viewH - 1) / TILE) + m)
-      };
+      TILE_RANGE.x0 = Math.max(0, Math.floor(CAM.rx / TILE) - m);
+      TILE_RANGE.x1 = Math.min(COLS - 1, Math.floor((CAM.rx + CAM.viewW - 1) / TILE) + m);
+      TILE_RANGE.y0 = Math.max(0, Math.floor(CAM.ry / TILE) - m);
+      TILE_RANGE.y1 = Math.min(ROWS - 1, Math.floor((CAM.ry + CAM.viewH - 1) / TILE) + m);
+      return TILE_RANGE;
     }
     function rectVisible(x, y, w, h, margin) {
       var m = margin || 0;
@@ -336,7 +298,7 @@
     function resizeCanvas(force) {
       var m = measurePortraitMetrics(); // já em cache por tamanho da janela
       var nowMs = performance.now();
-      if (force || nowMs - resizeMeasureAt > 250) {
+      if (force || nowMs - resizeMeasureAt > 1000) {
         resizeMeasuredW = measureStageCssWidth();
         resizeMeasureAt = nowMs;
       }

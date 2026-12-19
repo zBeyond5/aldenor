@@ -164,6 +164,7 @@
       document.getElementById("btnMapToggle").setAttribute("aria-expanded", minimapState.collapsed ? "false" : "true");
       var arrow = document.querySelector("#btnMapToggle .map-arrow");
       if (arrow) arrow.textContent = minimapState.collapsed ? "▸" : "▾";
+      if (!minimapState.collapsed) panelFx("#7FB8C9", w.querySelector(".minimap-card") || w, true); //422 abrir mapa
       drawMinimap();
     });
     document.getElementById("btnMapToggle").addEventListener("click", function () {
@@ -178,7 +179,7 @@
       this.setAttribute("aria-expanded", minimapState.collapsed ? "false" : "true");
       var arrow2 = this.querySelector(".map-arrow");
       if (arrow2) arrow2.textContent = minimapState.collapsed ? "▸" : "▾";
-      if (!minimapState.collapsed) drawMinimap();
+      if (!minimapState.collapsed) { panelFx("#7FB8C9", w.querySelector(".minimap-card") || w, true); drawMinimap(); }
     });
     document.getElementById("btnContinue").addEventListener("click", function () {
       var kindCont = document.getElementById("endScreen").dataset.kind;
@@ -205,7 +206,7 @@
         var btnNg = document.getElementById("btnEnd");
         if (!endCap2.confirm) {
           endCap2.confirm = true;
-          btnNg.textContent = "CONFIRMAR NOVO JOGO+";
+          btnNg.textContent = "Confirmar novo jogo+";
           return;
         }
         if (endCap2.coop) {
@@ -217,7 +218,7 @@
         var ngResCap2 = commitNgPlus();
         if (!ngResCap2.ok) {
           endCap2.confirm = false;
-          btnNg.textContent = "NOVO JOGO+ — TIER " + (ngPlusTier() + 1);
+          btnNg.textContent = "Novo jogo+ — tier " + (ngPlusTier() + 1);
           document.getElementById("endText").textContent += " " +
             (ngResCap2.error || "Não foi possível iniciar o Novo Jogo+.");
           return;
@@ -354,10 +355,10 @@
       }
     }
     function updateToastTop() {
-      var top = 132;
+      var top = 142; /* 09-hud: objetivo termina em 132 */
       if (portraitPanelOpen === "objective") {
         var detail = document.getElementById("objectiveDetail");
-        if (detail && !detail.hidden) top = 132 + detail.offsetHeight + 8;
+        if (detail && !detail.hidden) top = 144 + detail.offsetHeight;
       }
       document.documentElement.style.setProperty("--toast-top", top + "px");
     }
@@ -395,10 +396,10 @@
        antigo; quando o espaço até a caixa de Kael não comporta outro,
        a mensagem espera na fila (máx. 3) e entra ao liberar espaço. */
     function toastTopCss() {
-      var top = 132;
+      var top = 142; /* 09-hud: objetivo termina em 132 */
       if (portraitPanelOpen === "objective") {
         var detail = document.getElementById("objectiveDetail");
-        if (detail && !detail.hidden) top = 132 + detail.offsetHeight + 8;
+        if (detail && !detail.hidden) top = 144 + detail.offsetHeight;
       }
       return measurePortraitMetrics().safeT + top;
     }
@@ -739,6 +740,7 @@
     renderPanel();
     applyHudCompact();
     setPerfHud(prefPerfHud);
-    try { document.body.classList.toggle("reduce-motion", prefReduceMotion); } catch (e) {}
+    try { document.body.classList.toggle("reduce-motion", prefReduceMotion);
+      document.body.classList.toggle("reduce-flash", prefReduceFlash); } catch (e) {}
     requestAnimationFrame(loop);
     

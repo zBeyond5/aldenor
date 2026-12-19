@@ -162,7 +162,7 @@ export function startServer({ port = 8787, dataDir = join(process.cwd(), "server
       if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/"))
         return reply(200, { ok: true, service: "aldenor-coop",
           protocolVersion: room.PROTOCOL_VERSION, environment: "local",
-          worldDataDigest: WORLD_DIGEST });
+          worldDataDigest: WORLD_DIGEST, capabilities: ["expansao-ordem-v1"] });
       let body = "", bytes = 0;
       for await (const chunk of req) {
         bytes += chunk.length;

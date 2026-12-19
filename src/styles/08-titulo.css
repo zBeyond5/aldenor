@@ -1,0 +1,193 @@
+      /*TÍTULO R2 — profundo, imersivo, sofisticado, minimalista.*/
+      #aldenorTitle{
+        --t-ink:#F3E9D2; --t-dim:rgba(243,233,210,.62);
+        --t-faint:rgba(243,233,210,.38);
+        --t-bronze:#C8A15E; --t-line:rgba(243,233,210,.14);
+        --t-ground:#14110D; --t-raised:#1D1913;
+        font-family:"Alegreya Sans","Segoe UI",system-ui,sans-serif;
+        color:var(--t-ink);background:#0E0C09}
+      #aldenorTitle .at-vignette{background:
+        linear-gradient(to bottom,rgba(10,8,6,.38),transparent 26%,transparent 52%,rgba(10,8,6,.88) 88%)}
+
+      /* Logotipo: marfim sólido, sem degradê dourado nem halo */
+      #aldenorTitle .logo-wrap{margin-top:clamp(18px,7dvh,64px);animation:none}
+      #aldenorTitle .logo-wrap::before{display:none}
+      #aldenorTitle h1.logo{font-weight:700;font-size:clamp(42px,13.5vmin,64px);
+        letter-spacing:.14em;text-indent:.14em;color:var(--t-ink);filter:none}
+      #aldenorTitle h1.logo span{background:none;-webkit-text-fill-color:var(--t-ink);color:var(--t-ink)}
+      #aldenorTitle h1.logo::before{display:none}
+      #aldenorTitle .sword-divider{margin-top:14px;gap:16px}
+      #aldenorTitle .sword-divider .rule{width:44px;background:rgba(200,161,94,.55)}
+      #aldenorTitle .sword-divider svg{filter:none;opacity:.9}#aldenorTitle .at-subtitle{margin-top:12px;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:500;font-size:19px;letter-spacing:.06em;text-indent:0;text-transform:none;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+
+      /* Menu: lista de texto à esquerda, sem painel */
+      #aldenorTitle nav.menu{width:min(340px,100%);padding:0;gap:0;
+        clip-path:none;filter:none;animation:none;
+        border-top:1px solid var(--t-line)}
+      #aldenorTitle nav.menu::before{display:none}
+      #aldenorTitle .menu-cursor{left:2px;color:var(--t-bronze);font-size:8px;
+        text-shadow:none;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .2s}#aldenorTitle .menu-btn{min-height:58px;padding:10px 4px 10px 26px;font-family:"Alegreya Sans","Segoe UI",system-ui,sans-serif;font-weight:500;letter-spacing:.01em;text-indent:0;text-transform:none;text-align:left;text-shadow:0 1px 8px rgba(0,0,0,.85);border-bottom:1px solid var(--t-line);transition:color .18s,padding-left .22s cubic-bezier(.16,1,.3,1)}#aldenorTitle .menu-btn small{display:inline;margin-left:10px;letter-spacing:0}
+      #aldenorTitle .menu-btn:hover,#aldenorTitle .menu-btn:focus-visible,
+      #aldenorTitle .menu-btn.at-active{color:var(--t-ink);background:none;padding-left:34px}
+      #aldenorTitle .menu-btn:focus-visible{outline:1px solid rgba(200,161,94,.7);}
+      #aldenorTitle .menu-btn:active{transform:none;color:var(--t-bronze)}
+      #aldenorTitle .menu-btn:disabled{opacity:1;color:rgba(243,233,210,.32)}
+      #aldenorTitle .at-build{font-size:12px;color:rgba(243,233,210,.4);margin-top:16px;opacity:1}
+      #aldenorTitle[data-panel] .at-stage{opacity:0;transform:none}
+
+      /* Folhas: tela cheia de carvão, barra superior quieta */
+      #aldenorTitle .atBackdrop{background:rgba(8,6,5,.6)}
+      #aldenorTitle .sheet{left:0;top:0;width:100%;max-width:none;height:100dvh;max-height:100dvh;
+        transform:translateY(14px);opacity:0;background:var(--t-ground);
+        border:0;box-shadow:none;padding:0 24px calc(20px + env(safe-area-inset-bottom,0px));
+        backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;
+        transition:opacity .26s ease,transform .26s cubic-bezier(.16,1,.3,1)}
+      #aldenorTitle .sheet.open{transform:none}
+      #aldenorTitle .sheet::before,#aldenorTitle .sheet::after{display:none}
+      #aldenorTitle .sheet>*{animation:none}
+      #aldenorTitle .at-topbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;
+        gap:6px;margin:0 -24px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;
+        background:linear-gradient(180deg,var(--t-ground) 78%,transparent)}
+      #aldenorTitle .at-back{width:44px;height:44px;flex:0 0 44px;background:none;border:0;
+        color:var(--t-ink);font-size:26px;line-height:1;cursor:pointer;border-radius:50%}
+      #aldenorTitle .at-back:active{background:rgba(243,233,210,.08)}
+      #aldenorTitle .at-topbar-title{font-family:Cinzel,serif;font-weight:700;font-size:17px;
+        letter-spacing:.1em;color:var(--t-ink)}
+      #aldenorTitle .sheet>h2,#aldenorTitle .sheet>.sheet-rule{display:none}
+      #aldenorTitle .sheet p{font-size:16px;line-height:1.55;color:var(--t-dim)}
+      #aldenorTitle .coop-subtitle{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;
+        font-size:19px;color:var(--t-dim);margin:2px 0 22px}
+      #aldenorTitle .field-label{font-family:"Alegreya Sans",sans-serif;font-size:13px;font-weight:700;
+        letter-spacing:.04em;text-transform:none;color:var(--t-dim);margin:22px 0 8px}
+
+      /* Ações: primário bronze chapado, secundário só texto */
+      #aldenorTitle .btn-row{gap:10px;margin-top:28px}
+      #aldenorTitle .at-act-btn,#aldenorTitle .file-btn{min-height:54px;padding:14px 18px;
+        font-family:"Alegreya Sans",sans-serif;font-weight:700;font-size:16px;
+        letter-spacing:.01em;text-indent:0;text-transform:none;white-space:normal;
+        color:#171310;background:var(--t-bronze);border:1px solid var(--t-bronze);
+        clip-path:none;border-radius:6px;box-shadow:none;text-shadow:none;
+        transition:background .16s,transform .12s}
+      #aldenorTitle .at-act-btn::after{display:none}
+      #aldenorTitle .at-act-btn:hover:not(:disabled),#aldenorTitle .at-act-btn:focus-visible:not(:disabled),
+      #aldenorTitle .file-btn:hover{filter:none;background:#D6B273}
+      #aldenorTitle .at-act-btn:active:not(:disabled),#aldenorTitle .file-btn:active{transform:scale(.985)}
+      #aldenorTitle .at-act-btn.ghost,#aldenorTitle .file-btn{background:none;color:var(--t-ink);
+        border-color:rgba(243,233,210,.28)}
+      #aldenorTitle .at-act-btn.ghost:hover{background:rgba(243,233,210,.06)}
+      #aldenorTitle .at-act-btn:disabled{background:none;color:var(--t-faint);
+        border-color:var(--t-line);border-style:solid}
+      #aldenorTitle .sheet .btn-row [data-close]{display:none}
+      #aldenorTitle #atSheet-settings .btn-row{display:none}
+
+      /* Entradas: linha de base, sem caixa */
+      #aldenorTitle .name-input,#aldenorTitle .code-input,
+      #aldenorTitle .sheet input[type="text"],#aldenorTitle .sheet input:not([type]),
+      #aldenorTitle .sheet textarea{
+        background:none;color:var(--t-ink);border:0;border-bottom:1px solid rgba(243,233,210,.3);
+        border-radius:0;padding:10px 2px;font-family:"Alegreya Sans",sans-serif}
+      #aldenorTitle .name-input{font-size:24px;font-weight:500;letter-spacing:.01em;text-align:left;min-height:54px}
+      #aldenorTitle .code-input{border:1px solid var(--t-line);border-radius:6px;padding:14px;
+        background:rgba(243,233,210,.03);min-height:120px}
+      #aldenorTitle .name-input:focus,#aldenorTitle .code-input:focus,
+      #aldenorTitle .sheet input:focus,#aldenorTitle .sheet textarea:focus{
+        outline:none;border-bottom-color:var(--t-bronze)}
+      #aldenorTitle .load-status{font-size:15px}
+      #aldenorTitle .load-status.ok{color:#A9C49A}
+      #aldenorTitle .load-status.err{color:#D89A8A}
+
+      /* Criação: herói sobre o amanhecer, sem moldura */
+      #aldenorTitle .creator-grid{display:block}
+      #aldenorTitle #atSheet-new .hero-stage{position:static;flex:none;width:auto;
+        flex-direction:column;justify-content:center;gap:0;padding:18px 0 4px;
+        background:radial-gradient(70% 62% at 50% 78%,rgba(200,161,94,.16),transparent 72%);
+        border:0}
+      #aldenorTitle #atSheet-new .hero-stage canvas#atKaelCanvas{width:96px;height:128px}
+      #aldenorTitle #atMiniCanvas{width:120px;height:40px;margin-top:8px;background:none;border:0;opacity:.85}
+      #aldenorTitle .mini-label{display:none}
+      #aldenorTitle .hero-stage .hero-title{display:block;font-family:"Cormorant Garamond",serif;
+        font-style:italic;font-size:17px;color:var(--t-dim);margin-top:8px;text-align:center}
+      #aldenorTitle .hero-stage .hero-title br{display:none}
+      #aldenorTitle .hero-form{margin-top:8px}
+      #aldenorTitle .at-diff-group{gap:0;border-bottom:1px solid var(--t-line)}
+      #aldenorTitle .at-diff-group label{min-height:56px;padding:8px 2px;background:none;border:0;
+        border-bottom:2px solid transparent;margin-bottom:-1px;
+        font-family:"Alegreya Sans",sans-serif;font-weight:500;font-size:16px;letter-spacing:0;color:var(--t-dim)}
+      #aldenorTitle .at-diff-group label small{font-size:12px;color:var(--t-faint)}
+      #aldenorTitle .at-diff-group input:checked+label{background:none;border-color:var(--t-bronze);color:var(--t-ink)}
+      #aldenorTitle .at-diff-group input:focus-visible+label{outline:1px solid rgba(200,161,94,.7);outline-offset:-1px}
+      #aldenorTitle .diff-desc{min-height:0;margin-top:14px;font-size:15px}
+      #aldenorTitle details.advanced{margin-top:20px;border-top:1px solid var(--t-line)}
+      #aldenorTitle details.advanced>summary{min-height:52px;display:flex;align-items:center;
+        font-size:16px;font-weight:500;color:var(--t-ink);cursor:pointer;list-style:none}
+      #aldenorTitle details.advanced>summary::-webkit-details-marker{display:none}
+      #aldenorTitle details.advanced>summary::after{content:"›";margin-left:auto;color:var(--t-faint);
+        font-size:22px;transition:transform .2s}
+      #aldenorTitle details.advanced[open]>summary::after{transform:rotate(90deg)}
+      #aldenorTitle .fine-note{font-size:14px;color:var(--t-faint)}
+      #aldenorTitle .creator-head{margin-top:6px}
+      #aldenorTitle .tool-btn{min-height:44px;padding:8px 12px;background:none;
+        border:1px solid rgba(243,233,210,.24);border-radius:999px;color:var(--t-dim);
+        font-family:"Alegreya Sans",sans-serif;font-size:14px;font-weight:500;letter-spacing:0}
+      #aldenorTitle .tool-btn:hover,#aldenorTitle .tool-btn:focus-visible{filter:none;color:var(--t-ink);
+        outline:none;border-color:rgba(200,161,94,.7)}
+      #aldenorTitle .app-row{padding:8px 0;border-bottom:1px solid var(--t-line)}
+      #aldenorTitle .app-label{flex-basis:112px;font-family:"Alegreya Sans",sans-serif;font-size:14px;
+        letter-spacing:0;text-transform:none;color:var(--t-dim)}
+      #aldenorTitle .cyc-btn{width:44px;height:44px;font-size:15px;color:var(--t-dim);
+        background:none;border:0;border-radius:50%}
+      #aldenorTitle .cyc-btn:hover{filter:none;color:var(--t-ink)}
+      #aldenorTitle .cyc-btn:focus-visible{filter:none;color:var(--t-ink);outline:2px solid var(--t-bronze);outline-offset:2px}
+      #aldenorTitle .cyc-val{font-size:16px;font-weight:500}#aldenorTitle .swatch{border-radius:50%;border:1px solid rgba(0,0,0,.5);box-shadow:none}
+      #aldenorTitle .swatch.selected{outline:2px solid var(--t-ink);outline-offset:2px;box-shadow:none}
+      #aldenorTitle .look-summary{font-family:"Cormorant Garamond",serif;font-size:17px;color:var(--t-dim)}
+      #aldenorTitle #atSheet-new .creator-actions{position:sticky;bottom:0;z-index:5;
+        margin:26px -24px 0;padding:14px 24px calc(6px + env(safe-area-inset-bottom,0px));
+        background:linear-gradient(180deg,transparent,var(--t-ground) 38%);border-top:0}
+      #aldenorTitle #atSheet-new .creator-actions [data-close]{display:block;flex:0 0 104px}
+      #aldenorTitle #atSheet-new .creator-actions>*{min-height:54px;font-size:16px;letter-spacing:.01em}
+
+      /* Continuar: retrato e dados como lista quieta */
+      #aldenorTitle .save-card{flex-direction:row;text-align:left;gap:22px;padding-top:18px}
+      #aldenorTitle .save-card canvas{width:84px;height:112px;background:none;border:0}
+      #aldenorTitle .save-grid{gap:10px 18px}
+      #aldenorTitle .save-grid dt{font-family:"Alegreya Sans",sans-serif;font-size:13px;
+        letter-spacing:.03em;text-transform:none;color:var(--t-faint)}
+      #aldenorTitle .save-grid dd{font-size:18px;font-weight:500}
+      #aldenorTitle .empty-sigil{color:var(--t-faint);margin-top:48px}
+      #aldenorTitle .setting-row{padding:15px 0;border-bottom:1px solid var(--t-line);gap:20px}
+      #aldenorTitle .setting-row .s-name{font-family:"Alegreya Sans",sans-serif;font-weight:500;
+        font-size:16px;letter-spacing:0;color:var(--t-ink)}
+      #aldenorTitle .setting-row .s-desc{font-size:14px;color:var(--t-faint);line-height:1.4}
+      #aldenorTitle .setting-row input[type="range"]{accent-color:var(--t-bronze);width:min(150px,38vw)}
+      #aldenorTitle .toggle{border-radius:999px;
+        background:rgba(243,233,210,.1);border:1px solid rgba(243,233,210,.22)}#aldenorTitle .toggle::after{content:"";top:50%;border-radius:50%;background:rgba(243,233,210,.55);transform:translateY(-50%);transition:left .2s,background .2s}
+      #aldenorTitle .toggle[aria-checked="true"]{background:rgba(200,161,94,.32);border-color:rgba(200,161,94,.65)}#aldenorTitle .toggle[aria-checked="true"]::after{background:var(--t-bronze)}
+      #aldenorTitle .sheet .sheet-rule{display:none}
+
+      /* Cooperativo: mesmo idioma, sem caixas aninhadas */
+      #aldenorTitle .sheet-coop .coop-card,#aldenorTitle .sheet-coop details{
+        background:none;border:0;border-top:1px solid var(--t-line);border-radius:0;box-shadow:none}
+      #aldenorTitle .sheet-coop summary{min-height:52px;display:flex;align-items:center;
+        font-size:16px;color:var(--t-ink);cursor:pointer}
+      #aldenorTitle .sheet-coop .at-act-btn{width:100%}
+
+      #aldenorTitle .chapter h2{color:var(--t-ink);text-shadow:none}
+      #aldenorTitle .chapter .ch-eyebrow{color:var(--t-bronze)}
+      @media (prefers-reduced-motion:reduce){
+        #aldenorTitle .sheet,#aldenorTitle .menu-btn,#aldenorTitle .menu-cursor{transition:none}}
+
+      /* Ajustes da validação visual R2 */
+      /* r216: foco visível restaurado (auditoria-foco) */
+      #aldenorTitle .at-back:focus-visible{outline:1px solid rgba(200,161,94,.7);outline-offset:-4px}
+      #aldenorTitle .at-topbar{background:var(--t-ground);
+        border-bottom:1px solid var(--t-line);padding-bottom:8px}
+      #aldenorTitle .sheet{display:flex;flex-direction:column}
+      #aldenorTitle #atSheet-continue .btn-row{margin-top:auto;padding-top:28px}
+      #aldenorTitle .sheet-coop .at-act-btn{font-size:16px}
+      #aldenorTitle #atSheet-new{padding-bottom:118px}
+      #aldenorTitle .hero-stage .hero-title{order:3}
+      #aldenorTitle #atMiniCanvas{order:2}
+      #aldenorTitle textarea.code-input{min-height:132px;border:1px solid var(--t-line);
+        border-radius:6px;padding:14px;background:rgba(243,233,210,.03)}
+      #aldenorTitle :focus-visible{outline-color:rgba(200,161,94,.75)}

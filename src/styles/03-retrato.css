@@ -1,0 +1,230 @@
+      @media (max-width: 759px) and (orientation: portrait) { /* r242: reabertura da media do 02 */
+        /* HUD compacto: 12,12 · 252×60 na referência 390×844 */
+        .hud {
+          position: absolute; z-index: 20;
+          top: calc(12px + var(--safe-t)); left: calc(12px + var(--safe-l));
+           height: 60px; margin: 0; 
+          display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+          grid-template-rows: auto auto; column-gap: 9px; row-gap: 5px; align-content: center;
+            
+           font-size: 12px; 
+          
+        }
+        .hud-main, .hud-id, .hud-bars { display: contents; }
+        .hud .who { display: none; }.hud .lvl{grid-area:1 / 3;align-self:start;white-space:nowrap;border-radius:4px;}
+        .hud .bar { display: grid; gap: 3px; min-width: 0; }
+        .hud-bars .bar:first-child { grid-area: 1 / 1; }
+        .hud-bars .bar:last-child { grid-area: 1 / 2; }.hud .bar label{display:flex;justify-content:space-between;gap:3px;min-width:0;line-height:13px}.hud .bar label .num{font-size:12px}.hud .track{min-width:0;}
+        .hud-sub { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; min-width: 0; }
+        .hud-sub .xp-txt { font-size: 12px; font-weight: 800; color: #E9D9B6; white-space: nowrap; }
+        #hudXpTxt { display: none; }
+        #hudXpPct { display: inline; }.hud-sub .track{flex:1 1 auto;min-width:16px}
+        .gold-chip { font-size: 12px; color: #E9D9B6; white-space: nowrap; }
+        .gold-chip b { color: #E9D9B6; }
+        .hud .phase { position: static; font-size: 12px; font-weight: 700; color: #E9D9B6; white-space: nowrap; }
+        /* o HUD de retrato é sempre completo (a preferência compacta vale fora dele) */
+        .hud.compact .hud-sub .xp-txt, .hud.compact .hud-sub .phase { display: block; }
+        .hud.compact .hud-sub .track { display: block; }
+
+        /* Objetivo em uma linha + detalhe recolhível */
+        .minimap-wrap, .minimap-wrap.expanded { display: contents; }.objective-chip{position:absolute;z-index:21;top:calc(80px + var(--safe-t));left:calc(12px + var(--safe-l));height:44px;margin:0;padding:0 9px;display:flex;align-items:center;gap:8px;cursor:pointer;}
+        .objective-chip::after, .objective-chip.obj-open::after { content: none; }.objective-chip .obj-mark{flex:0 0 auto}
+        #objectiveTxt { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .objective-chip.obj-open { border-color: #C9A66B; padding: 0 9px; flex-wrap: nowrap; }
+        .objective-chip.obj-open #objectiveTxt { white-space: nowrap; overflow: hidden; }
+        .objective-chip .obj-side { display: none !important; }
+        .obj-chev { display: block; flex: 0 0 auto; color: #E9D9B6; font-size: 12px; transition: transform .16s ease-out; }
+        .objective-chip.obj-open .obj-chev { transform: rotate(180deg); }#objectiveDetail:not([hidden]){display:block;position:absolute;z-index:21;top:calc(132px + var(--safe-t));left:calc(12px + var(--safe-l));width:var(--hudw);min-height:60px;padding:9px;animation:portrait-in .16s ease-out}#objectiveDetail .obj-side-line{display:block;margin-top:4px;font-size:12.5px}
+
+        /* Minimapa: botão 44×44 no topo; aberto 168×112 (miolo 156×100) */
+        .minimap-card {
+          position: absolute; z-index: 21;
+          top: calc(132px + var(--safe-t)); right: calc(12px + var(--safe-r));
+          width: 168px; height: 112px; padding: 5px; overflow: visible;
+            
+           animation: portrait-in .16s ease-out;
+        }.minimap-wrap.collapsed .minimap-card{background:transparent;pointer-events:none;animation:none}
+        .minimap-head {
+          position: absolute; top: -120px; right: 0; width: 44px; height: 44px;
+          min-height: 44px; padding: 0; display: block;
+        }
+        .minimap-region { display: none; }
+        #btnMapExpand { display: none; }
+        #btnMapToggle {
+          width: 44px; height: 44px; padding: 0; border-radius: 10px; pointer-events: auto;
+          background: var(--coal88); border: 1px solid var(--gold54); color: #E9D9B6;
+          box-shadow: var(--sheet-shadow); display: flex; align-items: center; justify-content: center;
+        }
+        .minimap-wrap:not(.collapsed) #btnMapToggle { border-color: #C9A66B; color: #FFE0A2; }
+        .map-arrow { display: none; }
+        .map-ico { display: flex; }
+        .map-ico svg { width: 22px; height: 22px; }#minimap{position:static;height:100px;border:0;box-shadow:none;}
+
+        /* Toasts temporários (sem painel permanente de mensagens) */
+        .toasts {
+          position: absolute; z-index: 40; margin: 0; transform: none; pointer-events: none;
+          top: calc(var(--toast-top, 132px) + var(--safe-t)); left: calc(12px + var(--safe-l));
+          width: min(238px, calc(100vw - 24px - var(--safe-l) - var(--safe-r)));
+          display: flex; flex-direction: column; gap: 6px;
+        }
+        body[data-panel="minimap"] .toasts {
+          width: min(190px, calc(100vw - 200px - var(--safe-l) - var(--safe-r)));
+        }
+        body:not([data-mode="explore"]) .toasts { display: none; }.toast-card{margin:0;padding:4px 8px;display:flex;align-items:center;gap:6px;}
+        .toast-card::before {
+          content: ""; flex: 0 0 auto; width: 5px; height: 5px;
+          transform: rotate(45deg); background: #C9A66B;
+        }
+        .toast-card.info { background: var(--coal94); color: var(--ink-txt); border-color: var(--gold54); }
+        .toast-card .toast-txt {
+          display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .toast-card.out {
+          opacity: 0; transform: translateY(-4px);
+          transition: opacity .16s ease-in, transform .16s ease-in;
+        }
+
+        /* Controles sobre o mundo: menu hexagonal, joystick/direcional,
+           ação contextual e mochila rápida. Som só em Configurações. */
+        .controls, .side-btns { display: contents; }
+        #btnSound { display: none; }
+        #btnMenu {
+          position: absolute; z-index: 22;
+          top: calc(12px + var(--safe-t)); right: calc(64px + var(--safe-r));
+          width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0;
+          border-radius: 10px; background: var(--coal88); border: 1px solid var(--gold54);
+          color: #E9D9B6; box-shadow: var(--sheet-shadow);
+          display: flex; align-items: center; justify-content: center;
+        }
+        #btnMenu:disabled { opacity: .45; }
+        .menu-txt { display: none; }
+        .menu-ico { display: flex; }
+        .menu-ico svg { width: 22px; height: 22px; }#joystick{display:block;position:absolute;z-index:22;left:calc(16px + var(--safe-l));bottom:calc(20px + var(--safe-b));width:104px;height:104px;padding:0;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none}
+        #joystick::before, #joystick::after {
+          content: ""; position: absolute; width: 2px; height: 2px; border-radius: 1px;
+          background: rgba(233,217,182,.6);
+        }
+        #joystick::before { left: 50%; top: 9px; box-shadow: 0 84px rgba(233,217,182,.6); }
+        #joystick::after { left: 9px; top: 50%; box-shadow: 84px 0 rgba(233,217,182,.6); }#joystick .stick{position:absolute;left:31px;top:31px;width:40px;height:40px;z-index:1;border-radius:50%;transform:translate(var(--stick-x, 0px), var(--stick-y, 0px));transition:transform .12s ease-out;pointer-events:none}
+        #joystick[data-held] .stick { transition: none; }
+        body[data-input="dpad"] #joystick { display: none; }
+        .dpad { display: none; }
+        body[data-input="dpad"] .dpad {
+          position: absolute; z-index: 22;
+          left: calc(12px + var(--safe-l)); bottom: calc(20px + var(--safe-b));
+          display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px);
+          gap: 0; width: 144px; height: 144px;
+        }.dpad button{width:48px;height:48px;min-width:48px;min-height:48px;font-size:17px}.dpad button:active{transform:none}#btnInteract{position:absolute;z-index:22;right:calc(16px + var(--safe-r));bottom:calc(20px + var(--safe-b));width:56px;height:56px;min-width:56px;min-height:56px;padding:0;border-radius:50%;font-weight:700;display:flex;align-items:center;justify-content:center}#btnInteract:active{filter:brightness(1.18)}
+        .act-sep { display: none; }.act-verb{display:block;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);max-width:84px;padding:0 5px;font-family:var(--font-body);line-height:16px;white-space:nowrap;pointer-events:none;text-transform:none}
+        #btnQuick {
+          position: absolute; z-index: 22;
+          right: calc(22px + var(--safe-r)); bottom: calc(98px + var(--safe-b));
+          width: 44px; height: 44px; padding: 0; border-radius: 10px;
+          background: var(--coal88); border: 1px solid var(--gold54); color: #E9D9B6;
+          box-shadow: var(--sheet-shadow); display: flex; align-items: center; justify-content: center;
+        }
+        #btnQuick[aria-expanded="true"] { border-color: #C9A66B; color: #FFE0A2; }
+        #btnQuick svg { width: 22px; height: 22px; }#quickBag:not([hidden]){position:absolute;z-index:23;right:calc(16px + var(--safe-r));bottom:calc(150px + var(--safe-b));padding:7px;display:grid;gap:4px;animation:portrait-in .16s ease-out}#quickBag h2{margin:0;padding:2px 3px}
+        #quickRows { display: grid; gap: 4px; }.quick-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;width:100%;padding:4px 8px;text-align:left;font-weight:700}
+        .quick-row .q-qty { color: #E9D9B6; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .quick-row:disabled { opacity: .45; cursor: not-allowed; }
+
+        /* Folhas sobre o mundo: diálogo, loja, batalha e menus embaixo */
+        .panel {
+          position: absolute; z-index: 30; transform: none; width: auto; margin: 0;
+          left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r));
+            
+           padding: 12px;
+        }
+        body[data-mode="explore"] .panel { display: none; }
+        body[data-mode="explore"] .panel.has-reveal {
+          display: block; bottom: calc(20px + var(--safe-b));
+          max-height: 45vh; overflow-y: auto; overscroll-behavior: contain;
+          max-height: 45dvh; overflow-y: auto; overscroll-behavior: contain;
+        }
+        body.reveal-open #joystick, body.reveal-open .dpad,
+        body.reveal-open #btnInteract, body.reveal-open #btnQuick { display: none !important; }
+        body[data-mode="dialog"] .panel, body[data-mode="shop"] .panel {
+          position: absolute; left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r));
+          bottom: calc(20px + var(--safe-b)); width: auto; margin: 0;
+          max-height: calc(100vh - var(--safe-t) - 100px - var(--safe-b));
+          max-height: calc(100dvh - var(--safe-t) - 100px - var(--safe-b));
+          overflow-y: auto; overscroll-behavior: contain;
+        }
+        body[data-mode="battle"] .panel {
+          position: absolute; left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r));
+          bottom: calc(20px + var(--safe-b)); width: auto; margin: 0; padding: 12px;
+          max-height: calc(100vh - var(--safe-t) - 76px - var(--arena-h) - 28px - var(--safe-b));
+          max-height: calc(100dvh - var(--safe-t) - 76px - var(--arena-h) - 28px - var(--safe-b));
+          overflow-y: auto; overscroll-behavior: contain;
+          display: flex; flex-direction: column;
+        }
+        .battle-actions { margin-top: 8px; padding-top: 0; }
+        body[data-mode="menu"] .panel, body[data-mode="journal"] .panel,
+        body[data-mode="talents"] .panel, body[data-mode="bag"] .panel,
+        body[data-mode="bestiary"] .panel, body[data-mode="achv"] .panel,
+        body[data-mode="save"] .panel, body[data-mode="help"] .panel,
+        body[data-mode="settings"] .panel {
+          top: auto; bottom: calc(20px + var(--safe-b)); width: auto; margin: 0; padding: 12px;
+          max-height: calc(100vh - var(--safe-t) - 32px - var(--safe-b));
+          max-height: calc(100dvh - var(--safe-t) - 32px - var(--safe-b));
+          overflow-y: auto; overscroll-behavior: contain;
+        }
+        .menu-head { top: -12px; margin: -12px 0 0; padding: 10px 0 6px; height: auto;  }
+        .tabs { top: 46px;  }
+
+        /* Fora da exploração, objetivo/minimapa somem; HUD fica onde importa */
+        body[data-mode="dialog"] .objective-chip, body[data-mode="shop"] .objective-chip,
+        body[data-mode="battle"] .objective-chip, body[data-mode="end"] .objective-chip,
+        body[data-mode="menu"] .objective-chip, body[data-mode="journal"] .objective-chip,
+        body[data-mode="talents"] .objective-chip, body[data-mode="bag"] .objective-chip,
+        body[data-mode="bestiary"] .objective-chip, body[data-mode="achv"] .objective-chip,
+        body[data-mode="save"] .objective-chip, body[data-mode="help"] .objective-chip,
+        body[data-mode="settings"] .objective-chip,
+        body[data-mode="dialog"] .minimap-card, body[data-mode="shop"] .minimap-card,
+        body[data-mode="battle"] .minimap-card, body[data-mode="end"] .minimap-card,
+        body[data-mode="menu"] .minimap-card, body[data-mode="journal"] .minimap-card,
+        body[data-mode="talents"] .minimap-card, body[data-mode="bag"] .minimap-card,
+        body[data-mode="bestiary"] .minimap-card, body[data-mode="achv"] .minimap-card,
+        body[data-mode="save"] .minimap-card, body[data-mode="help"] .minimap-card,
+        body[data-mode="settings"] .minimap-card { display: none; }
+        body[data-mode="end"] .hud { display: none; }
+        #endScreen {
+          z-index: 50; width: calc(100% - 24px);
+          max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 24px); overflow-y: auto;
+          max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 24px); overflow-y: auto;
+        }
+        body.reduce-motion .toast-card, body.reduce-motion #objectiveDetail,
+        body.reduce-motion .minimap-card, body.reduce-motion #quickBag { animation: none; }
+        body.reduce-motion .toast-card.out, body.reduce-motion #joystick .stick,
+        body.reduce-motion .obj-chev { transition: none; }
+      }
+      @media (max-width: 759px) and (orientation: portrait) and (max-height: 700px) {
+        #quickBag:not([hidden]) { width: min(202px, calc(50vw - 42px)); }
+        .quick-row { font-size: 12px; }
+      }
+      @media (max-width: 759px) and (orientation: portrait) and (max-height: 550px) {
+        .toast-card { min-height: 32px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toast-card, #objectiveDetail, .minimap-card, #quickBag { animation: none; }
+        .toast-card.out, #joystick .stick, .obj-chev { transition: none; }
+      }
+
+      /*Aldenor — DESKTOP 16:9 PONTA A PONTA*/
+      @media (min-width: 760px) {
+        .stage {
+          width: min(100%, 177.778dvh);
+          height: min(100%, 56.25vw);
+          margin: auto;
+        }
+        .stage .frame { width: 100%; height: 100%; margin: 0; }
+        .stage .frame canvas { width: 100%; height: 100%; aspect-ratio: auto; }
+      }
+      @media (min-width: 1400px) {
+        .hud { width: 340px; }
+        .minimap-wrap { width: 216px; }
+      }
+
+      /* ===== Tela inicial integrada (módulo aldenor-tela-inicial) =====
+         Cenário pixel art em tela cheia, Fortaleza Negra, parallax,

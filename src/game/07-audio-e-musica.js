@@ -1,26 +1,4 @@
-    /* ============================================================
-       Áudio 3.0 — Etapa 4b (chiptune preservado, motor novo)
-       - O AudioContext só nasce/retoma DEPOIS de um gesto do
-         usuário (toque, clique ou tecla); sem gesto ou sem suporte,
-         o jogo segue em silêncio, sem erro (fallback silencioso).
-       - Barramentos: Mestre → Música / Ambiente / Efeitos /
-         Interface, cada um com volume próprio (sliders no MENU),
-         mudo geral no botão SOM e um compressor no mestre para
-         nada estourar (sem clipping). Os volumes ficam guardados
-         neste navegador, como as preferências de acessibilidade —
-         NÃO entram no save do jogo. Os volumes padrão dos efeitos
-         são os mesmos de antes (nenhuma mudança brusca).
-       - Pool de vozes: no máximo MAX_VOICES osciladores ao mesmo
-         tempo; efeito novo rouba a voz mais antiga e a música
-         cede lugar aos efeitos.
-       - Música adaptativa (chiptune gerado em código, sem arquivo
-         externo): temas por cena — título/vila, Cripta, batalha e
-         chefe — com troca suave (fade curto) ao mudar de cena.
-       - Ambiente: vento suave filtrado na superfície e um zumbido
-         grave na Cripta, pelo barramento Ambiente.
-       - Aba oculta: o contexto é suspenso (áudio pausado) e
-         retoma ao voltar, se o som estiver ligado.
-       ============================================================ */
+    /* Áudio 3.0 — Etapa 4b (chiptune preservado, motor novo) - O AudioContext só nasce/retoma DEPOIS de um gesto do usuário (toque, clique ou tecla); sem */
     var audioCtx = null, soundOn = true;
     try { soundOn = window.localStorage.getItem("aldenor.audio.mudo") !== "1"; } catch (e) {} // leva154
     var audioGestured = false, audioFailed = false;
@@ -166,6 +144,30 @@
         src.start();
       } catch (e) { /* passo sem ruído continua tendo o baque */ }
     }
+    /* 334 impacto por habilidade: ruído filtrado + tom, no contato. */
+    function sfxSkill(skill) {
+      if (!juiceLayerOn("somImpacto")) return;
+      var at = (typeof FX !== "undefined" && FX) ? FX.heroImpactAt -
+        ((window.performance && performance.now) ? performance.now() : Date.now()) : 0;
+      if (at > 16) { var q = FX.impactSeq;
+        setTimeout(function(){ if (q===FX.impactSeq) sfxSkill(skill); }, at); return; }
+      var cfg = { golpe_giratorio:[900,"bandpass",196], tiro_potente:[2400,"highpass",880],
+        bola_de_fogo:[420,"lowpass",98], mag:[420,"lowpass",98],
+        golpe_furtivo:[1800,"bandpass",330], brutal:[520,"lowpass",82],
+        storm:[1500,"highpass",1175], cura:[0,"",784], healspell:[0,"",784],
+        stance:[700,"bandpass",147], item:[0,"",659] }[skill];
+      if (!cfg) return;
+      if (cfg[0] && audioCtx && BUS && soundOn && audioCtx.state === "running") {
+        try { if (!stepNoiseBuf) stepNoise("pedra", 0, 1);
+          var src = audioCtx.createBufferSource(); src.buffer = stepNoiseBuf;
+          var f = audioCtx.createBiquadFilter(); f.type = cfg[1]; f.frequency.value = cfg[0];
+          var g = audioCtx.createGain(); g.gain.value = .055;
+          src.connect(f); f.connect(g); g.connect(BUS.sfx); src.start();
+        } catch (e) {}
+      }
+      tone(cfg[2] * juicePitch(), .13, skill==="storm"||skill==="tiro_potente" ? "square" : "triangle", .045);
+      if (skill==="cura"||skill==="healspell"||skill==="item") tone(cfg[2]*1.335, .16, "sine", .04, .09);
+    }
     function sfx(name) {
       /* Som do golpe só no contato, depois da antecipação. */
       if ((name === "hit" || name === "hurt") &&
@@ -179,9 +181,7 @@
           return;
         }
       }
-      /* Fase 3: som de golpe e de passo têm controles próprios e
-         variação de tom 0,9–1,1 (RNG exclusivo de apresentação).
-         Sons tonais de vitória, baú e nível mantêm o tom nativo. */
+      /* Fase 3: som de golpe e de passo têm controles próprios e variação de tom 0,9–1,1 (RNG exclusivo de */
       if (name === "hit" || name === "hurt" || name === "magic") {
         if (!juiceLayerOn("somImpacto")) return;
         var rate = juicePitch();
@@ -190,6 +190,9 @@
         if (name === "magic") { tone(660 * rate, .08, "square", .04); tone(880 * rate, .1, "square", .04, .07); tone(520 * rate, .12, "square", .04, .14); }
         return;
       }
+      if (name === "morte") { if (!juiceLayerOn("somImpacto")) return;
+        [880, 1175, 1568, 2093].forEach(function (f, i) { tone(f, .34, "sine", .032, i * .09); });
+        tone(196, .4, "triangle", .04); }
       if (name === "coin")  { tone(990, .06, "square", .04); tone(1320, .1, "square", .04, .06); }
       if (name === "heal")  { tone(523, .09, "sine", .05); tone(659, .09, "sine", .05, .08); tone(784, .12, "sine", .05, .16); }
       if (name === "win")   { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, .12, "square", .045, i * .11); }); }
@@ -211,9 +214,7 @@
         else tone(64 * pf, .045, "sine", .016);
       }
       if (name === "ui")    { tone(660, .05, "square", .03, 0, "ui"); }
-      /* r145/L44-5: a Lua soa nos três tempos, igual solo×coop —
-         sino grave no aviso, subida escura no nascimento, resolução
-         clara no amanhecer. Contido, abaixo do combate. */
+      /* r145/L44-5: a Lua soa nos três tempos, igual solo×coop — sino grave no aviso, subida escura no nascimento, */
       if (name === "lua_aviso")  { tone(196, .5, "sine", .05); tone(147, .7, "sine", .04, .18); }
       if (name === "lua_inicio") { tone(98, .8, "sawtooth", .035); tone(147, .8, "sine", .05, .1); tone(196, .9, "sine", .045, .25); }
       if (name === "lua_fim")    { tone(392, .3, "sine", .04); tone(523, .4, "sine", .04, .14); tone(659, .5, "sine", .035, .3); }
@@ -290,8 +291,10 @@
       MUSIC.nextTime = audioCtx.currentTime + 0.06;
       MUSIC.timer = setInterval(musicTick, 90);
     }
+    var titleElCache = null;
     function currentAudioScene() {
-      var titleEl = document.getElementById("aldenorTitle");
+      if (!titleElCache || !titleElCache.isConnected) titleElCache = document.getElementById("aldenorTitle");
+      var titleEl = titleElCache;
       if (titleEl && !titleEl.hidden) return "titulo";
       if (typeof S !== "undefined" && S) {
         if (S.battle) return S.battle.isBoss ? "chefe" : "batalha";
@@ -302,12 +305,7 @@
       }
       return "titulo";
     }
-    /* Fase 3: ambiente por região nos barramentos existentes —
-       vila, floresta, lago, Cripta e Fortaleza têm filtro, ganho e
-       eventos próprios (pássaros, água, gotejamento, vento), com
-       crossfade suave ao trocar de região. Sem segundo mixer, sem
-       autoplay: só depois do gesto que cria o contexto, e a aba
-       oculta continua suspendendo tudo. */
+    /* Fase 3: ambiente por região nos barramentos existentes — vila, floresta, lago, Cripta e Fortaleza têm filtro, ganho e eventos próprios (pássaros, */
     var ambNodes = null, ambRegion = null, ambEventTimer = null;
     var AMB_REGION = {
       titulo:    { f: 420, g: 0, drone: 0 }, // vento do título vem do módulo da tela inicial

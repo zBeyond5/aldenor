@@ -31,7 +31,7 @@
   ];
   var OUTFITS = ["Armadura", "Túnica", "Manto", "Couro"];
   var OUTFIT_COLORS = [
-    { name: "Ardósia", main: "#364B5B", dark: "#364B5B", light: "#A9BCC7" },
+    { name: "Ardósia", main: "#364B5B", dark: "#24313D", light: "#A9BCC7" }, /* sprites-10 r4: dark=main fundia pernas no torso */
     { name: "Carmesim", main: "#8D4145", dark: "#5E2A2E", light: "#C47A7E" },
     { name: "Floresta", main: "#3f6b4f", dark: "#2a4a36", light: "#8fb996" },
     { name: "Violeta", main: "#69547C", dark: "#473a57", light: "#a892bd" },

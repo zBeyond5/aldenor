@@ -509,6 +509,7 @@ export default {
         protocolVersion: room.PROTOCOL_VERSION,
         environment: env?.ENVIRONMENT || "local",
         worldDataDigest: WORLD_DATA_DIGEST,
+        capabilities: ["expansao-ordem-v1"],
         colo: request.cf?.colo || null });
 
     // Diagnóstico (Missão 07.1): echo WS sem campanha/credencial,

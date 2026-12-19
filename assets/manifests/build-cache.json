@@ -1,0 +1,290 @@
+{
+  "pedraverde/barrel-original": {
+    "output_hash": "78510ee41018cee16b5a3bf7c8ddb4fb8a05acc59b96e9fdcbba42982abd6c44",
+    "spec_hash": "8b9afc3618ca4cadddd561682b6541f6d0e7af4ed3e0730414b53a39fb646260"
+  },
+  "pedraverde/bridge-plank-original": {
+    "output_hash": "8f7b93a42c044f779eaa2cb2a690f3f8bd9bba70ddf812346cbe3bb6edf662bf",
+    "spec_hash": "997902cce355971427609143a57e61d09a2bb0409b559f6c5b2ca53917c97561"
+  },
+  "pedraverde/bush-01": {
+    "output_hash": "155c446953e83d2f2a20b184e0a84463eff394499609e0b281a5da6dd343d79c",
+    "spec_hash": "949d6da121277762101611f6eb4d433796e138cd4b6be4538bc43603f6400ace"
+  },
+  "pedraverde/bush-02": {
+    "output_hash": "b97e0114b987ebca1a7a60c4b4b0bed1cfd5061a2539e1e9166a764fcfb403dc",
+    "spec_hash": "cdef0cf2ca9f1ed6632ffb9dc1ee641fce20982b6509543183296d04bd5edbda"
+  },
+  "pedraverde/bush-original": {
+    "output_hash": "3c933f4e192bed075e568ae7518a1f0a7a34cd9b07d42c423ed66697bd928d2e",
+    "spec_hash": "e83e94004e5ce22508c4c055cb1942af5043613e7d3c6c88d93560a72a154c36"
+  },
+  "pedraverde/cart-original": {
+    "output_hash": "cfe9e36cc1fa61814338f8012a9c4bda08aa20e80d9e6bb22f0a503b1e0ce9ff",
+    "spec_hash": "82ce0bbe152831ce1f7f960ef1eaa31f0303328874553b38195f7acf300fb6de"
+  },
+  "pedraverde/chimney-smoke-0": {
+    "output_hash": "f74589ebac9821e30c278fe2596fb3837876362523b37bda59124be2f4ec806e",
+    "spec_hash": "2eee32485aaf8fe7330d5fcb22fbd9cfe4f0a1d77ca993acf2f87b08e7a6498a"
+  },
+  "pedraverde/chimney-smoke-1": {
+    "output_hash": "e72dba1a98efaf9dc14d1153f004be3efc4df15f6df910c3480e839423a6658c",
+    "spec_hash": "50d67658dcd7ac794ada46cba35c2893cf06cbc29a3c2147c94fa33139606bef"
+  },
+  "pedraverde/cobble-original": {
+    "output_hash": "61453edcbcf368d3e7ccb47501aa74fc4a2e464b78f4c0c8430498dba043ae5d",
+    "spec_hash": "9a9c35c22258976a82a35838bc1f1845fb49df57cc8fd5371bf6abbd3ba2b5fe"
+  },
+  "pedraverde/crate-01": {
+    "output_hash": "8e64dcd53d1b665cde800fee39eb7c58da2406baa04472246484313650faa1fe",
+    "spec_hash": "540a0b5681c79a3e0e7445912bc43e94aaeb77f0bf6f09a58d238c36713a3a90"
+  },
+  "pedraverde/crate-original": {
+    "output_hash": "8e657689b5daf528ba8bb5d584fecd6824f5acd53d6666816eab492368bec875",
+    "spec_hash": "139c4ff1d698833912a34e598cd24a0f9768a856d29709750e58087c0f9afcaf"
+  },
+  "pedraverde/dirt-01": {
+    "output_hash": "ad1dd9d2852abcb856d5800f13cbc68f81707ee58a3a21df06764b31203fa199",
+    "spec_hash": "16a02810e8afeaae7ee0754b1a5a5b3445b63040f1f6fa6b7f5f06f71a134221"
+  },
+  "pedraverde/dirt-corner-ne": {
+    "output_hash": "494f2c373bbf60653e68d86b85bd5885a28f5714eaa53832afbe3a73a0e7b11f",
+    "spec_hash": "3fe675efe9a1b284d0efbe6ea90701462fdd9589657492ba01c6aa6e902822f7"
+  },
+  "pedraverde/dirt-corner-nw": {
+    "output_hash": "cbd8c6bc34d6301e38fba325a6f79ca2a19af4b4da5647460beeb52dfb11762f",
+    "spec_hash": "321481bed2aeda4d2c61abe0087af954e957d793e9e8af4a880c16288e163ae5"
+  },
+  "pedraverde/dirt-corner-se": {
+    "output_hash": "2a45aabe0a24c316c78fd79078458efcac9d0dbdcafac1a780698255cc04d4f3",
+    "spec_hash": "a12da365d31cccb327036504cdaddebcb74e7deebabc4fe272d31d16be1b2e8c"
+  },
+  "pedraverde/dirt-corner-sw": {
+    "output_hash": "86592e3bc5f23b16e33d2790baf40d7febea93bfccc4db8c7b2605ff5c9a6f6d",
+    "spec_hash": "dcc4992651c18fdf9740ed2cef67cf093a7d902b65a9c3098079af6fae5205b6"
+  },
+  "pedraverde/dirt-edge-e": {
+    "output_hash": "f5b58768e2c264f11451eea8b77494a066df0316fdbb32b13322b82e2b15fc48",
+    "spec_hash": "bedbedb86d1c561d53dca00a2202c89223cc7bcb79c82e0cbbf9aa68992101af"
+  },
+  "pedraverde/dirt-edge-n": {
+    "output_hash": "2f66cf493e6dd7b1b2942410460104cf13b72e3cd29984d4f95a2a4b71d928ee",
+    "spec_hash": "ed035a8585f875351f142783452584a3c6c7273983bef1f601b9fa967f3f936a"
+  },
+  "pedraverde/dirt-edge-s": {
+    "output_hash": "cdc8db25de787a2b369a32b734dbaadfcc0b06b119115ed6e00d1a883bc442b5",
+    "spec_hash": "d4020277d561085f49daa4f607fb81696ee0901fe20c9efd2aeb68308e6fb021"
+  },
+  "pedraverde/dirt-edge-w": {
+    "output_hash": "ebe15334a1cad157ae3a279305eda3d919d0ef766c2e8f2721296e69405ddfb6",
+    "spec_hash": "c520d3bcf3f84eda3a02e22cfb0b5c9f6403e185ebf57bc14335a6631c485a6d"
+  },
+  "pedraverde/dirt-original": {
+    "output_hash": "8978391d1756f253de9e674265e460309d943dc2bc6392dd7f558cb365ad78d2",
+    "spec_hash": "17b6b83243d197f3ce091970d3d0e09c34a7fac7c75fea49c910801053984c96"
+  },
+  "pedraverde/fence-h-original": {
+    "output_hash": "bd90a9791523c7e0ec343bc14a8f4f8ce601355307d37ef8ad0c06c7ef7d96df",
+    "spec_hash": "6882d600c26432e124e633668cd0bf4b9080dcf346666db462be6113c69dec61"
+  },
+  "pedraverde/fence-v-original": {
+    "output_hash": "31e9477ab5dc0b3510b1567dcdd0c3347e6206368a5a5642e6718e1fff134c5e",
+    "spec_hash": "1a0825ea1dd40cef52bc5f5d96628c6b1c4667883d17337ba1f9f8f44fac677a"
+  },
+  "pedraverde/fence-wood-01": {
+    "output_hash": "3a3642fe44186dbcba113a6ad832cfee6cd8e17308745762cece772e531ccb1c",
+    "spec_hash": "a9552cabd745eee19e95c823281302c36f31e12e06abbc9a2defd2236f976e86"
+  },
+  "pedraverde/flower-anim-0": {
+    "output_hash": "d6ec9a772cf5abc29c309867981b7d16478955ea235c6139da865c13783bb769",
+    "spec_hash": "7c8139b773f3499ac1de1c62d19fda1a78f1f92fffed4826e1ee7e295ccf7381"
+  },
+  "pedraverde/flower-anim-1": {
+    "output_hash": "3f2d9fcf2b97fa1d1ca5ba9bd6d3470497b59a9617f86d3a3f88afd021cbbe2f",
+    "spec_hash": "00e8b027ccac3f1a01e0dbced7128c9ef4a6f23e4a68e54eb8711cd198e00483"
+  },
+  "pedraverde/flower-anim-2": {
+    "output_hash": "2394b5bbe52b2d2ebd984892899edf72f8a76480768dbee80fc31d2244431fdd",
+    "spec_hash": "aeee9bac4343c18ad359ca80d6567faeac05acded15b5a8d0440fdde99b13774"
+  },
+  "pedraverde/flower-anim-3": {
+    "output_hash": "0078bcb4d033e45458e82d19f3df6e3586c28e6f3dc1126bb884a08eb0f225f2",
+    "spec_hash": "0d7808b4ee0707660bff8847d74270bc32587dcfe262ddf989c343496ec7d1da"
+  },
+  "pedraverde/flowers-original": {
+    "output_hash": "88a9e3cfa792bbd7995cf89a542b1388a94d73575d475768d0b22d532c2276f7",
+    "spec_hash": "bb0d64c8263a7c0fd2b3e53e0b6f1ea534cbf8687a49514fec6d27a64b72abd8"
+  },
+  "pedraverde/gate-original": {
+    "output_hash": "c9e98201339124be9f90305a3019fe4df8c2d62d223153a621e92aa6ef4ae0b5",
+    "spec_hash": "de00de2df579b79041b7f8331d78f1e7b36393362b115802a87146c9aa139c63"
+  },
+  "pedraverde/grass-01": {
+    "output_hash": "6e41e76c90ba0f5ee6b53c5609c6532a8f0b179cc5f4034f2049a38d839ec383",
+    "spec_hash": "504331d24473ffc0c793229562eefc4f92bfd43466a264aa803169955fbea35b"
+  },
+  "pedraverde/grass-02": {
+    "output_hash": "3491119f50044c245b21343f563184dcb7ea0cee488bb251dfd64706ad973113",
+    "spec_hash": "4d842129ebfe4c64b136176897056e4dad32b27c3a33145e087f39089e11359f"
+  },
+  "pedraverde/grass-03": {
+    "output_hash": "e709a3606ef314c240473eae33730233dd7e0072d2caed98a7b7b3c13e90afac",
+    "spec_hash": "3cd43c1417997351363a1a2bd91ab216e7d07f1b52d743294d3506d1967b11d2"
+  },
+  "pedraverde/grass-clump-01": {
+    "output_hash": "3a2aa77dbbffb75cc8c8a70f13ce4435e2114f41c519acc883a569e6fe3c44f4",
+    "spec_hash": "9fc7198aab78f9c8eab14a40495fe16c1cef9fe59ec28a8550bd8c55142af2fc"
+  },
+  "pedraverde/grass-original-01": {
+    "output_hash": "b1ba2156dc36cb96697ca851baf085837bdb37f546cfd6fe7658227c59b0134c",
+    "spec_hash": "0a2ca10d7b9e5bdb803db46597415947b3d85153b1813e69d57148453e6fcd0a"
+  },
+  "pedraverde/grass-original-02": {
+    "output_hash": "2aa973d813494faecc79eea1a722fb7dab085efd1687b6ee2706dcec4ab49449",
+    "spec_hash": "e68577b8d8a70ff79ba7e0f60453e31325f7f831bd7e27e1236fe742e967b3be"
+  },
+  "pedraverde/grass-tuft-01": {
+    "output_hash": "3bba4de5e9f26d83964eda6825c451c357701cc958aa6f5811420f7c049a4fd4",
+    "spec_hash": "f73dd64a54a2fa466fdedf18543734a4b1739feb44e9e556b8b393642904f781"
+  },
+  "pedraverde/grass-tuft-original": {
+    "output_hash": "ad337662cfc3740af4a4999cdf2630baefe56e6d0f095b3246b61d345a908650",
+    "spec_hash": "5f272d003a7f78ec2668399dc87b3d7b751433734860dcb864247b98c355ef60"
+  },
+  "pedraverde/haystack-original": {
+    "output_hash": "5aa7e08499dd8b810e203b99991fe40c2d3089402c796ccaf9f861280d4dc64e",
+    "spec_hash": "3bea389c271c37db0077a616c65dfb800b501d7b27ea784444fe43165c4cf271"
+  },
+  "pedraverde/house-barn": {
+    "output_hash": "919ce53c1ad4e5bf548fba054f39310e951ddfff0b79be385fa55b0e0e4d1f35",
+    "spec_hash": "942681f5333bb2753580ddc50e978f74907728d7a24adaeaff01436339c7d78c"
+  },
+  "pedraverde/house-original-01": {
+    "output_hash": "7627eecb7fc9a1f0ec78bdd2bfc13c47c31dd01068d4b09022a5c2b1dfa8045d",
+    "spec_hash": "fccdb9aba38be6e423a888b3d5c88e5b6f0b7113e4dfedee3bc57e8de5375252"
+  },
+  "pedraverde/house-original-02": {
+    "output_hash": "e4832a26a63475168a99a6c75ecf931333c446e2339f57f2cdff32dd9274a11a",
+    "spec_hash": "896ad820189476948f9a7f31fd096d14eec3bab13dc7b2fea3276d87c2a40851"
+  },
+  "pedraverde/lantern-0": {
+    "output_hash": "85c273a2db5a9e64c0da65a9a19fdc4a310f0bd8a0e0e8fe4050a028a033337a",
+    "spec_hash": "7b53ad4b5e5736bfd29e271148fce58a21e58c61318af7652276328bb15b3b96"
+  },
+  "pedraverde/lantern-1": {
+    "output_hash": "60d8d90164257489bf23a3712fff6594f812a768aa9c6d75c6d38affdb493611",
+    "spec_hash": "63a0c6ca4b15f97955e44449ac5205a4bbf6b87f69ace51cf9e91710518ed047"
+  },
+  "pedraverde/market-stall": {
+    "output_hash": "027ab103db547da5bf39789923d8d16f8d9a9da640b43738354ad3f019e7fe99",
+    "spec_hash": "5d3c74b679d8a9aef422589a19d969381bb5548116bcf883feb5a9df1699d91d"
+  },
+  "pedraverde/mushroom-01": {
+    "output_hash": "bf65ee857801d74a04f7a1fb4616f62b48c99cc92bbc6be06b0fd875d108f559",
+    "spec_hash": "5d28b48d922b2099ff3f967c0f6455b651d4ee29f8b6c69610ae94bde23637ba"
+  },
+  "pedraverde/mushroom-02": {
+    "output_hash": "a55c19c1008fb7947098a61fcd45aaa7fe3f2efc446e19f10222d177e13c4677",
+    "spec_hash": "ce508bc9ad7232425065841482641b90df8360416d33cf2f84aa1843fcb9a8c4"
+  },
+  "pedraverde/path-pale-01": {
+    "output_hash": "c475b1eaa4a9386923a039e5a95a94a60e36f0a9879a3cdc4e7511d0ce5a6f9a",
+    "spec_hash": "3196f07ba347423b7d5e5ed4b82badb8906565fcaa2e6305277765665472e61d"
+  },
+  "pedraverde/pig-0": {
+    "output_hash": "8bc24f3c6aa57a3bcf6542dc65c8c1f4f6cf64d4cf852392e3b95b9903e4abe3",
+    "spec_hash": "61fff0b72621719c62eb95aa871cae1e83549da874c5248439d527384cd905e0"
+  },
+  "pedraverde/pig-1": {
+    "output_hash": "989550615fe995b07abc189564294b11a463cf6ee3048ee095d0b266b45ff660",
+    "spec_hash": "2960e8dd4af10ede0ddfb48544859a769e4f784e53b99fd78ad1f1c620e07134"
+  },
+  "pedraverde/pine-01": {
+    "output_hash": "3ae15f9430e1e439ea5e47d695e2bcefea6a14d8f9aa48342a90f93ee799d0cb",
+    "spec_hash": "71ace298255c6d337fc3bb65f1dd192a248a9b3aaff6c0db62265599a8ee8f85"
+  },
+  "pedraverde/pine-original": {
+    "output_hash": "138153384ef47f50e689537ba07638b2cec5f403be7cde35aedac6bfc355a5a2",
+    "spec_hash": "96ec572343347f0741ed94407800e046a3669edc2720863a46260f32ec72b356"
+  },
+  "pedraverde/pot-01": {
+    "output_hash": "86ba049c9a15c066cd667df198b16e6c141df64181e694f181ef11f34b2ac306",
+    "spec_hash": "30a60a5878b74910f5acb339a8a1e8b277bb0e3bc21928cbb2f6f29d73e2a8fb"
+  },
+  "pedraverde/rock-01": {
+    "output_hash": "c38dfebb73fce323015da1e017fa1ea59fd87365c717192af3f3c63dbf90a5ca",
+    "spec_hash": "dd430862e47fb92994cdc0fd369adddb563bf5350b5ab7d00feb0c9224c79d0d"
+  },
+  "pedraverde/rock-original": {
+    "output_hash": "3459682793df3740d2a6f25ec3198130837b3bcb30c2734b22c3cf43613507fe",
+    "spec_hash": "c51f4f5295feb9e9d7a8bb3465d05da4f7dfe7dcf7779ce02f6451e6797d16a5"
+  },
+  "pedraverde/signpost-original": {
+    "output_hash": "6138517d381f16a6615247b5f70b2aab134fb0c050ba4034a4926c8cebdd0f75",
+    "spec_hash": "d1329145fc10690f0f8ecf9f91f4a94bd5779300be4ad995a8d3ac5da04f8b2e"
+  },
+  "pedraverde/stone-floor-01": {
+    "output_hash": "6dee9c1a358b5b75dd18790e91b570e95e77fdc2b99c005eb089bc0cb314a6f0",
+    "spec_hash": "b475eae68bbb13e075682161eff0e8d780e6dc226b9f930a70c03aae05e2758e"
+  },
+  "pedraverde/stone-floor-02": {
+    "output_hash": "a515478eada95648fb50ee68e2c62786c4d3ea9bdf65c8be5fc5cbe4cec9e0f2",
+    "spec_hash": "19f72b1631ede9809de21d3fa1201d160f0af54cce25f914b776c1361f56573b"
+  },
+  "pedraverde/stone-wall-original": {
+    "output_hash": "44e4949fc38c295bdd9d2f66d8bbb75f9ec0e470ee764078d50516276941cb98",
+    "spec_hash": "e364a31aa0ddc464dd68d6f83d0c98c82337682e48969fedf3f8fdadb02954d2"
+  },
+  "pedraverde/stones-01": {
+    "output_hash": "03ba88dc265bb38b220ad918c6994b985296d6af0a998af06545fffe914a2499",
+    "spec_hash": "17a9ad9122fab56d0ec6bd7ef9648d3f08c80ad25b9f3416d87e9c0a31833ad9"
+  },
+  "pedraverde/stump-big": {
+    "output_hash": "0ba92e722cadcf88cc25e5d7f1c17d36666955955dfb8189578ee6fde468cb96",
+    "spec_hash": "c010031229192862a556889360af16eacb4189208654e6fd032448128c242dbf"
+  },
+  "pedraverde/stump-original": {
+    "output_hash": "aaae334fc865c90695e46680b46db976180ea984ae98eec75aebfdb09195e5af",
+    "spec_hash": "e6235a02a484ec0e47973a077898aa120e91c5efa5530a064c515f859f5d181c"
+  },
+  "pedraverde/tree-big-01": {
+    "output_hash": "3e96d1e739c3634b0f83200577dfd71940d7151b43156d151a770c75a8f90485",
+    "spec_hash": "a013ec099e3163a1d53889de1806f367ea60367f44c8050d73a874dd35114cc4"
+  },
+  "pedraverde/tree-big-02": {
+    "output_hash": "f9a2111df097cf2ae3b65ba977875e6e12fc63aec5c52e1e293dbb60c0bf0010",
+    "spec_hash": "384dbbb8eea08e22f380ce97887b47c389ac5fd5180a0889fb572b9c413ee284"
+  },
+  "pedraverde/tree-canopy-original": {
+    "output_hash": "0818fe347436e2012354661e674f4b8a7c5fa2e239279cf543564555c6c929a8",
+    "spec_hash": "0c0e71585f52ce1d575ddcc659667b4eaf2d0507e9697bdfed2ab475f22ef65e"
+  },
+  "pedraverde/tree-small-01": {
+    "output_hash": "7d04e4de526725dd07ae8e80a36b24a5006197889d3eb166226e60176912c8c6",
+    "spec_hash": "e8b1f1501e8d4caecc05278420abcf4c405bb23eec0b75a3c3f32229bf434bc4"
+  },
+  "pedraverde/tree-small-02": {
+    "output_hash": "f5020c878177275aa47f46c03c9d23f9338050a919a732dadfc5ab917f55f715",
+    "spec_hash": "930ab11f5b2f9337da5f4f7fa4febcf775309be496f1d91883c57b92bd857c0f"
+  },
+  "pedraverde/tree-trunk-original": {
+    "output_hash": "e4be3722c042f96d7b0cf6664cfeefe745e9970badbf8945fd2efd5c1f10f279",
+    "spec_hash": "c32f04e53abd8fda025c199c6fcedff70b47e486bd2c23a2b9ddfbf9a077e900"
+  },
+  "pedraverde/water-0": {
+    "output_hash": "aafd3296455a142d839d4e4b2c3aa17839ecfc2021beb5d3ebcdaf541d09a601",
+    "spec_hash": "0001c68f2d2601c81a01809d79897ea8d7ba434d1d976f707be31d4416a3a071"
+  },
+  "pedraverde/water-1": {
+    "output_hash": "ccd065add1f668b3442404babb7529ac92e6c596cb525b946a750bbc0bb62d65",
+    "spec_hash": "3b21923db722830e1a42f0a12c1de68a35dd5ca3ee03d11152e4bd5fa96e5462"
+  },
+  "pedraverde/well-original": {
+    "output_hash": "7da2bfb49638c3499e4a1d74efdc297579c74991ffb7ae14a31471ef11fc575d",
+    "spec_hash": "165cd6d127d0d2d0136aa103c5d2235236f168e60a377a9d6c94f1bc768fb77b"
+  },
+  "pedraverde/well-round": {
+    "output_hash": "d345dfd095ec9c54b1224628ee256d9b9f72830a631e42ae1e7cf49f2d06ccc4",
+    "spec_hash": "85cd65855828c8661934c32b027fcae20af032009d5794054c3d6c63bf77328b"
+  }
+}

@@ -213,8 +213,9 @@ export function epilogoOf(s) {
   const j = s.jornada;
   if (j && j.juramento) falas.push("Eldrin: “" + j.juramento.titulo + " — a palavra ficou.”");
   if (e.derrotas || e.fugas || e.maiorGolpe)
-    falas.push("Registro: " + e.derrotas + " derrota(s), " + e.fugas +
-      " fuga(s), maior golpe " + e.maiorGolpe + ".");
+    falas.push("Registro: " + e.derrotas + (e.derrotas === 1 ? " derrota, " : " derrotas, ") +
+      e.fugas + (e.fugas === 1 ? " fuga, " : " fugas, ") +
+      "maior golpe " + e.maiorGolpe + ".");
   falas.push("A jornada fica guardada no Diário. Obrigado por jogar.");
   return { falas: falas.slice(0, 6) };
 }

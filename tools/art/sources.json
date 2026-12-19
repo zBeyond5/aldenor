@@ -1,0 +1,750 @@
+{
+ "biome": "pedraverde",
+ "frames": [
+  {
+   "collision": "none",
+   "crop": [
+    0,
+    192,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "ground",
+   "id": "pedraverde/grass-01",
+   "layer": "ground",
+   "seamless": true
+  },
+  {
+   "collision": "none",
+   "crop": [
+    32,
+    192,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "ground",
+   "id": "pedraverde/grass-02",
+   "layer": "ground",
+   "seamless": true
+  },
+  {
+   "collision": "none",
+   "crop": [
+    48,
+    192,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "ground",
+   "id": "pedraverde/grass-03",
+   "layer": "ground",
+   "seamless": true
+  },
+  {
+   "collision": "none",
+   "crop": [
+    64,
+    208,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "ground",
+   "id": "pedraverde/grass-tuft-01",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    96,
+    128,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-01",
+   "layer": "ground",
+   "seamless": true
+  },
+  {
+   "collision": "none",
+   "crop": [
+    80,
+    112,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-edge-n",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    80,
+    160,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-edge-s",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    64,
+    128,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-edge-w",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    128,
+    144,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-edge-e",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    64,
+    112,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-corner-nw",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    128,
+    112,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-corner-ne",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    64,
+    160,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-corner-sw",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    128,
+    160,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-light",
+   "id": "pedraverde/dirt-corner-se",
+   "layer": "ground",
+   "seamless": false
+  },
+  {
+   "collision": "none",
+   "crop": [
+    256,
+    240,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-flat",
+   "id": "pedraverde/stone-floor-01",
+   "layer": "ground",
+   "seamless": true
+  },
+  {
+   "collision": "none",
+   "crop": [
+    272,
+    256,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-flat",
+   "id": "pedraverde/stone-floor-02",
+   "layer": "ground",
+   "seamless": true
+  },
+  {
+   "collision": "none",
+   "crop": [
+    80,
+    16,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_floor.png",
+   "hint": "path-flat",
+   "id": "pedraverde/path-pale-01",
+   "layer": "ground",
+   "seamless": true
+  },
+  {
+   "collision": {
+    "note": "pegada 3x2 na base (casa da vila); telhado transborda ao norte sem colidir",
+    "tiles": [
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      0,
+      3
+     ],
+     [
+      2,
+      3
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    192,
+    112,
+    64,
+    64
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "architecture-clean",
+   "id": "pedraverde/house-barn",
+   "layer": "object"
+  },
+  {
+   "collision": {
+    "note": "so o tronco colide; copa transborda",
+    "tiles": [
+     [
+      1,
+      2
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    0,
+    96,
+    48,
+    48
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "vegetation",
+   "id": "pedraverde/tree-big-01",
+   "layer": "object"
+  },
+  {
+   "collision": {
+    "note": "so o tronco colide; copa transborda",
+    "tiles": [
+     [
+      1,
+      2
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    0,
+    144,
+    48,
+    48
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "vegetation",
+   "id": "pedraverde/tree-big-02",
+   "layer": "object"
+  },
+  {
+   "collision": {
+    "tiles": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    64,
+    96,
+    32,
+    32
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "vegetation",
+   "id": "pedraverde/tree-small-01",
+   "layer": "object"
+  },
+  {
+   "collision": {
+    "tiles": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    64,
+    144,
+    32,
+    32
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "vegetation",
+   "id": "pedraverde/tree-small-02",
+   "layer": "object"
+  },
+  {
+   "collision": {
+    "tiles": [
+     [
+      0,
+      1
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    176,
+    112,
+    16,
+    32
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "vegetation",
+   "id": "pedraverde/pine-01",
+   "layer": "object"
+  },
+  {
+   "collision": "none",
+   "crop": [
+    64,
+    80,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "vegetation",
+   "id": "pedraverde/bush-01",
+   "layer": "decor"
+  },
+  {
+   "collision": "none",
+   "crop": [
+    80,
+    80,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "vegetation",
+   "id": "pedraverde/bush-02",
+   "layer": "decor"
+  },
+  {
+   "collision": {
+    "tiles": [
+     [
+      0,
+      1
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    64,
+    48,
+    16,
+    32
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "path",
+   "id": "pedraverde/rock-01",
+   "layer": "object"
+  },
+  {
+   "collision": "none",
+   "crop": [
+    128,
+    64,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "path",
+   "id": "pedraverde/stones-01",
+   "layer": "decor"
+  },
+  {
+   "collision": {
+    "tiles": [
+     [
+      0,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    96,
+    128,
+    32,
+    64
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "architecture",
+   "id": "pedraverde/stump-big",
+   "layer": "object"
+  },
+  {
+   "collision": {
+    "tiles": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    128,
+    144,
+    32,
+    32
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "architecture",
+   "id": "pedraverde/fence-wood-01",
+   "layer": "object"
+  },
+  {
+   "collision": "none",
+   "crop": [
+    96,
+    176,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "architecture",
+   "id": "pedraverde/mushroom-01",
+   "layer": "decor"
+  },
+  {
+   "collision": "none",
+   "crop": [
+    112,
+    176,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_village_abandoned.png",
+   "hint": "architecture",
+   "id": "pedraverde/mushroom-02",
+   "layer": "decor"
+  },
+  {
+   "collision": {
+    "tiles": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    32,
+    16,
+    32,
+    32
+   ],
+   "file": "content/map/tileset_wall_simple.png",
+   "hint": "path",
+   "id": "pedraverde/well-round",
+   "layer": "object"
+  },
+  {
+   "collision": {
+    "tiles": [
+     [
+      0,
+      0
+     ]
+    ],
+    "type": "solid"
+   },
+   "crop": [
+    0,
+    0,
+    14,
+    15
+   ],
+   "file": "content/destroyable/crate.png",
+   "hint": "architecture",
+   "id": "pedraverde/crate-01",
+   "layer": "object"
+  },
+  {
+   "collision": "none",
+   "crop": [
+    0,
+    0,
+    14,
+    16
+   ],
+   "file": "content/destroyable/pot.png",
+   "hint": "architecture",
+   "id": "pedraverde/pot-01",
+   "layer": "decor"
+  },
+  {
+   "collision": "none",
+   "crop": [
+    0,
+    0,
+    16,
+    16
+   ],
+   "file": "content/destroyable/grass.png",
+   "hint": "vegetation",
+   "id": "pedraverde/grass-clump-01",
+   "layer": "decor"
+  },
+  {
+   "animation": {
+    "fps": 4,
+    "frame": 0,
+    "frames": 4,
+    "group": "flower-sway",
+    "loop": true
+   },
+   "collision": "none",
+   "crop": [
+    0,
+    0,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_animated.png",
+   "hint": "vegetation",
+   "id": "pedraverde/flower-anim-0",
+   "layer": "decor"
+  },
+  {
+   "animation": {
+    "fps": 4,
+    "frame": 1,
+    "frames": 4,
+    "group": "flower-sway",
+    "loop": true
+   },
+   "collision": "none",
+   "crop": [
+    16,
+    0,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_animated.png",
+   "hint": "vegetation",
+   "id": "pedraverde/flower-anim-1",
+   "layer": "decor"
+  },
+  {
+   "animation": {
+    "fps": 4,
+    "frame": 2,
+    "frames": 4,
+    "group": "flower-sway",
+    "loop": true
+   },
+   "collision": "none",
+   "crop": [
+    32,
+    0,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_animated.png",
+   "hint": "vegetation",
+   "id": "pedraverde/flower-anim-2",
+   "layer": "decor"
+  },
+  {
+   "animation": {
+    "fps": 4,
+    "frame": 3,
+    "frames": 4,
+    "group": "flower-sway",
+    "loop": true
+   },
+   "collision": "none",
+   "crop": [
+    48,
+    0,
+    16,
+    16
+   ],
+   "file": "content/map/tileset_animated.png",
+   "hint": "vegetation",
+   "id": "pedraverde/flower-anim-3",
+   "layer": "decor"
+  },
+  {
+   "animation": {
+    "fps": 3,
+    "frame": 0,
+    "frames": 2,
+    "group": "pig-idle",
+    "loop": true
+   },
+   "collision": "none",
+   "crop": [
+    0,
+    0,
+    16,
+    16
+   ],
+   "file": "content/character/pig/pig.png",
+   "hint": "path",
+   "id": "pedraverde/pig-0",
+   "layer": "actor"
+  },
+  {
+   "animation": {
+    "fps": 3,
+    "frame": 1,
+    "frames": 2,
+    "group": "pig-idle",
+    "loop": true
+   },
+   "collision": "none",
+   "crop": [
+    16,
+    0,
+    16,
+    16
+   ],
+   "file": "content/character/pig/pig.png",
+   "hint": "path",
+   "id": "pedraverde/pig-1",
+   "layer": "actor"
+  }
+ ],
+ "pack": {
+  "author": "Pixel-Boy & AAA",
+  "download_url": "https://codeload.github.com/pixel-boy/NinjaAdventure/zip/refs/heads/main",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "license_verified": "2026-12-18 na pagina primaria do itch.io (CC0, uso comercial, atribuicao nao exigida); a mesma pagina linka o repo GitHub de onde o subconjunto foi baixado. O zip do repo nao traz arquivo de licenca proprio.",
+  "name": "Ninja Adventure - Asset Pack",
+  "note": "Subconjunto recortado apenas; o pack inteiro nunca entra no repo. Personagens ninja/samurai, UI, audio, fontes e tiles de outros biomas foram rejeitados (ver assets/catalog/rejections.md).",
+  "page_url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+  "repo_url": "https://github.com/pixel-boy/NinjaAdventure",
+  "zip_sha256": "56f1c4f330c88af050e1ac06cf9d11f53d59e87885178adefc5c91eefbbae4b5"
+ },
+ "source_files": {
+  "content/character/pig/pig.png": "778a33eab2674e1fcf60c915ae327710af08ebaa586050ef9e30bb00307c21d8",
+  "content/destroyable/crate.png": "ff1465852d5ee375341a2a68a97cd086103fe3856142a247cb39f4050366fcda",
+  "content/destroyable/grass.png": "3177a5814a6086f615eb8e1f1a4fe095dd23c6d7357e9daccef11ca02c4e5b71",
+  "content/destroyable/pot.png": "9e23e3809522c9e2c447fa1f413bdbee67a0e3407e4144cb25298bb88ea5c762",
+  "content/map/tileset_animated.png": "54e1e433fe9471db3660b14de3fa6ec6860a1be4ddbe835b3c6cad9f73045aca",
+  "content/map/tileset_floor.png": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+  "content/map/tileset_village_abandoned.png": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+  "content/map/tileset_wall_simple.png": "ad5eb80ab4d5e65dbcda9dc012f9981323b277717349cdab012fc65ce06e43b2"
+ },
+ "tile_px": 16,
+ "version": 1
+}

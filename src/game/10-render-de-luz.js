@@ -122,6 +122,8 @@
       });
       add(village, "violeta", CRYPT_DOOR.x * TILE + 8, CRYPT_DOOR.y * TILE + 8, 0.55, "night");
       add(village, "ambar", 10 * TILE + 8, 14 * TILE + 4, 0.60, "night");
+      add(village, "ambar", 14 * TILE + 8, 13 * TILE - 6, 0.65, "signature");
+      add(village, "ambar", 5 * TILE + 8, 14 * TILE - 6, 0.65, "signature");
       NPCS.forEach(function (n) {
         if (n.id === "anciao") add(village, "ambar", n.x * TILE + 14, n.y * TILE + 6, 0.55, "night");
       });
@@ -163,6 +165,10 @@
       if (source.gate === "king") return S.kingDead ? 0 : source.strength;
       if (source.gate === "fire") return source.strength + 0.40 * lamp;
       if (source.gate === "mushroom" && !mushroomAvailable(source.index)) return 0;
+      if (source.gate === "signature" &&
+          !(typeof artMode !== "undefined" && artMode === "signature" &&
+            typeof AssetManager !== "undefined" && AssetManager.ready()))
+        return 0; /* lanternas da praca so existem no modo Signature */
       if (source.gate) return lamp > 0.03 ? source.strength * lamp : 0;
       return source.strength;
     }

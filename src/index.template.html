@@ -5,22 +5,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="referrer" content="same-origin" />
-    <link rel="icon" href="icon-192.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#171210" />
+    <meta name="theme-color" content="#120e0c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Aldenor" />
     <meta name="description" content="Aldenor: A Lâmina do Amanhecer — RPG pixel art 16-bit para celular, solo ou em dupla cooperativa. Reúna os Fragmentos do Amanhecer e sobreviva à Lua Sangrenta." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Aldenor: A Lâmina do Amanhecer" />
     <meta property="og:description" content="RPG pixel art 16-bit para celular, solo ou em dupla cooperativa. Reúna os Fragmentos do Amanhecer e sobreviva à Lua Sangrenta." />
     <meta name="twitter:card" content="summary" />
-    <link rel="apple-touch-icon" href="icon-192.png" />
-    <title>RPG Pixelart — Aldenor: A Lâmina do Amanhecer</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <title>Aldenor: A Lâmina do Amanhecer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700;800&family=Cinzel:wght@700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Press+Start+2P&display=swap" rel="stylesheet" />
     <style>{{CSS}}</style>
   </head>
   <body data-mode="title">
+    <div id="aldenorLoading" role="status" aria-label="Carregando Aldenor">
+      <style>
+        #aldenorLoading{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#120e0c;color:#f3e9d2;font-family:Georgia,'Times New Roman',serif;transition:opacity .45s ease}
+        #aldenorLoading.done{opacity:0;pointer-events:none}
+        .al-box{text-align:center;padding:24px}
+        .al-logo{display:block;width:256px;height:256px;margin:0 auto;image-rendering:pixelated}
+        #aldenorLoading::after{content:'';position:absolute;left:0;right:0;bottom:0;height:140px;background:#221b22;clip-path:polygon(0 100%,0 45%,23% 0,45% 45%,45% 100%,55% 100%,55% 45%,78% 0,100% 45%,100% 100%);opacity:.55;pointer-events:none}
+        .al-box{position:relative;z-index:1}
+        .al-name{margin-top:10px;font-size:26px;letter-spacing:.42em;text-indent:.42em}
+        .al-sub{margin-top:8px;font-style:italic;color:#cbbfa5;font-size:15px}
+        .al-bar{width:200px;height:2px;margin:28px auto 0;background:rgba(217,184,120,.22);overflow:hidden}
+        .al-bar i{display:block;height:100%;width:40%;background:#d9b878;animation:al-slide 1.15s ease-in-out infinite alternate}
+        @keyframes al-slide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}
+        @media (prefers-reduced-motion:reduce){.al-bar i{animation:none;width:100%}}
+      </style>
+      <div class="al-box"><img class="al-logo" src="logo-128.png" width="256" height="256" alt="" aria-hidden="true" /><div class="al-name">ALDENOR</div><div class="al-sub">A Lâmina do Amanhecer</div><div class="al-bar" aria-hidden="true"><i></i></div></div>
+      <script>
+        (function(){var el=document.getElementById('aldenorLoading');var done=false;
+        function hide(){if(done)return;done=true;el.classList.add('done');setTimeout(function(){el.remove()},520)}
+        var t0=Date.now();function ready(){var wait=Math.max(0,650-(Date.now()-t0));setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(hide)})},wait)}
+        if(document.readyState==='complete')ready();else window.addEventListener('load',ready);
+        setTimeout(hide,4000);})();
+      </script>
+    </div>
+    
     <main class="wrap">
     <div id="aldenorTitle">
 <canvas id="atScene" aria-hidden="true"></canvas>
@@ -412,8 +442,8 @@
           <canvas class="end-art" id="endArt" width="240" height="160" aria-hidden="true"></canvas>
           <p id="endText"></p>
           <div class="end-stats" id="endStats"></div>
-          <button class="big-btn" id="btnEnd" type="button">CONTINUAR</button>
-          <button class="big-btn secondary" id="btnContinue" type="button" hidden>CONTINUAR EXPLORANDO</button>
+          <button class="big-btn" id="btnEnd" type="button">Continuar</button>
+          <button class="big-btn secondary" id="btnContinue" type="button" hidden>Continuar explorando</button>
         </section>
       <!-- Painel: caixa contextual / folha de RPG sobre o cenário -->
       <!-- r107 (L15-6): painel sem aria-live (anunciava a folha inteira); toasts e status anunciam a mensagem. -->
@@ -461,10 +491,10 @@
           var box = document.createElement("div");
           box.id = "fatalError"; box.setAttribute("role", "alertdialog");
           box.setAttribute("aria-label", "Algo deu errado");
-          box.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(23,18,16,.96);color:#f3e9d2;padding:24px;text-align:center;font-family:Georgia,serif";
+          box.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(23,18,16,.96);color:#f3e9d2;padding:24px;text-align:center;font-family:Cinzel,Georgia,serif";
           box.innerHTML = "<h2 style='margin:0;font-size:22px'>Algo deu errado</h2>" +
             "<p style='margin:0;max-width:320px;line-height:1.5'>O jogo encontrou um erro inesperado. Seu progresso salvo neste aparelho está preservado.</p>" +
-            "<button type='button' id='fatalReload' style='min-height:48px;padding:12px 28px;border:1px solid #b08d57;border-radius:10px;background:#2a2019;color:#f3e9d2;font-size:16px'>Recarregar o jogo</button>";
+            "<button type='button' id='fatalReload' style='min-height:48px;padding:12px 28px;border:1px solid #b08d57;border-radius:2px;background:#2a2019;color:#f3e9d2;font-size:16px'>Recarregar o jogo</button>";
           document.body.appendChild(box);
           var btn = document.getElementById("fatalReload");
           btn.addEventListener("click", function () { location.reload(); });
@@ -497,7 +527,7 @@
               var bar = document.createElement("button");
               bar.id = "swUpdate"; bar.type = "button";
               bar.textContent = "Nova versão do Aldenor — tocar para atualizar";
-              bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9998;min-height:48px;max-width:92vw;padding:12px 20px;border:1px solid #b08d57;border-radius:12px;background:rgba(42,32,25,.97);color:#f3e9d2;font-size:15px;font-family:Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.45)";
+              bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9998;min-height:48px;max-width:92vw;padding:12px 20px;border:1px solid #b08d57;border-radius:12px;background:rgba(42,32,25,.97);color:#f3e9d2;font-size:15px;font-family:Cinzel,Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.45)";
               bar.addEventListener("click", function () { location.reload(); });
               document.body.appendChild(bar);
             });

@@ -1,16 +1,4 @@
-    /* ============================================================
-       CAPÍTULO II — FASE 7: EQUILÍBRIO, NG+ E PLAYTEST
-       Novo Jogo+ em tiers 0–3, oferecido no menu de campanha após
-       Encerrar capítulo (Dois de três) e fechar o card. HP inimigo
-       ×(1 + 0,40·tier) e dano inimigo ×(1 + 0,25·tier), sempre
-       sobre a ficha-base do ciclo, compondo elite/Vigor/preset
-       antes do arredondamento único de cada ponto nativo. Sem
-       recompensas exclusivas: as recompensas reabertas são as
-       normais do ciclo, respeitando concessões únicas por save.
-       Nova aventura continua no tier 0. O campo legado S.ng é
-       preservado como veio, mas não escala mais nada nem avança:
-       quem avança, só no commit do reinício, é ngPlus.tier.
-       ============================================================ */
+    /* CAPÍTULO II — FASE 7: EQUILÍBRIO, NG+ E PLAYTEST */
     var NGPLUS_MAX_TIER = 3;
     // Missão 04: NG+ é do Core (core/ngplus.js); legado só apresenta.
     function ngPlusTier(st) {
@@ -140,65 +128,16 @@
           ", dano ×" + String(ngPlusDmgFactor(elig.destino)).replace(".", ",") +
           "). Você mantém nível, classe, equipamento e os Fragmentos. Fale com o Ancião Eldrin.";
         updateHUD(); renderPanel();
+        var ngPos = exploreHeroPos(); //427 cerimônia do novo ciclo
+        typeof spawnLuaFx==="function"&&spawnLuaFx("godrays", ngPos.x, ngPos.y, "explore");
+        typeof heroFx==="function"&&heroFx("#F2C063", true, "NOVO JOGO+ · TIER " + elig.destino, 20);
         return { ok: true, tier: elig.destino };
       } finally {
         ngPlusCommitBusy = false;
       }
     }
 
-    /* Recalibração da Fase 7 sobre as tabelas reais. Ajustes de
-       dado que o playtest ao vivo exigiu (probe, UI real, base pura
-       por nível + gear da região): Rainha 145/19 -> 130/17; carga
-       nas rodadas 1/5/9; controle em Kael dura 1 turno e Defender
-       evita o controle; intenção comum do guardião vira lentidão.
-       Antes disso o corpo a corpo morria sem agir (atordoamento em
-       cadeia) e, defendendo, levava 13–19 ações. Depois: Rainha
-       Cavaleiro 11, Clérigo 12, Patrulheiro 10, Mago 10 ações sem
-       doses; Ladino 5 (sombra ×2 é o counter natural da luz —
-       abaixo do piso por desenho, como a Fase 5 pede). Forjador
-       5–9 ações com spam de assinatura, 8–12 na rota da Fase 6;
-       NG+ tier 1 (189 HP) Cavaleiro venceu em 9 ações. E5: Mago a
-       1 MP recuperou com Tônico e venceu o Brigão em 9 ações.
-       Correção pós-Fase 7 (gate de chefes): o Ladino em 5 e o
-       spam de assinatura em 5–9 ficaram abaixo do piso de 8, então
-       entrou a couraça de chefe Tier 2 — sem fraqueza elemental
-       (×1,0), resistência ×0,85, habilidades ×0,6 no raw (Tiro
-       Potente perfura; básico nunca atenuado) — com compensação
-       nas fichas: Rainha 130/17 -> 95/13, Forjador 135 -> 145 HP.
-       Rejogado ao vivo no probe (UI real, mesmos saves de
-       referência: Rainha nível 7, Forjador nível 8, gear da
-       região): Rainha Cavaleiro 11, Patrulheiro 12, Mago 12,
-       Ladino 10, Clérigo 10 ações; Forjador Cavaleiro 10,
-       Patrulheiro 9, Mago 8, Ladino 8, Clérigo 10; spam de
-       assinatura no Forjador Cavaleiro 10, Patrulheiro 8, Mago 8,
-       Ladino 8, Clérigo 10 (Bola de Fogo; a assinatura dele é
-       Cura). Gate 8–12 fechado nas cinco classes nos dois chefes,
-       sem erros de console e sem overflow mobile. NG+, economia
-       e o restante da Fase 7 não mudaram.
-       · E1 Pareto — nenhum item novo (grau 0 ou +1) é igual/melhor
-         em todos os eixos que a fronteira do Amanhecer do mesmo
-         slot nos níveis 6–8; os regionais vencem em tipo/alcance,
-         disponibilidade garantida e preço, não em atributos crus.
-         Arco/Adaga da Maré +1 superam o kit inicial: progressão
-         regional pretendida, não dominância sobre o legado.
-       · E2 XP/ouro — toda base Tier 2 e entrega é 1,5× o arquétipo
-         do Capítulo I (23/20, 21/14, 51/39, 36/29, 113/135;
-         entregas 0/60, 0/38, 113/135), meta nível×25; elite,
-         aperto e arredondamento único seguem a Fase 5.
-       · E3 Drop — 40% normal, 100% chefe/elite, raridades
-         55/25/12/6/2, pools regionais nas faixas 0/1 e pool do
-         Amanhecer nas demais; pendente guarda o mesmo item.
-       · E4/E5 — primeiras lutas vencíveis só com básico e ≤2 doses
-         nas cinco classes; Mago a 1 MP tem o básico recusado sem
-         consumo e recupera pela provisão de Tomas/kit.
-       · E6 Chefes — o gate canônico é 8–12 AÇÕES comprometidas de
-         Kael (Defender, Recuar e item contam; troca e recusa, não),
-         não 8–12 golpes que acertam: no Forjador os golpes ficam
-         em 8–10 e as ações em 8–12, como validado na Fase 6.
-       · Preços — Tomas (8/12/70/40) e Borin (60/35/16/18) cabem no
-         ouro da rota principal sem grind e são sidegrades dos
-         equivalentes legados (poção 15, essência 12, aço 60,
-         armadura 45): nenhum domina o outro em todos os eixos. */
+    /* Recalibração da Fase 7 sobre as tabelas reais. (histórico no git) */
 
     /* Oferta do NG+ no menu de campanha: aparece após o fechamento,
        fora de batalha e diálogo; a confirmação mostra o tier de
@@ -209,13 +148,13 @@
       var tier = ngPlusTier();
       if (!doisDeTresDone()) {
         if (tier === 0) return "";
-        return '<div class="speaker" style="margin-top:14px">NOVO JOGO+</div>' +
+        return '<div class="speaker" style="margin-top:14px">Novo jogo+</div>' +
           '<div class="list-row">Tier ' + tier + ' em andamento (HP inimigo ×' +
           String(ngPlusHpFactor(tier)).replace(".", ",") + ', dano ×' +
           String(ngPlusDmgFactor(tier)).replace(".", ",") +
           '). Conclua o Capítulo II neste ciclo para avançar de tier.</div>';
       }
-      var head = '<div class="speaker" style="margin-top:14px">NOVO JOGO+</div>';
+      var head = '<div class="speaker" style="margin-top:14px">Novo jogo+</div>';
       if (tier >= NGPLUS_MAX_TIER)
         return head + '<div class="list-row"><b>Tier máximo alcançado</b> (tier ' +
           NGPLUS_MAX_TIER + '). A exploração continua disponível.</div>';
@@ -247,12 +186,12 @@
           ? AldenorCore.MUTADORES_NG.filter(function(m){return m.id===ensureEndgame().mutadorPendente;})[0].nome
           : "nenhum") + '</b> · ativos: ' +
         (ensureEndgame().mutadores.length ? ensureEndgame().mutadores.join(", ") : "nenhum") + '</div>' +
-        '<div class="menu-list"><button class="act-btn" data-act="ngplus-mutador" type="button">ESCOLHER MUTADOR DO CICLO</button></div>' +
+        '<div class="menu-list"><button class="act-btn" data-act="ngplus-mutador" type="button">Escolher mutador do ciclo</button></div>' +
         '<div class="menu-list">' +
         '<button class="act-btn gold" data-act="ngplus-confirm" type="button"' +
         (blockers.length || ngPlusCommitBusy ? " disabled" : "") +
         '>CONFIRMAR NOVO JOGO+ (TIER ' + destino + ')</button>' +
-        '<button class="act-btn" data-act="ngplus-cancel" type="button">CANCELAR</button>' +
+        '<button class="act-btn" data-act="ngplus-cancel" type="button">Cancelar</button>' +
         '</div>';
     }
 
@@ -388,19 +327,7 @@
         : doisDeTresActive(st) ? "ativa" : "indisponivel";
     }
 
-    /* ============================================================
-       CAPÍTULO II — FASE 1: CERIMÔNIA DE ELDRIN E AS 5 CLASSES
-       Depois de Malachar, Kael volta a pé a Pedraverde e escolhe a
-       classe com Eldrin (5 caixas: convite, lista, prévia,
-       confirmação, despedida). Uma troca gratuita enquanto não
-       deixar Pedraverde; sair da vila ou trocar sela o caminho.
-       Marcas na representação nativa de quests ("done"/"none",
-       ausência = falso): cerimonia_eldrin,
-       cerimonia_eldrin_troca_usada, cerimonia_eldrin_saiu_pedraverde.
-       A assinatura de nível 4 aparece só na prévia — nenhuma skill
-       é concedida nesta fase. A Costa do Naufrágio é anunciada
-       (nível recomendado: o seu + 1); o mapa é de fase futura.
-       ============================================================ */
+    /* CAPÍTULO II — FASE 1: CERIMÔNIA DE ELDRIN E AS 5 CLASSES */
     var CEREMONY_SWAP = "cerimonia_eldrin_troca_usada";
     var CEREMONY_LEFT = "cerimonia_eldrin_saiu_pedraverde";
     function questMark(st, key) {

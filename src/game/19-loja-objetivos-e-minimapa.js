@@ -22,21 +22,14 @@
         else { S.gold -= 45; S.armor = true; bought = true; S.def += 2; sfx("coin"); S.msg = "Armadura equipada! DEF +2 (agora " + effDefDisp() + ")."; }
       }
       updateHUD(); renderPanel(); pushToast(S.msg, bought ? null : "info");
+      /*417 loja: moeda vira brilho dourado no herói*/
+      if (bought && typeof celebrateFx === "function") { var bp = exploreHeroPos();
+        celebrateFx(bp.x, bp.y + 8, "explore", "#E8C476", false); }
       if (bought) scheduleAutosave(); // compra feita: grava com debounce, ainda na loja
     }
 
 
-    /* ============================================================
-       UI/UX OVERHAUL — objetivo resumido, toasts e MINIMAPA.
-       O minimapa é derivado dos mapas/coordenadas reais (MAP/MAP2,
-       NPCS, HOUSES, CHEST, CRYPT_DOOR, KING_POS, MUSHROOMS) com
-       representação cartográfica medieval em pergaminho — não é o
-       cenário em miniatura. Só mostra o que o jogador já conhece:
-       moradores após falar (knownNpcs) ou quando são o objetivo,
-       mausoléu após entrar na Cripta, baús após abertos, cogumelos
-       com a missão da Mira ativa, Rei após entrar na Cripta.
-       Inimigos aleatórios/ocultos nunca aparecem.
-       ============================================================ */
+    /*=========================================================…*/
     function objectiveTarget() {
       if (S.mapId === MINAS_MAP_ID || S.mapId === CORACAO_MAP_ID) {
         var inCor = S.mapId === CORACAO_MAP_ID;
@@ -148,8 +141,12 @@
         return { map: "vila", x: 11, y: 16, label: "Resgate seu Bálsamo da Mina com Eldrin" };
       if (doisDeTresActive())
         return { map: "vila", x: 11, y: 16, label: "Dois de três: mostre os dois Fragmentos a Eldrin" };
-      if (doisDeTresDone())
+      if (doisDeTresDone()) { // expansão 25: fato/dúvida/destino no rastreio
+        var bE = AldenorCore.buscaEstado(S.expansao.campanha.pistas, { cap2Concluido: true });
+        if (bE.alvo) return { map: bE.alvo.map, x: bE.alvo.x, y: bE.alvo.y,
+          label: bE.label };
         return { map: "vila", x: 11, y: 16, label: FECHAMENTO_CARD_TITLE };
+      }
       if (S.bossDead && S.quests.o_coracao_da_mina === "done")
         return { map: "vila", x: 11, y: 16, label: "Conte a Eldrin que as forjas se apagaram" };
       if (S.bossDead && fragmentProgress("fragmento_da_mare"))
@@ -245,7 +242,10 @@
       if (txt && txt.textContent !== t.label) txt.textContent = t.label;
       if (sideEl) {
         var sl = side ? "◇ " + side.label : "";
-        if (sideEl.textContent !== sl) sideEl.textContent = sl;
+        if (sideEl.textContent !== sl) { sideEl.textContent = sl;
+          if (sl && typeof panelFx === "function") //424 rastreado mudou
+            panelFx(side.ready ? "#F2C063" : "#A8C686",
+              document.getElementById("objectiveChip"), !side.ready); }
         sideEl.hidden = !side;
       }
       if (lastObjQuest === false && S.quest) {
@@ -318,13 +318,72 @@
       var poi = pois[pois.length - 1];
       S.gold -= 20; S.rumor = { map: poi.map, x: poi.x, y: poi.y, label: poi.label };
       sfx("coin"); scheduleAutosave();
+      heroFx("#7FB8C9", false, "◆ RUMOR"); //423 marcador novo nasce
       return "Sibila desenha sem olhar: rumor marcado no minimapa — " + poi.label + ".";
     }
     var minimapState = { expanded: false, collapsed: false };
     var mapUserSet = false; // jogador já mexeu no minimapa: não recolher por ele
     var minimapTerrain = {}; // cache do terreno cartográfico por mapa
     /* r180/leva112: nome do minimapa vem da tabela única placeNameOf (09). */
+    /* Etapa 9 (só pro): cartografia carvão/bronze — o pergaminho
+       claro com água azul e ruído de pinheirinhos vira carta
+       escura do mesmo mundo: chão carvão quente, caminho bronze
+       gasto, água dessaturada, copas em cluster. Mesmos tiles,
+       mesma informação; baseline preservada. */
+    function minimapPro() {
+      return typeof artMode !== "undefined" && artMode === "pro";
+    }
+    function buildMinimapTerrainPro(mapId) {
+      var cv = document.createElement("canvas"); cv.width = 300; cv.height = 200;
+      var g = cv.getContext("2d"), T = 10, map = mapById(mapId);
+      var dark = mapId === "cripta" || mapId === GALERIA_MAP_ID ||
+        mapId === FAROL_MAP_ID || mapId === MINAS_MAP_ID || mapId === CORACAO_MAP_ID;
+      g.fillStyle = dark ? "#1D1812" : "#40341F"; g.fillRect(0, 0, 300, 200);
+      for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
+        var t = map[y][x], px = x * T, py = y * T, h = hash(x, y);
+        var col = null;
+        if (t === "W" || t === "a") col = "#3E6273";
+        else if (t === "T") col = h % 3 ? "#55683F" : "#4A5C36";
+        else if (t === "f") col = "#66744A";
+        else if (t === "#" || t === "p" || t === "d" || t === "V") col = "#8A6F42";
+        else if (t === "C") col = dark ? "#12100D" : "#4A4034";
+        else if (t === "G" || t === "D") col = "#B08D57";
+        else if (t === "F" || t === "o") col = "#B0622F";
+        else if (t === "s") col = "#A98F5F";
+        else if (t === "r" || t === "u" || t === "n") col = "#57504A";
+        else if (t === "P") col = "#D9B878";
+        else col = dark ? (h % 3 ? "#2A2318" : "#241E16")
+          : (h % 3 ? "#4A3E2A" : "#443824");
+        g.fillStyle = col; g.fillRect(px, py, T, T);
+        if (t === "T" && h % 2 === 0) { /* copa em cluster, sem carimbo */
+          g.fillStyle = "#6B7F4E";
+          g.fillRect(px + 2 + (h % 3), py + 2, 4, 3);
+          g.fillRect(px + 3 + (h % 2), py + 5, 3, 2);
+        } else if ((t === "W" || t === "a") && h % 3 === 0) {
+          g.fillStyle = "rgba(233,217,182,.35)"; g.fillRect(px + 2, py + 4, 5, 1);
+        } else if (t === "#" && h % 4 === 0) {
+          g.fillStyle = "rgba(18,16,13,.35)"; g.fillRect(px + 3, py + 4, 3, 2);
+        }
+      }
+      if (mapId === "vila") {
+        HOUSES.forEach(function (hs) {
+          g.fillStyle = "#D8C69E"; g.fillRect(hs.x * T + 1, hs.y * T + 6, 28, 13);
+          g.fillStyle = hs.roof; g.beginPath();
+          g.moveTo(hs.x * T, hs.y * T + 7); g.lineTo(hs.x * T + 15, hs.y * T);
+          g.lineTo(hs.x * T + 30, hs.y * T + 7); g.closePath(); g.fill();
+          g.strokeStyle = "#7A5C22"; g.lineWidth = 1.4;
+          g.strokeRect(hs.x * T + 1, hs.y * T + 6, 28, 13);
+        });
+      }
+      g.strokeStyle = "#B08D57"; g.lineWidth = 2; g.strokeRect(1, 1, 298, 198);
+      g.fillStyle = "#D9B878"; g.font = "bold 9px Georgia, serif"; g.textAlign = "center";
+      g.fillText("N", 290, 13);
+      g.beginPath(); g.moveTo(290, 15); g.lineTo(293, 22); g.lineTo(287, 22);
+      g.closePath(); g.fill();
+      return cv;
+    }
     function buildMinimapTerrain(mapId) {
+      if (minimapPro()) return buildMinimapTerrainPro(mapId);
       var cv = document.createElement("canvas"); cv.width = 300; cv.height = 200;
       var g = cv.getContext("2d"), T = 10, map = mapById(mapId);
       g.fillStyle = mapId === "cripta" ? "#2B2438"
@@ -430,10 +489,13 @@
         MINIMAP_ELS = { cv: cv0, g: cv0.getContext("2d"), ui: document.getElementById("gameUI") };
       }
       if (MINIMAP_ELS.ui && MINIMAP_ELS.ui.hidden) return;
-      if (!minimapTerrain[S.mapId]) minimapTerrain[S.mapId] = buildMinimapTerrain(S.mapId);
+      var mmKey = S.mapId + "|" + S.px + "|" + S.py + "|" + (prefReduceMotion ? 0 : Math.floor(tick / 30)) + "|" + (S.quest||"");
+      if (MINIMAP_ELS._key === mmKey) return; MINIMAP_ELS._key = mmKey;
+      var terrainKey = S.mapId + (minimapPro() ? ":pro" : "");
+      if (!minimapTerrain[terrainKey]) minimapTerrain[terrainKey] = buildMinimapTerrain(S.mapId);
       var g = MINIMAP_ELS.g, T = 10;
       g.clearRect(0, 0, 300, 200);
-      g.drawImage(minimapTerrain[S.mapId], 0, 0);
+      g.drawImage(minimapTerrain[terrainKey], 0, 0);
       var pulse = prefReduceMotion ? 0 : Math.sin(tick / 9) * 1.6;
       function knownPoi(x, y, draw) { draw(x * T + 5, y * T + 5); }
       if (S.mapId === "vila") {
@@ -537,8 +599,13 @@
       var sideT = sideObjective();
       if (sideT && sideT.map === S.mapId)
         mapDiamond(g, sideT.x * T + 5, sideT.y * T + 5, 5, "#B8D8A8", "#2E4A2E");
-      if (obj.map === S.mapId && obj.x !== null)
-        mapDiamond(g, obj.x * T + 5, obj.y * T + 5, 6.5 + pulse, "#F2C063", "#5E4512");
+      if (obj.map === S.mapId && obj.x !== null) {
+        if (!prefReduceMotion) { //422 halo do marcador: nasce, abre, apaga
+          var ht = (tick % 66) / 66;
+          g.globalAlpha = .4 * (1 - ht); g.strokeStyle = "#F2C063"; g.lineWidth = 1.6;
+          g.beginPath(); g.arc(obj.x * T + 5, obj.y * T + 5, 6 + ht * 7, 0, Math.PI * 2); g.stroke();
+          g.globalAlpha = 1; }
+        mapDiamond(g, obj.x * T + 5, obj.y * T + 5, 6.5 + pulse, "#F2C063", "#5E4512"); }
       else if (obj.x !== null)
         /* r127 (L22-1): objetivo em outra região não some — losango
            vazado no canto + texto na região. */
@@ -546,12 +613,22 @@
       // jogador: seta na direção real + anel
       var px = S.px * T + 5, py = S.py * T + 5;
       var ang = S.dir === "up" ? -Math.PI / 2 : S.dir === "down" ? Math.PI / 2 : S.dir === "left" ? Math.PI : 0;
+      if (minimapPro()) {
+        /* jogador = losango marfim de filete bronze (motivo único),
+           entalhe na direção real; anel some */
+        mapDiamond(g, px, py, 7, "#F6ECD6", "#7A5C22");
+        g.save(); g.translate(px, py); g.rotate(ang);
+        g.fillStyle = "#7A5C22";
+        g.beginPath(); g.moveTo(7, 0); g.lineTo(2, -2.4); g.lineTo(2, 2.4);
+        g.closePath(); g.fill(); g.restore();
+      } else {
       g.strokeStyle = "rgba(255,246,222,.9)"; g.lineWidth = 1.6;
       g.beginPath(); g.arc(px, py, 6.5, 0, Math.PI * 2); g.stroke();
       g.save(); g.translate(px, py); g.rotate(ang);
       g.fillStyle = "#FFF6DE"; g.strokeStyle = "#17212B"; g.lineWidth = 1.2;
       g.beginPath(); g.moveTo(6, 0); g.lineTo(-4, -4); g.lineTo(-2, 0); g.lineTo(-4, 4); g.closePath();
       g.fill(); g.stroke(); g.restore();
+      }
       // coop ?coop=1: marcador do parceiro + ping (no-op sem flag)
       if (window.__ALDENOR_COOP__) window.__ALDENOR_COOP__.drawMinimapMarker(g, T);
       var region = placeNameOf(S.mapId, S.px, S.py).toUpperCase() +

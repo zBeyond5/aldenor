@@ -9,6 +9,107 @@ evidência não entra. Caminhos `~/workspace/...` citados abaixo são
 do ambiente original do Luke — trate como referência histórica,
 não como caminho válido na sua máquina.
 
+## Equipamento 32×32 com LOD (2026-12-19, PARTIAL)
+- ✅ Integrado batalha/arena 32×32 + LOD 16 exploração, genérico/Lua/armas/poses, regra no AGENTS.md; suíte 816/816, smoke 15/15; staging `6583fa69` verificado, rollback `27d5bb2e`; validador 4,5/10 reprova (mão/cabo, escudo, pose, Lua).
+- ⏳ Playtest de Christyan; frente nomeada: mão+cabo+guarda, escudo com respiro, vista da batalha, acentos Lua; decisão push/merge.
+
+## Equipamentos simplificados — 100 execuções (2026-12-19, PARTIAL)
+- ✅ 100 execuções completas/10 lotes com ledger e prints por lote: composição única, clusters grandes, um acento, grip na mão, Lua reduzida; suíte 807/807, smoke 15/15; staging `511c021e` verificado, rollback `a3efb597`; Notion atualizado.
+- ⏳ Playtest de Christyan no aparelho (frente/costas/lado, armas, Lua, batalha); decisão push/merge.
+
+## Equipamentos 100 rodadas (2026-12-19, PARTIAL)
+- ✅ 100 rodadas/10 lotes: materiais, geometria 3 vistas, armas pixel, raridade por forma, Lua rim; suite 803/803, smoke 15/15; staging `a3efb597` verificado.
+- ⏳ Playtest de Christyan no aparelho; validadores por lote no relatorio.
+
+## HUD transparente (2026-12-19, PARTIAL)
+- ✅ Sem card/placa em clima+horário, mochila, menu e mapa (`src/styles/09-hud.css`); ícones transparentes com drop-shadow, alvo ≥48px, clima+horário texto solto junto do HP; suíte 800/800, smoke 15/15; staging `2a6b0c20` verificado, rollback `2bfc6a38`.
+- ⏳ Playtest de Christyan confirmando leitura dos ícones no aparelho.
+
+## Sprites-10 — sprite do personagem (2026-12-19, PARTIAL)
+- ✅ 10 rodadas (grade/silhueta/cluster/valor/outline/materiais/camadas/oclusão/movimento/coesão) em `c60a364`..`3e693af`; matriz fatores+pares em teste; suíte 800/800, smoke 15/15; staging `2bfc6a38` verificado, rollback `91ee13fd`.
+- ⏳ Playtest de Christyan: leitura de itens/classes/sets/Lua a um olhar no aparelho; validação visual independente de segundo agente; decisão push/merge.
+
+## B Pro padrão (2026-12-19, PARTIAL)
+- ✅ Sem parâmetro abre B Pro (título, criação e mundo); baseline só `?art=baseline` opt-in; regra no `AGENTS.md`; suíte 791/791, smoke 15/15; staging reversível build `1996176e`, rollback `fa7677f9`.
+- ⏳ Playtest de Christyan confirmando que vê o mesmo sem parâmetro.
+
+## A Ordem de Malachar + desempenho (2026-12-19, PARTIAL)
+- ✅ Expansão 27/27 em `aldenor-ui-system` (`0324c63`, suíte 772/772, smoke 15/15), staging reversível `?art=pro` build `7b8f9630` com rollback salvo.
+- ✅ 20 rodadas de desempenho/fluidez (`cc617b0`, suíte 774/774); staging verificado ao vivo em 2026-12-19 servindo build `197644f4`; andando 52,8 → 59,6 FPS e p95 44,4 → 19,6 ms sob CPU 4×; gate de ~60 removido, simulação fixa 60 Hz.
+- ✅ ESTADO-ATUAL e este BACKLOG sincronizados em 2026-12-19.
+- ⏳ Playtest de Christyan no aparelho (inclui prova real de 120 fps); batalha coop pela UI em dupla real NOT RUN; endgame fácil herdado; página central do Notion aguardando o integrador; decisões de push/merge/produção e padrão definitivo de arte.
+- ⏳ Dívida de desempenho: `artGlobalLightAt` por sombra, atmosfera remaster sem culling, lobos remaster em `fillRect`, backing/DPR no lowFx.
+
+## Visual-20 — 20 rodadas remaster (2026-12-18, PARTIAL)
+- ✅ 20 rodadas locais `c691d09`..`9c4918b`, suíte 682/682; relatório/capturas em `~/workspace/aldenor-ui-audit/visual-20/`.
+- ⏳ Playtest Christyan, validação independente, decisão de propagação, Notion pelo integrador.
+
+## Migração completa etapa 10 — festival/maré + coesão final (2026-12-18, PARTIAL)
+- ✅ Festival/maré B Pro gated `?art=pro`, varredura final 46 capturas, suíte 679/679, smoke 15/15, coop dois navegadores; relatório final etapas 1–10 em `~/workspace/aldenor-ui-audit/migracao-completa/RELATORIO.md`, etapa em `docs/art/22-…`.
+- ⏳ Playtest Christyan (prints um por vez no RELATORIO); decisão padrão de arte/merge/push/staging; Notion pelo integrador; resíduos declarados no RELATORIO.
+
+## Migração completa etapa 9 — UI/título/coop (2026-12-18, PARTIAL)
+- ✅ UI/título/coop B Pro gated `?art=pro`, lobby dois navegadores, suíte 676/676, smoke 15/15; relatório `docs/art/21-…`.
+- ⏳ Playtest Christyan; Notion pelo integrador; resíduos: castelo/galho do título, glifos fogo/tempestade/mapa, scroll de volume em peças/bestiário/conquistas.
+
+## Missão Art Pipeline 2.0 (2026-12-18, PARTIAL)
+- ✅ Signature Pedraverde, requisitos históricos, cache estático, skills atualizadas.
+- ⏳ Avaliação Christyan B×C×Signature; baixar Ninja completo/Kenney via navegador; depois demais biomas.
+
+## Missão Art Pipeline 1.0 (2026-12-18, PARTIAL — detalhe no ESTADO-ATUAL e em `~/workspace/aldenor-ui-audit/art-pipeline-1/00–05`)
+
+- ✅ Auditoria/pesquisa/licenças/skills/orçamento (relatórios 00–04):
+  baseline medido (suíte 582/582, margem de 2.017 B ao teto antigo),
+  Canvas 2D mantido, Ninja Adventure CC0 como fonte do piloto B,
+  Serene Village CC BY/Kenney/Buch/0x72 como reservas registradas.
+- ✅ `ART_DIRECTION.md` + `docs/art/01–07` + paletas fechadas JSON dos
+  7 biomas (`b4a7301`, `8feca79`, `01d1e86`).
+- ✅ Skills `aldenor_art_director`/`aldenor_visual_qa`/
+  `aldenor_rendering_performance` + mirrors + roteamento (`614ea22`).
+- ✅ Piloto Pedraverde B (41 frames, atlas 11.042 B) e C híbrido
+  (73 frames, atlas 19.500 B), pipeline `tools/art/`, manifesto,
+  `LICENSES.md`, catálogo e rejeições registradas (`7e76f7d`).
+- ✅ Renderer híbrido `?art=baseline|pro|hybrid` com fallback baseline
+  e orçamentos por categoria substituindo o teto de 1,95 MB
+  (`ec27aaf`, `tools/art/budgets.json`).
+- ✅ Plano de migração/economia/operação futura (relatório `05`):
+  ondas 0–4, Costa+Minas primeiro, herói/equipamento com gate antes
+  de NPCs/monstros, UI/ícones/retratos/fontes/desktop mapeados.
+- ⚖ **Christyan:** playtest do piloto e escolha do padrão
+  (B/C/baseline) — bloqueia a Onda 1; rota de push com binários
+  (git convencional × Git Data API × bundle) e push agrupado;
+  nomes finais do set da Lua; merge `main`/produção (fora da missão).
+- ⏳ **Integrador:** atualizar a página central do Notion com esta
+  missão (pendente nesta entrega); destino de `tools/art-lab/` +
+  `tests/art-lab.test.js` não rastreados (frente paralela).
+- Próximas fatias sem dependência (Onda 0): banners/toasts ciano fora
+  do sistema visual; auditoria de fontes p/ subset auto-hospedado;
+  apresentação desktop com moldura intencional. Migração de bioma só
+  após a decisão do piloto — ordem e gates no relatório `05`.
+
+- ✅ Lote 291–300 (2026-12-18): deck batalha sem altura fixa,
+  utilitária na dobra, itens 2 fileiras, 545/545.
+- ✅ Lote 281–290 (2026-12-18): auditoria batalha/loja/coop,
+  caixa de frase, fragmentos condicionais, guarda em teste.
+
+- ✅ Lote 271–280 (2026-12-18): bug restorative_cap + guarda,
+  aria-current sub-aba, plural epílogo, objetivo Herói.
+- ✅ Lote 261–270 (2026-12-18): 3 ReferenceError fechados + guarda
+  de identificadores, CSS sombreado, plural real, ESM core/server.
+- ✅ Lote 241–250 (2026-12-18): CSS sombreado/chaves/caixa de frase, grão Cripta+Vila, guarda de higiene.
+- ✅ Lote 231–240 (2026-12-18): estratos CSS mortos apagados,
+  sims reais, 526/526. Decisões: dificuldade endgame, economia nv3.
+- ✅ Lote 221–230 (2026-12-18): loja coop 2 navegadores, camada 07
+  estrutural, Herói preenchido, Costa hue-shift, 526/526. Sobras:
+  309 seletores CSS duplicados dos estratos, push/staging/Notion.
+- ✅ Lote 211–220 (2026-12-18): suíte 526/526, foco/FPS portões,
+  ícones PWA no git local. Sobras: prova visual loja coop 2
+  navegadores, remoção camada 07, MP minúsculo em toggles do menu.
+- ✅ Sistema de interface + menu 9→5 + CSS/title modulares
+  (2026-12-18, branch `aldenor-ui-system`, PARTIAL até playtest).
+  Próximo: playtest do Christyan; depois espalhar o sistema para
+  criação/batalha/coop e apagar estratos legados (fase 2).
+
 ---
 
 # Aldenor — backlog de melhorias significativas (rodadas autônomas)
@@ -189,3 +290,25 @@ Lua 181, ⚖ do prep16 intactos (push/main/produção dele).
 - Lote 18 B3 entregue PARTIAL (181-190); sobras graves levas131/136/139/141/142/144/145/146/147/148/149/150/151/152/154 abrem lote 19 antes do B4 pleno.
 
 - Lote 19 (191–200) B4 fechado PARTIAL d8ec569 staging 8d6b7125; sobras graves 156/160–175 p/ lote 20 (ver checkpoint-lote-19).
+
+## Propostas aguardando Christyan (r246, 2026-12-18)
+- Endgame fácil: sim-endgame fórmula real 75/75, pior HP 85% (r235). Proposta: subir ATK/HP dos chefes do Cap II ou gate de nível — decisão dele, não implementado.
+- Equipamento nv3 gated por missão: sem missões só 4% do ouro necessário (r236). Proposta: liberar compra nv3 por nível do herói ou reduzir preço — decisão dele, não implementado.
+
+## Combate pós-100 (2026-12-18)
+- Playtest de Christyan decide: presença do Malachar, barreira de
+  defesa, vibração, sprites chibi vs redesenho, zoom de impacto.
+- Estados auditados sem ciclo VFX completo: pips de status
+  (spawn/fim), aura lendária (persistente por desenho).
+- Orçamento de build: margem 6.554B — próximo lote precisa
+  financiar VFX enxugando comentários/banners, não cortando efeito.
+
+## VFX pós-100 (2026-12-18)
+- Playtest de Christyan decide sensação/som/vibração dos VFX.
+- Margem de build ~1,6KB: financiar próximo efeito enxugando
+  banners/comentários, não cortando VFX.
+
+- Braços/capacetes overflow (2026-12-19): revalidar após correções
+  pós-validação (arma Lua vertical, cotovelo, chifre conectado);
+  leitura ombro-cotovelo-mão-cabo na escala real e separação
+  capacete/tronco seguem fracas (validador 4,5/10). Playtest decide.

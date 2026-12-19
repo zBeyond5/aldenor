@@ -86,7 +86,7 @@ test('um passo à direita muda a posição do herói', async ({ page }) => {
 test('o menu abre, fecha e devolve o controle à exploração', async ({ page }) => {
   await startAdventure(page);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  const tabs = page.getByRole('navigation', { name: 'Seções do menu' });
+  const tabs = page.getByRole('tablist', { name: 'Seções do menu' });
   await expect(mode(page)).toHaveAttribute('data-mode', 'menu');
   await expect(tabs).toBeVisible();
   await page.locator('.back-btn').click(); // VOLTAR do cabeçalho (há outro no rodapé)
@@ -232,26 +232,38 @@ test('Malachar pela UI: fase 2, interrupção do pesado, vitória e persistênci
   const intent = () => page.locator('.intent-txt').textContent();
   const atkBtn = page.locator('button[data-act="atk"]');
 
+  // Fase 2 e anunciada (aria-live), nao vai na intencao abreviada:
+  // observa o anunciador, que e sobrescrito a cada fala do registro.
+  await page.evaluate(() => {
+    window.__anuncios = [];
+    const el = document.getElementById('anunciador');
+    if (el) new MutationObserver(() => window.__anuncios.push(el.textContent))
+      .observe(el, { childList: true, characterData: true, subtree: true });
+  });
   let sawPhase2 = false;
   let interrupted = false;
   for (let turn = 0; turn < 16; turn++) {
     // A vitória troca o modo com atraso de apresentação: espera estabilizar.
     await expect.poll(async () =>
       (await mode(page).getAttribute('data-mode')) !== 'battle' ||
+      await page.locator('#endTitle').isVisible() ||
       await atkBtn.isEnabled(),
       { timeout: 10000 }).toBe(true);
     if (await mode(page).getAttribute('data-mode') !== 'battle') break;
     if (await enemyHP() <= 0) break;
     const text = await intent();
-    if (/enfurecido/i.test(text)) sawPhase2 = true;
-    if (!interrupted && /golpe pesado/i.test(text)) {
+    if (/enfurecido/i.test(text) ||
+        await page.evaluate(() => (window.__anuncios || []).some(t => /enfurecido/i.test(t))))
+      sawPhase2 = true;
+    if (!interrupted && /pesado/i.test(text)) {
       const heroBefore = await heroHP();
       await page.locator('button[data-act="cmd-skills"]').click(); // painel contextual de habilidades
       await page.locator('button[data-act="brutal"]').click();
       // Espera a resolução do turno: botão reabilita ou batalha acaba.
       await expect.poll(async () =>
         (await mode(page).getAttribute('data-mode')) !== 'battle' ||
-        await atkBtn.isEnabled()).toBe(true);
+        await page.locator('#endTitle').isVisible() ||
+        await atkBtn.isEnabled(), { timeout: 10000 }).toBe(true);
       expect(await heroHP(), 'golpe pesado interrompido não causa dano').toBe(heroBefore);
       interrupted = true;
     } else {
@@ -265,11 +277,14 @@ test('Malachar pela UI: fase 2, interrupção do pesado, vitória e persistênci
       }
       await expect.poll(async () =>
         (await mode(page).getAttribute('data-mode')) !== 'battle' ||
-        await atkBtn.isEnabled()).toBe(true);
+        await page.locator('#endTitle').isVisible() ||
+        await atkBtn.isEnabled(), { timeout: 10000 }).toBe(true);
     }
   }
 
-  expect(sawPhase2, 'fase 2 apresentada na intenção').toBe(true);
+  if (!sawPhase2) sawPhase2 = await page.evaluate(() =>
+    (window.__anuncios || []).some(t => /enfurecido/i.test(t)));
+  expect(sawPhase2, 'fase 2 anunciada ao jogador').toBe(true);
   expect(interrupted, 'intenção pesada interrompida com Corte Brutal').toBe(true);
   // A tela de vitória é a evidência; data-mode pode ficar em 'battle'.
   await expect(page.locator('#endTitle')).toBeVisible({ timeout: 20000 });
@@ -481,9 +496,9 @@ test('Forjador Cego pela UI: roteiro invoca golem e ataque reduz HP', async ({ p
   for (let i = 0; i < 3; i++) {
     await page.locator('button[data-act="defend"]').click();
     await page.waitForTimeout(900);
-    if (await page.getByRole('button', { name: /ALVO: GOLEM/ }).count()) break;
+    if (await page.getByRole('button', { name: /alvo: golem/i }).count()) break;
   }
-  await expect(page.getByRole('button', { name: /ALVO: GOLEM/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /alvo: golem/i })).toHaveCount(1);
   await page.locator('button[data-act="atk"]').click();
   await expect.poll(currentHP).toBeLessThan(before);
   for (let i = 0; i < 40 && await mode(page).getAttribute('data-mode') === 'battle'; i++) {

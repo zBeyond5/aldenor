@@ -337,8 +337,9 @@
     function applyDialogEffects(effects) {
       if (!effects) return;
       effects.forEach(function (ef) {
+        var antesFx = dialogChangedState;
         if (ef === "accept_main") {
-          if (!S.quest) { S.quest = true; var pot2 = grantRestorativeOrGold("potions", 2); sfx("coin"); S.msg = "Missão aceita: derrote Malachar na Fortaleza Negra, ao norte. Você recebeu " + (pot2.given ? pot2.given + " poção(ões) do ancião" : "ouro do ancião") + (pot2.gold ? " e " + pot2.gold + " de ouro pelo que não coube na bolsa cheia" : "") + "."; dialogChangedState = true; }
+          if (!S.quest) { S.quest = true; var pot2 = grantRestorativeOrGold("potions", 2); sfx("coin"); S.msg = "Missão aceita: derrote Malachar na Fortaleza Negra, ao norte. Você recebeu " + (pot2.given ? pot2.given + (pot2.given===1?" poção do ancião":" poções do ancião") : "ouro do ancião") + (pot2.gold ? " e " + pot2.gold + " de ouro pelo que não coube na bolsa cheia" : "") + "."; dialogChangedState = true; }
         } else if (ef === "accept_slimes") {
           if (S.quests.slimes === "none") { S.quests.slimes = "active"; S.msg = "Missão secundária aceita: Slimes demais! Derrote 4 slimes e volte para a Lia."; dialogChangedState = true; }
         } else if (ef === "accept_goblins") {
@@ -349,6 +350,9 @@
         else if (ef === "complete_goblins") { if (S.quests.goblins === "active") dialogChangedState = true; completeQuest("goblins"); }
         else if (ef === "complete_shrooms") { if (S.quests.shrooms === "active") dialogChangedState = true; completeQuest("shrooms"); }
         else if (ef === "heal_mira") { /* cura aplicada no fim do diálogo da Mira, como já era */ dialogChangedState = true; }
+        /*424 aceitar missão nasce em verde-dourado (entrega já é 406)*/
+        if (!antesFx && dialogChangedState && ef.indexOf("accept_") === 0)
+          typeof heroFx==="function"&&heroFx("#A8C686", false, "MISSÃO ACEITA!");
       });
     }
     function ensureDialogState() {
@@ -358,7 +362,11 @@
       if (!S.visitedMaps || typeof S.visitedMaps !== "object" || Array.isArray(S.visitedMaps)) S.visitedMaps = {};
       if (!Array.isArray(S.dialogHistory)) S.dialogHistory = [];
       if (S.dialogHistory.length > 100) S.dialogHistory = S.dialogHistory.slice(S.dialogHistory.length - 100);
+      var novoMapa = !S.visitedMaps[S.mapId || "vila"];
       S.visitedMaps[S.mapId || "vila"] = true;
+      /*423 descoberta: primeira entrada numa região celebra (vila é o lar)*/
+      if (novoMapa && S.mapId && S.mapId !== "vila" && S.mode === "explore" &&
+          typeof heroFx === "function") typeof heroFx==="function"&&heroFx("#7FB8C9", true, "NOVO LUGAR!");
     }
     function pushDialogHistory(who, text) {
       ensureDialogState();

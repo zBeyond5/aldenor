@@ -44,7 +44,8 @@
         ngPlus: { tier: 0 },
         /* --- Lua Sangrenta (2026-12-16): estreia na segunda noite --- */
         luaSangrenta: { proximaNoite: 1, ultimaNoite: -1, avisadaNoite: -1, eventos: 0 },
-        jornada: AldenorCore.jornadaDefaults() // r191 B4
+        jornada: AldenorCore.jornadaDefaults(), // r191 B4
+        expansao: AldenorCore.expansaoDefaults() // expansão: clima/pistas/ajuda/coleção/árvore
       };
     }
     function xpNeed() { return S.lvl * 25; }
@@ -55,12 +56,7 @@
     function curMap() { return mapById(S.mapId); }
     /* r141 (playtest 23:27): ciclo dobrado — Dia 140, Entardecer 50,
        Noite 110 passos de relógio (clockSteps; legado = steps×2). */
-    /* r142 (playtest 23:28): personagem ~20% mais lento — cadência
-       canônica do passo 150→188 ms (6,67→5,32 tiles/s, −20,2%),
-       trava anti-spam 140→175 ms. Fonte única: solo, coop, dpad,
-       teclado segurado e orçamento do servidor leem daqui (o
-       servidor espelha 181 ms no token bucket). Encontros por
-       distância não mudam: taxa por passo é a mesma. */
+    /*r142 (playtest 23:28): personagem ~20% mais lento — cadên…*/
     var PASSO_MS = 188, PASSO_MIN_MS = 175;
     function clockNow() {
       return typeof S.clockSteps === "number" ? S.clockSteps : (S.steps || 0) * 2;
@@ -128,9 +124,15 @@
       var j = ensureJornada();
       if (j.festival.dia !== f.diaFestival)
         j.festival = { dia: f.diaFestival, vizinhos: [], ouviu: false, entregou: false, recompensa: false };
+      var festAntes = j.festival.vizinhos.length + (j.festival.ouviu ? 1 : 0) +
+        (j.festival.entregou ? 1 : 0);
       if (tipo === "vizinho" && npcId && j.festival.vizinhos.indexOf(npcId) < 0) j.festival.vizinhos.push(npcId);
       if (tipo === "ouviu") j.festival.ouviu = true;
       if (tipo === "entregou" && S.potions > 0) { S.potions--; j.festival.entregou = true; }
+      var festAgora = j.festival.vizinhos.length + (j.festival.ouviu ? 1 : 0) +
+        (j.festival.entregou ? 1 : 0);
+      if (festAgora > festAntes) typeof heroFx==="function"&&heroFx("#E8A33C", false, //428 objetivo social
+        "FESTIVAL " + festAgora + "/5");
       if (!j.festival.recompensa && j.festival.vizinhos.length >= 3 && j.festival.ouviu && j.festival.entregou) {
         j.festival.recompensa = true; j.festivalFeito = true;
         // leva198: via r81, legado >99 preservado, excedente vira ouro
@@ -140,6 +142,7 @@
         S.potions += cabe; if (cabe < 2) S.gold += (2 - cabe) * 7;
         registrarMarco("festival"); unlock("j_festival");
         S.toast = "Festival da Maré: a vila agradece — +2 poções (teto do festival).";
+        typeof heroFx==="function"&&heroFx("#E8C476", true, "FESTIVAL DA MARÉ!"); //428 celebração
       }
       scheduleAutosave();
     }
@@ -147,11 +150,7 @@
       if (mb.ativa && S.mapId === COSTA_MAP_ID) { try { unlock("j_mare"); } catch (e) {} } // leva186
       return mb; } // r165
     function tremorMinas() { return AldenorCore.tremorOf(clockNow()); } // r179
-    /* ---------- Lua Sangrenta (regra pura no Core) ----------
-       Relógio: clockSteps do ciclo dia/noite (r141, 300 passos). Estreia na segunda
-       noite, recorrência a cada 2–4 noites sorteada pelo RNG de
-       gameplay, aviso no entardecer, fim ao amanhecer. Refúgio:
-       Pedraverde e interiores — lá a noite segue normal. */
+    /*---------- Lua Sangrenta (regra pura no Core) ----------…*/
     function luaStatus() {
       return AldenorCore.luaStatusOf(S.luaSangrenta, clockNow());
     }
@@ -173,13 +172,15 @@
         if (ev === "aviso") {
           sfx("lua_aviso");
           S.toast = AldenorCore.luaAvisoTextoOf(S.luaSangrenta && S.luaSangrenta.eventos);
-          (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("flare", hx, hy, "explore");
+(typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("flare", hx, hy, "explore");
+          if(typeof tileFx==="function")tileFx("ringfx",S.px,S.py,"#E33F2E",false,null); //439 aviso: anel carmesim nasce
         } else if (ev === "inicio") {
           sfx("lua_inicio");
           S.toast = "A Lua Sangrenta nasceu. Olhos se abrem na floresta…";
           try { if (AldenorCore.luaEclipseOf(S.luaSangrenta, clockNow())) unlock("j_eclipse"); } catch (e) {} // leva186
           (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("eclipse", hx + 52, hy - 52, "explore");
-          (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("portal", hx, hy + 10, "explore");
+(typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("portal", hx, hy + 10, "explore");
+          if(typeof tileFx==="function"){tileFx("dissolve",S.px,S.py,"#E33F2E",true,"LUA SANGRENTA!");} //439 nascimento dissolve+anel
         } else if (ev === "fim") {
           sfx("lua_fim");
           S.toast = "O amanhecer dissolve a Lua Sangrenta.";
@@ -187,7 +188,8 @@
             S.luaCenaAmanhecer = true; // r185 cena 1×, reconexão não repete
             S.toast = "Raios dourados sobre Pedraverde: Eldrin ergue a bengala, Mira abre as janelas — a vila acordou depois da queda do Golem.";
           }
-          (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("godrays", hx, hy, "explore");
+(typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("godrays", hx, hy, "explore");
+          if(typeof tileFx==="function")tileFx("riser",S.px,S.py,"#FFE9A8",true,"AMANHECER"); //439 fim: motes dourados sobem
         }
       });
       if (S.luaTalisma && AldenorCore.luaAvisoAntecipadoOf(S.luaSangrenta, clockNow(), true) &&
@@ -204,17 +206,14 @@
       for (var i = 0; i < ACHIEVEMENTS.length; i++)
         if (ACHIEVEMENTS[i].id === id) S.toast = "Conquista desbloqueada: " + ACHIEVEMENTS[i].name + "!";
       sfx("win");
+      if (typeof celebrateFx === "function" && typeof exploreHeroPos === "function" &&
+          !(typeof S !== "undefined" && S.battle)) { var ap = exploreHeroPos();
+        celebrateFx(ap.x, ap.y + 8, "explore", "#B7A6D9", false); }
       scheduleAutosave(); // recompensa/conquista fora dos eventos antigos também grava
     }
     function checkRich() { if (S.gold >= 150) unlock("rich"); }
 
-    /* ============================================================
-       3.0 — Etapa 2: LOOT, PITY, SET AMANHECER E INVENTÁRIO
-       Drops: normal 40%, chefe/mini-chefe 100%, exatamente 1 item
-       por drop. Raridade condicional ao drop: Comum 55%, Incomum
-       25%, Raro 12%, Épico 6%, Lendário 2%. Nível do item = nível
-       do jogador no drop. Multiplicadores: 1 / 1,2 / 1,4 / 1,7 / 2,0.
-       ============================================================ */
+    /*=========================================================…*/
     var RARITIES = [
       { name: "Comum",    mult: 1.0, color: "#7d838e" },
       { name: "Incomum",  mult: 1.2, color: "#2e7d3a" },
@@ -344,6 +343,9 @@
       refreshSetTier4();
       S.msg = "Você equipou " + it.name + " (" + RARITIES[it.rarity].name + ", " + slotDef(it.slot).label + "): " + itemStatsText(it) + ". Conjunto Amanhecer: " + equippedCount() + "/8 peças equipadas.";
       sfx("coin"); updateHUD();
+      if (typeof celebrateFx === "function" && typeof exploreHeroPos === "function") {
+        var ep = exploreHeroPos();
+        celebrateFx(ep.x, ep.y + 8, "explore", RARITIES[it.rarity].color, it.rarity >= 4); }
       scheduleAutosave(); // equipar: grava com debounce (várias peças = 1 gravação)
       return true;
     }
@@ -446,6 +448,11 @@
         " agora é nível " + it.level + " — " + itemStatsText(it) +
         ". Fragmentos restantes: " + S.fragments + ".";
       sfx("magic"); updateHUD();
+      /*416 forja: brasas + anel (forte só lendário/mítico)*/
+      if (typeof celebrateFx === "function" && typeof exploreHeroPos === "function") {
+        var fp = exploreHeroPos();
+        celebrateFx(fp.x, fp.y + 8, "explore", "#FF7A2E", it.rarity >= 4);
+        floatText(fp.x, fp.y - 22, "REFORJADO!", "level", "explore"); }
       scheduleAutosave();
     }
     /* Descartar equipamento (r75, L3-5): sumidouro p/ duplicata da
@@ -480,17 +487,7 @@
       sfx("magic"); updateHUD();
       scheduleAutosave();
     }
-    /* Vender equipamento/consumível nas lojas (playtest 21:59, r86).
-       Preço do equipamento: round((3+nível) × mult²) — escala com o
-       poder da peça e fica muito abaixo do preço de compra de loja
-       (35–70), sem arbitragem. Simulação (leva6): vendendo todo drop
-       no nível 9, +26% de ouro/batalha — sumidouro de duplicata, não
-       farm dominante. Consumível: metade do preço (mesma tabela do
-       excedente de recompensa da r81). Presente da cerimônia não
-       vende; peça da Lua vende (duplicata vira ouro). Raro+ ou
-       equipado pede confirmação em dois toques; equipado vendido é
-       desequipado antes. "obtained" não muda: é registro de coleção,
-       igual ao descartar (r75). */
+    /*Vender equipamento/consumível nas lojas (playtest 21:59,…*/
     var sellConfirmId = -1;
     function itemSellPrice(it) {
       var mult = RARITIES[it.rarity].mult;
@@ -554,15 +551,7 @@
       sfx("coin"); updateHUD(); renderPanel(); pushToast(S.msg, "info");
       scheduleAutosave();
     }
-    /* Desmontar na forja (playtest 21:59, r87): equipamento vira
-       Fragmentos do Amanhecer por raridade [1,1,2,3,5,8]. Simulação
-       (leva6): desmontando todo drop, 0,53 frag/batalha → reroll (3)
-       a cada ~5,7 batalhas, upgrade (10) a cada ~19; tabela generosa
-       (Mítico 12) quebraria o upgrade e foi recusada. Peça da Lua
-       desmonta (duplicata vira fragmento; reroll/upgrade dela seguem
-       bloqueados); kit da cerimônia não; Lendário/Mítico/equipado
-       confirma em dois toques; equipado desmontado desequipa antes.
-       "obtained" não muda (coleção, igual vender/descartar). */
+    /*Desmontar na forja (playtest 21:59, r87): equipamento vir…*/
     var DISMANTLE_FRAGMENTS = [1, 1, 2, 3, 5, 8];
     var dismantleConfirmId = -1;
     function dismantleFragments(it) {
@@ -668,6 +657,7 @@
       if (loot.fragment) {
         return ["O drop " + RARITIES[loot.rarity].name + " seria uma peça repetida do conjunto já completo nessa raridade — ele se desfez em 1 Fragmento do Amanhecer (total: " + loot.total + "). Veja a mochila no MENU."];
       }
+      if (loot.pending) return ["Sua bolsa/mochila está cheia: o drop ficou guardado para resgate — abra espaço e fale com Maren, Tomas ou Brann."];
       var it = loot.item;
       return ["✦ Você encontrou: " + it.name + " — " + RARITIES[it.rarity].name + " · " + slotDef(it.slot).label + " · Nv " + it.level + " · " + itemStatsText(it) + ". Veja e equipe na mochila (MENU)."];
     }

@@ -20,16 +20,7 @@
       if (b && b.chapter === 2 && hasStatus(b.heroStatus, "quebrar")) d -= 2;
       return Math.max(0, d);
     }
-    /* ============================================================
-       CAPÍTULO II — FASE 2: COMBATE A DISTÂNCIA
-       O roteamento é pelo capítulo DO ENCONTRO: encontros do
-       Capítulo I seguem inicialização, menu e resolvedor legados,
-       byte a byte no comportamento (distância 0 implícita). Nos do
-       Capítulo II, cada instância tem distance 0/1/2 própria, a
-       intenção é publicada antes da escolha e o MESMO validador
-       monta o menu e aceita a ação. Distância, arma ativa e troca
-       são estado do encontro — fora do payload v4.
-       ============================================================ */
+    /* CAPÍTULO II — FASE 2: COMBATE A DISTÂNCIA */
     function tier2ById(id) {
       for (var i = 0; i < ENEMIES_TIER2.length; i++)
         if (ENEMIES_TIER2[i].id === id) return ENEMIES_TIER2[i];
@@ -187,17 +178,7 @@
       if (foe && foe.chapter === 2 && hasStatus(foe, "enfraquecer")) f *= 0.75;
       return f;
     }
-    /* Dano de impacto de Kael no Capítulo II: imunidade resolve 0
-       antes do piso; nos demais casos o fator elemental compõe o
-       raw e a fórmula nativa aplica a DEF (quebrar incluso).
-       Couraça de chefe (correção pós-Fase 7): habilidade contra
-       chefe Tier 2 compõe ×0,6 no raw — assinatura, Bola de Fogo,
-       Corte Brutal e Tempestade Arcana. O spam de assinatura
-       derrubava o Forjador em 5–9 ações; com a couraça ele fica
-       na faixa de 8–12 sem tocar no dano contra inimigos comuns.
-       O Tiro Potente perfura a couraça (fator 1): é a assinatura
-       de precisão do Patrulheiro e já paga o Recuar para atirar.
-       O básico nunca é atenuado. */
+    /* Dano de impacto de Kael no Capítulo II: imunidade resolve 0 */
     var BOSS_ABILITY_FACTOR = 0.6;
     function heroImpactDamage(foe, raw, element, halfDef, abilityFactor) {
       var factor = elementFactor(element, foe.enemy);
@@ -401,6 +382,18 @@
       } else if (key === "tecela_carmesim") {
         if (step % 3 === 1) it = { type: "poison", label: "Vai tecer a teia", bruto: Math.max(1, b.atk - 4) + crnd(3), extra: "Teia carmesim: veneno de 2 de dano por turno, por 3 turnos." };
         else it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "Oito olhos, nenhum piscando." };
+      } else if (key === "caramujo_de_bronze") { // expansão 08: ciclo da concha
+        var ci2 = AldenorCore.caramujoIntent(step);
+        it = { type: ci2.tipo, label: ci2.estado === "recolhido" ? "Recolhido na concha"
+            : ci2.estado === "vulneravel" ? "Saiu da concha — vulnerável"
+            : "Vai avançar com a concha",
+          bruto: ci2.bruto === null ? null : ci2.bruto + crnd(3), extra: ci2.aviso };
+      } else if (AldenorCore.especieDe(key)) { // expansão 18-23
+        var ei = AldenorCore.especieIntent(key, step,
+          { alvo: "você", ultimaAcao: b.ultimaAcaoHeroi || null });
+        it = { type: ei.tipo, label: ei.label,
+          bruto: ei.bruto === null ? null : ei.bruto + crnd(3), extra: ei.aviso };
+        b.distance = ei.distancia;
       } else if (key === "golem") {
         if (step % 3 === 2) it = { type: "heavy", label: "Vai usar golpe pesado", bruto: b.atk + 5 + crnd(3), extra: "Golpe telegrafado: defenda ou interrompa com Corte Brutal." };
         else it = { type: "attack", label: "Vai atacar", bruto: b.atk + crnd(3), extra: "" };
@@ -425,6 +418,8 @@
     }
     function intentEstText(b) {
       if (!b.intent) return "";
+      
+      if(!b.intent.label)b.intent.label={attack:"Vai atacar",heavy:"Vai usar golpe pesado",poison:"Vai envenenar",defend:"Vai se defender",prepare:"Vai se preparar",carga:"Vai usar golpe carregado",status:"Vai aplicar efeito",avancar:"Vai avançar"}[b.intent.type]||"Vai agir";
       if (b.intent.carga && b.intent.carga.restante === 0)
         return b.intent.carga.nomeAtaque + " interrompido.";
       if (b.intent.bruto === null || b.intent.bruto === undefined) return b.intent.label + ".";
@@ -441,6 +436,7 @@
       return b.intent.label + " (~" + est + " de dano).";
     }
     function startBattle(key, isBoss) {
+      if (typeof climaCampanha === "function") AldenorCore.climaCongelar(climaCampanha()); // expansão 07
       var base = ENEMIES[key];
       /* Fase 7: o bônus legado por ciclo (S.ng) sai; quem escala é
          o tier de NG+, sobre a mesma ficha-base, inclusive chefes

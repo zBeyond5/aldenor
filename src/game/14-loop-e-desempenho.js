@@ -1,25 +1,7 @@
-    /* ============================================================
-       3.0 — Etapa 5: PERFORMANCE
-       - Renderização por requestAnimationFrame (como já era).
-       - Simulação visual/exploração em PASSO FIXO de 1/60 s, com
-         acumulador e TETO de 5 passos por quadro: se o aparelho não
-         acompanha, o atraso excedente é descartado (sem espiral de
-         morte) em vez de travar os controles.
-       - Aba em segundo plano: ao voltar, acumulador e relógio são
-         zerados (ver visibilitychange) — nenhum salto de simulação.
-       - Combate NÃO entra no passo fixo: continua por comando
-         discreto (battleAct), síncrono, como sempre.
-       - Aparelho lento (média de quadro alta por um tempo): o modo
-         lowFx reduz partículas/efeitos PRIMEIRO — controles, passo
-         fixo e comandos nunca são degradados.
-       ============================================================ */
+    
     var STEP_MS = 1000 / 60, MAX_SIM_STEPS = 5, simAcc = 0;
     var perfEmaMs = 16, lowFxMode = false, lowFxStreak = 0;
-    /* Medidor de desempenho (Ajustes > Medidor de FPS): anéis de
-       intervalos e de trabalho por quadro (últimos 240), médias por
-       seção de desenho e leitura p50/p95. Só observa: com o medidor
-       desligado, o caminho quente paga um teste booleano por quadro.
-       A preferência fica neste navegador, fora do save. */
+    
     var prefPerfHud = false;
     try { prefPerfHud = window.localStorage.getItem("aldenor.perf") === "1"; } catch (e) {}
     var PERF = {
@@ -30,9 +12,7 @@
       ops: { rect: 0, img: 0, grad: 0, arc: 0 }, opsFrames: 0,
       opsFrame: { rect: 0, img: 0, grad: 0, arc: 0 }, opsInstalled: false
     };
-    /* Contagem exata de operações de desenho por quadro (só com o
-       medidor ligado): comparável entre builds mesmo onde o relógio
-       do navegador é grosseiro ou a aba é estrangulada. */
+    
     function perfInstallOps() {
       if (PERF.opsInstalled || typeof CanvasRenderingContext2D === "undefined") return;
       PERF.opsInstalled = true;
@@ -85,6 +65,7 @@
       };
     }
     function perfFrame(dtMs, workMs) {
+      perfAdapt(workMs * 2); // escala: trabalho >13ms ~ intervalo >26ms
       PERF.ops.rect += PERF.opsFrame.rect; PERF.ops.img += PERF.opsFrame.img;
       PERF.ops.grad += PERF.opsFrame.grad; PERF.ops.arc += PERF.opsFrame.arc;
       PERF.opsFrames++;
@@ -143,14 +124,15 @@
         if (S.battle.flash > 0) S.battle.flash--;
         if (S.battle.pFlash > 0) S.battle.pFlash--;
         if (S.battle.spark > 0) S.battle.spark--;
+        if (S.battle.critT > 0) S.battle.critT--;
         if (S.battle.eSquashT > 0) S.battle.eSquashT--;
         if (S.battle.pSquashT > 0) S.battle.pSquashT--;
         if (S.battle.slashT > 0) S.battle.slashT--;
         if (S.battle.stormT > 0) S.battle.stormT--;
         if (S.battle.healT > 0) S.battle.healT--;
         if (S.battle.shieldT > 0) S.battle.shieldT--;
-        /* Avanço/recuo são coreografia: segurados pelo hit-stop
-           junto com a pose, sem timer de parede escapando da pausa. */
+        if (S.battle.dodgeT > 0) S.battle.dodgeT--;
+        
         if (S.battle.pLungeT > 0 && --S.battle.pLungeT <= 0) S.battle.pLunge = 0;
         if (S.battle.eLungeT > 0 && --S.battle.eLungeT <= 0) S.battle.eLunge = 0;
         stepAttackAnims(S.battle); // antecipação → execução → recuperação
@@ -159,6 +141,8 @@
       updateAmbient(); // Fase 3: partículas ambientais (só apresentação)
       if (!FX.closing) handleHeldKeys(); // movimento contínuo da exploração, no passo fixo
     }
+    var FOLHA_MODES = {menu:1,journal:1,talents:1,bag:1,bestiary:1,achv:1,save:1,help:1,settings:1,dialog:1,shop:1};
+    var lastAudioSceneMs = 0;
     var belowGradCache = { key: "", grad: null };
     var loopErrShown = false;
     function loop() {
@@ -177,14 +161,12 @@
     }
     function loopFrame() {
       var perfT0 = PERF.on ? performance.now() : 0;
-      if (PERF.on) PERF.opsFrame = { rect: 0, img: 0, grad: 0, arc: 0 };
+      if (PERF.on) { PERF.opsFrame.rect = 0; PERF.opsFrame.img = 0; PERF.opsFrame.grad = 0; PERF.opsFrame.arc = 0; }
       var nowMs = fxNow();
       var prevMs = FX.lastFrameMs;
       var dtMs = prevMs ? Math.min(250, nowMs - prevMs) : 16;
       FX.lastFrameMs = nowMs;
-      /* Aperto cronometrado (Fase 5): acumula apenas com batalha
-         visível, comandos habilitados e fora da fase inimiga. O
-         vencimento dos 42 s só encerra a elegibilidade ao bônus. */
+      
       if (S.mode === "battle" && S.battle && S.battle.chapter === 2 &&
           S.battle.aperto && S.battle.aperto.ativo && !S.battle.busy &&
           !FX.transition && !document.hidden && !prefSemCronometro) {
@@ -197,38 +179,30 @@
         }
       }
       FX.emitBudget = fxEmitCap(); // teto de emissão de partículas deste quadro
-      perfAdapt(dtMs);
-      /* Hit-stop (Fase 3): segura a pose e a progressão da
-         coreografia subtraindo do avanço a interseção do quadro
-         com o intervalo da pausa — inclusive quando o quadro
-         atravessa o fim dela. Callbacks de regras, janela de
-         entrada, RNG e prazos de turno seguem separados: turnos,
-         dano e saves não dependem deste relógio. */
+      /* lowFx por trabalho medido em perfFrame, não intervalo (120Hz) */
+      
       var blockedMs = 0;
       if (prevMs && FX.hitStopUntil > prevMs)
         blockedMs = Math.max(0, Math.min(nowMs, FX.hitStopUntil) -
           Math.max(prevMs, FX.hitStopStart));
       simAcc += Math.max(0, dtMs - blockedMs);
       var steps = 0;
+      if (S.mode === "title") simAcc = 0; // título tem loop próprio; sim não roda atrás
       while (simAcc >= STEP_MS && steps < MAX_SIM_STEPS) { stepSim(); steps++; simAcc -= STEP_MS; }
       if (steps >= MAX_SIM_STEPS) simAcc = 0; // descarta o atraso: sem espiral
-      /* Shake, flash, squash, partículas e números avançam no
-         relógio de apresentação, também durante o hit-stop. */
+      
       updateFxPresentation(dtMs);
       if (FX.closing && nowMs >= FX.closing.until) {
-        /* Fim do encerramento da derrota terminal: o trauma zera ao
-           sair da batalha e a celebração da vitória entra na
-           exploração. */
+        
         FX.closing = null;
         juiceExitBattle();
         var celebrate = FX.pendingCelebration;
         FX.pendingCelebration = null;
         if (celebrate) celebrate();
       }
-      /* leva181: gate de desenho — simulação intacta, desenho ≤60/s
-         (120Hz não dobra fill) e ≤30/s atrás de folha/menu/diálogo. */
-      var folhaAberta = ["menu","journal","talents","bag","bestiary","achv","save","help","settings","dialog","shop"].indexOf(S.mode) >= 0;
-      var gateMs = folhaAberta ? 33 : 16;
+      
+      var folhaAberta = FOLHA_MODES[S.mode] === 1;
+      var gateMs = folhaAberta ? 33 : 7; // 120Hz: rAF 8.33ms; sim fixa 60 não acelera
       if (FX.lastDrawMs && nowMs - FX.lastDrawMs < gateMs) {
         if (PERF.on) perfFrame(dtMs, performance.now() - perfT0);
         requestAnimationFrame(loop); return;
@@ -242,7 +216,7 @@
       resizeCanvas(); // viewport/DPR/backing; snap em resize, também atrás de batalha/menu
       updateCamera(dtMs);
       if (S.battle || FX.closing) updateBattleCam(dtMs);
-      setAudioScene(currentAudioScene()); // música adaptativa por cena (Etapa 4b)
+      if (nowMs - lastAudioSceneMs > 250) { lastAudioSceneMs = nowMs; setAudioScene(currentAudioScene()); }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = "#17212B"; ctx.fillRect(0, 0, canvas.width, canvas.height); // margem neutra
       // Retrato: o zoom GERAL é uma cena 3:2 logo abaixo do HUD e a
@@ -268,34 +242,30 @@
         ctx.fillRect(0, destY + destH, canvas.width, canvas.height - destY - destH);
       }
       if (arenaBattle) {
-        /* Batalha: espaço lógico 480×320, cabendo no quadro e
-           centrada (no desktop 16:9 sobram margens laterais
-           escuras; nos demais formatos o encaixe é exato, como
-           antes). A arena recebe a câmera base + o deslocamento de
-           impacto, arredondado só na transformação final; HUD,
-           telegraphs e números são desenhados fora dela, na
-           câmera base. No encerramento da derrota terminal a arena
-           fica mais um instante para o impacto ser visto. */
+        
         var bk, bX, bY;
         if (portraitBattle) {
-          /* Arena dominante em retrato: a cena 480×320 é ampliada
-             até o limite em que herói (conteúdo a partir de x=40) e
-             aliado (até x=392) continuam inteiros na tela, centrada
-             na zona livre acima da folha de comandos (topo medido
-             em resizeCanvas). O fundo do bioma preenche o restante
-             da zona — sem vão entre cena e folha. */
+          
           var k = canvas.width / CAM.cssW; // backing por px CSS
           var regionH = CAM.battlePanelTop > 10 ? CAM.battlePanelTop : CAM.cssH * 0.62;
-          /* r102 (L12-1): reserva o topo p/ o HUD do DOM (68px CSS) e
-             corta 24px lógicos de céu vazio — a placa do chefe nasce
-             abaixo do HUD mesmo a 320×568, sem encolher além disso. */
-          var topReserve = 68, skyCrop = 24;
-          var s = Math.min(CAM.cssW / 361, 1.12,
+          
+          var topReserve = 10, skyCrop = 6;
+          /* etapa 7 (so ?art=pro): janela mais larga (heroi inteiro,
+             estandartes/braseiros dentro do quadro) e cena centrada
+             na regiao — placa do inimigo fora do HUD e vao inferior
+             menor. Baseline/padrao: janela e posicao do modelo. */
+          var proBattle = typeof artMode !== "undefined" &&
+            artMode === "pro";
+          if (proBattle) topReserve = 42;
+          var winW = proBattle ? 376 : 361;
+          var s = Math.min(CAM.cssW / winW, 1.12,
             Math.max(0.3, (regionH - topReserve) / (BATTLE_H - skyCrop)));
-          var sceneY = topReserve +
-            Math.max(0, (regionH - topReserve - (BATTLE_H - skyCrop) * s) / 2);
+          s = Math.max(0.5, Math.floor(s * 4) / 4); /* escala em quartos: pixel uniforme */
+
+          var sceneY = topReserve + Math.min(proBattle ? 64 : 14,
+            Math.max(0, (regionH - topReserve - (BATTLE_H - skyCrop) * s) / 2));
           bk = s * k; CAM.battleScale = s;
-          bX = ((CAM.cssW - 361 * s) / 2 - 40 * s) * k;
+          bX = ((CAM.cssW - winW * s) / 2 - (proBattle ? 38 : 40) * s) * k;
           bY = (sceneY - skyCrop * s) * k;
           drawBattlePortraitFill(battleBiome(), bX, BATTLE_W * bk,
             sceneY * k, (BATTLE_H - skyCrop) * bk, regionH * k);
@@ -316,20 +286,9 @@
         drawBattleHud(arenaBattle); drawFxNumbers("battle");
         perfMark("battle");
       } else {
-        /* Exploração: mundo 1:1 no offscreen do tamanho da vista,
-           só com translação da câmera (recorte), e ampliação no
-           drawImage para o backing inteiro. renderScale é derivado
-           da vista NESTE quadro (backing ÷ vista), nunca lido de
-           cache. Em APROXIMADO a vista é 168–240 px de mundo e o
-           destino é sempre 720×480: Kael sai 2–2,86× maior que em
-           GERAL (vista 480×320) no mesmo viewport, por construção. */
+        
         var vw = Math.max(1, Math.round(CAM.viewW)), vh = Math.max(1, Math.round(CAM.viewH));
-        /* Offscreen com 1 px de folga em cada lado: o mundo é
-           desenhado 1:1 no piso inteiro da câmera (rx/ry) e a
-           fração sub-pixel entra no recorte de origem do blit,
-           amostrado na resolução do backing. Sem isto a câmera
-           avançava em saltos de 1 px de mundo (×3–4 na tela) em
-           instantes irregulares — o tremor ao andar. */
+        
         if (worldCanvas.width !== vw + 2 || worldCanvas.height !== vh + 2) {
           worldCanvas.width = vw + 2; worldCanvas.height = vh + 2;
         }
@@ -340,7 +299,7 @@
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.imageSmoothingEnabled = false;
           ctx.fillStyle = "#17212B"; ctx.fillRect(0, 0, vw + 2, vh + 2); // margem neutra fora do mundo
-          /* Exploração: offset de impacto sempre (0,0) — passo não treme. */
+          
           ctx.setTransform(1, 0, 0, 1, 1 - CAM.rx, 1 - CAM.ry);
           drawExplore(); drawLuaFx("explore"); drawFxParticles("explore"); drawFxNumbers("explore");
         } finally {
@@ -349,10 +308,9 @@
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(worldCanvas,
-          1 + (CAM.x - CAM.rx), 1 + (CAM.y - CAM.ry), vw, vh,
+          1 + Math.round(CAM.x - CAM.rx), 1 + Math.round(CAM.y - CAM.ry), vw, vh,
           0, destY, canvas.width, destH);
-        /* Textos/marcadores nítidos sobre o blit (resolução do
-           backing, não da grade de pixels do mundo). */
+        
         var hsx = canvas.width / vw, hsy = destH / vh;
         if (hiTexts.length) {
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
