@@ -5,6 +5,46 @@ spawn corrigido em bolsões + equipamentos + UI). **Regra:** quem
 entregar qualquer implementação atualiza este arquivo, o BACKLOG e a
 página central do Notion na mesma entrega, com data e commit.
 
+## Publicação no GitHub — estado real (2026-12-19 noite, PARTIAL)
+
+Christyan mandou publicar tudo: árvore completa atual na branch
+`aldenor-multiplayer` de `zBeyond5/aldenor`, sem tocar `main`, sem
+merge, sem force, `original/` intacto. Local: branch
+`aldenor-ui-system`, HEAD `140fa2e` (estado real `0c9df81` +
+materializador `2a6f8d6`/`140fa2e`), suíte 816/816 e build verdes
+antes do push. Remoto: `aldenor-multiplayer` de `bb820a3` para
+`c980774` (snapshot em 7 lotes + 2 deleções de obsoletos + correção
+do materializador), árvore remota com **658 arquivos de texto**,
+nomes e conteúdo idênticos ao texto local (diferença só de bit
+executável em 11 scripts `tools/art/*.py`, restaurado pelo
+materializador). **Limitação declarada:** a rota snapshot do
+conector GitHub só sobe UTF-8 — os **240 PNGs** (incl. ícones PWA
+`src/pwa/icon-192.png`/`icon-512.png`) não estão na árvore remota
+como binários; vão em `tools/binaries/png-archive.json` (texto,
+sha256 por arquivo) e `tools/materialize-binaries.mjs` os restaura
+nos caminhos exatos no `pretest` e no início do `build.js`.
+Provado em checkout limpo só-texto e em clone da branch remota:
+materializa 240 PNGs, build ok, suíte 816/816 (Node 22 e 24).
+Fora da publicação: `assets/source-candidates/` (candidatos CC0
+não usados no build), `tools-local/` (helpers locais com deploy) e
+`__pycache__/` — os dois últimos agora no `.gitignore`.
+CI na branch: runs dos lotes intermediários falharam (árvore parcial
+durante o upload); run do commit `e46388f` falhou em `npm test`
+(1 teste: bit executável, corrigido); run de `c980774` também
+falhou em `npm test` — não reproduzido localmente em clone limpo
+Node 22/24 nem em UTC (816/816), log da CI inacessível sem auth
+(403); suspeita de flake de timing no runner, a confirmar no
+próximo run. Expansão **A Ordem de Malachar 01–27** entregue
+PARTIAL (guia contextual, clima regional, árvore global/8
+especializações, 5 classes, 6 climas, 12 espécies em bolsões de
+spawn, convergência de pistas, candidata com rollback; suíte
+772/772 à época). **B Pro é o padrão visual** sem parâmetro desde
+2026-12-19. Staging reversível https://aldenor-staging.pages.dev/
+build `ef6d3b31`. Pendências: playtest no aparelho (PARTIAL até
+lá), CI verde confirmada, push convencional para os PNGs entrarem
+como binários e o arquivo de materialização ser removido, dupla
+coop real, endgame fácil herdado, decisões de merge/produção.
+
 ## Braços estendidos + capacetes com overflow (2026-12-19, PARTIAL)
 
 Christyan: capacete cobre toda a área do cabelo (frente/costas/lado)
