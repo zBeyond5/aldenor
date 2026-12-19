@@ -3,7 +3,7 @@
 // checkout limpo da branch publicada não builda nem testa (atlas e ícones
 // PWA são PNG). Idempotente: só escreve o que falta ou diverge do hash.
 // Remover junto com o arquivo quando um push convencional publicar os PNGs.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, chmodSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,3 +22,10 @@ for (const entry of archive.files) {
   written++;
 }
 if (written) console.log(`materialize-binaries: ${written} PNG(s) restaurado(s)`);
+
+// Snapshot também perde o bit executável; restaura nos scripts de arte.
+for (const name of ['atlas', 'benchmark', 'build', 'catalog', 'common', 'import',
+  'originals', 'pack_atlas', 'process', 'signature', 'validate']) {
+  const script = join(root, `tools/art/${name}.py`);
+  if (existsSync(script)) chmodSync(script, 0o755);
+}
