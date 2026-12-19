@@ -24,6 +24,7 @@ import { applyXp } from "../core/rewards.js";
 import { SLOT_DEFS, RARITY_MULT, reforgeLevelCostOf, itemStatsAtLevel, consumableEffectOf } from "../core/loot.js";
 import { luaSanitizeState, LUA_CYCLE_STEPS, LUA_DUSK_AT, LUA_NIGHT_AT } from "../core/lua-sangrenta.js";
 import { mareBaixaOf, tremorOf } from "../core/rules.js";
+import { expansaoCampanhaDefaults, expansaoJogadorDefaults, expansaoSanitize } from "../core/expansao-save.js";
 
 /* ---------- Parser de literais (compartilhado com room.js) ---------- */
 export function parseLiteral(src, pos, env, opts = {}) {
@@ -234,6 +235,8 @@ export function defaultWorld() {
     ngPlusTier: 0, ngPlusPending: null, doisDeTres: { done: false, balsamoPending: {} },
     // Lua Sangrenta: relógio do evento no mundo compartilhado (estreia 2ª noite)
     luaSangrenta: { proximaNoite: 1, ultimaNoite: -1, avisadaNoite: -1, eventos: 0 },
+    // Expansão: clima/pistas são da campanha (mundo compartilhado).
+    expansao: expansaoCampanhaDefaults(),
     lastBattle: null,
   };
 }
@@ -259,6 +262,8 @@ export function defaultPlayerFields() {
     equipmentStats: { atk: 0, def: 0, hp: 0, mp: 0 }, equippedPieces: 0,
     weaponType: "espada", weaponCatalogId: null, activeWeaponId: null,
     weapons: [],
+    // Expansão: ajuda/coleção/árvore são de cada jogador.
+    expansao: expansaoJogadorDefaults(),
   };
 }
 
@@ -350,6 +355,8 @@ export function normalizeCampaign(state) {
     if (!(k in w)) w[k] = null;
   // Campanha antiga sem o evento: agenda a próxima lua sem quebrar nada.
   w.luaSangrenta = luaSanitizeState(w.luaSangrenta, w.clockSteps);
+  // Expansão: campanha antiga ganha clima/pistas padrão (idempotente).
+  w.expansao = expansaoSanitize({ campanha: w.expansao }).campanha;
   // Missão 07: diálogo é por jogador. Migração de campanha travada:
   // diálogo global antigo só sobrevive para quem o iniciou; sem dono
   // válido, é descartado (nunca reabre modal para a dupla).
@@ -390,6 +397,7 @@ export function normalizeCampaign(state) {
       p.ceremonyCycleDone = p.classChosen;
     }
     if (!CLASSES.some((c) => c.id === p.classId)) p.classId = "cavaleiro";
+    p.expansao = expansaoSanitize({ jogador: p.expansao }).jogador;
     p.talents = { ...dp.talents, ...(p.talents || {}) };
     p.pity = p.pity && p.pity.sinceRare !== undefined ? p.pity : dp.pity;
     p.obtained = p.obtained && typeof p.obtained === "object" ? p.obtained : dp.obtained;

@@ -1,0 +1,2743 @@
+{
+  "versao": 1,
+  "geradoPor": "tools/expansao/inventario.mjs",
+  "fontes": [
+    {
+      "caminho": "src/game/02-missoes-classes-e-combate.js",
+      "tipo": "fonte",
+      "papel": "quests, classes, skills, inimigos tier2, itens tier2, status, desafio"
+    },
+    {
+      "caminho": "src/game/03-progressao-e-cerimonia.js",
+      "tipo": "fonte",
+      "papel": "NG+, cerimônia, kit, fechamento Cap. II"
+    },
+    {
+      "caminho": "src/game/05-grafo-e-dialogos.js",
+      "tipo": "fonte",
+      "papel": "grafo do mundo e diálogos"
+    },
+    {
+      "caminho": "src/game/06-estado-e-equipamentos.js",
+      "tipo": "fonte",
+      "papel": "estado inicial (newGame) e equipamentos"
+    },
+    {
+      "caminho": "src/game/01-animacoes-e-icones.js",
+      "tipo": "fonte",
+      "papel": "ENEMIES Cap. I (ficha + apresentação)"
+    },
+    {
+      "caminho": "src/game/04-costa-e-minas.js",
+      "tipo": "fonte",
+      "papel": "encontros/loot/lojas Costa e Minas"
+    },
+    {
+      "caminho": "src/game/22-salvamento.js",
+      "tipo": "fonte",
+      "papel": "save v4: codec, validação, autosave/backup"
+    },
+    {
+      "caminho": "core/*.js",
+      "tipo": "fonte",
+      "papel": "regras determinísticas puras (Core)"
+    },
+    {
+      "caminho": "server/campaign.js + server/room.js",
+      "tipo": "fonte",
+      "papel": "coop autoritativo: extração, estado canônico, persistência da dupla"
+    },
+    {
+      "caminho": "server/data/world-data.js",
+      "tipo": "gerado",
+      "papel": "extração canônica p/ Worker — nunca editar à mão (server/gen-world-data.mjs)"
+    },
+    {
+      "caminho": "dist/index.html",
+      "tipo": "gerado",
+      "papel": "bundle do build.js — nunca editar à mão"
+    },
+    {
+      "caminho": "original/",
+      "tipo": "legado",
+      "papel": "intocável"
+    }
+  ],
+  "donos": {
+    "catalogo-imutavel": "código/catálogo; não vai no save",
+    "jogador": "save solo (payload v4) / players[id] no coop",
+    "progresso-salvo": "save solo (quests/flags) / world.quests+flags no coop",
+    "campanha": "world no coop autoritativo; derivado do relógio/flags no solo",
+    "sessao-batalha": "instância da batalha; fora do save"
+  },
+  "categorias": {
+    "especies": [
+      {
+        "id": "afogado",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Afogado",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "arqueiro_renegado",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Arqueiro Renegado",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "bat",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Morcego da Cripta",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "batedor_alado",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Batedor Alado",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "besouro_de_ambar",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Besouro de Âmbar",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "brigao_do_naufragio",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Brigão do Naufrágio",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "brutamontes_da_mina",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Brutamontes da Mina",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "cao_de_cerracao",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Cão de Cerração",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "capataz_possuido",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Capataz Possuído",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "caramujo_de_bronze",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Caramujo de Bronze",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "caranguejo_blindado",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Caranguejo Blindado",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "caranguejo_para_raios",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Caranguejo Para-Raios",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "conjurador_da_costa",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Conjurador da Costa",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "corvo_da_forja",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Corvo da Forja",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "cultista_da_forja",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Cultista da Forja",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "dragon",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Malachar, o Dragão Negro",
+        "capitulo": 1,
+        "chefe": true,
+        "elite": false
+      },
+      {
+        "id": "enguia_de_vidro",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Enguia de Vidro",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "enxame_olhos",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Enxame de Olhos",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "forjador_cego",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "O Forjador Cego",
+        "capitulo": 2,
+        "chefe": true,
+        "elite": false
+      },
+      {
+        "id": "gaviao_do_meio_dia",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Gavião do Meio-Dia",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "goblin",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Goblin Saqueador",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "golem",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Golem de Pedra",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "golem_de_cinza",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Golem de Cinza",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "golem_sangue",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Golem de Sangue",
+        "capitulo": 1,
+        "chefe": true,
+        "elite": false
+      },
+      {
+        "id": "guardiao_da_mina",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Guardião da Mina",
+        "capitulo": 2,
+        "chefe": true,
+        "elite": false
+      },
+      {
+        "id": "harpia_da_costa",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Harpia da Costa",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "harpia_rainha",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Harpia Rainha",
+        "capitulo": 2,
+        "chefe": true,
+        "elite": false
+      },
+      {
+        "id": "ibex_de_cristal",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Íbex de Cristal",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "king",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Rei Esqueleto",
+        "capitulo": 1,
+        "chefe": true,
+        "elite": false
+      },
+      {
+        "id": "lobo_de_geada",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Lobo de Geada",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "mariposa_do_farol",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Mariposa do Farol",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "mineira_afogada",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Mineira Afogada",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "morcego_de_fumaca",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Morcego de Fumaça",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "ra_de_vidro",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Rã de Vidro",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "raia_de_vendaval",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Raia de Vendaval",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "salamandra_de_brasa",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Salamandra de Brasa",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "salamandra_de_fuligem",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Salamandra de Fuligem",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "saqueador_da_costa",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Saqueador da Costa",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "sentinela_do_farol",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Sentinela do Farol",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": true
+      },
+      {
+        "id": "skeleton",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Esqueleto Errante",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "slime",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Slime Verde",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "spider",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Aranha Tecelã",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      },
+      {
+        "id": "tecela_carmesim",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Tecelã Carmesim",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": true
+      },
+      {
+        "id": "verme_de_brasa",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Verme de Brasa",
+        "capitulo": 2,
+        "chefe": false,
+        "elite": true
+      },
+      {
+        "id": "vigia_carmesim",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Vigia Carmesim",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": true
+      },
+      {
+        "id": "wolf",
+        "fonte": "src/game/01-animacoes-e-icones.js:ENEMIES",
+        "dono": "catalogo-imutavel",
+        "nome": "Lobo Cinzento",
+        "capitulo": 1,
+        "chefe": false,
+        "elite": false
+      }
+    ],
+    "variantes": [
+      {
+        "id": "afogado",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "conjurador_da_costa",
+        "elite": false
+      },
+      {
+        "id": "arqueiro_renegado",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "batedor_alado",
+        "elite": false
+      },
+      {
+        "id": "brigao_do_naufragio",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "saqueador_da_costa",
+        "elite": false
+      },
+      {
+        "id": "capataz_possuido",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "brutamontes_da_mina",
+        "elite": false
+      },
+      {
+        "id": "caranguejo_blindado",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "brutamontes_da_mina",
+        "elite": false
+      },
+      {
+        "id": "cultista_da_forja",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "conjurador_da_costa",
+        "elite": false
+      },
+      {
+        "id": "enguia_de_vidro",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "enguia_de_vidro",
+        "elite": false
+      },
+      {
+        "id": "forjador_cego",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "guardiao_da_mina",
+        "elite": false
+      },
+      {
+        "id": "golem_de_cinza",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "brutamontes_da_mina",
+        "elite": false
+      },
+      {
+        "id": "harpia_da_costa",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "batedor_alado",
+        "elite": false
+      },
+      {
+        "id": "harpia_rainha",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "harpia_rainha",
+        "elite": false
+      },
+      {
+        "id": "mineira_afogada",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "mineira_afogada",
+        "elite": false
+      },
+      {
+        "id": "morcego_de_fumaca",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "batedor_alado",
+        "elite": false
+      },
+      {
+        "id": "salamandra_de_brasa",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "saqueador_da_costa",
+        "elite": false
+      },
+      {
+        "id": "sentinela_do_farol",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "sentinela_do_farol",
+        "elite": true
+      },
+      {
+        "id": "tecela_carmesim",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": null,
+        "elite": true
+      },
+      {
+        "id": "verme_de_brasa",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": "verme_de_brasa",
+        "elite": true
+      },
+      {
+        "id": "vigia_carmesim",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:ENEMIES_TIER2",
+        "dono": "catalogo-imutavel",
+        "arquetipo": null,
+        "elite": true
+      }
+    ],
+    "chefes": [
+      {
+        "id": "dragon",
+        "fonte": "src/game/01/02 (ENEMIES/ENEMIES_TIER2)",
+        "dono": "catalogo-imutavel",
+        "nome": "Malachar, o Dragão Negro",
+        "capitulo": 1
+      },
+      {
+        "id": "forjador_cego",
+        "fonte": "src/game/01/02 (ENEMIES/ENEMIES_TIER2)",
+        "dono": "catalogo-imutavel",
+        "nome": "O Forjador Cego",
+        "capitulo": 2
+      },
+      {
+        "id": "golem_sangue",
+        "fonte": "src/game/01/02 (ENEMIES/ENEMIES_TIER2)",
+        "dono": "catalogo-imutavel",
+        "nome": "Golem de Sangue",
+        "capitulo": 1
+      },
+      {
+        "id": "guardiao_da_mina",
+        "fonte": "src/game/01/02 (ENEMIES/ENEMIES_TIER2)",
+        "dono": "catalogo-imutavel",
+        "nome": "Guardião da Mina",
+        "capitulo": 2
+      },
+      {
+        "id": "harpia_rainha",
+        "fonte": "src/game/01/02 (ENEMIES/ENEMIES_TIER2)",
+        "dono": "catalogo-imutavel",
+        "nome": "Harpia Rainha",
+        "capitulo": 2
+      },
+      {
+        "id": "king",
+        "fonte": "src/game/01/02 (ENEMIES/ENEMIES_TIER2)",
+        "dono": "catalogo-imutavel",
+        "nome": "Rei Esqueleto",
+        "capitulo": 1
+      }
+    ],
+    "eventos": [
+      {
+        "id": "encontro:capataz_do_portao",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:cultista_da_chamine",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:enguia_pocas",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:entrada_brigao",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:farol_sentinela",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:forja_cega",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:galeria_mineira",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:galeria_morcego",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:golem_dos_moldes",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:golem_dos_trilhos",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:ninho_cofre",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:ninho_destrocos",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:ninho_feridos",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:ninho_gelo",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:ninho_harpia",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:ninho_ponte",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:ninho_ruinas",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:rainha",
+        "fonte": "src/game/04:COSTA_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:salamandra_do_canal",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:salamandra_do_patio",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:verme_do_canal",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "encontro:vigia_da_galeria",
+        "fonte": "src/game/04:MINAS_ENCOUNTERS",
+        "dono": "campanha"
+      },
+      {
+        "id": "festival_da_mare",
+        "fonte": "core/vila-jornada.js:festivalOf",
+        "dono": "campanha"
+      },
+      {
+        "id": "lua_sangrenta",
+        "fonte": "core/lua-sangrenta.js",
+        "dono": "campanha"
+      },
+      {
+        "id": "mare_baixa",
+        "fonte": "core/rules.js:mareBaixaOf",
+        "dono": "campanha"
+      },
+      {
+        "id": "tremor",
+        "fonte": "core/rules.js:tremorOf",
+        "dono": "campanha"
+      }
+    ],
+    "recompensas": [
+      {
+        "id": "loot:afogado",
+        "fonte": "src/game/04-costa-e-minas.js:COSTA_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:arqueiro_renegado",
+        "fonte": "src/game/04-costa-e-minas.js:COSTA_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:brigao_do_naufragio",
+        "fonte": "src/game/04-costa-e-minas.js:COSTA_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:capataz_possuido",
+        "fonte": "src/game/04-costa-e-minas.js:MINAS_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:caranguejo_blindado",
+        "fonte": "src/game/04-costa-e-minas.js:COSTA_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:cultista_da_forja",
+        "fonte": "src/game/04-costa-e-minas.js:MINAS_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:enguia_de_vidro",
+        "fonte": "src/game/04-costa-e-minas.js:COSTA_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:forjador_cego",
+        "fonte": "src/game/04-costa-e-minas.js:MINAS_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:golem_de_cinza",
+        "fonte": "src/game/04-costa-e-minas.js:MINAS_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:harpia_da_costa",
+        "fonte": "src/game/04-costa-e-minas.js:COSTA_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "1"
+        ]
+      },
+      {
+        "id": "loot:harpia_rainha",
+        "fonte": "src/game/04-costa-e-minas.js:COSTA_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:mineira_afogada",
+        "fonte": "src/game/04-costa-e-minas.js:MINAS_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:morcego_de_fumaca",
+        "fonte": "src/game/04-costa-e-minas.js:MINAS_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:salamandra_de_brasa",
+        "fonte": "src/game/04-costa-e-minas.js:MINAS_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:sentinela_do_farol",
+        "fonte": "src/game/04-costa-e-minas.js:COSTA_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "loot:verme_de_brasa",
+        "fonte": "src/game/04-costa-e-minas.js:MINAS_LOOT",
+        "dono": "catalogo-imutavel",
+        "raridades": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "id": "quest:goblins",
+        "fonte": "src/game/02:QUESTS.rewardText",
+        "dono": "catalogo-imutavel",
+        "texto": "40 de ouro e 1 poção"
+      },
+      {
+        "id": "quest:shrooms",
+        "fonte": "src/game/02:QUESTS.rewardText",
+        "dono": "catalogo-imutavel",
+        "texto": "2 Elixires"
+      },
+      {
+        "id": "quest:slimes",
+        "fonte": "src/game/02:QUESTS.rewardText",
+        "dono": "catalogo-imutavel",
+        "texto": "25 de ouro"
+      },
+      {
+        "id": "vitoria:afogado",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 36,
+        "ouro": 29
+      },
+      {
+        "id": "vitoria:arqueiro_renegado",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 21,
+        "ouro": 14
+      },
+      {
+        "id": "vitoria:bat",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 14,
+        "ouro": 9
+      },
+      {
+        "id": "vitoria:batedor_alado",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 0,
+        "ouro": 0
+      },
+      {
+        "id": "vitoria:besouro_de_ambar",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 26,
+        "ouro": 20
+      },
+      {
+        "id": "vitoria:brigao_do_naufragio",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 23,
+        "ouro": 20
+      },
+      {
+        "id": "vitoria:brutamontes_da_mina",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 0,
+        "ouro": 0
+      },
+      {
+        "id": "vitoria:cao_de_cerracao",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 34,
+        "ouro": 22
+      },
+      {
+        "id": "vitoria:capataz_possuido",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 51,
+        "ouro": 39
+      },
+      {
+        "id": "vitoria:caramujo_de_bronze",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 22,
+        "ouro": 18
+      },
+      {
+        "id": "vitoria:caranguejo_blindado",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 51,
+        "ouro": 39
+      },
+      {
+        "id": "vitoria:caranguejo_para_raios",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 36,
+        "ouro": 24
+      },
+      {
+        "id": "vitoria:conjurador_da_costa",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 0,
+        "ouro": 0
+      },
+      {
+        "id": "vitoria:corvo_da_forja",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 36,
+        "ouro": 22
+      },
+      {
+        "id": "vitoria:cultista_da_forja",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 36,
+        "ouro": 29
+      },
+      {
+        "id": "vitoria:dragon",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 120,
+        "ouro": 250
+      },
+      {
+        "id": "vitoria:enguia_de_vidro",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 24,
+        "ouro": 16
+      },
+      {
+        "id": "vitoria:enxame_olhos",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 26,
+        "ouro": 16
+      },
+      {
+        "id": "vitoria:forjador_cego",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 113,
+        "ouro": 135
+      },
+      {
+        "id": "vitoria:gaviao_do_meio_dia",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 28,
+        "ouro": 18
+      },
+      {
+        "id": "vitoria:goblin",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 15,
+        "ouro": 13
+      },
+      {
+        "id": "vitoria:golem",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 34,
+        "ouro": 26
+      },
+      {
+        "id": "vitoria:golem_de_cinza",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 51,
+        "ouro": 39
+      },
+      {
+        "id": "vitoria:golem_sangue",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 90,
+        "ouro": 110
+      },
+      {
+        "id": "vitoria:guardiao_da_mina",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 0,
+        "ouro": 0
+      },
+      {
+        "id": "vitoria:harpia_da_costa",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 21,
+        "ouro": 14
+      },
+      {
+        "id": "vitoria:harpia_rainha",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 113,
+        "ouro": 135
+      },
+      {
+        "id": "vitoria:ibex_de_cristal",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 38,
+        "ouro": 24
+      },
+      {
+        "id": "vitoria:king",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 75,
+        "ouro": 90
+      },
+      {
+        "id": "vitoria:lobo_de_geada",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 36,
+        "ouro": 20
+      },
+      {
+        "id": "vitoria:mariposa_do_farol",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 32,
+        "ouro": 20
+      },
+      {
+        "id": "vitoria:mineira_afogada",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 30,
+        "ouro": 22
+      },
+      {
+        "id": "vitoria:morcego_de_fumaca",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 21,
+        "ouro": 14
+      },
+      {
+        "id": "vitoria:ra_de_vidro",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 24,
+        "ouro": 16
+      },
+      {
+        "id": "vitoria:raia_de_vendaval",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 34,
+        "ouro": 22
+      },
+      {
+        "id": "vitoria:salamandra_de_brasa",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 23,
+        "ouro": 20
+      },
+      {
+        "id": "vitoria:salamandra_de_fuligem",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 38,
+        "ouro": 24
+      },
+      {
+        "id": "vitoria:saqueador_da_costa",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 0,
+        "ouro": 0
+      },
+      {
+        "id": "vitoria:sentinela_do_farol",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 45,
+        "ouro": 34
+      },
+      {
+        "id": "vitoria:skeleton",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 24,
+        "ouro": 19
+      },
+      {
+        "id": "vitoria:slime",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 9,
+        "ouro": 7
+      },
+      {
+        "id": "vitoria:spider",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 21,
+        "ouro": 14
+      },
+      {
+        "id": "vitoria:tecela_carmesim",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 38,
+        "ouro": 26
+      },
+      {
+        "id": "vitoria:verme_de_brasa",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 51,
+        "ouro": 39
+      },
+      {
+        "id": "vitoria:vigia_carmesim",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 44,
+        "ouro": 30
+      },
+      {
+        "id": "vitoria:wolf",
+        "fonte": "ficha do inimigo (xp/gold)",
+        "dono": "catalogo-imutavel",
+        "xp": 18,
+        "ouro": 10
+      }
+    ],
+    "talentos": [
+      {
+        "id": "arcano",
+        "fonte": "src/game/21-menu.js:TALENTS",
+        "dono": "jogador",
+        "nome": "Arcano",
+        "descricao": "+2 de MP máximo e +1 de dano de fogo por ponto."
+      },
+      {
+        "id": "guarda",
+        "fonte": "src/game/21-menu.js:TALENTS",
+        "dono": "jogador",
+        "nome": "Guarda",
+        "descricao": "+1 de defesa por ponto."
+      },
+      {
+        "id": "poder",
+        "fonte": "src/game/21-menu.js:TALENTS",
+        "dono": "jogador",
+        "nome": "Poder",
+        "descricao": "+1 de ataque por ponto."
+      },
+      {
+        "id": "vital",
+        "fonte": "src/game/21-menu.js:TALENTS",
+        "dono": "jogador",
+        "nome": "Vitalidade",
+        "descricao": "+4 de HP máximo por ponto."
+      }
+    ],
+    "pontos": [
+      {
+        "id": "fragments",
+        "fonte": "src/game/06:newGame",
+        "dono": "jogador"
+      },
+      {
+        "id": "skillPoints",
+        "fonte": "src/game/06:newGame / 03:ensureChapter2State",
+        "dono": "jogador"
+      },
+      {
+        "id": "talentPts",
+        "fonte": "src/game/06-estado-e-equipamentos.js:newGame",
+        "dono": "jogador"
+      }
+    ],
+    "missoes": [
+      {
+        "id": "a_luz_que_nao_apaga",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "a_rainha_do_farol",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "cerimonia_eldrin",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_cofre_examinado",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_do_naufragio",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_entrada_brigao",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_farol_sentinela",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_lucia_feridos",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_ninho_cofre",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_ninho_destrocos",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_ninho_ruinas",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_objetivo_classe",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "costa_rainha",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "destrocos_de_familia",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "dois_de_tres",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "dois_de_tres_balsamo_pendente",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "fumaca_nas_montanhas",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "goblins",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:QUESTS",
+        "dono": "progresso-salvo",
+        "nome": "Ferramentas roubadas",
+        "recompensa": "40 de ouro e 1 poção",
+        "alvo": 3
+      },
+      {
+        "id": "minas_capataz_do_portao",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "minas_de_brasa",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "minas_forja_cega",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "minas_galeria_mineira",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "minas_portao_aberto",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "minas_salamandra_do_patio",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "minas_vigia_da_galeria",
+        "fonte": "marca regional em src/game/04/16",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "o_bau_do_capataz",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "o_coracao_da_mina",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "o_farol_apagado",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "o_turno_que_nao_voltou",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "rede_de_dois",
+        "fonte": "marca quests.* em src/game/*",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "shrooms",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:QUESTS",
+        "dono": "progresso-salvo",
+        "nome": "Cogumelos da lua",
+        "recompensa": "2 Elixires",
+        "alvo": 3
+      },
+      {
+        "id": "slimes",
+        "fonte": "src/game/02-missoes-classes-e-combate.js:QUESTS",
+        "dono": "progresso-salvo",
+        "nome": "Slimes demais!",
+        "recompensa": "25 de ouro",
+        "alvo": 4
+      }
+    ],
+    "estados": [
+      {
+        "id": "atordoamento",
+        "fonte": "src/game/02:STATUS_DEFS",
+        "dono": "sessao-batalha",
+        "rotulo": "Atordoamento",
+        "duracao": 2
+      },
+      {
+        "id": "cerimonia:aguardando|escolha|troca|permanente|retorno",
+        "fonte": "src/game/03:ceremonyState",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "congelar_dormir",
+        "fonte": "src/game/02:STATUS_DEFS",
+        "dono": "sessao-batalha",
+        "rotulo": "Congelar/dormir",
+        "duracao": 2
+      },
+      {
+        "id": "enfraquecer",
+        "fonte": "src/game/02:STATUS_DEFS",
+        "dono": "sessao-batalha",
+        "rotulo": "Enfraquecer",
+        "duracao": 2
+      },
+      {
+        "id": "lentidao",
+        "fonte": "src/game/02:STATUS_DEFS",
+        "dono": "sessao-batalha",
+        "rotulo": "Lentidão",
+        "duracao": 2
+      },
+      {
+        "id": "quebrar",
+        "fonte": "src/game/02:STATUS_DEFS",
+        "dono": "sessao-batalha",
+        "rotulo": "Quebrar",
+        "duracao": 2
+      },
+      {
+        "id": "queimadura",
+        "fonte": "src/game/02:STATUS_DEFS",
+        "dono": "sessao-batalha",
+        "rotulo": "Queimadura",
+        "duracao": 2
+      },
+      {
+        "id": "quest:none|active|done",
+        "fonte": "src/game/22-salvamento.js:validatePayload",
+        "dono": "progresso-salvo"
+      },
+      {
+        "id": "sangramento",
+        "fonte": "src/game/02:STATUS_DEFS",
+        "dono": "sessao-batalha",
+        "rotulo": "Sangramento",
+        "duracao": 3
+      },
+      {
+        "id": "veneno",
+        "fonte": "src/game/02:STATUS_DEFS",
+        "dono": "sessao-batalha",
+        "rotulo": "Veneno",
+        "duracao": 4
+      }
+    ],
+    "mecanicasEnsinaveis": [
+      {
+        "id": "alcance:adaga",
+        "fonte": "src/game/02:WEAPON_RANGES",
+        "dono": "catalogo-imutavel",
+        "alcance": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "alcance:arco",
+        "fonte": "src/game/02:WEAPON_RANGES",
+        "dono": "catalogo-imutavel",
+        "alcance": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "alcance:cajado",
+        "fonte": "src/game/02:WEAPON_RANGES",
+        "dono": "catalogo-imutavel",
+        "alcance": [
+          0,
+          2
+        ]
+      },
+      {
+        "id": "alcance:espada",
+        "fonte": "src/game/02:WEAPON_RANGES",
+        "dono": "catalogo-imutavel",
+        "alcance": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "alcance:maca",
+        "fonte": "src/game/02:WEAPON_RANGES",
+        "dono": "catalogo-imutavel",
+        "alcance": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "defender",
+        "fonte": "core/combat.js + src/game/18",
+        "dono": "sessao-batalha"
+      },
+      {
+        "id": "distancia:0|1|2",
+        "fonte": "src/game/02:DISTANCE_LABELS",
+        "dono": "sessao-batalha"
+      },
+      {
+        "id": "fugir",
+        "fonte": "core/combat.js + src/game/18",
+        "dono": "sessao-batalha"
+      },
+      {
+        "id": "habilidade:ataque",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "classe": null,
+        "nivelDesbloqueio": 1
+      },
+      {
+        "id": "habilidade:bola_de_fogo",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "classe": "mago",
+        "nivelDesbloqueio": 4
+      },
+      {
+        "id": "habilidade:cura",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "classe": "clerigo",
+        "nivelDesbloqueio": 4
+      },
+      {
+        "id": "habilidade:golpe_furtivo",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "classe": "ladino",
+        "nivelDesbloqueio": 4
+      },
+      {
+        "id": "habilidade:golpe_giratorio",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "classe": "cavaleiro",
+        "nivelDesbloqueio": 4
+      },
+      {
+        "id": "habilidade:tiro_potente",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "classe": "patrulheiro",
+        "nivelDesbloqueio": 4
+      },
+      {
+        "id": "trocar-arma",
+        "fonte": "core/classes.js:swapErrorOf",
+        "dono": "sessao-batalha"
+      }
+    ],
+    "classes": [
+      {
+        "id": "cavaleiro",
+        "fonte": "src/game/02:CLASSES (+ core/classes.js)",
+        "dono": "catalogo-imutavel",
+        "nome": "Cavaleiro",
+        "armas": [
+          "espada"
+        ]
+      },
+      {
+        "id": "clerigo",
+        "fonte": "src/game/02:CLASSES (+ core/classes.js)",
+        "dono": "catalogo-imutavel",
+        "nome": "Clérigo",
+        "armas": [
+          "maca"
+        ]
+      },
+      {
+        "id": "ladino",
+        "fonte": "src/game/02:CLASSES (+ core/classes.js)",
+        "dono": "catalogo-imutavel",
+        "nome": "Ladino",
+        "armas": [
+          "adaga"
+        ]
+      },
+      {
+        "id": "mago",
+        "fonte": "src/game/02:CLASSES (+ core/classes.js)",
+        "dono": "catalogo-imutavel",
+        "nome": "Mago",
+        "armas": [
+          "cajado"
+        ]
+      },
+      {
+        "id": "patrulheiro",
+        "fonte": "src/game/02:CLASSES (+ core/classes.js)",
+        "dono": "catalogo-imutavel",
+        "nome": "Patrulheiro",
+        "armas": [
+          "arco",
+          "adaga"
+        ]
+      }
+    ],
+    "habilidades": [
+      {
+        "id": "ataque",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "nome": "Ataque",
+        "classe": null,
+        "efeito": "usar_arma"
+      },
+      {
+        "id": "bola_de_fogo",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "nome": "Bola de Fogo",
+        "classe": "mago",
+        "efeito": null
+      },
+      {
+        "id": "cura",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "nome": "Cura",
+        "classe": "clerigo",
+        "efeito": null
+      },
+      {
+        "id": "golpe_furtivo",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "nome": "Golpe Furtivo",
+        "classe": "ladino",
+        "efeito": null
+      },
+      {
+        "id": "golpe_giratorio",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "nome": "Golpe Giratório",
+        "classe": "cavaleiro",
+        "efeito": null
+      },
+      {
+        "id": "tiro_potente",
+        "fonte": "src/game/02:SKILLS",
+        "dono": "catalogo-imutavel",
+        "nome": "Tiro Potente",
+        "classe": "patrulheiro",
+        "efeito": null
+      }
+    ],
+    "itens": [
+      {
+        "id": "adaga_da_mare",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Adaga da Maré",
+        "slot": "espada"
+      },
+      {
+        "id": "adaga_de_cacador",
+        "fonte": "src/game/03:KIT_ITEMS",
+        "dono": "catalogo-imutavel",
+        "nome": "Adaga de Caçador"
+      },
+      {
+        "id": "adaga_do_recruta",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Adaga do Recruta",
+        "slot": "espada"
+      },
+      {
+        "id": "adaga_gemea_do_amanhecer",
+        "fonte": "src/game/03:KIT_ITEMS",
+        "dono": "catalogo-imutavel",
+        "nome": "Adaga Gêmea do Amanhecer"
+      },
+      {
+        "id": "amuleto_da_costa",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Amuleto da Costa",
+        "slot": "amuleto"
+      },
+      {
+        "id": "anel_da_mare",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Anel da Maré",
+        "slot": "anel"
+      },
+      {
+        "id": "anel_da_mina",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Anel da Mina",
+        "slot": "anel"
+      },
+      {
+        "id": "arco_curto",
+        "fonte": "src/game/03:KIT_ITEMS",
+        "dono": "catalogo-imutavel",
+        "nome": "Arco Curto"
+      },
+      {
+        "id": "arco_da_mare",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Arco da Maré",
+        "slot": "espada"
+      },
+      {
+        "id": "arco_do_recruta",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Arco do Recruta",
+        "slot": "espada"
+      },
+      {
+        "id": "asa_de_fumaca",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Asa de Fumaça",
+        "slot": null
+      },
+      {
+        "id": "balsamo_da_mina",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Bálsamo da Mina",
+        "slot": null
+      },
+      {
+        "id": "cajado_de_carvalho",
+        "fonte": "src/game/03:KIT_ITEMS",
+        "dono": "catalogo-imutavel",
+        "nome": "Cajado de Carvalho"
+      },
+      {
+        "id": "cajado_de_cristal",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Cajado de Cristal",
+        "slot": "espada"
+      },
+      {
+        "id": "cajado_do_recruta",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Cajado do Recruta",
+        "slot": "espada"
+      },
+      {
+        "id": "colete_da_costa",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Colete da Costa",
+        "slot": "armadura"
+      },
+      {
+        "id": "couraca_da_mina",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Couraça da Mina",
+        "slot": "armadura"
+      },
+      {
+        "id": "escama_ignea",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Escama Ígnea",
+        "slot": null
+      },
+      {
+        "id": "espada_do_recruta",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Espada do Recruta",
+        "slot": "espada"
+      },
+      {
+        "id": "espada_longa_do_amanhecer",
+        "fonte": "src/game/03:KIT_ITEMS",
+        "dono": "catalogo-imutavel",
+        "nome": "Espada Longa do Amanhecer"
+      },
+      {
+        "id": "espada_salina",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Espada Salina",
+        "slot": "espada"
+      },
+      {
+        "id": "fibra_costeira",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Fibra Costeira",
+        "slot": null
+      },
+      {
+        "id": "infusao_da_mare",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Rum de Cura",
+        "slot": null
+      },
+      {
+        "id": "insignia_do_saqueador",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Insígnia do Saqueador",
+        "slot": null
+      },
+      {
+        "id": "lasca_de_cristal",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Lasca de Cristal",
+        "slot": null
+      },
+      {
+        "id": "luvas_da_mina",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Luvas da Mina",
+        "slot": "luvas"
+      },
+      {
+        "id": "maca_da_mina",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Maça da Mina",
+        "slot": "espada"
+      },
+      {
+        "id": "maca_do_amanhecer",
+        "fonte": "src/game/03:KIT_ITEMS",
+        "dono": "catalogo-imutavel",
+        "nome": "Maça do Amanhecer"
+      },
+      {
+        "id": "maca_do_recruta",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Maça do Recruta",
+        "slot": "espada"
+      },
+      {
+        "id": "manto_da_mare",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Manto da Maré",
+        "slot": "armadura"
+      },
+      {
+        "id": "minerio_das_minas",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Minério do Amanhecer",
+        "slot": null
+      },
+      {
+        "id": "pena_do_batedor",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Pena de Tempestade",
+        "slot": null
+      },
+      {
+        "id": "sal_mineral",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Casca Rígida",
+        "slot": null
+      },
+      {
+        "id": "selo_do_guardiao",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Selo do Guardião",
+        "slot": null
+      },
+      {
+        "id": "tonico_salino",
+        "fonte": "src/game/02:ITEMS_TIER2",
+        "dono": "catalogo-imutavel",
+        "nome": "Tônico Salino",
+        "slot": null
+      }
+    ],
+    "regioes": [
+      {
+        "id": "coracao_da_mina",
+        "fonte": "src/game/05-grafo-e-dialogos.js:WORLD_GRAPH.maps",
+        "dono": "catalogo-imutavel",
+        "nome": "Coração da Mina",
+        "spawn": {
+          "x": 3,
+          "y": 16
+        }
+      },
+      {
+        "id": "costa_do_naufragio",
+        "fonte": "src/game/05-grafo-e-dialogos.js:WORLD_GRAPH.maps",
+        "dono": "catalogo-imutavel",
+        "nome": "Costa do Naufrágio",
+        "spawn": {
+          "x": 2,
+          "y": 16
+        }
+      },
+      {
+        "id": "cripta",
+        "fonte": "src/game/05-grafo-e-dialogos.js:WORLD_GRAPH.maps",
+        "dono": "catalogo-imutavel",
+        "nome": "Cripta Sombria",
+        "spawn": {
+          "x": 15,
+          "y": 17
+        }
+      },
+      {
+        "id": "minas_de_brasa",
+        "fonte": "src/game/05-grafo-e-dialogos.js:WORLD_GRAPH.maps",
+        "dono": "catalogo-imutavel",
+        "nome": "Minas de Brasa",
+        "spawn": {
+          "x": 3,
+          "y": 6
+        }
+      },
+      {
+        "id": "vila",
+        "fonte": "src/game/05-grafo-e-dialogos.js:WORLD_GRAPH.maps",
+        "dono": "catalogo-imutavel",
+        "nome": "Pedraverde e arredores",
+        "spawn": {
+          "x": 5,
+          "y": 17
+        }
+      }
+    ],
+    "conquistas": [
+      {
+        "id": "chest1",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Caça-tesouros"
+      },
+      {
+        "id": "crypt",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Passos no escuro"
+      },
+      {
+        "id": "dragon",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Matador de dragões"
+      },
+      {
+        "id": "firstblood",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Primeiro sangue"
+      },
+      {
+        "id": "j_cancoes",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Canção inteira"
+      },
+      {
+        "id": "j_colecionador",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Troca na lanterna"
+      },
+      {
+        "id": "j_eclipse",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Coroa carmesim"
+      },
+      {
+        "id": "j_festival",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Noite de bandeirolas"
+      },
+      {
+        "id": "j_juramento",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Palavra dada"
+      },
+      {
+        "id": "j_mare",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Pés na areia molhada"
+      },
+      {
+        "id": "j_vigilia",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Quem fica acordado"
+      },
+      {
+        "id": "j_vizinhos",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Bom vizinho"
+      },
+      {
+        "id": "king",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Usurpador"
+      },
+      {
+        "id": "lvl5",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Veterano"
+      },
+      {
+        "id": "quests3",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Amigo da vila"
+      },
+      {
+        "id": "rich",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Bolsa cheia"
+      },
+      {
+        "id": "slayer10",
+        "fonte": "src/game/02:ACHIEVEMENTS",
+        "dono": "jogador",
+        "nome": "Caçador de monstros"
+      }
+    ],
+    "zonas": [
+      {
+        "id": "acampamento_da_costa",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "costa_do_naufragio"
+      },
+      {
+        "id": "acampamento_de_resgate",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "minas_de_brasa"
+      },
+      {
+        "id": "almoxarifado",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "anciao",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "antecamara",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "bau_lago",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "boca_do_poco",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "borin",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "camara_dos_moldes",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "caminho_do_farol",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "costa_do_naufragio"
+      },
+      {
+        "id": "canal_das_escoria",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "cogumelos",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "cripta_bau",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "cripta"
+      },
+      {
+        "id": "cripta_entrada",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "cripta"
+      },
+      {
+        "id": "cripta_rei",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "cripta"
+      },
+      {
+        "id": "cripta_saida",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "cripta"
+      },
+      {
+        "id": "cruzamento_do_guincho",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "enfermaria",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "entrada_da_costa",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "costa_do_naufragio"
+      },
+      {
+        "id": "entrada_das_minas",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "minas_de_brasa"
+      },
+      {
+        "id": "estrada_da_costa",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "costa_do_naufragio"
+      },
+      {
+        "id": "floresta",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "forja_cega",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "fortaleza_portao",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "galeria_da_fumaca",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "minas_de_brasa"
+      },
+      {
+        "id": "galeria_das_chamines",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "lia",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "mausoleu",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "mira",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      },
+      {
+        "id": "patio_das_forjas",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "minas_de_brasa"
+      },
+      {
+        "id": "portao_da_mina",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "minas_de_brasa"
+      },
+      {
+        "id": "praia_dos_destrocos",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "costa_do_naufragio"
+      },
+      {
+        "id": "ruinas_submersas",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "costa_do_naufragio"
+      },
+      {
+        "id": "topo_do_farol",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "costa_do_naufragio"
+      },
+      {
+        "id": "trilhos_partidos",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "coracao_da_mina"
+      },
+      {
+        "id": "vila_spawn",
+        "fonte": "src/game/05:WORLD_GRAPH.zones",
+        "dono": "catalogo-imutavel",
+        "mapa": "vila"
+      }
+    ]
+  },
+  "lacunas": [
+    {
+      "id": "clima",
+      "estado": "ausente",
+      "nota": "sem sistema de clima; só fase do dia/Lua/maré/tremor"
+    },
+    {
+      "id": "pistas",
+      "estado": "parcial",
+      "nota": "rumor (save) e cancaoPistaOf existem; sem coleção de pistas da expansão"
+    },
+    {
+      "id": "ajuda",
+      "estado": "parcial",
+      "nota": "textos de ajuda dispersos na UI; sem registro ajuda por mecânica"
+    },
+    {
+      "id": "colecao",
+      "estado": "parcial",
+      "nota": "bestiário/conquistas/obtained existem; sem coleção da expansão"
+    },
+    {
+      "id": "arvore",
+      "estado": "ausente",
+      "nota": "talentos são 4 contadores 0–3; sem árvore/pré-requisitos"
+    },
+    {
+      "id": "regiao-clima-encontro",
+      "estado": "ausente",
+      "nota": "encontros ligados a mapa/ponto, não a clima"
+    },
+    {
+      "id": "acao-ajuda",
+      "estado": "ausente",
+      "nota": "SKILLS sem campo de ajuda/apresentação declarativo"
+    }
+  ],
+  "contagens": {
+    "especies": 46,
+    "variantes": 18,
+    "chefes": 6,
+    "eventos": 26,
+    "recompensas": 65,
+    "talentos": 4,
+    "pontos": 3,
+    "missoes": 32,
+    "estados": 10,
+    "mecanicasEnsinaveis": 15,
+    "classes": 5,
+    "habilidades": 6,
+    "itens": 35,
+    "regioes": 5,
+    "conquistas": 17,
+    "zonas": 36
+  },
+  "mundo": {
+    "cols": 30,
+    "rows": 20,
+    "regioes": {
+      "coracao_da_mina": {
+        "id": "coracao_da_mina",
+        "map": [
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+          "CmFmmmmmFmCmmmmmmmCmFmmmCmmmmC",
+          "CmmmmmmmmmCmmmmmmmCmmmmmCmmmmC",
+          "CnnnnnnnnnnnnnnnnnnnnnnnnnnnnC",
+          "CmmmommmmmCmmmmummCmmmmmCmmmmC",
+          "CmmmmmmmmmCmmmmmmmCmmmFmCmmomC",
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCmCCC",
+          "CCCCCCCCCCCCCmmmmmCCCCCCCmmmmC",
+          "CCCCCCCCCCCCCmmmmmCCCCCCCommmC",
+          "CCCCCCCCCCCCCmmmmmCCCCCCCmmmmC",
+          "CCCCCCCCCCCCCmmmmmCCCCCCCmFmmC",
+          "CCCCCCCCCCCCCmmmmmCCCCCCCmmmmC",
+          "CCCCCCCCCCCCCmCCCCCCCCCCCCmCCC",
+          "CmmmmmCmmmmmCmmmmmCmmmmmCmmmmC",
+          "CmmmmmCmommmCmmmmmCmmmmmCmmmmC",
+          "CnnnnnDnnnnnnnnnnnnnnnnnnnnnnC",
+          "CmmmmmCmmmmmCmmmmmCmmmmmCmmmmC",
+          "CPmmmmCmmmmmCmmmmmCmommmCmmmmC",
+          "CmmmmmCmmmmmCmmmmmCmmmmmCmmmmC",
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        ],
+        "npcs": []
+      },
+      "costa_do_naufragio": {
+        "id": "costa_do_naufragio",
+        "map": [
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+          "CWWWWWWWWCCrrrrWrrrCCrrrrrrrrC",
+          "CWWWWWWWWCCrWrrrrWrrCCrrWrrrrC",
+          "CWWWWWWWWCCrrWrrWrrrCCrrrrWrrC",
+          "CWWWWWWWWCCrrrWrrrrrCCrWrrrrrC",
+          "CWWWWWWWWCCrWrrrWrrrCCrrrrrWrC",
+          "CWWWWWWWWCCrrrrWrrrrCCrrrrrrrC",
+          "CWWWWWWWWCCCCCpCCCCCCCCCCCCCCC",
+          "C####sssssCssssssssCCrrrrrrrrC",
+          "C####sssssCssddsssdsspprrrrrrC",
+          "C####ssssspsddsssdssppprrrrrrC",
+          "C####sssssCssddsssdsspprrrrrrC",
+          "C####sssssCssssssssCCrrrrrrrrC",
+          "CpppppppppCWWWWWWWWWCCrrrrrrCC",
+          "CpssssssspCWWWWWWWWWCCrrrrrrCC",
+          "CpssssssspCWWWWWWWWWCCrrrrrrCC",
+          "CpssssssspCWWWWWWWWWCCrrrrrrCC",
+          "CpssssssspCWWWWWWWWWCCrrrrrrCC",
+          "CpVsssssspCWWWWWWWWWCCrrrrrrCC",
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        ],
+        "npcs": [
+          {
+            "elder": false,
+            "hair": "#2E7D8A",
+            "id": "maren",
+            "name": "Maren, a faroleira",
+            "tunic": "#294C60",
+            "x": 24,
+            "y": 14
+          },
+          {
+            "elder": false,
+            "hair": "#61493A",
+            "id": "tomas",
+            "name": "Tomas, o sucateiro",
+            "tunic": "#8A6F42",
+            "x": 4,
+            "y": 15
+          },
+          {
+            "elder": false,
+            "hair": "#E9D9B6",
+            "id": "lucia",
+            "name": "Irmã Lúcia",
+            "tunic": "#E4D6B2",
+            "x": 7,
+            "y": 15
+          }
+        ]
+      },
+      "cripta": {
+        "id": "cripta",
+        "map": [
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+          "CccccccccccccccccccccccccccccC",
+          "CccccccCcccccccccccccCcccccccC",
+          "CccccccccccccccccccccccccccccC",
+          "CccccccccCccccccccCccccccccccC",
+          "CccccccccccccccccccccccccccccC",
+          "CccCccccccccccccccccccccccCccC",
+          "CccccccccccccccccccccccccccccC",
+          "CcccccccccccCccccCcccccccccccC",
+          "CccccccccccccccccccccccccccccC",
+          "CccccCccccccccccccccccccCccccC",
+          "CccccccccccccccccccccccccccccC",
+          "CccccccccCccccccccCccccccccccC",
+          "CccccccccccccccccccccccccccccC",
+          "CccCccccccccccccccccccccccCccC",
+          "CccccccccccccccccccccccccccccC",
+          "CccccccccccccccccccccccccccccC",
+          "CccccccccccccccccccccccccccccC",
+          "CccccccccccccccXcccccccccccccC",
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        ],
+        "npcs": []
+      },
+      "galeria_inundada": {
+        "id": "galeria_inundada",
+        "map": [
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+          "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+          "CmmFmmmCaaaaaaCmmommmCaaaaaaCC",
+          "CmmmmmmCaaaaaaCmmmmmmCaaCaaaCC",
+          "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+          "CmmnnnnDnnnnnnnnnnnnnnnnnnnnDC",
+          "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+          "CmmmmmmCaaaaaaCmmFmmmCaaaaaaCC",
+          "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+          "CmmmmmmCaaaaaaCmmmmmmCaaCaaaCC",
+          "CCCCmCCCCaaCCCCCCCCmCCCCaaCCCC",
+          "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+          "CmmommmCaaaaaaCmmmmmmCaaaaaaCC",
+          "CmmmmmmCaaaaaaCmmommmCaaaaaaCC",
+          "CmmmmmmCaaaaaaCmmmmmmCaaaaaaCC",
+          "CmmnnnnnnnnnnnnnnnnnnnnnnnnnCC",
+          "CmmmmmmmmmmmmmmmmmmmmmmmmmmmCC",
+          "CmmmmmmmmmmmmmmVmmmmmmmmmmmmCC",
+          "CmmmmmmmmmmmmmmmmmmmmmmmmmmmCC",
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        ],
+        "npcs": []
+      },
+      "interior_do_farol": {
+        "id": "interior_do_farol",
+        "map": [
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+          "CrrrrrrrrrrrrrrprrrrrrrrrrrrrC",
+          "CrrrrrrrrrrrrrrprrrrrrrrrrrrrC",
+          "CrrrrCrrrrrrrrrprrrrrrrrCrrrrC",
+          "CrrrrrrrrrCrrrrprrrrrrrrrrrrrC",
+          "CrrrrrrrrrCrrrrprrrrrrrrrrrrrC",
+          "CrrrrrrrrrCrrrrprrrrrrrrrrrrrC",
+          "CrrrrrrrrrCrrrrprrrrCrrrrrrrrC",
+          "CrrrrrrrrrrrrrrprrrrCrrrrrrrrC",
+          "CrrrrrrrrrCrrrrprrrrCrrrrrrrrC",
+          "CrrrrrrrrrCrrrrprrrrCrrrrrrrrC",
+          "CrrrrrrrrrCrrrrprrrrrrrrrrrrrC",
+          "CrrrrrrrrrCrrrrprrrrCrrrrrrrrC",
+          "CrrrrrrrrrrrrrrprrrrCrrrrrrrrC",
+          "CrrrrCrrrrrrrrrprrrrCrrrCrrrrC",
+          "CrrrrrrrrrrrrrrprrrrCrrrrrrrrC",
+          "CrrrrrrrrrrrrrrprrrrrrrrrrrrrC",
+          "CppppppppppppppppppppppppppppC",
+          "CrrrrrrrrrrrrrrVrrrrrrrrrrrrrC",
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        ],
+        "npcs": [
+          {
+            "elder": true,
+            "hair": "#E9D9B6",
+            "id": "ivo",
+            "name": "Ivo, vigia aposentado",
+            "tunic": "#4B5860",
+            "x": 12,
+            "y": 14
+          }
+        ]
+      },
+      "minas_de_brasa": {
+        "id": "minas_de_brasa",
+        "map": [
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+          "CmmmmmmmCmmmmmmmCmmmmmmCmmmmmC",
+          "CmmmmommCmmmmmmmCmmmmmmCmmmmmC",
+          "CPmmmmmmCmmmmmmmCmmmmmmCmmmmmC",
+          "CmmmmmmmCmumummmCmmmmmmCmmmmmC",
+          "CmmmmmmmCmmmmmumCmmmmmmCmmmmmC",
+          "CmnnnnnnDnnnnnnnnnnnnnnnnnnnDC",
+          "CmmmmmmmCmmummmmCmmmmmmCmmmmmC",
+          "CmmmmmmmCmmmmummCmmmmmmCmmmmmC",
+          "CPmmmmmmCmummmmmCmFmmFmCmmmmmC",
+          "CmmmmmmmCmmommmmCmmmmmmCmFmmmC",
+          "CmmmmmmmCmmmmmumCmmmmmmCmmmmmC",
+          "CCCCmCCCCmmmmmmmCmmmmmmCmmmmmC",
+          "CmmmmmmmCmmmummmCmmmmmmCmmmmmC",
+          "CmmmmmmmCmmmmmmmCmFmmFmCmmmFmC",
+          "CmmmmmmmCmmmmommCmmmmmmCmmmmmC",
+          "CmmmmmmmCmmmmmmmCmmmommCmmommC",
+          "CmmmmmmmCmmmmmmmCmmmmmmCmmmmmC",
+          "CmmmmmmmCmmmmmmmCmmmmmmCmmmmmC",
+          "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        ],
+        "npcs": [
+          {
+            "elder": false,
+            "hair": "#322e32",
+            "id": "brann",
+            "name": "Brann, o mineiro",
+            "tunic": "#d66d33",
+            "x": 3,
+            "y": 15
+          }
+        ]
+      },
+      "vila": {
+        "id": "vila",
+        "map": [
+          "TTTTTTTTTTTTCCCCCCCCCTTTTTTTTT",
+          "TTTTTTTTTTTTC......CCTTTTTTTTT",
+          "TTTTTTTTTTTTCCCGGCCCTTTTTTTTTT",
+          "TTTTTTTTT.....##.....TTTTTTTTT",
+          "TTTTTT........##........TTTTTT",
+          "TTTTTffff.....##.....ffffTTTTT",
+          "TTTTffffff....##....ffffffTTTT",
+          "TTTfffffff....##....fffffffTTT",
+          "TTTfffffff....##.....TTTTTTTTT",
+          "TT...fff......##..........TTTT",
+          "TT............##....WWWWTTTTTT",
+          "TT............##....WWWWWWTTTT",
+          "TT..################..WWWWTTTT",
+          "TT..#..............#..WWWWTTTT",
+          "TT..#..............#....TTTTTT",
+          "TT..#....#####.....#....TTTTTT",
+          "TT..######...#..........TTTTTT",
+          "TT..######...#..........TTTTTT",
+          "TTTTT#TTTT...#.....TTTTTTTTTTT",
+          "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+        ],
+        "npcs": [
+          {
+            "elder": true,
+            "hair": "#e8e8e8",
+            "id": "anciao",
+            "name": "Ancião Eldrin",
+            "tunic": "#69547C",
+            "x": 11,
+            "y": 16
+          },
+          {
+            "elder": false,
+            "hair": "#a05a2c",
+            "id": "lia",
+            "name": "Lia, a aldeã",
+            "tunic": "#8D4145",
+            "x": 9,
+            "y": 14
+          },
+          {
+            "elder": false,
+            "hair": "#364B5B",
+            "id": "mira",
+            "name": "Mira, a curandeira",
+            "tunic": "#557653",
+            "x": 14,
+            "y": 17
+          },
+          {
+            "elder": false,
+            "hair": "#4a3421",
+            "id": "borin",
+            "name": "Borin, o ferreiro",
+            "tunic": "#8a5a2b",
+            "x": 16,
+            "y": 17
+          },
+          {
+            "elder": true,
+            "hair": "#E9D9B6",
+            "id": "sibila",
+            "name": "Sibila, a cartógrafa",
+            "tunic": "#3E4A52",
+            "x": 12,
+            "y": 18
+          },
+          {
+            "elder": false,
+            "hair": "#4A2E52",
+            "id": "violeta",
+            "name": "Violeta, a violeira",
+            "tunic": "#69547C",
+            "x": 5,
+            "y": 13
+          },
+          {
+            "elder": false,
+            "hair": "#a05a2c",
+            "id": "crianca",
+            "name": "Criança da Vila",
+            "tunic": "#557653",
+            "x": 22,
+            "y": 17
+          }
+        ]
+      }
+    }
+  }
+}

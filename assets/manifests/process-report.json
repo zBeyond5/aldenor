@@ -1,0 +1,3509 @@
+{
+  "entries": [
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "78510ee41018cee16b5a3bf7c8ddb4fb8a05acc59b96e9fdcbba42982abd6c44",
+      "id": "pedraverde/barrel-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/barrel-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "8f7b93a42c044f779eaa2cb2a690f3f8bd9bba70ddf812346cbe3bb6edf662bf",
+      "id": "pedraverde/bridge-plank-original",
+      "layer": "ground",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": true,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/bridge-plank-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "155c446953e83d2f2a20b184e0a84463eff394499609e0b281a5da6dd343d79c",
+      "id": "pedraverde/bush-01",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/bush-01.png",
+      "transformations": [
+        "crop [64, 80, 16, 16] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 3->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "b97e0114b987ebca1a7a60c4b4b0bed1cfd5061a2539e1e9166a764fcfb403dc",
+      "id": "pedraverde/bush-02",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/bush-02.png",
+      "transformations": [
+        "crop [80, 80, 16, 16] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 3->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "3c933f4e192bed075e568ae7518a1f0a7a34cd9b07d42c423ed66697bd928d2e",
+      "id": "pedraverde/bush-original",
+      "layer": "decor",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/bush-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 3,
+        "w": 48
+      },
+      "hash": "cfe9e36cc1fa61814338f8012a9c4bda08aa20e80d9e6bb22f0a503b1e0ce9ff",
+      "id": "pedraverde/cart-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 48
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/cart-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 2,
+        "frame": 0,
+        "frames": 2,
+        "group": "chimney-smoke",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "f74589ebac9821e30c278fe2596fb3837876362523b37bda59124be2f4ec806e",
+      "id": "pedraverde/chimney-smoke-0",
+      "layer": "overhead",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/chimney-smoke-0.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 2,
+        "frame": 1,
+        "frames": 2,
+        "group": "chimney-smoke",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "e72dba1a98efaf9dc14d1153f004be3efc4df15f6df910c3480e839423a6658c",
+      "id": "pedraverde/chimney-smoke-1",
+      "layer": "overhead",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/chimney-smoke-1.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "61453edcbcf368d3e7ccb47501aa74fc4a2e464b78f4c0c8430498dba043ae5d",
+      "id": "pedraverde/cobble-original",
+      "layer": "ground",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": true,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/cobble-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "8e64dcd53d1b665cde800fee39eb7c58da2406baa04472246484313650faa1fe",
+      "id": "pedraverde/crate-01",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/destroyable/crate.png",
+      "source_hash": "ff1465852d5ee375341a2a68a97cd086103fe3856142a247cb39f4050366fcda",
+      "sprite": "assets/sprites/pro/crate-01.png",
+      "transformations": [
+        "crop [0, 0, 14, 15] de content/destroyable/crate.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=architecture)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->3; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "8e657689b5daf528ba8bb5d584fecd6824f5acd53d6666816eab492368bec875",
+      "id": "pedraverde/crate-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/crate-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "ad1dd9d2852abcb856d5800f13cbc68f81707ee58a3a21df06764b31203fa199",
+      "id": "pedraverde/dirt-01",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": true,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-01.png",
+      "transformations": [
+        "crop [96, 128, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "494f2c373bbf60653e68d86b85bd5885a28f5714eaa53832afbe3a73a0e7b11f",
+      "id": "pedraverde/dirt-corner-ne",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-corner-ne.png",
+      "transformations": [
+        "crop [128, 112, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "cbd8c6bc34d6301e38fba325a6f79ca2a19af4b4da5647460beeb52dfb11762f",
+      "id": "pedraverde/dirt-corner-nw",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-corner-nw.png",
+      "transformations": [
+        "crop [64, 112, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "2a45aabe0a24c316c78fd79078458efcac9d0dbdcafac1a780698255cc04d4f3",
+      "id": "pedraverde/dirt-corner-se",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-corner-se.png",
+      "transformations": [
+        "crop [128, 160, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "86592e3bc5f23b16e33d2790baf40d7febea93bfccc4db8c7b2605ff5c9a6f6d",
+      "id": "pedraverde/dirt-corner-sw",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-corner-sw.png",
+      "transformations": [
+        "crop [64, 160, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "f5b58768e2c264f11451eea8b77494a066df0316fdbb32b13322b82e2b15fc48",
+      "id": "pedraverde/dirt-edge-e",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-edge-e.png",
+      "transformations": [
+        "crop [128, 144, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "2f66cf493e6dd7b1b2942410460104cf13b72e3cd29984d4f95a2a4b71d928ee",
+      "id": "pedraverde/dirt-edge-n",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-edge-n.png",
+      "transformations": [
+        "crop [80, 112, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "cdc8db25de787a2b369a32b734dbaadfcc0b06b119115ed6e00d1a883bc442b5",
+      "id": "pedraverde/dirt-edge-s",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-edge-s.png",
+      "transformations": [
+        "crop [80, 160, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "ebe15334a1cad157ae3a279305eda3d919d0ef766c2e8f2721296e69405ddfb6",
+      "id": "pedraverde/dirt-edge-w",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/dirt-edge-w.png",
+      "transformations": [
+        "crop [64, 128, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-light)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "8978391d1756f253de9e674265e460309d943dc2bc6392dd7f558cb365ad78d2",
+      "id": "pedraverde/dirt-original",
+      "layer": "ground",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": true,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/dirt-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "bd90a9791523c7e0ec343bc14a8f4f8ce601355307d37ef8ad0c06c7ef7d96df",
+      "id": "pedraverde/fence-h-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/fence-h-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "31e9477ab5dc0b3510b1567dcdd0c3347e6206368a5a5642e6718e1fff134c5e",
+      "id": "pedraverde/fence-v-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/fence-v-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "3a3642fe44186dbcba113a6ad832cfee6cd8e17308745762cece772e531ccb1c",
+      "id": "pedraverde/fence-wood-01",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/fence-wood-01.png",
+      "transformations": [
+        "crop [128, 144, 32, 32] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=architecture)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 12->8; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 4,
+        "frame": 0,
+        "frames": 4,
+        "group": "flower-sway",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "d6ec9a772cf5abc29c309867981b7d16478955ea235c6139da865c13783bb769",
+      "id": "pedraverde/flower-anim-0",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_animated.png",
+      "source_hash": "54e1e433fe9471db3660b14de3fa6ec6860a1be4ddbe835b3c6cad9f73045aca",
+      "sprite": "assets/sprites/pro/flower-anim-0.png",
+      "transformations": [
+        "crop [0, 0, 16, 16] de content/map/tileset_animated.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 8->7; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 4,
+        "frame": 1,
+        "frames": 4,
+        "group": "flower-sway",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "3f2d9fcf2b97fa1d1ca5ba9bd6d3470497b59a9617f86d3a3f88afd021cbbe2f",
+      "id": "pedraverde/flower-anim-1",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_animated.png",
+      "source_hash": "54e1e433fe9471db3660b14de3fa6ec6860a1be4ddbe835b3c6cad9f73045aca",
+      "sprite": "assets/sprites/pro/flower-anim-1.png",
+      "transformations": [
+        "crop [16, 0, 16, 16] de content/map/tileset_animated.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 8->7; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 4,
+        "frame": 2,
+        "frames": 4,
+        "group": "flower-sway",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "2394b5bbe52b2d2ebd984892899edf72f8a76480768dbee80fc31d2244431fdd",
+      "id": "pedraverde/flower-anim-2",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_animated.png",
+      "source_hash": "54e1e433fe9471db3660b14de3fa6ec6860a1be4ddbe835b3c6cad9f73045aca",
+      "sprite": "assets/sprites/pro/flower-anim-2.png",
+      "transformations": [
+        "crop [32, 0, 16, 16] de content/map/tileset_animated.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 8->7; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 4,
+        "frame": 3,
+        "frames": 4,
+        "group": "flower-sway",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "0078bcb4d033e45458e82d19f3df6e3586c28e6f3dc1126bb884a08eb0f225f2",
+      "id": "pedraverde/flower-anim-3",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_animated.png",
+      "source_hash": "54e1e433fe9471db3660b14de3fa6ec6860a1be4ddbe835b3c6cad9f73045aca",
+      "sprite": "assets/sprites/pro/flower-anim-3.png",
+      "transformations": [
+        "crop [48, 0, 16, 16] de content/map/tileset_animated.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 8->7; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "88a9e3cfa792bbd7995cf89a542b1388a94d73575d475768d0b22d532c2276f7",
+      "id": "pedraverde/flowers-original",
+      "layer": "decor",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/flowers-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "note": "portao fechado; abrir e regra do jogo, nao da arte",
+        "tiles": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "c9e98201339124be9f90305a3019fe4df8c2d62d223153a621e92aa6ef4ae0b5",
+      "id": "pedraverde/gate-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/gate-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "6e41e76c90ba0f5ee6b53c5609c6532a8f0b179cc5f4034f2049a38d839ec383",
+      "id": "pedraverde/grass-01",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": true,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/grass-01.png",
+      "transformations": [
+        "crop [0, 192, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=ground)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 1->1; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "3491119f50044c245b21343f563184dcb7ea0cee488bb251dfd64706ad973113",
+      "id": "pedraverde/grass-02",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": true,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/grass-02.png",
+      "transformations": [
+        "crop [32, 192, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=ground)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 2->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "e709a3606ef314c240473eae33730233dd7e0072d2caed98a7b7b3c13e90afac",
+      "id": "pedraverde/grass-03",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": true,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/grass-03.png",
+      "transformations": [
+        "crop [48, 192, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=ground)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 2->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "3a2aa77dbbffb75cc8c8a70f13ce4435e2114f41c519acc883a569e6fe3c44f4",
+      "id": "pedraverde/grass-clump-01",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/destroyable/grass.png",
+      "source_hash": "3177a5814a6086f615eb8e1f1a4fe095dd23c6d7357e9daccef11ca02c4e5b71",
+      "sprite": "assets/sprites/pro/grass-clump-01.png",
+      "transformations": [
+        "crop [0, 0, 16, 16] de content/destroyable/grass.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 3->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "b1ba2156dc36cb96697ca851baf085837bdb37f546cfd6fe7658227c59b0134c",
+      "id": "pedraverde/grass-original-01",
+      "layer": "ground",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": true,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/grass-original-01.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "2aa973d813494faecc79eea1a722fb7dab085efd1687b6ee2706dcec4ab49449",
+      "id": "pedraverde/grass-original-02",
+      "layer": "ground",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": true,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/grass-original-02.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "3bba4de5e9f26d83964eda6825c451c357701cc958aa6f5811420f7c049a4fd4",
+      "id": "pedraverde/grass-tuft-01",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/grass-tuft-01.png",
+      "transformations": [
+        "crop [64, 208, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=ground)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "ad337662cfc3740af4a4999cdf2630baefe56e6d0f095b3246b61d345a908650",
+      "id": "pedraverde/grass-tuft-original",
+      "layer": "decor",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/grass-tuft-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "5aa7e08499dd8b810e203b99991fe40c2d3089402c796ccaf9f861280d4dc64e",
+      "id": "pedraverde/haystack-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/haystack-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "note": "pegada 3x2 na base (casa da vila); telhado transborda ao norte sem colidir",
+        "tiles": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 64,
+        "tiles_h": 4,
+        "tiles_w": 4,
+        "w": 64
+      },
+      "hash": "919ce53c1ad4e5bf548fba054f39310e951ddfff0b79be385fa55b0e0e4d1f35",
+      "id": "pedraverde/house-barn",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 64,
+        "tile_px": 16,
+        "width": 64
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/house-barn.png",
+      "transformations": [
+        "crop [192, 112, 64, 64] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=architecture-clean)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 10->7; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "note": "pegada 4x2; porta (2,3) livre",
+        "tiles": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            3
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 64,
+        "tiles_h": 4,
+        "tiles_w": 4,
+        "w": 64
+      },
+      "hash": "7627eecb7fc9a1f0ec78bdd2bfc13c47c31dd01068d4b09022a5c2b1dfa8045d",
+      "id": "pedraverde/house-original-01",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 64,
+        "tile_px": 16,
+        "width": 64
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/house-original-01.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "note": "pegada 3x2; porta (0,3) livre",
+        "tiles": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 64,
+        "tiles_h": 4,
+        "tiles_w": 3,
+        "w": 48
+      },
+      "hash": "e4832a26a63475168a99a6c75ecf931333c446e2339f57f2cdff32dd9274a11a",
+      "id": "pedraverde/house-original-02",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 64,
+        "tile_px": 16,
+        "width": 48
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/house-original-02.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 6,
+        "frame": 0,
+        "frames": 2,
+        "group": "lantern-flicker",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "85c273a2db5a9e64c0da65a9a19fdc4a310f0bd8a0e0e8fe4050a028a033337a",
+      "id": "pedraverde/lantern-0",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/lantern-0.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 6,
+        "frame": 1,
+        "frames": 2,
+        "group": "lantern-flicker",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "60d8d90164257489bf23a3712fff6594f812a768aa9c6d75c6d38affdb493611",
+      "id": "pedraverde/lantern-1",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/lantern-1.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 48,
+        "tiles_h": 3,
+        "tiles_w": 3,
+        "w": 48
+      },
+      "hash": "027ab103db547da5bf39789923d8d16f8d9a9da640b43738354ad3f019e7fe99",
+      "id": "pedraverde/market-stall",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 48,
+        "tile_px": 16,
+        "width": 48
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/market-stall.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "bf65ee857801d74a04f7a1fb4616f62b48c99cc92bbc6be06b0fd875d108f559",
+      "id": "pedraverde/mushroom-01",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/mushroom-01.png",
+      "transformations": [
+        "crop [96, 176, 16, 16] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=architecture)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 5->5; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "a55c19c1008fb7947098a61fcd45aaa7fe3f2efc446e19f10222d177e13c4677",
+      "id": "pedraverde/mushroom-02",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/mushroom-02.png",
+      "transformations": [
+        "crop [112, 176, 16, 16] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=architecture)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 6->4; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "c475b1eaa4a9386923a039e5a95a94a60e36f0a9879a3cdc4e7511d0ce5a6f9a",
+      "id": "pedraverde/path-pale-01",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": true,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/path-pale-01.png",
+      "transformations": [
+        "crop [80, 16, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-flat)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->3; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 3,
+        "frame": 0,
+        "frames": 2,
+        "group": "pig-idle",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "8bc24f3c6aa57a3bcf6542dc65c8c1f4f6cf64d4cf852392e3b95b9903e4abe3",
+      "id": "pedraverde/pig-0",
+      "layer": "actor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/character/pig/pig.png",
+      "source_hash": "778a33eab2674e1fcf60c915ae327710af08ebaa586050ef9e30bb00307c21d8",
+      "sprite": "assets/sprites/pro/pig-0.png",
+      "transformations": [
+        "crop [0, 0, 16, 16] de content/character/pig/pig.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 3->3; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 3,
+        "frame": 1,
+        "frames": 2,
+        "group": "pig-idle",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "989550615fe995b07abc189564294b11a463cf6ee3048ee095d0b266b45ff660",
+      "id": "pedraverde/pig-1",
+      "layer": "actor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/character/pig/pig.png",
+      "source_hash": "778a33eab2674e1fcf60c915ae327710af08ebaa586050ef9e30bb00307c21d8",
+      "sprite": "assets/sprites/pro/pig-1.png",
+      "transformations": [
+        "crop [16, 0, 16, 16] de content/character/pig/pig.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 3->3; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "3ae15f9430e1e439ea5e47d695e2bcefea6a14d8f9aa48342a90f93ee799d0cb",
+      "id": "pedraverde/pine-01",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/pine-01.png",
+      "transformations": [
+        "crop [176, 112, 16, 32] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 7->5; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 64,
+        "tiles_h": 4,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "138153384ef47f50e689537ba07638b2cec5f403be7cde35aedac6bfc355a5a2",
+      "id": "pedraverde/pine-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 64,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/pine-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "86ba049c9a15c066cd667df198b16e6c141df64181e694f181ef11f34b2ac306",
+      "id": "pedraverde/pot-01",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/destroyable/pot.png",
+      "source_hash": "9e23e3809522c9e2c447fa1f413bdbee67a0e3407e4144cb25298bb88ea5c762",
+      "sprite": "assets/sprites/pro/pot-01.png",
+      "transformations": [
+        "crop [0, 0, 14, 16] de content/destroyable/pot.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=architecture)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->3; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "c38dfebb73fce323015da1e017fa1ea59fd87365c717192af3f3c63dbf90a5ca",
+      "id": "pedraverde/rock-01",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/rock-01.png",
+      "transformations": [
+        "crop [64, 48, 16, 32] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 10->8; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "3459682793df3740d2a6f25ec3198130837b3bcb30c2734b22c3cf43613507fe",
+      "id": "pedraverde/rock-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/rock-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "6138517d381f16a6615247b5f70b2aab134fb0c050ba4034a4926c8cebdd0f75",
+      "id": "pedraverde/signpost-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/signpost-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "6dee9c1a358b5b75dd18790e91b570e95e77fdc2b99c005eb089bc0cb314a6f0",
+      "id": "pedraverde/stone-floor-01",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": true,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/stone-floor-01.png",
+      "transformations": [
+        "crop [256, 240, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-flat)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "a515478eada95648fb50ee68e2c62786c4d3ea9bdf65c8be5fc5cbe4cec9e0f2",
+      "id": "pedraverde/stone-floor-02",
+      "layer": "ground",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": true,
+      "source_file": "content/map/tileset_floor.png",
+      "source_hash": "e111065065edf806e7e893330086e68efc8755175d92f14d087b42d40a331e16",
+      "sprite": "assets/sprites/pro/stone-floor-02.png",
+      "transformations": [
+        "crop [272, 256, 16, 16] de content/map/tileset_floor.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path-flat)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->2; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "44e4949fc38c295bdd9d2f66d8bbb75f9ec0e470ee764078d50516276941cb98",
+      "id": "pedraverde/stone-wall-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": true,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/stone-wall-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "03ba88dc265bb38b220ad918c6994b985296d6af0a998af06545fffe914a2499",
+      "id": "pedraverde/stones-01",
+      "layer": "decor",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/stones-01.png",
+      "transformations": [
+        "crop [128, 64, 16, 16] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 4->3; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 64,
+        "tiles_h": 4,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "0ba92e722cadcf88cc25e5d7f1c17d36666955955dfb8189578ee6fde468cb96",
+      "id": "pedraverde/stump-big",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 64,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/stump-big.png",
+      "transformations": [
+        "crop [96, 128, 32, 64] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=architecture)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 12->8; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "aaae334fc865c90695e46680b46db976180ea984ae98eec75aebfdb09195e5af",
+      "id": "pedraverde/stump-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/stump-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "note": "so o tronco colide; copa transborda",
+        "tiles": [
+          [
+            1,
+            2
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 48,
+        "tiles_h": 3,
+        "tiles_w": 3,
+        "w": 48
+      },
+      "hash": "3e96d1e739c3634b0f83200577dfd71940d7151b43156d151a770c75a8f90485",
+      "id": "pedraverde/tree-big-01",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 48,
+        "tile_px": 16,
+        "width": 48
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/tree-big-01.png",
+      "transformations": [
+        "crop [0, 96, 48, 48] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 9->5; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "note": "so o tronco colide; copa transborda",
+        "tiles": [
+          [
+            1,
+            2
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 48,
+        "tiles_h": 3,
+        "tiles_w": 3,
+        "w": 48
+      },
+      "hash": "f9a2111df097cf2ae3b65ba977875e6e12fc63aec5c52e1e293dbb60c0bf0010",
+      "id": "pedraverde/tree-big-02",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 48,
+        "tile_px": 16,
+        "width": 48
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/tree-big-02.png",
+      "transformations": [
+        "crop [0, 144, 48, 48] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 6->4; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": "none",
+      "dimensions": {
+        "h": 64,
+        "tiles_h": 4,
+        "tiles_w": 3,
+        "w": 48
+      },
+      "hash": "0818fe347436e2012354661e674f4b8a7c5fa2e239279cf543564555c6c929a8",
+      "id": "pedraverde/tree-canopy-original",
+      "layer": "overhead",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 64,
+        "tile_px": 16,
+        "width": 48
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/tree-canopy-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "7d04e4de526725dd07ae8e80a36b24a5006197889d3eb166226e60176912c8c6",
+      "id": "pedraverde/tree-small-01",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/tree-small-01.png",
+      "transformations": [
+        "crop [64, 96, 32, 32] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 8->5; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "f5020c878177275aa47f46c03c9d23f9338050a919a732dadfc5ab917f55f715",
+      "id": "pedraverde/tree-small-02",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_village_abandoned.png",
+      "source_hash": "6787c6e22a4d44ceee4f158309b2519707bdb70c59aca00b3d49006cadcca06e",
+      "sprite": "assets/sprites/pro/tree-small-02.png",
+      "transformations": [
+        "crop [64, 144, 32, 32] de content/map/tileset_village_abandoned.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=vegetation)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 6->4; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "e4be3722c042f96d7b0cf6664cfeefe745e9970badbf8945fd2efd5c1f10f279",
+      "id": "pedraverde/tree-trunk-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/tree-trunk-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 3,
+        "frame": 0,
+        "frames": 2,
+        "group": "water-flow",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "note": "agua bloqueia a pe; ponte e outro tile",
+        "tiles": [
+          [
+            0,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "aafd3296455a142d839d4e4b2c3aa17839ecfc2021beb5d3ebcdaf541d09a601",
+      "id": "pedraverde/water-0",
+      "layer": "ground",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": true,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/water-0.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": {
+        "fps": 3,
+        "frame": 1,
+        "frames": 2,
+        "group": "water-flow",
+        "loop": true
+      },
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "note": "agua bloqueia a pe; ponte e outro tile",
+        "tiles": [
+          [
+            0,
+            0
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 16,
+        "tiles_h": 1,
+        "tiles_w": 1,
+        "w": 16
+      },
+      "hash": "ccd065add1f668b3442404babb7529ac92e6c596cb525b946a750bbc0bb62d65",
+      "id": "pedraverde/water-1",
+      "layer": "ground",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 16,
+        "tile_px": 16,
+        "width": 16
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": true,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/water-1.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Aldenor (bancada Pillow, tools/art/originals.py)",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "7da2bfb49638c3499e4a1d74efdc297579c74991ffb7ae14a31471ef11fc575d",
+      "id": "pedraverde/well-original",
+      "layer": "object",
+      "license": "original-do-projeto",
+      "origin": "original desenhado por codigo na grade 16, luz NW",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "nenhuma (arte original do projeto)",
+      "seamless": false,
+      "source_file": "tools/art/originals.py",
+      "source_hash": null,
+      "sprite": "assets/sprites/hybrid/well-original.png",
+      "transformations": [
+        "desenho procedural deterministico (hash de coordenada, sem RNG)",
+        "quantizacao de seguranca -> pedraverde+aldenor-master",
+        "alpha binarizado (0/255)"
+      ],
+      "url": "tools/art/originals.py",
+      "variant": "hybrid-original"
+    },
+    {
+      "anchor": [
+        0.5,
+        1.0
+      ],
+      "animation": null,
+      "approval": "pending-playtest (PARTIAL; rejeicao interna registrada)",
+      "author": "Pixel-Boy & AAA",
+      "biome": "pedraverde",
+      "cache": "miss",
+      "collision": {
+        "tiles": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "type": "solid"
+      },
+      "dimensions": {
+        "h": 32,
+        "tiles_h": 2,
+        "tiles_w": 2,
+        "w": 32
+      },
+      "hash": "d345dfd095ec9c54b1224628ee256d9b9f72830a631e42ae1e7cf49f2d06ccc4",
+      "id": "pedraverde/well-round",
+      "layer": "object",
+      "license": "CC0-1.0",
+      "origin": "Ninja Adventure - Asset Pack (subconjunto recortado)",
+      "palette": "pedraverde+aldenor-master",
+      "resolution": {
+        "height": 32,
+        "tile_px": 16,
+        "width": 32
+      },
+      "restrictions": "CC0: nenhuma; atribuicao apreciada, nao exigida",
+      "seamless": false,
+      "source_file": "content/map/tileset_wall_simple.png",
+      "source_hash": "ad5eb80ab4d5e65dbcda9dc012f9981323b277717349cdab012fc65ce06e43b2",
+      "sprite": "assets/sprites/pro/well-round.png",
+      "transformations": [
+        "crop [32, 16, 32, 32] de content/map/tileset_wall_simple.png",
+        "recolor deterministico -> pedraverde+aldenor-master (hint=path)",
+        "alpha binarizado (0/255)",
+        "pad ate multiplo de 16 ancorado no pe",
+        "cores 7->5; semitransparentes corrigidos: 0"
+      ],
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "variant": "pro"
+    }
+  ],
+  "palette_source": "assets/palettes/pedraverde.json+aldenor-master.json"
+}

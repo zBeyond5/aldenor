@@ -1,39 +1,4 @@
-    /* ============================================================
-       ALDENOR 4.0 — cliente cooperativo (Missão 05)
-       "Cooperativo — Companheiros do Amanhecer" no menu inicial,
-       sem depender de ?coop=1 (a flag continua aceita e abre a
-       folha direto). Sem sessão coop, este arquivo só registra
-       hooks inertes: solo, saves e offline intactos — toda
-       interceptação abaixo exige sessão ativa e o autosave solo
-       nunca grava estado do servidor (isolamento solo/coop: o S
-       solo é guardado ao entrar e restaurado ao sair).
-
-       Contrato do servidor (fatia Missão 05):
-       - POST /campaigns {name,appearance} -> {campaignId,playerId,
-         token,recovery,invite,inviteExpiresAt,hostId,snapshot}
-         invite = código único parseável ALD1.<campanha>.<segredo>
-         (sem token nem recuperação no código/link);
-       - POST /join {invite,name,appearance} (código único);
-       - POST /campaigns/:id/invite/renew (anfitrião; invalida o
-         código anterior), /ready {ready}, /leave (sair sem apagar
-         identidade), /recover {recovery}, GET snapshot/events(SSE);
-       - comandos session.start (só anfitrião, 2 conectados+prontos;
-         servidor valida), session.ready, session.configure
-         (nome/aparência; invalida a prontidão), session.leave,
-         além dos comandos de exploração/campanha/batalha das
-         Missões 02–04. Prontidão NÃO inicia: sem session.start a
-         fase é lobby mesmo com os dois prontos.
-       - snapshot: hostId, sessionStarted, invite{used,expiresAt,
-         generation,locked}, players[id]={name,slot,ready,connected,
-         presence,appearance,classId,classChosen,level,pos,...},
-         world{region,encounter{dialogue,travel,ping}, phase.
-
-       Continuidade no dispositivo: campanhas conhecidas em
-       localStorage próprio (aldenor.coop.campaigns.v1) — nunca no
-       save solo. Sair mantém a identidade; esquecer a credencial
-       é ação separada e confirmada; a recuperação (código único
-       campanha+credencial) só aparece sob demanda.
-       ============================================================ */
+    /*=========================================================…*/
     (function () {
       /* Missão 06: ambiente/endpoint vêm da build (window.__ALDENOR_BUILD__);
          localhost só é padrão em build local de desenvolvimento. */
@@ -377,11 +342,7 @@
           .then(function (r) { if (r.snapshot) applySnapshot(r.snapshot); return r; })
           .catch(function () { return null; });
       }
-      /* Transporte unificado (Missão 06): HTTP p/ comandos; eventos
-         via SSE (Node local) ou WebSocket (Worker), mesma interface
-         handleEvents. Geração descarta callbacks de conexão antiga;
-         reconexão com backoff+jitter; revisão nunca regride
-         (applySnapshot/handleEvents já dedupam por revisão). */
+      /*Transporte unificado (Missão 06): HTTP p/ comandos; event…*/
       function useWebSocket() {
         return BUILD.transport === "websocket" || /^https:/.test(base);
       }
@@ -684,6 +645,10 @@
         if (typeof world.steps === "number") S.steps = world.steps;
         if (typeof world.clockSteps === "number") S.clockSteps = world.clockSteps;
         if (world.luaSangrenta) S.luaSangrenta = JSON.parse(JSON.stringify(world.luaSangrenta));
+        if (world.expansao && world.expansao.clima) { // expansão 07: clima da sessão (servidor)
+          if (!S.expansao) S.expansao = AldenorCore.expansaoDefaults();
+          S.expansao.campanha.clima = JSON.parse(JSON.stringify(world.expansao.clima));
+        }
         /* leva151 G2: objetivo coop le a campanha da dupla, nao o save solo */
         if (world.quests) S.quests = Object.assign({}, S.quests, JSON.parse(JSON.stringify(world.quests)));
         if (world.qprog) S.qprog = Object.assign({}, S.qprog, JSON.parse(JSON.stringify(world.qprog)));
@@ -880,6 +845,16 @@
             else if (BUILD.worldDataDigest && h.worldDataDigest &&
                 h.worldDataDigest !== BUILD.worldDataDigest)
               result = { ok: false, error: "Dados do mundo divergentes entre jogo e servidor. Atualize o jogo." };
+            else {
+              // Expansão: capacidade dos dois lados antes de habilitar
+              // regras novas; par antigo mantém o coop base, sem recusa.
+              var cap = AldenorCore.expansaoCoopCapability({
+                clientProtocol: BUILD.protocolVersion, serverProtocol: h.protocolVersion,
+                clientDigest: BUILD.worldDataDigest, serverDigest: h.worldDataDigest,
+                clientCapabilities: BUILD.capabilities, serverCapabilities: h.capabilities });
+              result.expansaoHabilitada = cap.enabled;
+              result.expansaoMotivo = cap.motivo;
+            }
             healthCache = { at: Date.now(), result: result };
             return result;
           }).catch(function () {
@@ -1144,14 +1119,7 @@
         }
         return hit;
       }
-      /* Interpolação do parceiro com amostras datadas: renderiza
-         ~55 ms atrás da amostra mais nova interpolando entre as
-         duas últimas; se a próxima atrasar (jitter), extrapola no
-         máximo 100 ms na velocidade observada e depois ASSENTA de
-         volta no tile confirmado — sem isso, parceiro que para
-         ficava desenhado ~0,8 tile além de onde parou (simulação
-         2026-12-14: buffer 55/cap 100 corta ~15 ms de atraso
-         visual a RTT 120–160 sem aumentar saltos). */
+      /*Interpolação do parceiro com amostras datadas: renderiza…*/
       function updatePartnerVis(p) {
         if (!p || !p.pos || typeof p.pos.x !== "number" || typeof p.pos.y !== "number") {
           coop.partnerVis = null;
@@ -1277,20 +1245,35 @@
           drawNeonAura(cx + sway, footY + bob + bobP, auraRar, false);
           var hs = appearanceSprite(frameName, frameMap, orient, p.appearance);
           var spr = spriteCanvas(hs.map, hs.pal, 1, dir === "left");
+          /* sprites-10 r8: arma de costas ATRAS do corpo, igual ao
+             heroi local — antes o parceiro desenhava a arma por
+             cima das costas (oclusao invertida so no coop). */
+          if (orient === "up") drawClassWeaponOverlay(cx + sway,
+            footY + bob + bobP, 1, dir === "left", pose, pubEquip,
+            p.weaponType, orient);
           ctx.drawImage(spr, cx - 9 + sway, footY - 17 + bob + bobP, 18, 18);
           drawEquipmentOverlay(cx + sway, footY + bob + bobP, 1,
             dir === "left", pose, orient, frameMap, false, pubEquip);
-          drawClassWeaponOverlay(cx + sway, footY + bob + bobP, 1,
-            dir === "left", pose, pubEquip, p.weaponType);
+          if (orient !== "up") drawClassWeaponOverlay(cx + sway,
+            footY + bob + bobP, 1, dir === "left", pose, pubEquip,
+            p.weaponType, orient);
           drawNeonAura(cx + sway, footY + bob + bobP, auraRar, true);
+          /* etapa 8 pro: identificação do parceiro por forma — losango
+             bronze aos pés (o nome já vai no overlay nítido); parceiro
+             nunca lê como NPC/inimigo genérico */
+          if (typeof artMode !== "undefined" && artMode === "pro" &&
+              p.connected !== false) {
+            ctx.fillStyle = "#C9A66B";
+            ctx.beginPath();
+            ctx.moveTo(cx + sway, footY + 1); ctx.lineTo(cx + sway + 3, footY + 3);
+            ctx.lineTo(cx + sway, footY + 5); ctx.lineTo(cx + sway - 3, footY + 3);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#5E4A22"; ctx.fillRect(cx + sway, footY + 3, 1, 1);
+          }
           ctx.restore(); // nome: drawHiOverlay (nítido, pós-blit)
         } catch (e) { /* desenho coop nunca quebra o quadro solo */ }
       }
-      /* Nome do companheiro, seta off-screen e ping desenhados
-         DEPOIS do blit do mundo, na resolução do backing — antes
-         iam no offscreen pequeno e ampliavam borrados/pixelados
-         (playtest 2026-12-14). hsx/hsy: px de backing por px de
-         mundo; destY: topo da cena no backing. */
+      /*Nome do companheiro, seta off-screen e ping desenhados DE…*/
       function drawHiOverlay(now, hsx, hsy, destY) {
         try {
           if (!coopActive() || S.mode === "battle") return;
@@ -1489,9 +1472,16 @@
                 "</div></div>";
             }).join("") + "</div></div>";
         }
+        var proCoop = typeof artMode !== "undefined" && artMode === "pro";
         body.innerHTML =
           '<div class="coop-stack">' +
           '<p class="coop-status" role="status"></p>' +
+          (proCoop
+            ? '<div class="coop-duo-pro" aria-hidden="true">' +
+              '<canvas width="72" height="72" data-coop-duo="me"></canvas>' +
+              '<span class="duo-mark">◆—◆</span>' +
+              '<canvas width="72" height="72" data-coop-duo="partner"></canvas></div>'
+            : "") +
           knownHtml +
           '<p class="coop-note">Campanha para dois: crie e envie o código de convite ao seu companheiro. ' +
           'O mundo e o progresso são da dupla; nível, ouro e itens são de cada herói.</p>' +
@@ -1528,6 +1518,11 @@
               'data-coop="server">Salvar endereço</button></div></details>'
             : "") +
           "</div>";
+        if (proCoop) {
+          paintHeroCanvas(body.querySelector('[data-coop-duo="me"]'),
+            { appearance: (typeof S !== "undefined" && S && S.appearance) || null });
+          paintHeroCanvas(body.querySelector('[data-coop-duo="partner"]'), null);
+        }
         wireTitle(body);
         renderStatus();
       }
@@ -1840,12 +1835,7 @@
         ui.drawer.hidden = true;
         ui.drawer.setAttribute("aria-label", "Companheiros do Amanhecer");
         document.body.appendChild(ui.drawer);
-        /* Banner da proposta de missão: FORA do #panel. Em retrato o
-           painel de exploração é display:none (3.5, gameplay
-           dominante) — o card dentro dele existia no HTML mas nunca
-           aparecia para o parceiro distante (playtest 2026-12-14).
-           Este elemento é a superfície visível e acionável da
-           proposta em qualquer modo, até responder/expirar. */
+        /*Banner da proposta de missão: FORA do #panel. Em retrato…*/
         ui.quest = document.createElement("section");
         ui.quest.className = "coop-quest-banner";
         ui.quest.hidden = true;
@@ -2347,7 +2337,7 @@
         return '<div class="log">◆ <b>' + esc(qp.proposedByName || "Companheiro") +
           '</b> propôs: <b>' + esc(qp.name) + '</b> — ' + esc(qp.objective || "") +
           '<div class="actions dialog-actions">' +
-          '<button class="act-btn gold" type="button" data-coop="quest-accept">ACEITAR MISSÃO</button>' +
+          '<button class="act-btn gold" type="button" data-coop="quest-accept">Aceitar missão</button>' +
           '<button class="act-btn alt" type="button" data-coop="quest-refuse">Recusar</button></div></div>';
       }
       function panelKey() {
@@ -2399,7 +2389,7 @@
               return '<button class="act-btn gold" type="button" data-coop-panel="choice" ' +
                 'data-choice="' + esc(ch.id) + '">' + esc(ch.label || ch.id) + "</button>";
             }).join("") +
-            '<button class="act-btn alt" type="button" data-coop-panel="dialogue-close">FECHAR</button></div>' +
+            '<button class="act-btn alt" type="button" data-coop-panel="dialogue-close">Fechar</button></div>' +
             '<p class="coop-status" role="status"></p>';
           renderStatus();
           return;
@@ -2418,8 +2408,8 @@
             "</div>" +
             recoveryCardHtml() +
             '<div class="actions dialog-actions">' +
-            '<button class="act-btn gold" type="button" data-coop-panel="close-menu">VOLTAR AO MUNDO</button>' +
-            '<button class="act-btn alt" type="button" data-coop-panel="leave">SAIR (GUARDAR IDENTIDADE)</button>' +
+            '<button class="act-btn gold" type="button" data-coop-panel="close-menu">Voltar ao mundo</button>' +
+            '<button class="act-btn alt" type="button" data-coop-panel="leave">Sair da dupla</button>' +
             "</div>";
           renderStatus();
           return;
@@ -2499,14 +2489,7 @@
         return soloSkipPresentation();
       };
 
-      /* ---------- batalha cooperativa na arena Canvas real ----------
-         O snapshot do servidor vira um S.battle compatível com
-         drawBattle/drawBattleHud do solo (mesma arena, bioma,
-         placas e intenções): inimigo principal + aliados, herói
-         local na posição de sempre e o companheiro desenhado ao
-         lado por este arquivo. Nenhuma regra roda no cliente:
-         PLAN (escolher, pode trocar) → LOCK (confirmar) →
-         RESOLVE (eventos do servidor apresentados na arena). */
+      /*---------- batalha cooperativa na arena Canvas real -----…*/
       function currentBattle() {
         if (coop.present) return coop.present.battle;
         var enc = coop.snapshot && coop.snapshot.world && coop.snapshot.world.encounter;
@@ -2533,7 +2516,7 @@
         if (foe.intent && foe.hp > 0) {
           intent = {
             type: foe.intent.type === "carga" ? "heavy" : foe.intent.type,
-            label: foe.intent.label, bruto: foe.intent.bruto,
+            label: foe.intent.label || null, extra: foe.intent.extra || null, bruto: foe.intent.bruto,
             targetId: foe.intent.targetId,
             carga: foe.intent.charge ? {
               nomeAtaque: foe.intent.charge.name,
@@ -2550,6 +2533,7 @@
           intent: intent, efeitos: foe.efeitos || {},
           efeitosOrdem: foe.efeitosOrdem || [],
           _dispHp: prev && prev._dispHp !== undefined ? prev._dispHp : foe.hp,
+          _deathAt: prev ? prev._deathAt : 0, _deathFxDone: prev ? prev._deathFxDone : false,
           eSquashT: 0, eSquashMax: 8
         };
       }
@@ -2592,6 +2576,12 @@
         arena.targetIdx = Math.max(0, ordered.findIndex(function (f) {
           return f._coopFoeId === coop.battleTargetId;
         }));
+        ordered.forEach(function (f) {
+          var pv = prevById[f._coopFoeId];
+          if (pv && pv.hp > 0 && f.hp <= 0 && !f._deathFxDone &&
+              typeof deathFx === "function")
+            deathFx(f.key, f === arena ? 240 : 352 + (f.distance || 0) * 30, 206, f);
+        });
         arena.busy = !!coop.present;
         arena.turn = b.round;
         arena.heroStatus = mine.heroStatus || { efeitos: {}, efeitosOrdem: [] };
@@ -2681,11 +2671,8 @@
             postBattleCard = {
               xp: myReward.xp || 0, gold: myReward.gold || 0,
               drops: (myReward.loot || []).map(function (l) {
-                if (!l) return "";
-                if (l.fragment) return "✦ Fragmento do Amanhecer";
-                if (l.item && l.item.name) return "✦ " + l.item.name;
-                if (l.pick) return "✦ " + l.pick;
-                return "✦ Item encontrado";
+                return (typeof dropVisualOf === "function" ? dropVisualOf(l) : null) || (l && l.item && l.item.name
+                  ? "✦ " + l.item.name : l ? "✦ Item encontrado" : "");
               }).filter(Boolean),
               lvlFrom: leveled ? lvlTo - myReward.levelEvents.length : lvlTo,
               lvlTo: lvlTo,
@@ -2767,6 +2754,16 @@
         }
         var pcx = 148 + pose.lunge, pFoot = 298;
         drawGroundShadow(pcx, pFoot + 2, 52);
+        /* etapa 8 pro: mesmo losango bronze de identificação da
+           exploração, em escala da arena */
+        if (typeof artMode !== "undefined" && artMode === "pro") {
+          ctx.fillStyle = "#C9A66B";
+          ctx.beginPath();
+          ctx.moveTo(pcx, pFoot + 4); ctx.lineTo(pcx + 7, pFoot + 9);
+          ctx.lineTo(pcx, pFoot + 14); ctx.lineTo(pcx - 7, pFoot + 9);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#5E4A22"; ctx.fillRect(pcx, pFoot + 9, 2, 2);
+        }
         var hs = appearanceSprite("arena-" + pose.name, pose.map,
           pose.name === "fallen" ? "fallen" : "side",
           partnerCamp ? partnerCamp.appearance : null);
@@ -2786,7 +2783,8 @@
           var equipPoseArena = idleArena
             ? { aL: idleArena.backDx, aR: idleArena.handDy, handDy: idleArena.handDy } : null;
           drawEquipmentOverlay(pcx, pFoot + bob, 4, false, equipPoseArena,
-            "side", pose.map, false, pubArena);
+            "side", pose.map, false, pubArena,
+            pose.name === "def" ? "escudo" : null);
           drawClassWeaponOverlay(pcx, pFoot + bob, 4, false, equipPoseArena,
             pubArena, partnerCamp && partnerCamp.weaponType);
           drawNeonAura(pcx, pFoot + bob, auraArena, true, 4);
@@ -2844,8 +2842,27 @@
             var yy = 300 - ((t * 46 + i * 26) % 130);
             ctx.fillRect(rescuedCx - 12 + (i * 5) % 24, yy, 3, 3);
           }
+          /*412 fim do resgate: anel dourado abre e dissolve*/
+          var rp = prefReduceMotion ? .5 : presentProgress();
+          ctx.strokeStyle = "#F2C063"; ctx.lineWidth = 2;
+          ctx.globalAlpha = .8 * (1 - rp);
+          ctx.beginPath(); ctx.ellipse(rescuedCx, 300, 14 + 44 * rp,
+            (14 + 44 * rp) * .28, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();
         }
+        /*411 caído: anel pulsante + marcador (fim = resgate 412)*/
+        [mine, partner].forEach(function (p, pi) { if (p.hp > 0) return;
+          var cx = pi ? pcx : 72, pu = prefReduceMotion ? 0 : Math.sin(t * 4) * 3;
+          ctx.save(); ctx.globalCompositeOperation = "lighter";
+          ctx.strokeStyle = "#E33F2E"; ctx.lineWidth = 2;
+          ctx.globalAlpha = prefReduceFlash ? .55 : .75 + .25 * Math.sin(t * 4);
+          ctx.beginPath(); ctx.ellipse(cx, 300, 34 + pu, 9 + pu * .3, 0, 0, Math.PI * 2); ctx.stroke();
+          var my = (pi ? 196 : 182) + (prefReduceMotion ? 0 : Math.sin(t * 3) * 4);
+          ctx.fillStyle = "#FF9A8A"; ctx.beginPath();
+          ctx.moveTo(cx, my - 8); ctx.lineTo(cx + 6, my); ctx.lineTo(cx, my + 8);
+          ctx.lineTo(cx - 6, my); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#FFF1D0"; ctx.fillRect(cx - 1, my - 4, 2, 5);
+          ctx.fillRect(cx - 1, my + 3, 2, 2); ctx.restore(); });
         if (sig && sig.type === "damage" && sig.data) {
           var dmgTargetPartner = sig.data.target === partner.id;
           var dmgTargetMine = sig.data.target === mine.id;
@@ -2892,13 +2909,11 @@
         ctx.save();
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.font = "700 10px Cinzel, 'Times New Roman', serif";
-        ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
         ctx.lineWidth = 3; ctx.strokeStyle = "rgba(8,9,11,.9)";
         ctx.strokeText(name, cx, headY, 110);
         ctx.fillStyle = player.hp <= 0 ? "#E09AA0" : isPartner ? "#F3E7CB" : "#FFE9B0";
         ctx.fillText(name, cx, headY, 110);
         var barW = 62, frac = Math.max(0, Math.min(1, player.hp / Math.max(1, player.maxHp)));
-        ctx.shadowBlur = 0;
         ctx.fillStyle = "rgba(8,9,11,.55)";
         ctx.fillRect(cx - barW / 2, headY + 7, barW, 4);
         ctx.fillStyle = frac > 0.35 ? "#93A478" : "#C75146";
@@ -2933,12 +2948,10 @@
         if (b._coopFoeId === coop.battleTargetId && b.hp > 0) {
           ctx.strokeRect(g.ex - 4, g.ey - 4, g.ew + 8, g.eH + 8);
         }
-        (b.allies || []).forEach(function (ally) {
+        (b.allies || []).forEach(function (ally, ai) {
           if (ally.hp <= 0) return;
-          var aspr = ally.enemy.sprite, aes = 5;
-          var aw = aspr[0].length * aes, ah = aspr.length * aes;
-          var acx = 352 + ally.distance * 30;
-          var aey = 202 - (spriteAnchorY(aspr) + 1) * aes;
+          var ag = allyGeom(ally, ai, b);
+          var aw = ag.aw, ah = ag.ah, acx = ag.acx, aey = ag.aey;
           if (ally._coopFoeId === coop.battleTargetId)
             ctx.strokeRect(acx - aw / 2 - 4, aey - 4, aw + 8, ah + 8);
           if (ally.intent && ally.intent.label) {
@@ -3068,6 +3081,26 @@
           sigPayload.targetId = target && target.id;
         defs.push(def("sig", "Assinatura" + (sig ? " · " + sig.label : ""), "skills",
           sigPayload, sigReason, sig ? sig.mp + " MP · alcance " + sig.range : ""));
+        /* Expansão 11/13-16: ativas novas do ramo desbloqueado. */
+        ((AldenorCore.ARVORES_CLASSE[mine.classId] || {}).ramos || []).forEach(function (ramo) {
+          if ((mine.ramosClasse || []).indexOf(ramo.ativa) < 0) return;
+          var at = AldenorCore.ATIVAS_CLASSE[ramo.ativa];
+          var rec = ((mine.recargas || {})[ramo.ativa] || 0) > 0;
+          var payload = { action: "skill", skill: ramo.ativa };
+          if (["muralha", "elo_luz"].indexOf(ramo.ativa) >= 0)
+            payload.allyId = partner && partner.hp > 0 &&
+              (ramo.ativa === "elo_luz" || partner.hp < mine.hp) ? partner.id : mine.id;
+          else if (ramo.ativa !== "cortina_fumaca")
+            payload.targetId = target && target.id;
+          var reason = rec ? at.nome + " em recarga"
+            : mine.mp < at.mp ? "MP insuficiente (" + at.mp + ")"
+            : ramo.ativa === "quebra_guarda" && dist !== 0 ? "exige contato (distância 0)"
+            : ramo.ativa === "lamina_retorno" && dist > 1 ? "arremesso curto (distância 0–1)"
+            : !target && ["muralha", "elo_luz", "cortina_fumaca"].indexOf(ramo.ativa) < 0
+              ? "sem alvo vivo" : null;
+          defs.push(def("skill-" + ramo.ativa, at.nome, "skills", payload, reason,
+            at.mp + " MP · recarga " + at.recarga + " · " + at.aviso));
+        });
         defs.push(def("recuar", "Recuar", "skills",
           { action: "recuar", targetId: target && target.id },
           !target ? "sem alvo vivo" : dist !== 0

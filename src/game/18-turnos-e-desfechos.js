@@ -2,6 +2,11 @@
     function battleAct(act) {
       var b = S.battle;
       if (!b || b.busy || S.mode !== "battle") return; // um único comando válido por turno
+      if (act === "defend") (typeof guiaObs === "function" ? guiaObs : function () {})("defender_golpe");
+      if (act === "flee") (typeof guiaObs === "function" ? guiaObs : function () {})("fugir_batalha");
+      if (act === "atk") (typeof guiaObs === "function" ? guiaObs : function () {})("atacar_alcance");
+      if (act === "pot") (typeof guiaObs === "function" ? guiaObs : function () {})("usar_pocao");
+      if (act === "ess") (typeof guiaObs === "function" ? guiaObs : function () {})("usar_essencia");
       /* Seleção de alvo: gratuita, não avança o turno nem muda as
          intenções publicadas. */
       if (act.indexOf("target-") === 0) {
@@ -14,10 +19,7 @@
         renderPanel(); return;
       }
       battleCmdOpen = null; // ação escolhida: deck volta à página principal (r83)
-      /* Fase 5: Kael incapacitado (atordoamento/congelar) perde a
-         ação e os comandos; a rodada prossegue com "incapacitado".
-         Sem Poções e Sem Fuga valem no menu e em qualquer atalho,
-         pois toda ação passa por aqui. */
+      /* Fase 5: Kael incapacitado (atordoamento/congelar) perde a ação e os comandos; a rodada prossegue com */
       if (b.chapter === 2 && controlledByStatus(b.heroStatus)) {
         if (act === "incapacitado" && coreDelegable(act, b)) {
           b._coreResolver = "core"; coreBattleAct(act); return;
@@ -102,7 +104,9 @@
           scheduleAutosave(); // fuga concluída (inclui consumível usado na batalha)
           renderPanel(); return;
         }
-        battleLog("Não conseguiu fugir!");
+        battleLog("Não conseguiu fugir — o inimigo corta a saída!");
+        floatText(battleHeroPos().x, battleHeroPos().y - 52, "SAÍDA CORTADA!", "info");
+        feedback("pequeno", battleHeroPos(), { noFlash: true, colors: ["#E09AA0", "#E9D9B6"], count: 6 });
         enemyTurn(); return;
       }
       if (["pot","potmaior","ess","elixir","balsamo","tonico","rum"].indexOf(act) >= 0 &&
@@ -284,15 +288,7 @@
         if (!checkBattleEnd()) enemyTurn();
         return;
       }
-      /* Fase 2 — ataque básico do Capítulo II: mesmo validador do
-         menu; recusa sai antes de custo, RNG e turno. Aceito, cobra
-         o MP da arma uma vez (cajado: 2) e resolve no alvo
-         selecionado: espada mantém a composição nativa (ATK efetivo
-         + 0 a 3); arco/adaga/maça usam o ATK efetivo como bruto; o
-         cajado usa o poder mágico nativo (magicAtk: base × classe ×
-         1,4 + bônus de equipamento), como a Bola de Fogo. Arco
-         contra counter voador: ×1,5 no bruto, antes da redução pela
-         DEF. Flechas infinitas. */
+      /* Fase 2 — ataque básico do Capítulo II: mesmo validador do menu; recusa sai antes de custo, RNG e turno. Aceito, cobra o MP da arma uma vez (cajado: */
       if (b.chapter === 2) {
         var foeC = targetFoe(b);
         var atkErr = basicAttackError(b, foeC);
@@ -318,6 +314,11 @@
         if (tipoAtivo === "espada" || tipoAtivo === "adaga" || tipoAtivo === "maca") {
           heroAttackAnim(26);
         }
+        if (tipoAtivo === "arco" || tipoAtivo === "cajado") {
+          FX.lastHeroAnimAt = fxNow(); FX.heroImpactAt = fxNow() + 250;
+          spawnProjectile(elemC || (tipoAtivo === "arco" ? "flecha" : "luz"),
+            battleHeroPos(), foeC === b ? battleEnemyPos()
+              : { x: 352 + foeC.distance * 30, y: 150 }); }
         var dealtC = hitEnemy(dmgC, "Você ataca com " + armaAtiva.name + " a distância " +
           foeC.distance + " (" + DISTANCE_LABELS[foeC.distance] + "): " + dmgC +
           " de dano no " + foeName(foeC) + "!" + elementNote(elemC, foeC),
@@ -347,25 +348,18 @@
       sfx("hit");
       if (!checkBattleEnd()) enemyTurn();
     }
-    /* Checkpoint C — ponte do turno (Capítulo I simples).
-       O Core decide ação, turno inimigo, vitória e recompensas;
-       o cliente só apresenta eventos e sincroniza S uma vez.
-       Fora do escopo (legado integral): Cap II, bossScript,
-       desafio/aperto/lootPools, aliados, chefe, morcego (esquiva),
-       guarda inimiga, postura, veneno ativo, NG+ com fator de dano
-       e intenções que não sejam ataque básico — o motor ainda não
-       modela esses sistemas sem mudar o balanceamento. */
+    /* Checkpoint C — ponte do turno (Capítulo I simples). O Core decide ação, turno inimigo, vitória e recompensas; o cliente só apresenta eventos e */
     var coreEncounterSeq = 0;
     function coreDelegable(act, b) {
       if (!b) return false;
       if (b.chapter === 2) {
-        /* Missão 05.1 fatia 2: turno Tier 2 integral no motor —
-           grupos A-G (armas/distância, habilidades, elementos/
-           status, desafio/relíquias/cargas, compostos, Harpia,
-           Forjador roteirizado). Encontro inteiro no Core. */
+        /* Missão 05.1 fatia 2: turno Tier 2 integral no motor — grupos A-G (armas/distância, habilidades, elementos/ */
         if (["atk", "defend", "pot", "ess", "elixir", "flee", "brutal",
              "storm", "mag", "healspell", "stance", "sig", "recuar",
-             "swap-weapon", "balsamo", "tonico", "rum", "incapacitado"]
+             "swap-weapon", "balsamo", "tonico", "rum", "incapacitado",
+             "muralha", "quebra_guarda", "passo_recuado", "marca_caca",
+             "cortina_fumaca", "lamina_retorno", "laco_gelo",
+             "descarga_arcana", "elo_luz", "selo_aurora"]
             .indexOf(act) < 0) return false;
         return typeof AldenorCore !== "undefined" && !!AldenorCore.LocalGameAdapter &&
           typeof ensureRng === "function";
@@ -394,6 +388,13 @@
           bag: S.bag || (S.bag = {}), pendingLoot: S.pendingLoot || null,
           pendingLootQueue: S.pendingLootQueue || [],
           classId: S.player && S.player.class,
+          especs: (((S.expansao || {}).jogador || {}).arvore || {}).especs ? S.expansao.jogador.arvore.especs.slice() : [],
+          arvoreUso: b._arvoreUso || (b._arvoreUso = {}),
+          ramosClasse: ((((S.expansao || {}).jogador || {}).arvore || {}).classe || {}).ramos ? S.expansao.jogador.arvore.classe.ramos.slice() : [],
+          passivasClasse: ((((S.expansao || {}).jogador || {}).arvore || {}).classe || {}).equipadas ? S.expansao.jogador.arvore.classe.equipadas.slice() : [],
+          recargas: b._recargas || (b._recargas = {}), muralha: b._muralha || null,
+          respiracao: !!b._respiracao, abordagem: !!b._abordagem,
+          desvioPronto: !!b._desvioPronto, concentracao: !!b._concentracao,
           ceremony: typeof ceremonyDone === "function" ? ceremonyDone() : false,
           weaponType: b.chapter === 2 ? activeWeaponType(b) : null,
           weaponName: b.chapter === 2 && activeWeaponItem(b) ? activeWeaponItem(b).name : null,
@@ -423,9 +424,14 @@
             efeitos: f.efeitos || {}, efeitosOrdem: f.efeitosOrdem || [],
             statusUsados: f.statusUsados || {}, chargeIdx: f.chargeIdx || 0,
             recuou: !!f.recuou, enemy: f.enemy,
-            intent: f.intent ? { type: f.intent.type, bruto: f.intent.bruto,
+            intent: f.intent ? { type: f.intent.type, label: f.intent.label || null, extra: f.intent.extra || null, bruto: f.intent.bruto,
               status: f.intent.status || null, carga: f.intent.carga || null } : null,
-            guardTurns: f.enemyGuardTurns || 0, patternStep: f.patternStep || 0,
+            guardTurns: f.enemyGuardTurns || 0, vulneravel: !!f.vulneravel, patternStep: f.patternStep || 0,
+            marca: f.marca || null, selo: f.selo || null,
+            venenoAutor: f.venenoAutor || null, venenoProlongado: !!f.venenoProlongado,
+            queimaduraAutor: f.queimaduraAutor || null,
+            statusTickOverride: f.statusTickOverride || null,
+            imuneControle: !!f.imuneControle,
             phase: f.hp <= f.maxHp / 2 ? 2 : 1,
             dodgesLeft: f.batDodgesLeft || 0, dodgeChance: f.batDodgeChance || 0
           };
@@ -457,7 +463,9 @@
               ngPlusHpFactor(typeof b.ngPlusTier === "number" ? b.ngPlusTier : 0)) };
         })()
       };
-      var skillActs = ["brutal", "storm", "mag", "healspell", "stance"];
+      var skillActs = ["brutal", "storm", "mag", "healspell", "stance", "muralha",
+        "quebra_guarda", "passo_recuado", "marca_caca", "cortina_fumaca",
+        "lamina_retorno", "laco_gelo", "descarga_arcana", "elo_luz", "selo_aurora"];
       var action = skillActs.indexOf(act) >= 0 ? "skill"
         : { atk: "attack", defend: "defend", pot: "potion",
             potmaior: "potion_maior", ess: "essence", elixir: "elixir", flee: "flee", sig: "sig",
@@ -465,9 +473,7 @@
             balsamo: "balsamo", tonico: "tonico", rum: "rum",
             incapacitado: "incapacitado" }[act];
       var rng = AldenorCore.GameRng.deserialize(S.rng);
-      /* Missão 05 Fase 2: cliente -> Command -> LocalGameAdapter ->
-         Core. Adapter persistente por encontro (cache de idempotência
-         não é recriado por ação); id único encontro+sequência+ação. */
+      /* Missão 05 Fase 2: cliente -> Command -> LocalGameAdapter -> Core. Adapter persistente por encontro (cache de */
       if (!b._coreAdapter) {
         b._coreEncounterId = "enc-" + (++coreEncounterSeq) + "-" + b.key;
         b._coreSeq = 0;
@@ -551,7 +557,11 @@
         f.batDodgesLeft = cf.dodgesLeft || 0; f.distance = cf.distance || 0;
         f.patternStep = cf.patternStep || 0; f.chargeIdx = cf.chargeIdx || 0;
         f.efeitos = cf.efeitos || {}; f.efeitosOrdem = cf.efeitosOrdem || [];
-        f.statusUsados = cf.statusUsados || {}; f.recuou = !!cf.recuou;
+        f.statusUsados = cf.statusUsados || {}; f.recuou = !!cf.recuou; f.vulneravel = !!cf.vulneravel;
+        f.marca = cf.marca || null; f.selo = cf.selo || null;
+        f.venenoAutor = cf.venenoAutor || null; f.venenoProlongado = !!cf.venenoProlongado;
+        f.queimaduraAutor = cf.queimaduraAutor || null;
+        f.statusTickOverride = cf.statusTickOverride || null;
       });
       if (b.chapter === 2 && b.allies) {
         b.allies = b.allies.filter(function (f) {
@@ -564,6 +574,7 @@
             b.defeatedFoes = b.defeatedFoes || [];
             if (b.defeatedFoes.indexOf(f) < 0) b.defeatedFoes.push(f);
           }
+          if (!alive && f.hp <= 0) markDyingFoe(b, f, true);
           return alive;
         });
         var foesNow = allFoes(b);
@@ -580,7 +591,9 @@
         b.poisonTurns = p.poison.turns; b.poisonDmg = p.poison.dmg;
         b.poisonFresh = !!p.poison.fresh;
       } else b.poisonTurns = 0;
-      b.heroDefending = !!state.defending;
+      b.heroDefending = !!state.defending; b._muralha = p.muralha || null; b._recargas = p.recargas || {};
+      b._respiracao = !!p.respiracao; b._abordagem = !!p.abordagem;
+      b._desvioPronto = !!p.desvioPronto; b._concentracao = !!p.concentracao;
       b.stance = p.stance || 0;
       var won = state.phase === "won", fled = state.phase === "fled";
       var dead = state.phase === "lost";
@@ -597,13 +610,27 @@
         if (b.chapter === 2 && ["rewards", "loot", "level.up"].indexOf(ev.type) < 0) {
           if (ev.type === "damage" && ev.actorId === "kael") {
             b.heroAttacked = true; b.flash = prefReduceFlash ? 0 : 6;
-            heroAttackAnim(26); sfx("hit");
+            heroAttackAnim(26);
+            var skId = act === "sig" && signatureSkill() ? signatureSkill().id
+              : act === "mag" ? "bola_de_fogo" : act;
+            var wpM = typeof weaponElementStatus === "function" &&
+              typeof activeWeaponItem === "function" ? weaponElementStatus(activeWeaponItem(b)) : null;
+            if (SKILL_FX[skId]) { spawnSkillFx(skId, wpM && wpM.element,
+              battleEnemyPos(), battleHeroPos()); sfxSkill(skId); }
+            else sfx("hit");
             feedback(null, battleEnemyPos(), {
-              profile: d.crit ? "critico" : "basico", target: b, colors: classFx });
+              profile: d.crit ? "critico" : SKILL_FX[skId] ? "habilidade" : "basico",
+              target: b, colors: classFx });
+            var deadFoe = allFoes(b).concat(b.defeatedFoes || [], b._dying || [])
+              .filter(function (f) { return f._coreId === d.target && f.hp <= 0; })[0];
+            if (deadFoe && typeof deathFx === "function") deathFx(deadFoe.key,
+              deadFoe === b ? 240 : 352 + (deadFoe.distance || 0) * 30, 206, deadFoe);
           } else if (ev.type === "damage") {
             b.pFlash = prefReduceFlash ? 0 : 6;
             enemyAttackAnim(-18); sfx("hurt");
-          } else if (ev.type === "heal" || ev.type === "consumable") sfx("heal");
+          } else if (ev.type === "heal" || ev.type === "consumable") {
+            var hId = act === "sig" ? "cura" : act === "healspell" ? "healspell" : "item";
+            spawnSkillFx(hId, null, battleHeroPos()); sfxSkill(hId); }
           return;
         }
         if (ev.type === "damage" && ev.actorId === "kael") {
@@ -615,6 +642,7 @@
           feedback(null, battleEnemyPos(), {
             profile: b.hp <= 0 ? "derrota" : d.crit ? "critico" : "basico",
             target: b, colors: classFx });
+          if (b.hp <= 0 && typeof deathFx === "function") deathFx(b.key, 240, 206, b);
           floatText(battleEnemyPos().x, battleEnemyPos().y - 50, d.dmg,
             d.crit ? "crit" : "dmg");
           var skillText = {
@@ -626,7 +654,10 @@
             ? "Você ataca com " + armaEq.name + ": " + d.dmg + " de dano no " + b.enemy.name + "!"
             : "Você golpeia com a espada: " + d.dmg + " de dano no " + b.enemy.name + "!")) +
             (d.crit ? " (Crítico!)" : ""));
-          sfx("hit");
+          if (d.skill && SKILL_FX[d.skill]) {
+            spawnSkillFx(d.skill, d.skill==="mag" ? "fogo" : null,
+              battleEnemyPos(), battleHeroPos()); sfxSkill(d.skill);
+          } else sfx("hit");
         } else if (ev.type === "damage") {
           b.pFlash = prefReduceFlash ? 0 : 6;
           enemyAttackAnim(-18);
@@ -650,7 +681,7 @@
           sfx("hurt");
         } else if (ev.type === "dodge") {
           battleLog("O Morcego da Cripta desviou do seu ataque! (" + d.dodgesLeft + (d.dodgesLeft===1?" esquiva restante)":" esquivas restantes)"));
-          floatText(battleEnemyPos().x, battleEnemyPos().y - 48, "DESVIOU!", "info");
+          b.dodgeT = 10; floatText(battleEnemyPos().x, battleEnemyPos().y - 48, "DESVIOU!", "info");
         } else if (ev.type === "intent.prepare") {
           battleLog(b.enemy.name + " está se preparando para um golpe forte…");
         } else if (ev.type === "intent.defend") {
@@ -669,7 +700,7 @@
           b.shieldT = 18;
           battleLog("Postura de Ferro! Sua DEF aumenta em 4 até o fim da batalha.");
           floatText(battleHeroPos().x, battleHeroPos().y - 42, "DEF +4", "info");
-          sfx("heal");
+          spawnSkillFx("stance", null, battleHeroPos()); sfxSkill("stance");
         } else if (ev.type === "boss.phase") {
           if (b.key === "golem_sangue") (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("summon", 240, 206, "battle");
           battleLog(b.key === "dragon"
@@ -697,17 +728,23 @@
           floatText(battleHeroPos().x, battleHeroPos().y - 42, "HP E MP CHEIOS", "info");
           sfx("heal");
         } else if (ev.type === "flee.failed") {
-          battleLog("Não conseguiu fugir!");
+          battleLog("Não conseguiu fugir — o inimigo corta a saída!");
+          floatText(battleHeroPos().x, battleHeroPos().y - 52, "SAÍDA CORTADA!", "info");
         } else if (ev.type === "rewards") {
           b.coreCredited = true;
-          b.coreRewards = { xp: d.xp, gold: d.gold, lootLines: [], levelLines: [] };
+          b.coreRewards = { xp: d.xp, gold: d.gold, lootLines: [], levelLines: [], dropVisuals: [] };
         } else if (ev.type === "loot") {
           if (b.key === "golem_sangue" || b.key === "vigia_carmesim" ||
               b.key === "tecela_carmesim" || b.key === "enxame_olhos") {
-            (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("dissolve", 240, 206, "battle");
-            (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("lootbeam", 240, 206, "battle");
-          } // leva135 pilar só drop da Lua
+            /* Pilar do drop só depois da desintegração. */
+            var beamWait = Math.max(0, (FX.heroImpactAt || 0) - fxNow()) + 650;
+            setTimeout(function () {
+              (typeof spawnLuaFx === "function" ? spawnLuaFx : function () {})("lootbeam", 240, 206, "battle");
+            }, prefReduceMotion ? 0 : beamWait);
+          }
           if (b.coreRewards) {
+            var dv = typeof dropVisualOf === "function" ? dropVisualOf(d) : null;
+            if (dv) b.coreRewards.dropVisuals.push(dv);
             if (d.pending) b.coreRewards.lootLines.push(
               "Sua bolsa/mochila está cheia: " + catalogName(d.pick) +
               " ficou guardado para resgate — fale com Maren, Tomas ou Brann depois de abrir espaço.");
@@ -737,7 +774,7 @@
       }
       if (won) { checkBattleEnd(); return; }
       // Liberação do turno igual à do enemyTurn legado.
-      b.busy = true; if (b.chapter !== 2) b.patternStep = (b.patternStep || 0) + 1;
+      b.busy = true; b.ultimaAcaoHeroi = act === "atk" ? "attack" : act; if (b.chapter !== 2) b.patternStep = (b.patternStep || 0) + 1;
       b.turn++; b.heroAttacked = false;
       if (dead) S.hp = 0;
       updateHUD();
@@ -771,7 +808,7 @@
       if (kind === "phys" && foe.key === "bat" && b.batDodgesLeft > 0 && combatRandom() < b.batDodgeChance) {
         b.batDodgesLeft--;
         battleLog("O Morcego da Cripta desviou do seu ataque! (" + b.batDodgesLeft + (b.batDodgesLeft===1?" esquiva restante)":" esquivas restantes)"));
-        floatText(battleEnemyPos().x, battleEnemyPos().y - 48, "DESVIOU!", "info");
+        b.dodgeT = 10; floatText(battleEnemyPos().x, battleEnemyPos().y - 48, "DESVIOU!", "info");
         feedback("pequeno", battleEnemyPos(), { noShake: true, noFlash: true, count: 3 });
         renderPanel();
         return 0;
@@ -784,37 +821,37 @@
         text += " (Guarda inimiga: dano reduzido pela metade)";
       }
       foe.hp -= dmg;
-      if (foe === b) { b.flash = prefReduceFlash ? 0 : 6; b.spark = 6; }
+      if (foe === b) { b.flash = prefReduceFlash ? 0 : 6; b.spark = 6; if (opts.crit) b.critT = 10; }
       else foe.flash = prefReduceFlash ? 0 : 6;
       var posE = foe === b ? battleEnemyPos()
         : { x: 352 + foe.distance * 30, y: 150 };
       b.eSquashT = 8; b.eSquashMax = 8;
       if (opts.action === "sword" || opts.action === "brutal") b.slashT = 7;
-      /* Fase 3: perfil pelo evento confirmado — acerto fatal usa o
-         perfil de derrota (o número conserva o estilo do acerto),
-         crítico usa o perfil crítico venha de onde vier, habilidade
-         ofensiva tem pausa própria de 60 ms. */
+      /* Fase 3: perfil pelo evento confirmado — acerto fatal usa o perfil de derrota (o número conserva o estilo do */
       var profileHit = foe.hp <= 0 ? "derrota"
         : opts.crit ? "critico"
         : (opts.action === "brutal" || opts.action === "storm" || opts.action === "fire")
           ? "habilidade" : "basico";
+      var fxSkill = { brutal:"brutal", storm:"storm", fire:"bola_de_fogo",
+        bow:"tiro_potente", staff:"bola_de_fogo" }[opts.action] ||
+        (opts.statusId==="veneno" ? "golpe_furtivo" :
+         opts.statusId==="atordoamento" ? "golpe_giratorio" : null);
+      if (fxSkill) { spawnSkillFx(fxSkill, opts.element, posE, battleHeroPos());
+        sfxSkill(fxSkill); }
       feedback(null, posE, {
         profile: profileHit, target: foe,
         colors: (opts.action === "fire" || opts.action === "storm" || opts.action === "staff")
           ? ["#ff9a3c", "#C9A66B", "#e33f2e"]
           : ["#C9A66B", "#E9D9B6"]
       });
+      if (foe.hp <= 0 && typeof deathFx === "function") deathFx(foe.key || b.key, posE.x, 206, foe);
       floatText(posE.x + (FX.numbers.length % 2 ? 12 : -12), posE.y - 50, dmg,
         opts.crit ? (kind === "magic" ? "critMagic" : "crit")
           : kind === "magic" ? "dmgMagic" : "dmg");
       if (opts.crit) text += " (Crítico!)"; // rótulo acessível no registro
       if (opts.interrupted) floatText(posE.x, posE.y - 82, "INTERROMPIDO!", "info");
       battleLog(text);
-      /* Fase 5: resolvidos dano e derrota imediata, o efeito entra
-         no sobrevivente e os cadeados da carga publicada abrem com
-         este impacto (dano resolvido por golpe, elemento do golpe
-         e status aceito neste impacto). Dano direto positivo
-         acorda congelar/dormir antes de aplicar novos status. */
+      /* Fase 5: resolvidos dano e derrota imediata, o efeito entra no sobrevivente e os cadeados da carga publicada abrem com este impacto (dano resolvido */
       if (b.chapter === 2 && foe.hp > 0 && dmg > 0) {
         if (hasStatus(foe, "congelar_dormir")) {
           removeStatusEffect(foe, "congelar_dormir");
@@ -856,14 +893,13 @@
           }
         }
       }
-      /* Aliado derrotado no meio da luta: sai de cena sem encerrar o
-         encontro; a seleção volta a um inimigo vivo. O golem
-         invocado não paga XP/ouro nem derruba item. */
+      /* Aliado derrotado no meio da luta: sai de cena sem encerrar o encontro; a seleção volta a um inimigo vivo. O */
       if (foe.hp <= 0 && foe !== b) {
         battleLog(foe.summon
           ? foe.enemy.name + " se desfez nas cinzas."
           : foe.enemy.name + " caiu! Resta " + b.enemy.name + ".");
         if (!foe.summon) { b.defeatedFoes = b.defeatedFoes || []; b.defeatedFoes.push(foe); }
+        markDyingFoe(b, foe);
         b.allies = (b.allies || []).filter(function (f) { return f !== foe; });
         var foesNow = allFoes(b);
         b.targetIdx = 0;
@@ -876,9 +912,7 @@
     function enemyTurn() {
       var b = S.battle; if (!b) return;
       b.busy = true; // trava o turno: nenhum segundo comando entra
-      /* --- Execução SÍNCRONA das intenções travadas, na ordem em
-         que os inimigos entraram. O setTimeout no fim só segura a
-         animação/pausa visual; nenhum valor de combate depende dele. */
+      /* --- Execução SÍNCRONA das intenções travadas, na ordem em que os inimigos entraram. O setTimeout no fim só */
       var wasDefending = b.heroDefending;
       function dealToHero(bruto, prefixo, foe, chargeFactor, isHeavy) {
         var raw = bruto;
@@ -910,21 +944,19 @@
         });
         floatText(battleHeroPos().x, battleHeroPos().y - 46, d, "dmgHero");
         sfx("hurt");
-        /* r62 paridade: Defender contra-ataca golpe pesado/carga/
-           martelo, como core/combat e coop já faziam — o solo
-           legado não tinha contra nenhum e a Ajuda prometia. */
+        /* r62 paridade: Defender contra-ataca golpe pesado/carga/ martelo, como core/combat e coop já faziam — o solo */
         if (defendiaEste && isHeavy && S.hp > 0 && foe && foe.hp > 0) {
           var cd = calcDamage(effAtk() + crnd(4), foe.enemy.def);
           foe.hp = Math.max(0, foe.hp - cd);
           if (foe === b) b.hp = foe.hp;
           battleLog("Contra-ataque da guarda: " + foeName(foe) + " perde " + cd + " de HP.");
+          if (foe.hp <= 0 && typeof deathFx === "function")
+            deathFx(foe.key, foe === b ? 240 : 352 + (foe.distance || 0) * 30, 206, foe);
           floatText(battleEnemyPos().x, battleEnemyPos().y - 46, cd, "dmg");
         }
         return d;
       }
-      /* Fase 5: fim da fase de Kael (inclusive pulada por
-         incapacidade) — perda periódica com o preset, piso de 1
-         por tick, e uma unidade de duração de cada efeito. */
+      /* Fase 5: fim da fase de Kael (inclusive pulada por incapacidade) — perda periódica com o preset, piso de 1 por */
       if (b.chapter === 2 && S.hp > 0) {
         endPhaseStatus(b.heroStatus,
           (b.desafio ? b.desafio.factor : 1) *
@@ -939,10 +971,7 @@
             return S.hp > 0;
           });
       }
-      /* Transição do Forjador no limiar escalado (68 no tier 0):
-         cancela a fase inimiga corrente, desfaz o reforço sem
-         pagamento e começa a alternância do martelo no próximo
-         anúncio. Sequência e transição da Fase 6 seguem vigentes. */
+      /* Transição do Forjador no limiar escalado (68 no tier 0): cancela a fase inimiga corrente, desfaz o reforço */
       var transitioned = false;
       if (b.bossScript && b.bossPhase === 1 && b.hp > 0 &&
           b.hp <= (typeof b.bossThreshold === "number" ? b.bossThreshold : 68)) {
@@ -1079,10 +1108,7 @@
           dealToHero(it.bruto, foeName(foe) + " ataca", foe);
           if (foe.bossScript && b.bossPhase === 1) b.bossStep = "sustentar";
         }
-        /* Quem foi recuado acompanha na mesma rodada (r61, kite):
-           sem isso o corpo a corpo nunca alcançava o arco. Recuar
-           continua fugindo da carga já anunciada, que resolveu fora
-           de alcance antes do acompanhamento. Salvo lentidão/controle. */
+        /* Quem foi recuado acompanha na mesma rodada (r61, kite): sem isso o corpo a corpo nunca alcançava o arco. Recuar continua fugindo da carga já */
         if (foe.chapter === 2 && foe.recuou &&
             foe.distance === 1 && S.hp > 0 && foe.hp > 0 && !b.interrupted &&
             !hasStatus(foe, "lentidao") && !controlledByStatus(foe)) {
@@ -1104,7 +1130,8 @@
               ? foeName(foe) + " se desfez nas cinzas."
               : foeName(foe) + " caiu! Resta " + foeName(b) + ".");
             if (!foe.summon) { b.defeatedFoes = b.defeatedFoes || []; b.defeatedFoes.push(foe); }
-            b.allies = (b.allies || []).filter(function (f) { return f !== foe; });
+            markDyingFoe(b, foe);
+        b.allies = (b.allies || []).filter(function (f) { return f !== foe; });
             var foesLeft = allFoes(b);
             b.targetIdx = 0;
             for (var tj = 0; tj < foesLeft.length; tj++)
@@ -1161,6 +1188,14 @@
       b._releaseTimer = setTimeout(b._release, prefReduceMotion ? 250 : 1150);
       renderPanel();
     }
+    /* Aliado que cai sai das regras, mas fica em cena até desintegrar. */
+    function markDyingFoe(b, foe, silent) {
+      if (!b || !foe || foe === b) return;
+      b._dying = b._dying || [];
+      if (b._dying.indexOf(foe) < 0) b._dying.push(foe);
+      if (!silent && !foe._deathFxDone && typeof deathFx === "function")
+        deathFx(foe.key, 352 + (foe.distance || 0) * 30, 206, foe);
+    }
     function checkBattleEnd() {
       var b = S.battle;
       /* Vitória: chefe roteirizado cai na hora ao zerar o HP;
@@ -1169,16 +1204,42 @@
       var won = b.bossScript ? b.hp <= 0
         : foes.every(function (f) { return f.hp <= 0; });
       if (!won) return false;
+      /* Sequência completa antes da conclusão: animação do ataque
+         (antecipação→impacto→recuperação) + desintegração ~1s.
+         O card só nasce depois; pular/aba oculta conclui na hora. */
+      if (!b._endReady) {
+        foes.concat(b.defeatedFoes || [], b._dying || []).forEach(function (f) {
+          if (f.hp <= 0 && !f._deathFxDone && typeof deathFx === "function")
+            deathFx(f.key, f === b ? 240 : 352 + (f.distance || 0) * 30, 206, f);
+        });
+        var nowEnd = fxNow();
+        var impactEnd = Math.max(nowEnd, FX.heroImpactAt || 0);
+        var animEnd = FX.lastHeroAnimAt && nowEnd - FX.lastHeroAnimAt < 2000
+          ? FX.lastHeroAnimAt + 840 : nowEnd;
+        var waitEnd = document.hidden ? 0
+          : Math.max(animEnd, impactEnd + (prefReduceMotion ? 250 : 1000)) - nowEnd;
+        if (waitEnd > 40) {
+          b.busy = true;
+          b._finishEnd = function () {
+            if (b._endTimer) { clearTimeout(b._endTimer); b._endTimer = null; }
+            b._finishEnd = null; b._endReady = true;
+            if (S.battle === b) checkBattleEnd();
+          };
+          b._endTimer = setTimeout(function () {
+            if (b._finishEnd) b._finishEnd();
+          }, waitEnd);
+          renderPanel();
+          return true;
+        }
+        b._endReady = true;
+      }
       var defeatPos = exploreHeroPos();
       var lvlBefore = S.lvl;
       var key = b.key;
       /* Pagamento por inimigo (invocados não pagam), creditado em
          conjunto só na vitória do encontro. */
       var paidFoes = foes.concat(b.defeatedFoes || []).filter(function (f) { return !f.summon; });
-      /* Fase 5: elite paga XP ×1,5 (ouro igual); aperto vencido
-         dentro de 42 s de escolha paga +25% de XP e ouro. Bônus
-         compostos antes de arredondar uma vez por inimigo. A base
-         Tier 2 do catálogo já é 1,5× o arquétipo do Capítulo I. */
+      /* Fase 5: elite paga XP ×1,5 (ouro igual); aperto vencido dentro de 42 s de escolha paga +25% de XP e ouro. */
       var apertoBonus = (b.chapter === 2 && b.aperto && b.aperto.ativo &&
         b.aperto.elegivel && b.aperto.tempoMs <= 42000) ? 1.25 : 1;
       var xp = 0, gold = 0;
@@ -1204,9 +1265,13 @@
       }
       var lootLinesAll = b.coreCredited && b.coreRewards
         ? b.coreRewards.lootLines.slice() : [];
+      var dropVisuals = b.coreCredited && b.coreRewards
+        ? (b.coreRewards.dropVisuals || []).slice() : [];
       if (!b.coreCredited) paidFoes.forEach(function (f) {
         var loot = (b.chapter === 2 && b.lootPools && b.lootPools[f.key])
           ? rollTier2Loot(f.key, f.isBoss, b.lootPools, f.elite) : rollLoot(f.isBoss);
+        var dv2 = typeof dropVisualOf === "function" ? dropVisualOf(loot) : null;
+        if (dv2) dropVisuals.push(dv2);
         if (loot && loot.line) lootLinesAll.push(loot.line);
         else lootLines(loot).forEach(function (ll) { lootLinesAll.push(ll); });
       });
@@ -1248,11 +1313,12 @@
           regionLines.push("✦ Você recuperou o Fragmento da Brasa! Volte a Brann, no acampamento de resgate.");
         }
       }
+      var questProgFx = null; //424 progresso de missão nesta vitória
       paidFoes.forEach(function (f) {
         S.kills++;
         S.killTypes[f.key] = (S.killTypes[f.key] || 0) + 1;
         QUESTS.forEach(function (q) {
-          if (S.quests[q.id] === "active" && q.type === f.key) S.qprog[q.id]++;
+          if (S.quests[q.id] === "active" && q.type === f.key) { S.qprog[q.id]++; questProgFx = q; }
         });
       });
       if (S.kills === 1) unlock("firstblood");
@@ -1263,6 +1329,37 @@
         return b.chapter === 2 ? foeName(f) : f.enemy.name;
       }).join(" e ");
       var lines = ["Você derrotou " + names + "! +" + xp + " XP, +" + gold + " de ouro."];
+      if (key === "caramujo_de_bronze") { // expansão 08: recompensa idempotente por encontro
+        if (!S.expansao) S.expansao = AldenorCore.expansaoDefaults();
+        var colC = S.expansao.jogador.colecao;
+        var encId = b.caramujoEncontroId || ("caramujo:j" + climaCampanha().janela +
+          ":v" + (((colC.caramujo || {}).vitorias || 0) + 1));
+        var recC = AldenorCore.caramujoRecompensa(colC, encId, gameRng("loot"),
+          S.inventory.length >= 500);
+        S.expansao.campanha.pistas.caramujo_trilha = true; // Sibila registra a trilha
+        if (recC.item) { addBag(recC.item, 1);
+          lines.push((recC.trofeu ? "Troféu do primeiro triunfo: " : "Material: ") +
+            "Espiral de Bronze. Borin pode fazer dela um sinete de trilha."); }
+        else if (recC.pendente)
+          lines.push("Mochila cheia: a Espiral de Bronze ficou pendente e recuperável — fale com Borin.");
+        else lines.push("A concha se fecha sem deixar Espiral desta vez (garantia na quinta vitória sem material).");
+      }
+      var espV = AldenorCore.especieDe(key); // expansão 18-23: recompensa do piloto
+      if (espV) {
+        if (!S.expansao) S.expansao = AldenorCore.expansaoDefaults();
+        var colE = S.expansao.jogador.colecao;
+        var encE = key + ":j" + (typeof climaCampanha === "function" ? climaCampanha().janela : 0) + ":v" +
+          (((colE[key] || {}).vitorias || 0) + 1);
+        var recE = AldenorCore.especieRecompensa(colE, key, encE,
+          gameRng("loot"), S.inventory.length >= 500);
+        if (recE.item) { if (typeof addBag === "function") addBag(recE.item, 1);
+          else { S.bag = S.bag || {}; S.bag[recE.item] = (S.bag[recE.item] || 0) + 1; }
+          lines.push((recE.trofeu ? "Troféu do primeiro triunfo: " : "Material: ") +
+            espV.dropNome + ". Use-o na mochila para " + espV.usoNome + "."); }
+        else if (recE.pendente)
+          lines.push("Mochila cheia: " + espV.dropNome + " ficou pendente e recuperável.");
+        else lines.push("Sem " + espV.dropNome + " desta vez (garantia na quinta vitória sem material).");
+      }
       if (apertoBonus > 1)
         lines.push("Aperto cronometrado: +25% de XP e ouro (escolha em " +
           Math.floor(b.aperto.tempoMs / 1000) + "s).");
@@ -1291,18 +1388,19 @@
         feedback(null, defeatPos, { profile: "vitoria", target: "exploreHero",
           colors: ["#C9A66B", "#E9D9B6", "#e33f2e"], space: "explore" });
         floatText(defeatPos.x, defeatPos.y - 12, "DERROTADO!", "info", "explore");
+        if (questProgFx) heroFx("#A8C686", false, //424 progresso/pronta
+          questProgFx.name + " " + Math.min(S.qprog[questProgFx.id], questProgFx.target) +
+          "/" + questProgFx.target + (S.qprog[questProgFx.id] >= questProgFx.target ? " ✓" : ""));
         if (lvlAfter > lvlBefore) {
           var lvlPos = exploreHeroPos();
           feedback(null, lvlPos, { profile: "nivel", target: "exploreHero",
             colors: ["#C9A66B", "#93A478", "#E9D9B6"], space: "explore" });
+          if (typeof celebrateFx === "function")
+            celebrateFx(lvlPos.x, lvlPos.y + 8, "explore", "#F2C063", true);
           floatText(lvlPos.x, lvlPos.y - 16, "NÍVEL " + lvlAfter + "!", "level", "explore");
         }
       };
-      /* Derrota terminal: a arena fica um instante (hit-stop +
-         janela do shake) para o impacto ser visto antes da
-         apresentação de encerramento; estado, painel e save já
-         seguem o fluxo de sempre. Com a pilha desligada, o caminho
-         base é o imediato. */
+      /* Derrota terminal: a arena fica um instante (hit-stop + janela do shake) para o impacto ser visto antes da apresentação de encerramento; estado, */
       var anyVisual = juiceLayerOn("shake") || juiceLayerOn("pausa") ||
         juiceLayerOn("squash") || juiceLayerOn("flash") ||
         juiceLayerOn("particulas") || juiceLayerOn("numeros");
@@ -1324,7 +1422,7 @@
         var lvlFrom = b.lvlStart || lvlBefore;
         postBattleCard = {
           xp: xp, gold: gold,
-          drops: lines.slice(1), // aperto/loot/região/missão/nível: card é o canal único
+          drops: dropVisuals.concat(lines.slice(1)), // sprite+raridade, depois detalhe em texto
           lvlFrom: lvlFrom, lvlTo: S.lvl,
           pctFrom: Math.min(100, Math.round(((b.xpStart || 0) / (lvlFrom * 25)) * 100)),
           pctTo: Math.min(100, Math.round((S.xp / xpNeed()) * 100))
@@ -1340,6 +1438,7 @@
               S.inventory.push({ id: S.nextItemId++, slot: "amuleto", rarity: 2, level: S.lvl,
                 name: "Talismã da Vigília", atk: 0, def: 0, hp: 0, mp: 0, talismaVigilia: true });
               lines.push("Eldrin entrega o Talismã da Vigília: sem bônus de atributos — ele avisa a Lua um entardecer antes."); } }
+          if (postBattleCard && vgOnda.fragmentos > 0) postBattleCard.drops.unshift(typeof dropVisualOf === "function" ? dropVisualOf({ fragment: true, rarity: 2 }) : "✦ Fragmento do Amanhecer");
           lines.push("Vigília: onda " + (b.vigiliaOnda + 1) + "/2 guardada — +" + vgOnda.fragmentos + " Fragmento do Amanhecer."); }
       }
       var arenaInfo = b.arena || null;
@@ -1355,7 +1454,8 @@
         var mem = AldenorCore.memoriaBatalhaOf({ turnos: b.turn || 1,
           danoCausado: arenaInfo.hpFoe || 0,
           danoRecebido: Math.max(0, (arenaInfo.hpInicio || S.hp) - S.hp) });
-        lines.push("Arena: +" + recomp.fragmentos + " Fragmento(s) (teto da Arena). " + mem.texto + ".");
+        if (postBattleCard && recomp.fragmentos > 0) postBattleCard.drops.unshift(typeof dropVisualOf === "function" ? dropVisualOf({ fragment: true, rarity: 2 }) : "✦ Fragmento do Amanhecer");
+        lines.push("Arena: +" + recomp.fragmentos + (recomp.fragmentos===1?" Fragmento (teto da Arena). ":" Fragmentos (teto da Arena). ") + mem.texto + ".");
         if (arenaInfo.duplo && arenaInfo.duplo.etapa === 1) {
           var respiro = Math.round(effMaxHp() * 0.25);
           S.hp = Math.min(effMaxHp(), S.hp + respiro);
@@ -1399,6 +1499,8 @@
         "Os monstros vencem desta vez — mas Pedraverde ainda acredita em você. Renasça na vila, descanse com a Mira e tente de novo. (Você perde " + Math.min(10, S.gold) + " de ouro.)");
     }
     function victory(extra) {
+      (typeof guiaObs === "function" ? guiaObs : function () {})("vitoria_batalha"); // expansão 06
+      if (typeof climaCampanha === "function") AldenorCore.climaDescongelar(climaCampanha()); // expansão 07
       S.mode = "end";
       var lootNote = "";
       if (extra) {
@@ -1423,11 +1525,11 @@
       var blockers = opts.blockers || (opts.coop ? [] : ngPlusPendingBlockers());
       document.getElementById("endKicker").textContent =
         "CAPÍTULO II — OS FRAGMENTOS DO AMANHECER: CONCLUÍDO";
-      document.getElementById("endTitle").textContent = "DOIS DE TRÊS";
+      document.getElementById("endTitle").textContent = "Dois de três";
       var note = opts.pending
         ? " Bálsamo da Mina guardado com Eldrin — resgate falando com ele." : "";
       var ngNote = endCap2.tier >= NGPLUS_MAX_TIER
-        ? " Tier máximo do Novo Jogo+ alcançado."
+        ? " Tier máximo do novo jogo+ alcançado."
         : " O Novo Jogo+ mantém nível e equipamentos; monstros ficam mais fortes (HP ×" +
           String(ngPlusHpFactor(destino)).replace(".", ",") + ", dano ×" +
           String(ngPlusDmgFactor(destino)).replace(".", ",") +
@@ -1439,10 +1541,10 @@
       var btnEndEl = document.getElementById("btnEnd");
       btnEndEl.hidden = endCap2.tier >= NGPLUS_MAX_TIER;
       btnEndEl.disabled = blockers.length > 0 || !!opts.pending;
-      btnEndEl.textContent = "NOVO JOGO+ — TIER " + destino;
+      btnEndEl.textContent = "Novo jogo+ — tier " + destino;
       var btnCont = document.getElementById("btnContinue");
       btnCont.hidden = false;
-      btnCont.textContent = "CONTINUAR EXPLORANDO";
+      btnCont.textContent = "Continuar explorando";
       var es = document.getElementById("endScreen");
       es.hidden = false;
       /* r106 (L14-4): foco entra no diálogo de fim (derrota/vitória). */
