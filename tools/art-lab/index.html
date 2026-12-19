@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aldenor — Laboratório de Arte (isolado)</title>
+<meta name="description" content="Bancada isolada de inspeção de assets do Aldenor. Não faz parte do jogo nem do build de produção.">
+<link rel="stylesheet" href="art-lab.css">
+</head>
+<body>
+<header class="topo">
+  <div>
+    <h1>Laboratório de Arte <span>Aldenor</span></h1>
+    <p class="sub">Bancada isolada — fora do jogo e do build de produção. Fonte do catálogo: <strong id="fonte-catalogo">carregando…</strong></p>
+  </div>
+  <div class="topo-acoes">
+    <button id="btn-recarregar" type="button">Recarregar manifesto</button>
+    <label class="botao-arquivo">Importar manifesto/imagem
+      <input id="input-arquivo" type="file" accept=".json,image/*" hidden>
+    </label>
+    <a class="botao-link" href="README.md">Como usar</a>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Catálogo -->
+  <aside class="painel catalogo" aria-label="Catálogo de assets">
+    <h2>Catálogo</h2>
+    <label>Buscar <input id="busca" type="search" placeholder="nome, id, tag…"></label>
+    <div class="grade-3">
+      <label>Tipo <select id="filtro-tipo"><option value="">todos</option></select></label>
+      <label>Bioma <select id="filtro-bioma"><option value="">todos</option></select></label>
+      <label>Variante <select id="filtro-variante"><option value="">todas</option></select></label>
+    </div>
+    <p id="catalogo-resumo" class="nota" role="status"></p>
+    <ul id="lista-assets" class="lista-assets"></ul>
+    <details>
+      <summary>Manifesto / entrada bruta do asset</summary>
+      <pre id="json-bruto" class="json" tabindex="0">{}</pre>
+    </details>
+    <details>
+      <summary>Atlas (frames)</summary>
+      <p class="nota">Se o asset declarar <code>atlas</code> (JSON estilo TexturePacker ou lista de retângulos), os frames aparecem aqui e sobre a folha.</p>
+      <button id="btn-atlas" type="button">Carregar atlas do asset</button>
+      <ul id="lista-atlas" class="lista-atlas"></ul>
+    </details>
+  </aside>
+
+  <!-- Palco -->
+  <section class="palco-wrap" aria-label="Palco de inspeção">
+    <div class="abas" role="tablist" aria-label="Modo de visualização">
+      <button type="button" role="tab" data-modo="cena" aria-selected="true">Cena</button>
+      <button type="button" role="tab" data-modo="folha" aria-selected="false">Folha / sheet</button>
+      <button type="button" role="tab" data-modo="tiles" aria-selected="false">Tiles e transição</button>
+    </div>
+    <div class="palco-barra">
+      <strong id="asset-nome">—</strong>
+      <span id="asset-meta" class="nota"></span>
+      <span class="espaco"></span>
+      <button id="btn-zoom-menos" type="button" aria-label="Diminuir zoom">−</button>
+      <label class="inline">Zoom <input id="zoom" type="range" min="1" max="16" step="0.5" value="6">
+        <output id="zoom-valor">6×</output></label>
+      <button id="btn-zoom-mais" type="button" aria-label="Aumentar zoom">+</button>
+      <button id="btn-fit" type="button">Ajustar</button>
+      <button id="btn-1x" type="button">1:1</button>
+    </div>
+    <div id="palco" class="palco">
+      <canvas id="tela" aria-label="Canvas de inspeção do asset. Arraste para deslocar, roda do mouse para zoom, passe o mouse para inspecionar pixels."></canvas>
+      <p id="palco-vazio" class="palco-vazio" hidden>Asset sem imagem carregável — confira o caminho no manifesto ou importe o arquivo.</p>
+    </div>
+    <p class="nota" id="inspector" role="status">Pixel: — · arraste para deslocar · roda = zoom · clique fixa um ponto · espaço = play/pause · ←/→ = frame</p>
+
+    <section class="painel comparar" aria-label="Comparar variantes A B C Signature">
+      <h2>Comparar A/B/C/Signature — <code>?art=baseline|pro|hybrid|signature</code></h2>
+      <label>URL base do jogo <input id="compare-base" type="text" value="../../dist/index.html" spellcheck="false"></label>
+      <div class="compare-acoes">
+        <button id="btn-compare-carregar" type="button">Carregar os quatro iframes</button>
+        <button id="btn-compare-recarregar" type="button">Recarregar os quatro</button>
+        <span class="nota">Links diretos: <a id="link-baseline" target="_blank" rel="noopener">baseline</a> ·
+          <a id="link-pro" target="_blank" rel="noopener">pro</a> ·
+          <a id="link-hybrid" target="_blank" rel="noopener">hybrid</a> ·
+          <a id="link-signature" target="_blank" rel="noopener">signature</a></span>
+      </div>
+      <div class="compare-grade">
+        <figure><figcaption>A · baseline</figcaption><iframe id="frame-baseline" title="Jogo com art=baseline" loading="lazy"></iframe></figure>
+        <figure><figcaption>B · pro</figcaption><iframe id="frame-pro" title="Jogo com art=pro" loading="lazy"></iframe></figure>
+        <figure><figcaption>C · hybrid</figcaption><iframe id="frame-hybrid" title="Jogo com art=hybrid" loading="lazy"></iframe></figure>
+        <figure><figcaption>Signature · 2.0</figcaption><iframe id="frame-signature" title="Jogo com art=signature" loading="lazy"></iframe></figure>
+      </div>
+    </section>
+  </section>
+
+  <!-- Controles -->
+  <aside class="painel controles" aria-label="Controles de inspeção">
+    <section>
+      <h2>Animação e folha</h2>
+      <label>Animação <select id="animacao"><option value="">(folha inteira)</option></select></label>
+      <div class="linha">
+        <button id="btn-play" type="button" aria-pressed="true">Pausar</button>
+        <label class="inline">FPS <input id="anim-fps" type="range" min="1" max="30" step="1" value="8">
+          <output id="anim-fps-valor">8</output></label>
+      </div>
+      <label>Repetição
+        <select id="anim-modo">
+          <option value="loop">loop</option>
+          <option value="pingpong">vai-e-volta</option>
+          <option value="once">uma vez</option>
+        </select></label>
+      <label>Frame <input id="frame" type="range" min="0" max="0" step="1" value="0">
+        <output id="frame-valor">0</output></label>
+      <div class="grade-3">
+        <label>Larg. frame <input id="frame-w" type="number" min="1" step="1"></label>
+        <label>Alt. frame <input id="frame-h" type="number" min="1" step="1"></label>
+        <label>Colunas <input id="sheet-cols" type="number" min="1" step="1"></label>
+      </div>
+      <label class="check"><input id="onion" type="checkbox"> Onion skin (frames vizinhos)</label>
+    </section>
+
+    <section>
+      <h2>Horário e ambiente</h2>
+      <label>Hora do dia <input id="hora" type="range" min="0" max="24" step="0.25" value="10">
+        <output id="hora-valor">10:00</output></label>
+      <div class="linha presets">
+        <button type="button" data-hora="10">Dia</button>
+        <button type="button" data-hora="18.5">Entardecer</button>
+        <button type="button" data-hora="22">Noite</button>
+        <button type="button" data-hora="23" data-lua="1">Lua Sangrenta</button>
+      </div>
+      <p class="nota" id="ambiente-rotulo"></p>
+      <label>Clima
+        <select id="clima">
+          <option value="">nenhum</option>
+          <option value="chuva">chuva</option>
+          <option value="neblina">neblina</option>
+          <option value="vagalumes">vagalumes / brasas</option>
+        </select></label>
+      <label>Fundo da cena
+        <select id="fundo">
+          <option value="ceu">céu pelo horário</option>
+          <option value="checker">xadrez (transparência)</option>
+          <option value="escuro">carvão</option>
+          <option value="claro">marfim</option>
+        </select></label>
+    </section>
+
+    <section>
+      <h2>Camadas e overlays</h2>
+      <div id="camadas" class="checks">
+        <label class="check"><input type="checkbox" data-camada="tiles" checked> tiles de fundo</label>
+        <label class="check"><input type="checkbox" data-camada="sombra" checked> sombra</label>
+        <label class="check"><input type="checkbox" data-camada="sprite" checked> sprite</label>
+        <label class="check"><input type="checkbox" data-camada="luz" checked> luz quente</label>
+        <label class="check"><input type="checkbox" data-camada="ambiente" checked> tintura do horário</label>
+        <label class="check"><input type="checkbox" data-camada="clima" checked> clima</label>
+        <label class="check"><input type="checkbox" data-camada="grid" checked> grid</label>
+        <label class="check"><input type="checkbox" data-camada="colisao" checked> colisão</label>
+        <label class="check"><input type="checkbox" data-camada="ancora" checked> âncora</label>
+      </div>
+      <label>Grid (px) <select id="grid-tamanho">
+        <option>1</option><option>4</option><option selected>8</option><option>16</option><option>32</option>
+      </select></label>
+    </section>
+
+    <section>
+      <h2>Colisão e âncora</h2>
+      <p class="nota">Valores em % do frame. Vêm do manifesto quando declarados; editar aqui não altera o asset.</p>
+      <div class="grade-2">
+        <label>Colisão X <input id="col-x" type="range" min="0" max="100" value="25"></label>
+        <label>Colisão Y <input id="col-y" type="range" min="0" max="100" value="60"></label>
+        <label>Colisão L <input id="col-w" type="range" min="1" max="100" value="50"></label>
+        <label>Colisão A <input id="col-h" type="range" min="1" max="100" value="40"></label>
+        <label>Âncora X <input id="anc-x" type="range" min="0" max="100" value="50"></label>
+        <label>Âncora Y <input id="anc-y" type="range" min="0" max="100" value="100"></label>
+      </div>
+      <output id="col-anc-resumo" class="nota"></output>
+    </section>
+
+    <section>
+      <h2>Tiles e transição</h2>
+      <label>Repetições <input id="tile-rep" type="range" min="2" max="12" step="1" value="6">
+        <output id="tile-rep-valor">6×6</output></label>
+      <label>Segundo tile (transição) <select id="tile-b"></select></label>
+      <label>Mistura da transição <input id="tile-mix" type="range" min="0" max="100" value="50">
+        <output id="tile-mix-valor">50%</output></label>
+      <p class="nota" id="seam">Costura (bordas opostas): —</p>
+    </section>
+
+    <section>
+      <h2>Paleta</h2>
+      <div id="paleta" class="paleta" aria-label="Cores do asset"></div>
+      <button id="btn-paleta-extrair" type="button">Extrair cores da imagem</button>
+      <p class="nota">Clique numa cor para copiar o hex.</p>
+    </section>
+
+    <section>
+      <h2>Qualidade e desempenho</h2>
+      <label>Renderização
+        <select id="qualidade">
+          <option value="pixel">pixel nítido (sem suavizar)</option>
+          <option value="suave">suave (bilinear)</option>
+        </select></label>
+      <label class="check"><input id="escala-inteira" type="checkbox" checked> Escala inteira ao ajustar</label>
+      <label class="check"><input id="stress" type="checkbox"> Estresse: 240 cópias do sprite</label>
+      <div class="perf">
+        <canvas id="perf-grafico" width="260" height="56" aria-label="Gráfico de tempo de frame"></canvas>
+        <p class="nota" id="perf-texto">FPS — · frame — ms</p>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<footer class="rodape">
+  <p>Laboratório isolado em <code>tools/art-lab/</code> — nenhum arquivo do jogo importa isto, e isto não entra no build.
+  Gere o catálogo com <code>node tools/art-lab/generate-catalog.mjs</code>; sirva a raiz do repo com
+  <code>node tools/art-lab/serve.mjs</code> e abra <code>/tools/art-lab/</code>.</p>
+</footer>
+
+<script src="art-lab.js" defer></script>
+</body>
+</html>

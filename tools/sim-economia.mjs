@@ -24,7 +24,7 @@ for (let i = 0; i < N; i++) {
     const e = EN[key];
     const heroDmg = damage(7 + (lvl - 1) * 2 + 1, e.def); // ATK base 7, +2/nível, bruto médio +1
     const turns = Math.ceil(e.hp / heroDmg);
-    taken += Math.max(0, turns - 1) * damage(e.atk + 1, 2); // DEF base 2
+    taken += Math.max(0, turns - 1) * damage(e.atk + 1, 2 + (lvl - 1)); // DEF base 2, +1/nível (18:524)
     g += e.gold + (lvl - 1) * 2; curXp += e.xp; b++;
     while (curXp >= lvl * 25) { curXp -= lvl * 25; lvl++; }
   }
@@ -34,7 +34,8 @@ for (let i = 0; i < N; i++) {
 const avg = x => (x / runs).toFixed(1);
 console.log(`primeira hora (${N} corridas até nível 3, só floresta diurna):`);
 console.log(`batalhas até nível 3: ${avg(battles)} · ouro acumulado (inicial 20): ${avg(gold)}`);
-console.log(`dano recebido total: ${avg(dmgTaken)} HP · poções p/ cobrir (16 HP): ${(dmgTaken / runs / 16).toFixed(1)} = ${Math.round(dmgTaken / runs / 16 * 15)} de ouro`);
+const pocLiquidas = Math.max(0, dmgTaken / runs / 16 - 2); // 2 poções iniciais (06)
+console.log(`dano recebido total: ${avg(dmgTaken)} HP · poções líquidas (16 HP, menos 2 iniciais): ${pocLiquidas.toFixed(1)} = ${Math.round(pocLiquidas * 15)} de ouro`);
 console.log(`espada+armadura (105) sem missões: ${(100 * affordBoth / runs).toFixed(0)}% das corridas já pagam ao nível 3`);
 console.log(`missões secundárias somam 65 de ouro (slimes 25 + goblins 40) além disso`);
 // Arbitragem: nenhum item comprável pode ser revendível por >= preço.

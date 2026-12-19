@@ -32,7 +32,7 @@ await a.refresh();
 console.log('pos A', a.snapshot?.players?.[created.playerId]?.pos);
 if (!started.ok) throw new Error('session.start: ' + started.error);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--no-sandbox']}:{});
 async function clientPage(recovery, playerId) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const errors = [];

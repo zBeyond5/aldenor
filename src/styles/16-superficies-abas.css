@@ -1,0 +1,105 @@
+/*16 · SUPERFÍCIES EM ABAS — batalha, loja, diálogo, HUD*/
+
+.cmd-tabs,.shop-tabs{
+  display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;
+  padding:3px;border:1px solid var(--line-hair);border-radius:var(--radius-m);
+  background:var(--surface-plate)}
+.cmd-tab,.shop-tab{
+  min-height:44px;padding:6px 4px;border:0!important;border-radius:7px!important;
+  background:transparent!important;box-shadow:none!important;
+  font-size:13.5px;font-weight:700;letter-spacing:.01em;text-transform:none;
+  color:var(--text-dim);white-space:nowrap;
+  transition:color var(--motion-select) var(--ease-out),
+    background-color var(--motion-select) var(--ease-out)}
+.cmd-tab.active,.shop-tab.active{
+  background:rgba(176,141,87,.18)!important;color:var(--text-main);
+  box-shadow:inset 0 -2px 0 var(--bronze-400)!important}
+.cmd-tab.active::before,.shop-tab.active::before{
+  content:"◆";margin-right:6px;font-size:7px;vertical-align:2px;
+  color:var(--bronze-400)}
+.cmd-tab:active,.shop-tab:active{transform:none;color:var(--text-main)}
+.shop-tab-n{font-size:12px;font-weight:600;color:var(--text-dim);
+  font-variant-numeric:tabular-nums}
+.shop-tab.active .shop-tab-n{color:var(--bronze-300)}
+
+body[data-mode="battle"] .cmd-tabs{margin-bottom:10px}
+body[data-mode="battle"] .cmd-deck{margin-top:10px;height:auto;min-height:0}
+/* habilidades e itens: grade de 2 colunas inteira à vista */
+body[data-mode="battle"] .cmd-sub{
+  grid-template-columns:1fr 1fr;gap:8px;
+  max-height:280px;overflow-y:auto;scrollbar-width:none}
+body[data-mode="battle"] .cmd-sub .act-btn,
+body[data-mode="battle"] .cmd-sub.cmd-items-grid .act-btn{
+  min-height:50px;padding:7px 10px;font-size:13px;line-height:1.28;
+  align-items:flex-start;justify-content:flex-start;text-align:left;
+  white-space:normal}
+/* registro: a aba mostra o log inteiro; o resumo de 2 linhas
+   só vive na aba Ações (feedback do último evento) */
+body[data-mode="battle"] .cmd-log{
+  max-height:264px;min-height:88px;overflow-y:auto;white-space:pre-line;
+  padding:2px 2px 8px;font-size:14px;line-height:1.55;color:var(--ivory-500);
+  scrollbar-width:thin;scrollbar-color:rgba(176,141,87,.45) transparent}
+body[data-mode="battle"] .cmd-log::-webkit-scrollbar{width:4px}
+body[data-mode="battle"] .cmd-log::-webkit-scrollbar-thumb{
+  background:rgba(176,141,87,.45);border-radius:2px}
+/* nas sub-abas, a linha de estado (arma/postura) cede lugar à
+   grade — ela continua na aba Ações; motivos de bloqueio ficam */
+body[data-mode="battle"] .panel:has(.cmd-deck:not([data-page="main"]))
+  .status-line:not(.battle-reasons){display:none}
+/* utilitários restantes: Fugir e Pular, um em cada ponta */
+body[data-mode="battle"] .cmd-secondary{justify-content:space-between}
+
+body[data-mode="shop"] .shop-head{
+  position:sticky;top:-12px;z-index:3;
+  margin:-12px -18px 0;padding:12px 18px 0;
+  background:var(--surface-panel);
+  border-bottom:1px solid var(--line-hair)}
+body[data-mode="shop"] .shop-head .speaker{
+  padding:2px 0 10px;border-bottom:0;font-size:16px;text-transform:none}
+body[data-mode="shop"] .shop-tabs{margin-bottom:12px}
+body[data-mode="shop"] .shop-page .speaker{
+  padding:16px 0 6px;border-bottom:0;
+  font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--text-dim);
+  text-transform:none}
+body[data-mode="shop"] .shop-page>.speaker:first-child{padding-top:4px}
+body[data-mode="shop"] .shop-row{padding:9px 0}
+body[data-mode="shop"] .shop-row .buy{min-width:92px;min-height:50px;padding:5px 10px}
+body[data-mode="shop"] .shop-acts{gap:4px}
+body[data-mode="shop"] .shop-acts .buy{min-height:44px}
+body[data-mode="shop"] .item-desc:empty{display:none}
+body[data-mode="shop"] .panel .dialog-actions{
+  position:sticky;bottom:-10px;z-index:3;
+  margin:14px -18px -10px;padding:10px 18px;
+  background:var(--surface-panel);border-top:1px solid var(--line-hair)}
+body[data-mode="shop"] .panel .dialog-actions .act-btn{
+  min-height:50px;background:var(--surface-plate)!important;
+  border:1px solid rgba(203,191,165,.3)!important;border-radius:var(--radius-s)!important}
+
+@media (max-width:759px) and (orientation:portrait){
+  body[data-mode="dialog"] .dialog-actions{
+    background:linear-gradient(180deg,transparent,rgba(14,12,9,.97) 30%);
+    padding-top:16px}
+  .dialog-actions .act-btn[data-act^="choice-"]{min-height:48px}
+}
+
+.objective-chip .obj-chev{display:none}
+@media (max-width:759px) and (orientation:portrait){
+  .objective-chip,#objectiveDetail:not([hidden]),.toasts{
+    width:min(320px,calc(100vw - 32px - var(--safe-l) - var(--safe-r)))}
+  #objectiveTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .cmd-tab,.shop-tab{transition:none}}
+body.reduce-motion .cmd-tab,body.reduce-motion .shop-tab{transition:none}
+
+/* etapa 6: cena interior B Pro no topo da loja (so existe no ?art=pro;
+   rola com o painel, o cabecalho sticky continua logo abaixo) */
+body[data-mode="shop"] .shop-scene-wrap{
+  margin:-12px -18px 0;border-bottom:1px solid var(--line-hair);
+  background:#241E1A;line-height:0}
+body[data-mode="shop"] .shop-scene{
+  /* aspect-ratio proprio: a regra global de canvas (3/2) esticava a
+     cena na vertical e a Lua lia oval (rejeicao interna etapa 6) */
+  display:block;width:100%;height:auto;aspect-ratio:354/104;
+  image-rendering:pixelated}

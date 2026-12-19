@@ -62,6 +62,6 @@ test("coop: limite por jogador validado no servidor (Core coop)", () => {
 
 test("save >99 não quebra nem perde (clamp 999 preservado)", () => {
   assert.match(read("src/game/22-salvamento.js"), /potions: \[0, 999\]/);
-  assert.match(read("src/game/20-painel-e-hud.js"), /ITENS · ' \+ consLeft/);
+  assert.match(read("src/game/20-painel-e-hud.js"), /Itens · ' \+ consLeft/);
   assert.match(read("src/game/25-multiplayer-flag.js"), /ITENS\/DUPLA · /);
 });

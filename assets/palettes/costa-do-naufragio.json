@@ -1,0 +1,86 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "costa-do-naufragio",
+  "label": "Costa do Naufrágio",
+  "version": 1,
+  "status": "fechada — cor fora daqui é defeito ou exceção registrada em ART_DIRECTION.md",
+  "identity": "areia pálida, mar verde-azulado gasto, madeira de naufrágio e vela marfim",
+  "outline": "#24302C",
+  "shadow": "#12100D",
+  "ramps": {
+    "ground": [
+      "#8A764E",
+      "#A8905E",
+      "#C2AA74",
+      "#D8C28E",
+      "#EBD9AC"
+    ],
+    "path": [
+      "#6E5A3E",
+      "#8A7250",
+      "#A68C62",
+      "#C0A678",
+      "#D8C096"
+    ],
+    "vegetation": [
+      "#3A4A2A",
+      "#50643A",
+      "#6A7F4C",
+      "#869A60",
+      "#A4B47E"
+    ],
+    "architecture": [
+      "#4A382A",
+      "#66503A",
+      "#84684C",
+      "#A28462",
+      "#BEA27E"
+    ],
+    "fluid": [
+      "#1E4048",
+      "#2C5E66",
+      "#3E7E84",
+      "#5A9E9E",
+      "#84BEB4"
+    ],
+    "accent": [
+      "#8A3E2E",
+      "#B05A40",
+      "#CC7A56",
+      "#E09A72"
+    ]
+  },
+  "rampOrder": "sombra→luz; usar 3-5 degraus por material, nunca inventar degrau intermediário",
+  "atmosphere": {
+    "day": {
+      "tint": "#FFF2D8",
+      "alpha": 0.0
+    },
+    "dusk": {
+      "tint": "#E08A4A",
+      "alpha": 0.18
+    },
+    "night": {
+      "tint": "#2A3A5E",
+      "alpha": 0.34
+    },
+    "bloodMoon": {
+      "tint": "#8A2432",
+      "alpha": 0.26
+    }
+  },
+  "budget": {
+    "ground": 0.6,
+    "secondary": 0.3,
+    "accentMax": 0.03,
+    "saturatedMax": 0.05
+  },
+  "forbidden": [
+    "preto puro #000000 como sombra",
+    "branco puro #FFFFFF",
+    "azul-marinho/ardósia como fundo",
+    "ciano arcade",
+    "gradiente fotográfico",
+    "cor fora das rampas sem exceção registrada"
+  ]
+}

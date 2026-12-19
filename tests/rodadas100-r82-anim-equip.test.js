@@ -10,7 +10,7 @@ const read = p => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
 test("batalha passa pose articulada ao overlay de equipamento", () => {
   const s = read("src/game/13-renderizacao-das-cenas.js");
   assert.match(s, /equipPose = idle \? \{ aL: idle\.backDx, aR: idle\.handDy/);
-  assert.match(s, /drawEquipmentOverlay\(90 \+ \(b\.pLunge \|\| 0\), 298 \+ heroBob, 5, false,\s+equipPose, "side", heroSpr\)/);
+  assert.match(s, /drawEquipmentOverlay\(90 \+ \(b\.pLunge \|\| 0\), 298 \+ heroBob, 5, false,\s+equipPose, "side", heroSpr, false, null,/);
 });
 test("luva/anel da mão da arma seguem handDy; aura na batalha", () => {
   const s = read("src/game/12-cenario-e-personagens.js");
@@ -23,6 +23,6 @@ test("luva/anel da mão da arma seguem handDy; aura na batalha", () => {
 test("SpriteJuice por cima: squash antecipação + flash no equipamento", () => {
   const s = read("src/game/13-renderizacao-das-cenas.js");
   assert.match(s, /anticSquash/);
-  assert.match(s, /equipPose, "side", heroSpr, true\)/);
+  assert.match(s, /equipPose, "side", heroSpr, true, null,/);
   assert.match(read("src/game/01-animacoes-e-icones.js"), /backDx: backX - 2/);
 });

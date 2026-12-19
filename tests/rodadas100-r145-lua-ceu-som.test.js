@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { readCss } = require('./support/css.js');
 const read = (f) => fs.readFileSync(f, 'utf8');
 
 // r145 (playtest 23:28 + L44-5): Lua II — céu/vinheta, luz pontual,
@@ -10,11 +11,11 @@ test('r145: céu, vinheta e luz pontual carmesim', () => {
   assert.match(s13, /function drawLuaSky\(\)/);
   assert.match(s13, /drawLuaSky\(\); \/\/ r145/);
   // Cache do backdrop separa noite comum de Lua (bug: emprestava).
-  assert.match(s13, /luaExposta\(\) \? ":lua" : ""/);
-  assert.match(s13, /luaArena \? "#33202A"/); // chão da arena
+  assert.match(s13, /var key = biome \+ ":" \+ battleMode\(\);/); // cache por modo (dia/ent/noite/lua)
+  assert.match(s13, /battleFloorPal[\s\S]*"#33202A"/);
   assert.match(read('src/game/10-render-de-luz.js'), /heroiLua/);
-  assert.match(read('src/styles.css'), /@keyframes lua-halo/);
-  assert.match(read('src/styles.css'), /body\.reduce-motion \.hud \.phase\.lua/);
+  assert.match(readCss(), /@keyframes lua-halo/);
+  assert.match(readCss(), /body\.reduce-motion \.hud \.phase\.lua/);
 });
 
 test('r145/L44-5: Lua soa no aviso, nascimento e amanhecer, solo×coop', () => {

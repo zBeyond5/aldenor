@@ -1,4 +1,5 @@
 // @ts-check
+import { expansaoNgPlusReset } from "./expansao-save.js";
 /**
  * Novo Jogo+ (Missão 04), puro e fiel a 03-progressao-e-cerimonia.js.
  * Sem localStorage/DOM: a fronteira de persistência fica no cliente.
@@ -58,6 +59,9 @@ export function buildNgPlusCandidateOf(current, fresh) {
   for (const id of ["fragmento_da_mare", "fragmento_da_brasa"]) {
     if (current.quests && current.quests[id] === "done") candidate.quests[id] = "done";
   }
+  // Expansão: permanente do jogador fica; clima/pistas da campanha resetam.
+  if (candidate.expansao !== undefined)
+    candidate.expansao = expansaoNgPlusReset(candidate.expansao);
   if (!candidate.ngPlus || typeof candidate.ngPlus !== "object" || Array.isArray(candidate.ngPlus))
     candidate.ngPlus = { tier: 0 };
   candidate.ngPlus.tier = ngPlusTierOf(current) + 1;

@@ -155,11 +155,13 @@ export function endPhaseStatusOf(holder, factor, applyDamage) {
   const ordem = (holder.efeitosOrdem || []).slice();
   for (const id of ordem) {
     if (!holder.efeitos[id]) continue;
-    const tick = STATUS_DEFS_OF[id].tick;
+    const tick = (holder.statusTickOverride && holder.statusTickOverride[id]) ??
+      STATUS_DEFS_OF[id].tick;
     let alive = true;
     if (tick) alive = applyDamage(Math.max(1, Math.round(tick * (factor || 1))), id);
     holder.efeitos[id]--;
-    if (holder.efeitos[id] <= 0) delete holder.efeitos[id];
+    if (holder.efeitos[id] <= 0) { delete holder.efeitos[id];
+      if (holder.statusTickOverride) delete holder.statusTickOverride[id]; }
     if (!alive) break;
   }
   holder.efeitosOrdem = (holder.efeitosOrdem || []).filter(

@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
 const src=f=>readFileSync(new URL('../src/game/'+f,import.meta.url),'utf8');
-test('r11: 12 itens da Lua com arte própria 16x16, rosto livre', async()=>{
+test('r11: 12 itens da Lua com arte própria 16/20 overflow, rosto livre', async()=>{
  const {LUA_DROP_CATALOG,rollLuaLoot}=await import('../core/loot.js');
  const {GameRng}=await import('../core/rng.js');
  const artes=Object.values(LUA_DROP_CATALOG).flat().map(i=>i.arte);
@@ -14,10 +14,11 @@ test('r11: 12 itens da Lua com arte própria 16x16, rosto livre', async()=>{
    const items=[...blk.matchAll(/"(\w+)": \[(.*?)\]/gs)];
    assert.equal(items.length, name==='LUA_WEAPONS'?2:12, name);
    for(const [,k,body] of items){
-     const rows=[...body.matchAll(/"([^"]*)"/g)].map(m=>m[1]);
-     assert.equal(rows.length,16,k); assert.ok(rows.every(r=>r.length===16),k+' largura');
+     const rows=[...body.matchAll(/"([^"]*)"|EQ20/g)].map(m=>m[1]||'.'.repeat(20));
+     assert.ok([16,18].includes(rows.length),k+' altura'); assert.ok(rows.every(r=>[16,20].includes(r.length)),k+' largura');
      if(name==='LUA_LAYERS'){ // olhos/boca (linhas 6-7, cols 5-10) livres
-       for(let y=6;y<8;y++) for(let x=5;x<11;x++) assert.equal(rows[y][x],'.',k+' rosto');
+       const oy=rows.length>16?2:0, ox=rows[0].length>16?2:0;
+       for(let y=6;y<8;y++) for(let x=5;x<11;x++) assert.equal(rows[y+oy][x+ox],'.',k+' rosto');
      }
    }
  }

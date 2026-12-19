@@ -54,7 +54,7 @@ test("ambiente e arena: névoa carmesim, eclipse no céu, poça fases 2-3", () =
   assert.ok(amb.includes("luaExposta() && vrnd() < 0.016"),
     "névoa só fora do refúgio");
   const cenas = src("13-renderizacao-das-cenas.js");
-  assert.ok(cenas.includes("shadow/eclipse por código"), "eclipse da arena ausente");
+  assert.ok(cenas.includes("drawLuaEclipse"), "eclipse da arena ausente");
   assert.ok(cenas.includes("drawLuaPuddle"), "poça do Golem ausente");
   assert.ok(cenas.includes("golemSanguePhaseOf(b.hp, b.maxHp) >= 2"),
     "poça só nas fases 2-3");

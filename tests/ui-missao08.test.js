@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { readCss } = require('./support/css.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('menu principal: Continuar/Nova/Cooperativo/Configurações, sem Carregar', () => {
@@ -41,7 +42,7 @@ test('ferramentas de dev fora da vista comum', () => {
 });
 
 test('design system Missão 08 presente', () => {
-  const css = read('src/styles.css');
+  const css = readCss();
   assert.ok(css.includes('Missão 08 — Design system'));
   assert.ok(css.includes('border-image: var(--frame)'));
   assert.ok(css.includes('prefers-reduced-motion'));

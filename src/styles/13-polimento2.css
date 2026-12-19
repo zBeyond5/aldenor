@@ -1,0 +1,127 @@
+/*Polimento r4 — 10 rodadas incrementais (2026-12-18).*/
+
+/* Rodada 1 — grade/alinhamento + resíduos índigo do r3 */
+.panel[data-mode]:has(>.menu-head) .tabs{
+  background:rgba(20,17,13,.97)!important}
+body[data-mode="dialog"] .panel{
+  background:linear-gradient(180deg,transparent,rgba(20,17,13,.94) 30%)!important}
+#aldenorTitle nav.menu{
+  background:linear-gradient(180deg,transparent,rgba(16,13,10,.55))!important}
+.panel[data-mode]:has(>.menu-head)>*{margin-left:16px;margin-right:16px}
+.panel[data-mode]:has(>.menu-head) .menu-head{padding-left:16px;padding-right:16px}
+
+/* Rodada 2 — tipografia fina: caixa de frase, acento dessaturado */
+.panel[data-mode]:has(>.menu-head) .act-btn{text-transform:none}.panel[data-mode]:has(>.menu-head) .objective b{color:var(--bronze-400,#D9B878)}
+.panel[data-mode]:has(>.menu-head) .speaker{font-size:18px}
+body[data-mode="battle"] .act-btn{letter-spacing:.04em}
+.panel[data-mode]:has(>.menu-head) .list-row small,
+.panel[data-mode]:has(>.menu-head) .objective small{line-height:1.45}
+
+/* Rodada 3 — ícones e símbolos: um losango, um traço */
+.objective-chip .obj-mark{color:var(--bronze-400,#D9B878);font-size:12px}
+.panel[data-mode]:has(>.menu-head) .tab-btn.active::before{
+  background:var(--bronze-400,#D9B878)!important;width:6px;height:6px}
+#btnMenu svg,#btnMapToggle svg,#btnQuick svg{width:22px;height:22px;stroke-width:1.6}
+.panel[data-mode]:has(>.menu-head) .slot-cell canvas{image-rendering:pixelated}
+
+/* Rodada 4 — estados e alvos: toque >=44, foco bronze, disabled legível */
+#aldenorTitle .toggle{width:56px;height:44px}
+#aldenorTitle .toggle::after{width:26px;height:26px;left:6px}
+#aldenorTitle .toggle[aria-checked="true"]::after{left:24px}
+#aldenorTitle .swatch{width:44px;height:44px}
+button:focus-visible{outline:2px solid var(--bronze-300,#E8C476);outline-offset:2px}
+.panel[data-mode]:has(>.menu-head) .act-btn:disabled,
+body[data-mode="battle"] .act-btn:disabled{opacity:.55;box-shadow:none!important}
+.panel[data-mode]:has(>.menu-head) .act-btn:active,
+body[data-mode="battle"] .act-btn:active{transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce){
+  .panel[data-mode]:has(>.menu-head) .act-btn:active,
+  body[data-mode="battle"] .act-btn:active{transform:none}}
+
+/* Rodada 5 — batalha: leitura e acento dentro da saturação coordenada */
+body[data-mode="battle"] .panel{
+  border-top:1px solid rgba(176,141,87,.4)!important;
+  box-shadow:0 -18px 40px rgba(8,6,4,.55)}
+body[data-mode="battle"] .intent-line{
+  background:rgba(176,141,87,.08);border-left:2px solid var(--bronze-500,#B08D57)}
+body[data-mode="battle"] .act-btn.gold{
+  background:linear-gradient(180deg,var(--bronze-400,#D9B878),var(--bronze-500,#B08D57))!important}
+body[data-mode="battle"] .battle-log{margin:8px 0 12px}
+body[data-mode="shop"] .panel{border-top:1px solid rgba(176,141,87,.4)!important}
+
+/* Rodada 6 — título/criação: cena manda, menu quieto */
+#aldenorTitle .at-subtitle{color:var(--ivory-300,#E9D9B6)}
+#aldenorTitle .menu-btn{padding-top:14px;padding-bottom:14px}
+#aldenorTitle .menu-btn small{font-size:13px}
+
+/* Rodada 7 — menu: densidade e rolagem sem sobreposição */
+.panel[data-mode]:has(>.menu-head){scrollbar-width:none;padding-bottom:84px}
+.panel[data-mode]:has(>.menu-head)::-webkit-scrollbar{display:none}
+.panel[data-mode]:has(>.menu-head) .list-row,
+.panel[data-mode]:has(>.menu-head) .objective{padding:12px 0}
+.panel[data-mode]:has(>.menu-head) .tab-btn{min-height:52px}
+.panel[data-mode]:has(>.menu-head) .subtab-btn{min-height:44px}
+
+/* Rodada 8 — HUD/diálogo/loja: leitura sobre o mundo verde */
+#joystick{border-color:rgba(176,141,87,.5)!important}
+.toasts .toast-card{text-shadow:0 1px 3px rgba(10,8,6,.95)}
+body[data-mode="dialog"] .speaker{letter-spacing:.14em}
+body[data-mode="shop"] .shop-row{padding:12px 0}
+
+/* Rodada 9 — motion contido: só resposta ao toque, 180ms */
+.panel[data-mode]:has(>.menu-head) .act-btn,
+body[data-mode="battle"] .act-btn,
+#aldenorTitle .menu-btn{transition:color .18s ease,background-color .18s ease,transform .09s ease}
+@media (prefers-reduced-motion:reduce){
+  .panel[data-mode]:has(>.menu-head) .act-btn,
+  body[data-mode="battle"] .act-btn,#aldenorTitle .menu-btn{transition:none}}
+body.reduce-motion .panel[data-mode]:has(>.menu-head) .act-btn,
+body.reduce-motion #aldenorTitle .menu-btn{transition:none}
+
+/* Rodada 10 — varredura final: nenhum resíduo frio, um só bronze vivo */
+:root{--dawn:var(--bronze-400,#D9B878)}
+.panel[data-mode]:has(>.menu-head) .subtab-btn.active{
+  border-bottom-color:var(--bronze-400,#D9B878)!important}
+/* r213: recursos da Mochila numa linha */
+.panel[data-mode]:has(>.menu-head) .bag-resources{display:flex;gap:20px;flex-wrap:wrap}
+.panel[data-mode]:has(>.menu-head) .bag-resources b{color:var(--ivory-100,#F6ECD6)}
+/* r216: foco visível nos botões do título (auditoria-foco) */
+#aldenorTitle .menu-btn:focus-visible{outline:2px solid var(--bronze-400,#D9B878);outline-offset:3px}
+/* r218: resíduo da camada 07 — shine/glow mortos em toda superfície */
+.act-btn.gold::after{content:none!important;animation:none!important}
+.tab-btn.active{animation:none!important}
+/* r219: caixa de frase fora da batalha (siglas MP/HP da batalha intactas) */
+body:not([data-mode="battle"]) .act-btn{text-transform:none;letter-spacing:.01em}
+/* r261: caixa de frase também no coop (resíduo uppercase dos estratos) */
+.coop-battle-head,.coop-card h3,.chip,.coop-badge{text-transform:none;letter-spacing:.02em}
+
+/* r281: deck de batalha cabe na dobra (rolagem era 274>263) */
+body[data-mode="battle"] .panel{padding-top:10px}
+body[data-mode="battle"] .status-line{padding-top:6px}
+body[data-mode="battle"] .battle-actions{gap:6px;margin-top:8px}
+body[data-mode="battle"] .cmd-primary .act-btn,
+body[data-mode="battle"] .cmd-toggles .act-btn{min-height:46px}
+body[data-mode="battle"] .intent-line{line-height:1.35;padding-bottom:6px}
+body[data-mode="battle"] .battle-log{line-height:1.4}
+body[data-mode="battle"] .panel{padding-bottom:4px}
+body[data-mode="battle"] .cmd-secondary .act-btn{padding-top:0;padding-bottom:0}
+body[data-mode="battle"] .cmd-secondary{margin-top:2px}
+body[data-mode="battle"] .intent-line{padding-top:6px;padding-bottom:4px}
+body[data-mode="battle"] .status-line{padding-top:4px}
+body[data-mode="battle"] .battle-log{margin:2px 0 0;padding:0}
+body[data-mode="battle"] .cmd-secondary .act-btn{min-height:44px;height:44px}
+body[data-mode="battle"] .panel{flex:0 0 auto}
+
+/* r282: título da loja em caixa de frase (Cinzel não tem minúsculas) */
+body[data-mode="shop"] .speaker{font-family:var(--font-body);font-weight:700;letter-spacing:.02em}
+/* r284: coop em caixa de frase */
+.coop-btn,.coop-card h3{text-transform:none;letter-spacing:.02em}
+
+/*r291: deck de batalha sem altura fixa — linhas somam 163px e a*/
+body[data-mode="battle"] .cmd-deck{height:auto;min-height:148px}
+
+/*r293: submenu de itens mostra as duas fileiras (teto 98px cortava*/
+body[data-mode="battle"] .cmd-sub{max-height:168px}
+
+/*r295: registro colapsado com duas linhas (1,4em cortava a segunda,*/
+body[data-mode="battle"] .battle-log.collapsed{max-height:2.9em}

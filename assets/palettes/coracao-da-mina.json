@@ -1,0 +1,86 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "coracao-da-mina",
+  "label": "Coração da Mina",
+  "version": 1,
+  "status": "fechada — cor fora daqui é defeito ou exceção registrada em ART_DIRECTION.md",
+  "identity": "rocha quase negra, veios de ouro e cristal-ember vermelho profundo",
+  "outline": "#120E12",
+  "shadow": "#12100D",
+  "ramps": {
+    "ground": [
+      "#1E1A20",
+      "#2E2830",
+      "#423A44",
+      "#584E5A",
+      "#726674"
+    ],
+    "path": [
+      "#2A2226",
+      "#3E3438",
+      "#55464C",
+      "#6E5C62",
+      "#8A767C"
+    ],
+    "vegetation": [
+      "#1E2622",
+      "#2E3A34",
+      "#405248",
+      "#546A5E",
+      "#6C8476"
+    ],
+    "architecture": [
+      "#33262E",
+      "#483642",
+      "#5E4A56",
+      "#78626E",
+      "#947C88"
+    ],
+    "fluid": [
+      "#4A1420",
+      "#701E2C",
+      "#9A2E3A",
+      "#C04A4A",
+      "#E07A6A"
+    ],
+    "accent": [
+      "#7A5C22",
+      "#B08D57",
+      "#D9B878",
+      "#F6D98A"
+    ]
+  },
+  "rampOrder": "sombra→luz; usar 3-5 degraus por material, nunca inventar degrau intermediário",
+  "atmosphere": {
+    "day": {
+      "tint": "#FFF2D8",
+      "alpha": 0.0
+    },
+    "dusk": {
+      "tint": "#E08A4A",
+      "alpha": 0.18
+    },
+    "night": {
+      "tint": "#2A3A5E",
+      "alpha": 0.34
+    },
+    "bloodMoon": {
+      "tint": "#8A2432",
+      "alpha": 0.26
+    }
+  },
+  "budget": {
+    "ground": 0.6,
+    "secondary": 0.3,
+    "accentMax": 0.03,
+    "saturatedMax": 0.05
+  },
+  "forbidden": [
+    "preto puro #000000 como sombra",
+    "branco puro #FFFFFF",
+    "azul-marinho/ardósia como fundo",
+    "ciano arcade",
+    "gradiente fotográfico",
+    "cor fora das rampas sem exceção registrada"
+  ]
+}

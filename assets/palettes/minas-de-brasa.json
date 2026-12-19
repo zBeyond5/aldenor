@@ -1,0 +1,86 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "minas-de-brasa",
+  "label": "Minas de Brasa",
+  "version": 1,
+  "status": "fechada — cor fora daqui é defeito ou exceção registrada em ART_DIRECTION.md",
+  "identity": "basalto quente, madeira de escoramento e brasa laranja como única saturação",
+  "outline": "#1E140E",
+  "shadow": "#12100D",
+  "ramps": {
+    "ground": [
+      "#2A201A",
+      "#3E3026",
+      "#544236",
+      "#6E5848",
+      "#8A7260"
+    ],
+    "path": [
+      "#3A2C20",
+      "#52402E",
+      "#6E563E",
+      "#8A7052",
+      "#A68A68"
+    ],
+    "vegetation": [
+      "#2E2A1E",
+      "#423E2A",
+      "#5A5438",
+      "#746C4A",
+      "#8E8460"
+    ],
+    "architecture": [
+      "#4A3420",
+      "#66482C",
+      "#84603C",
+      "#A27C50",
+      "#BE9868"
+    ],
+    "fluid": [
+      "#5A1E0E",
+      "#8A3410",
+      "#B85414",
+      "#E07C1E",
+      "#F6B04A"
+    ],
+    "accent": [
+      "#B85414",
+      "#E07C1E",
+      "#F6B04A",
+      "#FBD98A"
+    ]
+  },
+  "rampOrder": "sombra→luz; usar 3-5 degraus por material, nunca inventar degrau intermediário",
+  "atmosphere": {
+    "day": {
+      "tint": "#FFF2D8",
+      "alpha": 0.0
+    },
+    "dusk": {
+      "tint": "#E08A4A",
+      "alpha": 0.18
+    },
+    "night": {
+      "tint": "#2A3A5E",
+      "alpha": 0.34
+    },
+    "bloodMoon": {
+      "tint": "#8A2432",
+      "alpha": 0.26
+    }
+  },
+  "budget": {
+    "ground": 0.6,
+    "secondary": 0.3,
+    "accentMax": 0.03,
+    "saturatedMax": 0.05
+  },
+  "forbidden": [
+    "preto puro #000000 como sombra",
+    "branco puro #FFFFFF",
+    "azul-marinho/ardósia como fundo",
+    "ciano arcade",
+    "gradiente fotográfico",
+    "cor fora das rampas sem exceção registrada"
+  ]
+}

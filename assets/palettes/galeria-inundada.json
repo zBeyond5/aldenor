@@ -1,0 +1,86 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "galeria-inundada",
+  "label": "Galeria Inundada",
+  "version": 1,
+  "status": "fechada — cor fora daqui é defeito ou exceção registrada em ART_DIRECTION.md",
+  "identity": "pedra molhada escura espelhada em água verde-profunda; fungo pálido é o brilho raro",
+  "outline": "#101E1E",
+  "shadow": "#12100D",
+  "ramps": {
+    "ground": [
+      "#1E2A2A",
+      "#2E3E3C",
+      "#405452",
+      "#546A66",
+      "#6E847E"
+    ],
+    "path": [
+      "#2A322C",
+      "#3E4A40",
+      "#546254",
+      "#6C7C6A",
+      "#8A9A84"
+    ],
+    "vegetation": [
+      "#24382E",
+      "#34503E",
+      "#486A50",
+      "#5E8464",
+      "#7A9E7E"
+    ],
+    "architecture": [
+      "#3A3026",
+      "#524438",
+      "#6C5A48",
+      "#88745E",
+      "#A68E74"
+    ],
+    "fluid": [
+      "#14323A",
+      "#1E4A52",
+      "#2E666A",
+      "#44847E",
+      "#64A496"
+    ],
+    "accent": [
+      "#7E9A7A",
+      "#A4BE96",
+      "#C8D8AE",
+      "#EAF0C8"
+    ]
+  },
+  "rampOrder": "sombra→luz; usar 3-5 degraus por material, nunca inventar degrau intermediário",
+  "atmosphere": {
+    "day": {
+      "tint": "#FFF2D8",
+      "alpha": 0.0
+    },
+    "dusk": {
+      "tint": "#E08A4A",
+      "alpha": 0.18
+    },
+    "night": {
+      "tint": "#2A3A5E",
+      "alpha": 0.34
+    },
+    "bloodMoon": {
+      "tint": "#8A2432",
+      "alpha": 0.26
+    }
+  },
+  "budget": {
+    "ground": 0.6,
+    "secondary": 0.3,
+    "accentMax": 0.03,
+    "saturatedMax": 0.05
+  },
+  "forbidden": [
+    "preto puro #000000 como sombra",
+    "branco puro #FFFFFF",
+    "azul-marinho/ardósia como fundo",
+    "ciano arcade",
+    "gradiente fotográfico",
+    "cor fora das rampas sem exceção registrada"
+  ]
+}

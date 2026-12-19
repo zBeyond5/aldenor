@@ -1,0 +1,171 @@
+/*MENU INTERNO EM ABAS (r5, 2026-12-18)*/
+.panel[data-mode]:has(>.menu-head){
+  display:flex; flex-direction:column; overflow:hidden;
+  padding:0 20px!important}
+.panel[data-mode]:has(>.menu-head) .menu-head{
+  order:0; flex:0 0 auto; margin:0 -20px; padding-left:20px; padding-right:20px}
+.panel[data-mode]:has(>.menu-head) .subtabs{order:1; flex:0 0 auto}
+.panel[data-mode]:has(>.menu-head) .menu-fixed-top{order:2; flex:0 0 auto}
+.panel[data-mode]:has(>.menu-head) .inner-tabs{order:3; flex:0 0 auto}
+.panel[data-mode]:has(>.menu-head) .menu-body{
+  order:4; flex:1 1 auto; min-height:0; overflow-y:auto;
+  overscroll-behavior:contain; padding-bottom:18px;
+  scrollbar-width:thin; scrollbar-color:rgba(194,161,92,.35) transparent}
+.panel[data-mode]:has(>.menu-head) .tabs{
+  order:5; flex:0 0 auto; position:static; width:auto;
+  margin:0 -20px; padding:0 10px; background:var(--m-bg);
+  border-top:1px solid var(--m-line)}
+.panel[data-mode]:has(>.menu-head) .tab-btn{min-height:52px}
+
+/* Tablist interna: texto com filete, ativa em marfim + bronze */
+.panel[data-mode]:has(>.menu-head) .inner-tabs{
+  display:flex; gap:24px; margin:0; padding:10px 0 0;
+  border-bottom:1px solid var(--m-line)}
+.panel[data-mode]:has(>.menu-head) .inner-tab{
+  background:none; border:0; border-radius:0; box-shadow:none;
+  color:var(--m-faint); font:inherit; font-size:15px; font-weight:700;
+  min-height:48px; padding:10px 1px; cursor:pointer;
+  transition:color 140ms ease-out, box-shadow 140ms ease-out}
+.panel[data-mode]:has(>.menu-head) .inner-tab.active{
+  color:var(--m-ink); box-shadow:inset 0 -2px 0 var(--m-bronze)}
+.panel[data-mode]:has(>.menu-head) .inner-tab:active{color:var(--m-ink)}
+.panel[data-mode]:has(>.menu-head) .subtab-btn{min-height:48px}
+.panel[data-mode]:has(>.menu-head) .inner-panel{outline:none}
+.panel[data-mode]:has(>.menu-head) .inner-panel:not([hidden]){
+  animation:menu-panel-in 160ms cubic-bezier(.16,1,.3,1)}
+@keyframes menu-panel-in{
+  from{opacity:0; transform:translateY(4px)}
+  to{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .panel[data-mode]:has(>.menu-head) .inner-panel:not([hidden]){animation:none}
+  .panel[data-mode]:has(>.menu-head) .inner-tab{transition:none}}
+body.reduce-motion .panel[data-mode]:has(>.menu-head) .inner-panel:not([hidden]){
+  animation:none}
+
+/* Nota quieta e resumo de coleção, uma vez só acima das abas */
+.panel[data-mode]:has(>.menu-head) .menu-note{
+  color:var(--m-dim); font-size:14.5px; line-height:1.55; margin:14px 0}
+.panel[data-mode]:has(>.menu-head) .menu-note b{color:var(--m-ink)}
+.panel[data-mode]:has(>.menu-head) .collect-summary{
+  display:flex; align-items:center; gap:16px; padding:14px 0 2px;
+  color:var(--m-dim); font-size:14.5px; white-space:nowrap}
+.panel[data-mode]:has(>.menu-head) .collect-summary b{color:var(--m-ink);
+  font-variant-numeric:tabular-nums}
+.panel[data-mode]:has(>.menu-head) .collect-summary .prog-track{
+  flex:1 1 auto; margin:0}
+.panel[data-mode]:has(>.menu-head) .bag-resources{
+  display:flex; gap:22px; flex-wrap:wrap; padding:12px 0 0}
+.panel[data-mode]:has(>.menu-head) .log{padding:10px 0 0; max-height:none; overflow:visible; line-height:1.5}
+
+/* Densidade: linhas, não cards; respiro onde importa */
+.panel[data-mode]:has(>.menu-head) .speaker{margin:20px 0 4px; font-size:15px}
+.panel[data-mode]:has(>.menu-head) .objective,
+.panel[data-mode]:has(>.menu-head) .list-row{padding:11px 0; font-size:15px; line-height:1.5}
+.panel[data-mode]:has(>.menu-head) .talent-row{padding:11px 0}
+.panel[data-mode]:has(>.menu-head) .best-row{padding:10px 0; align-items:center}
+.panel[data-mode]:has(>.menu-head) .best-row canvas{width:40px; height:40px; flex:0 0 40px}
+.panel[data-mode]:has(>.menu-head) .menu-list .act-btn{
+  min-height:48px; padding:10px 2px; gap:16px}
+.panel[data-mode]:has(>.menu-head) .vol-row{padding:4px 0}
+.panel[data-mode]:has(>.menu-head) .save-row{padding:12px 0}
+.panel[data-mode]:has(>.menu-head) .shop-row{padding:8px 0}
+.panel[data-mode]:has(>.menu-head) .actions{margin-top:14px}
+.panel[data-mode]:has(>.menu-head) .confirm-note{
+  color:var(--m-dim); font-size:14.5px; line-height:1.5; padding:10px 0 4px}
+.panel[data-mode]:has(>.menu-head) .confirm-row{
+  display:flex; gap:8px; flex-wrap:wrap; padding:6px 0 12px}
+.panel[data-mode]:has(>.menu-head) .save-meta,
+.panel[data-mode]:has(>.menu-head) .auto-last-write,
+.panel[data-mode]:has(>.menu-head) .auto-session-note{
+  color:var(--m-dim); font-size:14.5px; padding:8px 0 0; line-height:1.5}
+.panel[data-mode]:has(>.menu-head) .save-code-label{
+  display:block; color:var(--m-dim); font-size:14px; font-weight:700; margin-top:6px}
+.panel[data-mode]:has(>.menu-head) textarea.save-code{height:96px; resize:none}
+
+/* Herói: rótulo quieto acima do valor, sem grade de resumo */
+.panel[data-mode]:has(>.menu-head) .hero-k{
+  display:block; color:var(--m-faint); font-size:12.5px; font-weight:800;
+  letter-spacing:.04em; text-transform:uppercase; margin-bottom:3px}
+.panel[data-mode]:has(>.menu-head) .hero-cta{color:var(--m-bronze)}
+.panel[data-mode]:has(>.menu-head) .char-head{padding-top:18px}
+
+/* Mochila: conjunto como linhas; peça aberta sem caixa nova */
+.panel[data-mode]:has(>.menu-head) .slot-grid{gap:7px; margin-top:14px}
+.panel[data-mode]:has(>.menu-head) .slot-cell{padding:9px 2px 7px}
+.panel[data-mode]:has(>.menu-head) .set-tiers{margin:2px 0 4px}
+.panel[data-mode]:has(>.menu-head) .set-tier{
+  display:flex; justify-content:space-between; gap:18px;
+  padding:9px 0; border-bottom:1px solid var(--m-line);
+  color:var(--m-faint); font-size:14.5px}
+.panel[data-mode]:has(>.menu-head) .set-tier span:last-child{
+  text-align:right; color:var(--m-dim)}
+.panel[data-mode]:has(>.menu-head) .set-tier.on{color:var(--m-bronze)}
+.panel[data-mode]:has(>.menu-head) .set-tier.on span:last-child{color:var(--m-ink)}
+.panel[data-mode]:has(>.menu-head) .loot-head{min-height:54px}
+.panel[data-mode]:has(>.menu-head) .lactions{padding-bottom:14px}
+.panel[data-mode]:has(>.menu-head) .lactions .act-btn{min-height:44px; padding:8px 14px}
+
+/* Conquistas: ação à direita, barra só quando há progresso */
+.panel[data-mode]:has(>.menu-head) .achv-row{
+  display:flex; align-items:center; gap:16px}
+.panel[data-mode]:has(>.menu-head) .achv-main{flex:1 1 auto; min-width:0}
+.panel[data-mode]:has(>.menu-head) .achv-main .prog-track{display:block; margin:8px 0 2px}
+.panel[data-mode]:has(>.menu-head) .achv-row .act-btn{
+  flex:0 0 auto; min-height:44px; padding:8px 14px}
+
+/* Ajuda e conversas */
+.panel[data-mode="help"]:has(>.menu-head) ul{margin:6px 0}
+.panel[data-mode="help"]:has(>.menu-head) li{
+  margin:0 0 13px; font-size:15px; line-height:1.58}
+.panel[data-mode]:has(>.menu-head) .dialog-history .hline{font-size:14.5px; line-height:1.5}
+
+/* Bestiário é catálogo: grade de duas colunas cabe sem rolar
+   no estado inicial; visto ganha linha de elemento e rola só
+   se a região inteira já foi encontrada. */
+.panel[data-mode="bestiary"]:has(>.menu-head) .inner-panel:not([hidden]){
+  display:grid; grid-template-columns:1fr 1fr; column-gap:18px}
+.panel[data-mode="bestiary"]:has(>.menu-head) .inner-panel .objective{grid-column:1/-1}
+.panel[data-mode="bestiary"]:has(>.menu-head) .best-row{gap:10px; padding:9px 0}
+.panel[data-mode="bestiary"]:has(>.menu-head) .best-row canvas{
+  width:34px; height:34px; flex-basis:34px}
+.panel[data-mode="bestiary"]:has(>.menu-head) .best-name{font-size:14.5px}
+.panel[data-mode="bestiary"]:has(>.menu-head) .best-meta{font-size:12.5px; line-height:1.4}
+.panel[data-mode="bestiary"]:has(>.menu-head) #mp-bestiary-lua{display:block}
+/* Interruptores de impacto em duas colunas */
+.panel[data-mode]:has(>.menu-head) .toggle-grid{
+  display:grid; grid-template-columns:1fr 1fr; column-gap:18px}
+.panel[data-mode]:has(>.menu-head) .toggle-grid .act-btn{
+  border:0; border-bottom:1px solid var(--m-line); border-radius:0;
+  min-height:48px; padding:8px 2px; font-size:14px; line-height:1.35;
+  text-align:left}
+.panel[data-mode]:has(>.menu-head) .loot-item{padding:2px 0}
+.panel[data-mode]:has(>.menu-head) .lst{padding:0 0 9px 50px; font-size:13.5px}
+.panel[data-mode]:has(>.menu-head) .achv-row{padding:9px 0}
+
+.panel[data-mode]:has(>.menu-head) .save-row{padding:10px 0}
+.panel[data-mode]:has(>.menu-head) .menu-note{margin:11px 0}
+
+.panel[data-mode]:has(>.menu-head) .loot-head{min-height:48px; padding:6px 0}
+.panel[data-mode]:has(>.menu-head) .loot-head canvas{width:32px; height:32px; flex-basis:32px}
+.panel[data-mode]:has(>.menu-head) .lname{font-size:15px}
+.panel[data-mode]:has(>.menu-head) .lmeta{font-size:13px}
+.panel[data-mode]:has(>.menu-head) .lst{padding:0 0 7px 46px}
+.panel[data-mode]:has(>.menu-head) .loot-flavor,
+.panel[data-mode]:has(>.menu-head) .lcmp{padding-left:46px}
+.panel[data-mode]:has(>.menu-head) .lactions{padding-left:46px}
+
+/* Interruptor é linha, não caixa (vence o !important da rodada 10) */
+.panel[data-mode]:has(>.menu-head) .menu-list .act-btn,
+.panel[data-mode]:has(>.menu-head) .toggle-grid .act-btn{
+  background:none!important; border:0!important;
+  border-bottom:1px solid var(--m-line)!important; border-radius:0!important}
+.panel[data-mode]:has(>.menu-head) .menu-list .act-btn:active:not(:disabled),
+.panel[data-mode]:has(>.menu-head) .toggle-grid .act-btn:active:not(:disabled){
+  background:rgba(194,161,92,.08)!important}
+.panel[data-mode="save"]:has(>.menu-head) .log{font-size:13.5px; padding-top:8px}
+.panel[data-mode="save"]:has(>.menu-head) .save-row{padding:8px 0}
+.panel[data-mode="save"]:has(>.menu-head) .save-row .act-btn{min-height:44px}
+.panel[data-mode="save"]:has(>.menu-head) .menu-note{margin:9px 0; font-size:14px}
+.panel[data-mode="save"]:has(>.menu-head) .save-meta,
+.panel[data-mode="save"]:has(>.menu-head) .auto-last-write,
+.panel[data-mode="save"]:has(>.menu-head) .auto-session-note{font-size:13.5px; padding-top:6px}

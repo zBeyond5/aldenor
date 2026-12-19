@@ -1,0 +1,86 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "cripta-sombria",
+  "label": "Cripta Sombria",
+  "version": 1,
+  "status": "fechada — cor fora daqui é defeito ou exceção registrada em ART_DIRECTION.md",
+  "identity": "pedra funerária violeta-cinza, osso e chama de vela; verde só como musgo morto",
+  "outline": "#14121A",
+  "shadow": "#12100D",
+  "ramps": {
+    "ground": [
+      "#232028",
+      "#322E38",
+      "#453F4D",
+      "#5B5468",
+      "#756C84"
+    ],
+    "path": [
+      "#2A2622",
+      "#3E3830",
+      "#554C40",
+      "#6E6352",
+      "#8A7B60"
+    ],
+    "vegetation": [
+      "#22281E",
+      "#333D2A",
+      "#46543A",
+      "#5C6E4C",
+      "#75855E"
+    ],
+    "architecture": [
+      "#3A3444",
+      "#4E465C",
+      "#655C76",
+      "#7E7492",
+      "#9A90AC"
+    ],
+    "fluid": [
+      "#1A1E2A",
+      "#28304A",
+      "#3A4666",
+      "#526084",
+      "#6E7CA0"
+    ],
+    "accent": [
+      "#8A5A1E",
+      "#C98A2E",
+      "#E8B45A",
+      "#F6D98A"
+    ]
+  },
+  "rampOrder": "sombra→luz; usar 3-5 degraus por material, nunca inventar degrau intermediário",
+  "atmosphere": {
+    "day": {
+      "tint": "#FFF2D8",
+      "alpha": 0.0
+    },
+    "dusk": {
+      "tint": "#E08A4A",
+      "alpha": 0.18
+    },
+    "night": {
+      "tint": "#2A3A5E",
+      "alpha": 0.34
+    },
+    "bloodMoon": {
+      "tint": "#8A2432",
+      "alpha": 0.26
+    }
+  },
+  "budget": {
+    "ground": 0.6,
+    "secondary": 0.3,
+    "accentMax": 0.03,
+    "saturatedMax": 0.05
+  },
+  "forbidden": [
+    "preto puro #000000 como sombra",
+    "branco puro #FFFFFF",
+    "azul-marinho/ardósia como fundo",
+    "ciano arcade",
+    "gradiente fotográfico",
+    "cor fora das rampas sem exceção registrada"
+  ]
+}

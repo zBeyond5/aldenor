@@ -87,8 +87,9 @@ test('telegraph sustentado difere do idle e recua; golpe avança na pose', () =>
   assert.equal(estado({ intent: { type: 'defend' } }, null), 'defesa');
   assert.equal(estado({ intent: { type: 'prepare' } }, null), 'preparo');
   assert.equal(estado({ intent: { type: 'avancar' } }, null), 'avanco');
-  assert.equal(estado({}, 12), 'golpe');
-  assert.equal(estado({}, 20), 'recupera');
+  assert.equal(estado({}, 12), 'telegraph'); // r386: antecipação da curva
+  assert.equal(estado({}, 24), 'golpe');
+  assert.equal(estado({}, 40), 'recupera');
   for (const [key, spr] of Object.entries(ALL)) {
     const base = grabSprite(spr);
     const tel = pose(key, base, 1000, 'telegraph', {});
@@ -180,7 +181,7 @@ test('integração: arena usa pose, aura, entrada/fase; reduzir movimento congel
   assert.match(cena, /function mobBossFx/);
   assert.match(cena, /_mobPhaseFx/);
   assert.match(cena, /prefReduceMotion\)\s*\n\s*return \{ map: mobSpriteOf\(foe\)/);
-  assert.match(cena, /var apose = mobPoseOf\(ally, null\)/);
+  assert.match(cena, /var apose = mobPoseOf\(ally, null, \(ai \+ 1\) \* 613\)/); // r385 dessincronia
 });
 
 test('articulação: membros alternam em todo estado, não só balanço', () => {

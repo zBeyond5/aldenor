@@ -1,0 +1,115 @@
+{
+  "marco": "inventario-cheio",
+  "nivelReal": 8,
+  "direitos": "restaurativos no teto 99 (RESTORATIVE_CAP); excedente vira ouro/pendingLoot",
+  "payload": {
+    "px": 5,
+    "py": 17,
+    "dir": "up",
+    "hp": 72,
+    "maxHp": 72,
+    "mp": 26,
+    "maxMp": 26,
+    "atk": 17,
+    "def": 8,
+    "lvl": 8,
+    "xp": 5,
+    "gold": 300,
+    "potions": 60,
+    "potionsMaior": 20,
+    "ess": 10,
+    "elixirs": 5,
+    "quest": true,
+    "bossDead": true,
+    "chestOpen": false,
+    "sword": true,
+    "armor": true,
+    "kills": 70,
+    "name": "Kael",
+    "diff": "normal",
+    "ng": 0,
+    "mapId": "vila",
+    "steps": 2000,
+    "clockSteps": 4000,
+    "talentPts": 0,
+    "talents": {
+      "poder": 0,
+      "vital": 0,
+      "arcano": 0,
+      "guarda": 0
+    },
+    "amulet": false,
+    "quests": {
+      "slimes": "done",
+      "goblins": "none",
+      "shrooms": "none",
+      "cerimonia_eldrin": "done",
+      "dois_de_tres": false,
+      "dois_de_tres_balsamo_pendente": false
+    },
+    "qprog": {
+      "slimes": 0,
+      "goblins": 0,
+      "shrooms": 0
+    },
+    "mushTaken": {},
+    "shroomsGot": 0,
+    "killTypes": {},
+    "seen": {},
+    "kingDead": false,
+    "cryptChestOpen": false,
+    "achv": {},
+    "inventory": [],
+    "equipped": {},
+    "fragments": 0,
+    "pity": {
+      "sinceRare": 0,
+      "sinceEpic": 0,
+      "sinceLegendary": 0
+    },
+    "obtained": {
+      "0": [],
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": []
+    },
+    "nextItemId": 1,
+    "setTier4Applied": false,
+    "dialogSeen": {},
+    "knownNpcs": {},
+    "visitedMaps": {
+      "vila": true
+    },
+    "dialogHistory": [],
+    "player": {
+      "class": "cavaleiro"
+    },
+    "capitulo2": true,
+    "capitulo2Concluido": false,
+    "skillPoints": 0,
+    "bag": {
+      "tonico_salino": 4
+    },
+    "pendingLoot": "tonico_salino",
+    "desafio": {
+      "preset": "aventura",
+      "reliquias": {
+        "vigor": false,
+        "semPocoes": false,
+        "semFuga": false
+      },
+      "aperto": false
+    },
+    "ngPlus": {
+      "tier": 0
+    },
+    "luaSangrenta": {
+      "proximaNoite": 1,
+      "ultimaNoite": -1,
+      "avisadaNoite": -1,
+      "eventos": 0
+    }
+  }
+}

@@ -6,7 +6,10 @@
 import { chromium } from 'playwright-core';
 const outArg = process.argv.indexOf('--out');
 const out = outArg > 0 ? process.argv[outArg + 1] : null;
-const browser = await chromium.launch();
+import fs from 'node:fs';
+const chromePadrao = new URL('../../.chrome/chrome-headless-shell-linux64/chrome-headless-shell', import.meta.url).pathname;
+const exe = process.env.CHROME_PATH || (fs.existsSync(chromePadrao) ? chromePadrao : null);
+const browser = await chromium.launch(exe?{executablePath:exe,args:['--no-sandbox']}:{});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = []; page.on('pageerror', e => errors.push(e.message));
 await page.route('https://fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: '' }));

@@ -57,9 +57,9 @@ function lightingVM() {
   game.load('game/09-canvas-e-camera.js', 'function rectVisible', '    var SCENE_RECT');
   game.load('game/09-canvas-e-camera.js', 'function hash(x', '    /* Preferências de apresentação');
   game.load(legacyFile, null, '    /* ---------- Partículas ambientais');
+  game.load('game/06-estado-e-equipamentos.js', '    function clockNow()', '    function phase()');
   game.load(paletteFile);
   game.load(renderFile);
-  game.evaluate('clockNow = function () { return S.clockSteps; }');
   return { ...game, images, calls, canvasCount: () => canvases };
 }
 
@@ -126,8 +126,11 @@ test('cores do compositor B1 vêm da paleta e o compositor A permanece idêntico
   // Hash atualizado em 2026-12-16: o compositor legado ganhou a mistura
   // carmesim da Lua Sangrenta (luaTintMix), mudança intencional e
   // espelhada no compositor B1 — fora do evento, a tintura é a mesma.
+  // Hash atualizado em 2026-12-18: lanternas da praca Signature como
+  // fonte noturna, espelhadas no compositor B1 (gate "signature") e
+  // inertes nos demais modos — fora do Signature, a luz e a mesma.
   assert.equal(createHash('sha256').update(legacy).digest('hex'),
-    '2b49cc8a134438c9436c968e8a01317996fe232f06e7ca129fb6c3a5621cd656'); // leva194 refugio farol/galeria
+    'dbc8af333212854c1ee12f15672b432bc3d18b0ebccfb885df038d8c7ec4f7a0');
 });
 
 test('compositor limita os carimbos, reserva a luz do herói e degrada em qualidade baixa', () => {

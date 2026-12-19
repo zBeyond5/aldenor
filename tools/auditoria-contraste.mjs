@@ -2,7 +2,9 @@
 // contra os fundos de painel. Falha se algum texto < 4,5:1 (WCAG AA).
 // Uso: node tools/auditoria-contraste.mjs
 import {readFileSync} from 'node:fs';
-const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');
+const _man=JSON.parse(readFileSync(new URL('../src/manifest.json',import.meta.url),'utf8'));
+const _bundle=k=>_man[k].map(f=>readFileSync(new URL('../src/'+f,import.meta.url),'utf8')).join('');
+const css=_bundle('css');
 const root=css.slice(css.indexOf(':root'),css.indexOf('}',css.indexOf(':root')));
 const vars={}; for(const m of root.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)) vars[m[1]]=m[2];
 const lum=h=>{h=h.replace('#','');const[r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);

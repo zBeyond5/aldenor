@@ -1,0 +1,139 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "pedraverde",
+  "label": "Pedraverde",
+  "version": 1,
+  "status": "fechada — cor fora daqui é defeito ou exceção registrada em ART_DIRECTION.md",
+  "identity": "vila viva em clareira quente; telha terracota sobre verde-musgo",
+  "outline": "#1C2416",
+  "shadow": "#12100D",
+  "ramps": {
+    "ground": [
+      "#2E3B22",
+      "#42512C",
+      "#5A6B38",
+      "#75854A",
+      "#93A45E"
+    ],
+    "path": [
+      "#4A3826",
+      "#665032",
+      "#84683F",
+      "#A58554",
+      "#C2A878"
+    ],
+    "vegetation": [
+      "#1E2E1C",
+      "#2F4726",
+      "#456334",
+      "#5F7F42",
+      "#7FA055"
+    ],
+    "architecture": [
+      "#5A2E22",
+      "#7A3E2A",
+      "#9A5636",
+      "#B87348",
+      "#D09A68"
+    ],
+    "fluid": [
+      "#1F3A3A",
+      "#2E5450",
+      "#43736B",
+      "#5F9487",
+      "#8FB8A6"
+    ],
+    "accent": [
+      "#7A5C22",
+      "#B08D57",
+      "#D9B878",
+      "#E8C476"
+    ]
+  },
+  "rampOrder": "sombra→luz; usar 3-5 degraus por material, nunca inventar degrau intermediário",
+  "atmosphere": {
+    "day": {
+      "tint": "#FFF2D8",
+      "alpha": 0.0
+    },
+    "dusk": {
+      "tint": "#E08A4A",
+      "alpha": 0.18
+    },
+    "night": {
+      "tint": "#2A3A5E",
+      "alpha": 0.34
+    },
+    "bloodMoon": {
+      "tint": "#8A2432",
+      "alpha": 0.26
+    }
+  },
+  "budget": {
+    "ground": 0.6,
+    "secondary": 0.3,
+    "accentMax": 0.03,
+    "saturatedMax": 0.05
+  },
+  "forbidden": [
+    "preto puro #000000 como sombra",
+    "branco puro #FFFFFF",
+    "azul-marinho/ardósia como fundo",
+    "ciano arcade",
+    "gradiente fotográfico",
+    "cor fora das rampas sem exceção registrada"
+  ],
+  "signature": {
+    "note": "Rampas Signature (Art Pipeline 2.0, frente D): separacao de material exigida por docs/art/08 (madeira != telha != pedra != reboco); telhados derivados das cores reais de HOUSES (#8D4145 Lia, #69547C Eldrin); brasa = acento emissivo raro. Fora destas rampas continua defeito.",
+    "timber": [
+      "#2A1D12",
+      "#4A3826",
+      "#6B5638",
+      "#8A7350"
+    ],
+    "plaster": [
+      "#7E6F57",
+      "#9A8262",
+      "#BCA982",
+      "#CBBFA5",
+      "#E9D9B6"
+    ],
+    "stoneWarm": [
+      "#332E26",
+      "#4E4638",
+      "#6E6250",
+      "#8D7F68",
+      "#A99B80"
+    ],
+    "roofLia": [
+      "#5C3234",
+      "#7E4542",
+      "#9E6355",
+      "#AE7A63"
+    ],
+    "roofEldrin": [
+      "#41334E",
+      "#5A4767",
+      "#726084",
+      "#9683A6"
+    ],
+    "roofForge": [
+      "#3A2B1E",
+      "#52402C",
+      "#6B5638",
+      "#85704A"
+    ],
+    "ember": [
+      "#5A2E22",
+      "#9A5636",
+      "#D98A3A",
+      "#E8C476"
+    ],
+    "coalExtra": [
+      "#12100D",
+      "#2A2318",
+      "#3A3022",
+      "#5C5344"
+    ]
+  }
+}

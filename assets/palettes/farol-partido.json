@@ -1,0 +1,86 @@
+{
+  "$schema": "aldenor-palette/1",
+  "id": "farol-partido",
+  "label": "Farol Partido",
+  "version": 1,
+  "status": "fechada — cor fora daqui é defeito ou exceção registrada em ART_DIRECTION.md",
+  "identity": "penhasco cinza-quente, torre marfim rachada, bronze da lâmpada e mar de tempestade",
+  "outline": "#20242A",
+  "shadow": "#12100D",
+  "ramps": {
+    "ground": [
+      "#4A4640",
+      "#625E54",
+      "#7E786C",
+      "#9A9484",
+      "#B8B2A0"
+    ],
+    "path": [
+      "#5A5044",
+      "#74685A",
+      "#8E8270",
+      "#A89A86",
+      "#C2B49E"
+    ],
+    "vegetation": [
+      "#34402E",
+      "#485840",
+      "#5E7052",
+      "#788A68",
+      "#94A482"
+    ],
+    "architecture": [
+      "#8A7E6E",
+      "#A89A86",
+      "#C6BAA2",
+      "#E0D4BC",
+      "#F6ECD6"
+    ],
+    "fluid": [
+      "#22384A",
+      "#304E62",
+      "#42687E",
+      "#5A8498",
+      "#7EA4B4"
+    ],
+    "accent": [
+      "#7A5C22",
+      "#B08D57",
+      "#D9B878",
+      "#E8C476"
+    ]
+  },
+  "rampOrder": "sombra→luz; usar 3-5 degraus por material, nunca inventar degrau intermediário",
+  "atmosphere": {
+    "day": {
+      "tint": "#FFF2D8",
+      "alpha": 0.0
+    },
+    "dusk": {
+      "tint": "#E08A4A",
+      "alpha": 0.18
+    },
+    "night": {
+      "tint": "#2A3A5E",
+      "alpha": 0.34
+    },
+    "bloodMoon": {
+      "tint": "#8A2432",
+      "alpha": 0.26
+    }
+  },
+  "budget": {
+    "ground": 0.6,
+    "secondary": 0.3,
+    "accentMax": 0.03,
+    "saturatedMax": 0.05
+  },
+  "forbidden": [
+    "preto puro #000000 como sombra",
+    "branco puro #FFFFFF",
+    "azul-marinho/ardósia como fundo",
+    "ciano arcade",
+    "gradiente fotográfico",
+    "cor fora das rampas sem exceção registrada"
+  ]
+}

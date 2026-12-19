@@ -1,0 +1,382 @@
+{
+  "$schema": "aldenor-signature-props/1",
+  "status": "parcial — Frente F Art Pipeline 2.0 (2026-12-18); NÃO é o manifesto principal (assets.json intocado) e nada aqui entrou no atlas/renderer",
+  "characterDecision": {
+    "decision": "preservar Kael/NPC existentes; sem redesenho e sem NPC genérico externo",
+    "why": "sprite 16x16 é o contrato de aparência (6 cabelos/8 cores/6 peles/4 olhos/4 trajes/6 cores/3 acessórios), EQUIP_LAYERS por slot com rosto livre, poses andar/batalha, arma das 5 classes em overlay e coop pubEquip/appearance serializável; corpo 16x24 quebraria as quatro camadas juntas",
+    "proof": "cena B na prancha com Kael equipado + variante de aparência + aldeã existente, escala/sombra/contorno medidos",
+    "future": "redesenho só como migração completa (aparência+equipamento+poses+coop) aprovada pelo Christyan"
+  },
+  "props": [
+    {
+      "id": "signature-prop-lantern-post",
+      "file": "assets/sprites/signature/props/lantern-post.png",
+      "sha256": "d55646449cf67c0a3a38c93effed70b0e0ef89569e7b020a8975a1f0b974d193",
+      "size": [
+        16,
+        32
+      ],
+      "anchorFoot": [
+        8,
+        32
+      ],
+      "collisionTiles": [
+        1,
+        1
+      ],
+      "layer": "object",
+      "origin": "original Aldenor — mapa de pixel autoral em tools/art/signature_props.py (Frente F, 2026-12-18)",
+      "license": "arte original do projeto; sem restrição de terceiros",
+      "palette": "pedraverde + aldenor-master (fechada)",
+      "light": "NW",
+      "metrics": {
+        "size": [
+          16,
+          32
+        ],
+        "pixels": 224,
+        "colors": 7,
+        "top1": 0.228,
+        "top2": 0.415,
+        "valueDark": 0.321,
+        "valueMid": 0.29,
+        "valueLight": 0.388,
+        "satMean": 0.508,
+        "satHigh": 0.478,
+        "darkEdge": 0.402,
+        "transition": 0.37,
+        "singleton": 0.067,
+        "bboxFill": 0.538,
+        "lightNWminusSE": 0.226
+      },
+      "gate08Violations": [
+        "valor escuro 0.321 fora 0.12-0.25",
+        "saturação média 0.508>0.50",
+        "S>0.5 0.478>0.30",
+        "transição 0.37>0.22",
+        "singleton 0.067>0.03"
+      ],
+      "status": "candidato Signature — fora do atlas/manifesto principal até integração"
+    },
+    {
+      "id": "signature-prop-barrel",
+      "file": "assets/sprites/signature/props/barrel.png",
+      "sha256": "71b78a96c31d994203b870aefcf1d4728aa68e1bfd32507d3d28d3be7e9b5451",
+      "size": [
+        16,
+        16
+      ],
+      "anchorFoot": [
+        8,
+        16
+      ],
+      "collisionTiles": [
+        1,
+        1
+      ],
+      "layer": "object",
+      "origin": "original Aldenor — mapa de pixel autoral em tools/art/signature_props.py (Frente F, 2026-12-18)",
+      "license": "arte original do projeto; sem restrição de terceiros",
+      "palette": "pedraverde + aldenor-master (fechada)",
+      "light": "NW",
+      "metrics": {
+        "size": [
+          16,
+          16
+        ],
+        "pixels": 181,
+        "colors": 6,
+        "top1": 0.343,
+        "top2": 0.597,
+        "valueDark": 0.26,
+        "valueMid": 0.63,
+        "valueLight": 0.11,
+        "satMean": 0.499,
+        "satHigh": 0.486,
+        "darkEdge": 0.467,
+        "transition": 0.33,
+        "singleton": 0.017,
+        "bboxFill": 0.862,
+        "lightNWminusSE": 0.2
+      },
+      "gate08Violations": [
+        "valor escuro 0.26 fora 0.12-0.25",
+        "S>0.5 0.486>0.30",
+        "transição 0.33>0.22"
+      ],
+      "status": "candidato Signature — fora do atlas/manifesto principal até integração"
+    },
+    {
+      "id": "signature-prop-fence-h",
+      "file": "assets/sprites/signature/props/fence-h.png",
+      "sha256": "a133703427e2021bf1906e2af13aa4caeb97c5f453b53dfad3d4e640fea2ec33",
+      "size": [
+        32,
+        16
+      ],
+      "anchorFoot": [
+        16,
+        16
+      ],
+      "collisionTiles": [
+        2,
+        1
+      ],
+      "layer": "object",
+      "origin": "original Aldenor — mapa de pixel autoral em tools/art/signature_props.py (Frente F, 2026-12-18)",
+      "license": "arte original do projeto; sem restrição de terceiros",
+      "palette": "pedraverde + aldenor-master (fechada)",
+      "light": "NW",
+      "metrics": {
+        "size": [
+          32,
+          16
+        ],
+        "pixels": 252,
+        "colors": 4,
+        "top1": 0.484,
+        "top2": 0.873,
+        "valueDark": 0.127,
+        "valueMid": 0.873,
+        "valueLight": 0.0,
+        "satMean": 0.497,
+        "satHigh": 0.389,
+        "darkEdge": 0.093,
+        "transition": 0.328,
+        "singleton": 0.008,
+        "bboxFill": 0.525,
+        "lightNWminusSE": 0.074
+      },
+      "gate08Violations": [
+        "top2 0.873>0.80",
+        "S>0.5 0.389>0.30",
+        "borda escura 0.093 fora 0.35-0.65",
+        "transição 0.328>0.22"
+      ],
+      "status": "candidato Signature — fora do atlas/manifesto principal até integração"
+    },
+    {
+      "id": "signature-prop-firewood",
+      "file": "assets/sprites/signature/props/firewood.png",
+      "sha256": "1625272f4eec5b12aa1891f7dd09b7dc1bd4d7b7ca7d6b003777a5ec64213072",
+      "size": [
+        32,
+        16
+      ],
+      "anchorFoot": [
+        16,
+        16
+      ],
+      "collisionTiles": [
+        2,
+        1
+      ],
+      "layer": "object",
+      "origin": "original Aldenor — mapa de pixel autoral em tools/art/signature_props.py (Frente F, 2026-12-18)",
+      "license": "arte original do projeto; sem restrição de terceiros",
+      "palette": "pedraverde + aldenor-master (fechada)",
+      "light": "NW",
+      "metrics": {
+        "size": [
+          32,
+          16
+        ],
+        "pixels": 308,
+        "colors": 5,
+        "top1": 0.562,
+        "top2": 0.718,
+        "valueDark": 0.25,
+        "valueMid": 0.75,
+        "valueLight": 0.0,
+        "satMean": 0.498,
+        "satHigh": 0.594,
+        "darkEdge": 0.19,
+        "transition": 0.234,
+        "singleton": 0.023,
+        "bboxFill": 0.733,
+        "lightNWminusSE": 0.097
+      },
+      "gate08Violations": [
+        "top1 0.562>0.55",
+        "S>0.5 0.594>0.30",
+        "borda escura 0.19 fora 0.35-0.65",
+        "transição 0.234>0.22"
+      ],
+      "status": "candidato Signature — fora do atlas/manifesto principal até integração"
+    },
+    {
+      "id": "signature-prop-signpost",
+      "file": "assets/sprites/signature/props/signpost.png",
+      "sha256": "4a06ff8db0e991cbf05de329a563840513f27521ebc46e0382b6144e49557998",
+      "size": [
+        16,
+        32
+      ],
+      "anchorFoot": [
+        8,
+        32
+      ],
+      "collisionTiles": [
+        1,
+        1
+      ],
+      "layer": "object",
+      "origin": "original Aldenor — mapa de pixel autoral em tools/art/signature_props.py (Frente F, 2026-12-18)",
+      "license": "arte original do projeto; sem restrição de terceiros",
+      "palette": "pedraverde + aldenor-master (fechada)",
+      "light": "NW",
+      "metrics": {
+        "size": [
+          16,
+          32
+        ],
+        "pixels": 218,
+        "colors": 7,
+        "top1": 0.298,
+        "top2": 0.555,
+        "valueDark": 0.317,
+        "valueMid": 0.683,
+        "valueLight": 0.0,
+        "satMean": 0.494,
+        "satHigh": 0.417,
+        "darkEdge": 0.149,
+        "transition": 0.413,
+        "singleton": 0.05,
+        "bboxFill": 0.487,
+        "lightNWminusSE": 0.143
+      },
+      "gate08Violations": [
+        "valor escuro 0.317 fora 0.12-0.25",
+        "S>0.5 0.417>0.30",
+        "borda escura 0.149 fora 0.35-0.65",
+        "transição 0.413>0.22",
+        "singleton 0.05>0.03"
+      ],
+      "status": "candidato Signature — fora do atlas/manifesto principal até integração"
+    },
+    {
+      "id": "signature-prop-grain-sack",
+      "file": "assets/sprites/signature/props/grain-sack.png",
+      "sha256": "4c811c093c4b1bd9912d929bbeaf186599dc8d871150123d6c9c3fd8e492613a",
+      "size": [
+        16,
+        16
+      ],
+      "anchorFoot": [
+        8,
+        16
+      ],
+      "collisionTiles": [
+        1,
+        1
+      ],
+      "layer": "decor",
+      "origin": "original Aldenor — mapa de pixel autoral em tools/art/signature_props.py (Frente F, 2026-12-18)",
+      "license": "arte original do projeto; sem restrição de terceiros",
+      "palette": "pedraverde + aldenor-master (fechada)",
+      "light": "NW",
+      "metrics": {
+        "size": [
+          16,
+          16
+        ],
+        "pixels": 128,
+        "colors": 6,
+        "top1": 0.531,
+        "top2": 0.766,
+        "valueDark": 0.117,
+        "valueMid": 0.883,
+        "valueLight": 0.0,
+        "satMean": 0.511,
+        "satHigh": 0.648,
+        "darkEdge": 0.405,
+        "transition": 0.268,
+        "singleton": 0.0,
+        "bboxFill": 0.762,
+        "lightNWminusSE": 0.148
+      },
+      "gate08Violations": [
+        "valor escuro 0.117 fora 0.12-0.25",
+        "saturação média 0.511>0.50",
+        "S>0.5 0.648>0.30",
+        "borda escura 0.405 fora 0.15-0.4",
+        "transição 0.268>0.22"
+      ],
+      "status": "candidato Signature — fora do atlas/manifesto principal até integração"
+    }
+  ],
+  "aiExperiment": {
+    "status": "REJEITADA — não supera o autoral nos gates de 08",
+    "method": "objeto individual; chroma amostrado -> trim -> média por célula 16x32 -> quantização paleta fechada -> contorno SE",
+    "prompt": "lanterna de ferro medieval individual, pixel art 16-bit, vista 3/4, paleta carvão/bronze/âmbar/marfim, luz NW, fundo magenta sólido",
+    "origin": "geração IA do ambiente Muse em 2026-12-18; bruto fora do repo (audit)",
+    "license": "sem licença de terceiro conhecida; não promovida a asset",
+    "rawSize": [
+      1408,
+      1760
+    ],
+    "rawColors": 60654,
+    "bgSampled": "#F102E5",
+    "trimBbox": [
+      285,
+      35,
+      1087,
+      1717
+    ],
+    "metrics": {
+      "size": [
+        16,
+        32
+      ],
+      "pixels": 224,
+      "colors": 15,
+      "top1": 0.299,
+      "top2": 0.451,
+      "valueDark": 0.719,
+      "valueMid": 0.228,
+      "valueLight": 0.054,
+      "satMean": 0.476,
+      "satHigh": 0.33,
+      "darkEdge": 0.626,
+      "transition": 0.719,
+      "singleton": 0.335,
+      "bboxFill": 0.438,
+      "lightNWminusSE": 0.06
+    },
+    "gate08Violations": [
+      "cores 15>8",
+      "valor escuro 0.719 fora 0.12-0.25",
+      "S>0.5 0.33>0.30",
+      "transição 0.719>0.22",
+      "singleton 0.335>0.03"
+    ],
+    "authorialEquivalent": "lantern-post",
+    "authorialMetrics": {
+      "size": [
+        16,
+        32
+      ],
+      "pixels": 224,
+      "colors": 7,
+      "top1": 0.228,
+      "top2": 0.415,
+      "valueDark": 0.321,
+      "valueMid": 0.29,
+      "valueLight": 0.388,
+      "satMean": 0.508,
+      "satHigh": 0.478,
+      "darkEdge": 0.402,
+      "transition": 0.37,
+      "singleton": 0.067,
+      "bboxFill": 0.538,
+      "lightNWminusSE": 0.226
+    }
+  },
+  "board": "audit/art-pipeline-2/frente-f.png",
+  "pendingIntegration": [
+    "linha em LICENSES.md",
+    "entrada no manifesto principal/atlas",
+    "renderer/Y-sort real",
+    "playtest do Christyan (veredito máximo PARTIAL)"
+  ]
+}

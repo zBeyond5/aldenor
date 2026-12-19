@@ -1,0 +1,108 @@
+/*17 combate*/
+body[data-mode="battle"] .panel{
+  background:linear-gradient(180deg,#241c15 0,#171210 18%,#120e0c 100%);
+  border:0;border-top:2px solid var(--bronze-500);
+  border-radius:0;box-shadow:0 -18px 32px rgba(0,0,0,.55);
+  padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));
+}
+/*303*/
+body[data-mode="battle"] .intent-line{
+  background:linear-gradient(90deg,rgba(176,141,87,.22),rgba(176,141,87,.04) 70%);
+  border:0;border-left:3px solid var(--bronze-400);
+  padding:6px 10px;margin:0 0 4px;font-size:15px;font-weight:700}
+body[data-mode="battle"] .battle-log{
+  font-family:var(--font-voice,serif);font-style:italic;
+  color:var(--ivory-300);font-size:14px;padding:0 2px 4px}
+/*304*/
+body[data-mode="battle"] .cmd-tabs{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  border:1px solid rgba(176,141,87,.35);border-bottom:0;
+  background:#0f0c0a}
+body[data-mode="battle"] .cmd-tab{
+  min-height:44px;background:none;border:0;border-right:1px solid rgba(176,141,87,.22);
+  border-radius:0;color:var(--text-dim);font-size:13px;font-weight:700;
+  letter-spacing:.04em;box-shadow:none}
+body[data-mode="battle"] .cmd-tab:last-child{border-right:0}
+body[data-mode="battle"] .cmd-tab.active{
+  background:linear-gradient(180deg,rgba(176,141,87,.28),rgba(176,141,87,.1));
+  color:var(--ivory-100);box-shadow:inset 0 -3px 0 var(--bronze-400)}
+/*305*/
+body[data-mode="battle"] .cmd-deck{
+  border:1px solid rgba(176,141,87,.35);background:rgba(255,244,220,.025);
+  padding:8px;margin-top:0;height:auto}
+body[data-mode="battle"] .cmd-primary{gap:10px}
+body[data-mode="battle"] .cmd-primary .act-btn{min-height:52px;border-radius:3px}
+body[data-mode="battle"] .act-btn.gold{
+  background:linear-gradient(180deg,#d8b878,#b08d57 55%,#8a6a3e);
+  color:#1c1409;border:1px solid #e8cfa0;
+  box-shadow:inset 0 1px 0 rgba(255,246,220,.8),inset 0 -3px 0 rgba(70,48,20,.55),0 3px 0 #0c0906;
+  font-family:var(--font-display);letter-spacing:.1em}
+body[data-mode="battle"] .act-btn:not(.gold){
+  background:linear-gradient(180deg,#2b231b,#1d1712);
+  border:1px solid rgba(203,191,165,.32);border-radius:3px;color:var(--ivory-100);
+  box-shadow:inset 0 1px 0 rgba(255,244,220,.08),0 2px 0 #0c0906}
+body[data-mode="battle"] .act-btn:active:not(:disabled){
+  transform:translateY(2px);box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+body[data-mode="battle"] .act-btn:focus-visible{
+  outline:2px solid var(--bronze-300);outline-offset:2px}
+body[data-mode="battle"] .act-btn:disabled{
+  background:#171310;color:rgba(203,191,165,.38);
+  border-color:rgba(203,191,165,.14);box-shadow:none}
+body[data-mode="battle"] .cmd-secondary{border-top:1px solid rgba(176,141,87,.2);margin-top:8px}
+body[data-mode="battle"] .cmd-secondary .act-btn{
+  background:none;border:0;box-shadow:none;color:var(--text-dim);min-height:44px}
+/*306*/
+@keyframes cmd-settle{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body[data-mode="battle"] .cmd-deck.cmd-enter{animation:cmd-settle 180ms ease-out}
+@media (prefers-reduced-motion:reduce){
+  body[data-mode="battle"] .cmd-deck.cmd-enter{animation:none}
+  body[data-mode="battle"] .act-btn:active:not(:disabled){transform:none}}
+body.reduce-motion[data-mode="battle"] .cmd-deck.cmd-enter{animation:none}
+/*308*/
+body[data-mode="battle"] .panel{border-radius:0!important}
+body[data-mode="battle"] .cmd-secondary .act-btn{
+  background:none!important;border:0!important;box-shadow:none!important;
+  letter-spacing:.06em;text-transform:uppercase;font-size:12.5px}
+body[data-mode="battle"] .cmd-tab{border-radius:0!important}
+/*337*/
+body[data-mode="battle"] .turn-strip{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--bronze-300);padding:2px 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-mode="battle"] .forecast-line{font-size:13px;color:var(--ivory-300);padding:0 2px 4px}
+/*361-370 deck estados + pos-batalha*/
+body[data-mode="battle"] .intent-line.danger{border-left-color:#c14b54;background:linear-gradient(90deg,rgba(193,75,84,.28),rgba(193,75,84,.05) 72%)}
+body[data-mode="battle"] .mp-cost{color:#b7a6d9;font-weight:800;white-space:nowrap}
+body[data-mode="battle"] .act-btn.mp-low .mp-cost{color:#e09aa0}
+body[data-mode="battle"] .act-btn:disabled{opacity:.62;background:repeating-linear-gradient(135deg,#171310 0 8px,#1c1713 8px 16px)}
+.post-card{border:1px solid rgba(176,141,87,.55)!important;border-radius:3px!important;background:linear-gradient(180deg,#241c15,#120e0c)!important;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.post-drop{padding:3px 0 3px 16px;position:relative;color:var(--ivory-300)}
+.post-drop:before{content:"◆";position:absolute;left:0;color:var(--bronze-400);font-size:10px;top:6px}
+.post-xp-fill{background:linear-gradient(90deg,#8a6a3e,#d8b878)!important}
+.post-drops{text-align:left;max-width:280px;margin-inline:auto}
+.post-drop-slots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 4px}
+.post-drop-slot{width:72px;padding:5px 3px 4px;border:2px solid #8A94A0;border-radius:3px;background:rgba(255,244,220,.04);display:flex;flex-direction:column;align-items:center;gap:1px;animation:post-drop-in .34s ease-out both}
+.post-drop-slot canvas{image-rendering:pixelated}
+.post-drop-name{font-size:11px;line-height:1.15;color:var(--ivory-100);text-align:center}
+.post-drop-rar{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ivory-300)}
+@keyframes post-drop-in{from{opacity:0;transform:translateY(8px) scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.post-drop-slot{animation:none}}
+body.reduce-motion .post-drop-slot{animation:none}
+/*371-380 deck denso->meta unica, HUD batalha, turno inimigo*/
+body[data-mode="battle"] .deck-meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 2px 5px;border-bottom:1px solid rgba(176,141,87,.18);margin-bottom:6px}
+body[data-mode="battle"] .deck-meta .turn-strip{padding:0;flex:0 1 auto}
+body[data-mode="battle"] .deck-meta .forecast-line{padding:0;text-align:right;white-space:nowrap;color:var(--bronze-300);font-size:12.5px}
+body[data-mode="battle"] .deck-meta.foe-turn .turn-strip{color:#e09aa0}
+body[data-mode="battle"] .status-line:empty{display:none}
+body[data-mode="battle"] .status-line{font-size:13px;color:var(--ivory-300);padding:0 2px 4px}
+body[data-mode="battle"] .battle-log{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-mode="battle"] .hud-sub{display:none!important}
+body[data-mode="battle"] .hud{padding-top:calc(6px + env(safe-area-inset-top,0px))}
+body[data-mode="battle"] .intent-line.danger{animation:intent-danger 1.6s ease-in-out infinite}
+@keyframes intent-danger{50%{border-left-color:#e09aa0}}
+@media (prefers-reduced-motion:reduce){body[data-mode="battle"] .intent-line.danger{animation:none}}
+body.reduce-motion[data-mode="battle"] .intent-line.danger{animation:none}
+/*playtest texto: deck enxuto, intencao na cena*/
+body[data-mode="battle"] .cmd-secondary{display:flex;justify-content:center}
+body[data-mode="battle"] .cmd-secondary .act-btn{flex:0 1 220px;text-align:center}
+body[data-mode="battle"] .battle-reasons{font-size:12.5px;padding:0 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post-drop-slot.rar-frame-0{border-color:#8A94A0}.post-drop-slot.rar-frame-1{border-color:#6FA96F}.post-drop-slot.rar-frame-2{border-color:#7E97E8}.post-drop-slot.rar-frame-3{border-color:#B98AE0}.post-drop-slot.rar-frame-4{border-color:#E8C476}.post-drop-slot.rar-frame-5{border-color:#ff2a4a}
+body.reveal-open .explore-actions{display:none}
+.post-drop-slot.rar-frame-1 .post-drop-rar{color:#8FC48F}.post-drop-slot.rar-frame-2 .post-drop-rar{color:#A9BCFF}.post-drop-slot.rar-frame-3 .post-drop-rar{color:#D6ABFF}.post-drop-slot.rar-frame-4 .post-drop-rar{color:#F2C063}.post-drop-slot.rar-frame-5 .post-drop-rar{color:#FF8A96}

@@ -1,0 +1,469 @@
+{
+  "when": "2026-12-18T19:21:42.378Z",
+  "counts": [
+    {
+      "label": "signature-spawn-dia",
+      "raf": 300,
+      "drawn": 296,
+      "skipped": 4,
+      "lowFx": false,
+      "errors": [],
+      "opsPerDrawn": {
+        "drawImage": 30,
+        "beginPath": 23,
+        "fill": 15,
+        "ellipse": 14,
+        "stroke": 10,
+        "fillRect": 9,
+        "save": 3,
+        "restore": 3
+      },
+      "totalPerDrawn": 107,
+      "benchMetricPerDrawn": 53,
+      "sec": {
+        "tiles": 0.03,
+        "ents": 0.41,
+        "light": 0.03,
+        "amb": 0,
+        "battle": 0,
+        "minimap": 0
+      },
+      "workAvg": 1.64,
+      "fps": 60,
+      "layer": {
+        "segments": 34,
+        "builtSegments": 18,
+        "staticEnts": 296,
+        "items": 50,
+        "builds": 18,
+        "variants": 2,
+        "variantBuilds": 2,
+        "bytes": 1775616,
+        "variantBytes": 216448
+      }
+    },
+    {
+      "label": "signature-centro-noite",
+      "raf": 300,
+      "drawn": 299,
+      "skipped": 1,
+      "lowFx": false,
+      "errors": [],
+      "opsPerDrawn": {
+        "drawImage": 71,
+        "beginPath": 18,
+        "ellipse": 18,
+        "fill": 18,
+        "fillRect": 13,
+        "save": 5,
+        "restore": 5
+      },
+      "totalPerDrawn": 148,
+      "benchMetricPerDrawn": 102,
+      "sec": {
+        "tiles": 0.04,
+        "ents": 0.39,
+        "light": 0.28,
+        "amb": 0,
+        "battle": 0,
+        "minimap": 0.01
+      },
+      "workAvg": 2.03,
+      "fps": 60,
+      "layer": {
+        "segments": 34,
+        "builtSegments": 25,
+        "staticEnts": 296,
+        "items": 50,
+        "builds": 25,
+        "variants": 1,
+        "variantBuilds": 1,
+        "bytes": 2248384,
+        "variantBytes": 59584
+      }
+    },
+    {
+      "label": "hybrid-centro-noite",
+      "raf": 300,
+      "drawn": 299,
+      "skipped": 1,
+      "lowFx": false,
+      "errors": [],
+      "opsPerDrawn": {
+        "drawImage": 59,
+        "fillRect": 19,
+        "beginPath": 14,
+        "ellipse": 14,
+        "fill": 14,
+        "save": 2,
+        "restore": 2
+      },
+      "totalPerDrawn": 124,
+      "benchMetricPerDrawn": 92,
+      "sec": {
+        "tiles": 0.04,
+        "ents": 0.35,
+        "light": 0.27,
+        "amb": 0,
+        "battle": 0,
+        "minimap": 0
+      },
+      "workAvg": 1.96,
+      "fps": 60,
+      "layer": {
+        "segments": 34,
+        "builtSegments": 20,
+        "staticEnts": 290,
+        "items": 50,
+        "builds": 20,
+        "variants": 1,
+        "variantBuilds": 1,
+        "bytes": 2038560,
+        "variantBytes": 59584
+      }
+    },
+    {
+      "label": "hybrid-spawn-dia",
+      "raf": 300,
+      "drawn": 298,
+      "skipped": 2,
+      "lowFx": false,
+      "errors": [],
+      "opsPerDrawn": {
+        "drawImage": 29,
+        "beginPath": 19,
+        "fillRect": 15,
+        "fill": 11,
+        "stroke": 10,
+        "ellipse": 10,
+        "save": 2,
+        "restore": 2
+      },
+      "totalPerDrawn": 98,
+      "benchMetricPerDrawn": 54,
+      "sec": {
+        "tiles": 0.04,
+        "ents": 0.36,
+        "light": 0.02,
+        "amb": 0,
+        "battle": 0,
+        "minimap": 0
+      },
+      "workAvg": 1.58,
+      "fps": 60,
+      "layer": {
+        "segments": 34,
+        "builtSegments": 18,
+        "staticEnts": 290,
+        "items": 50,
+        "builds": 18,
+        "variants": 2,
+        "variantBuilds": 2,
+        "bytes": 1764064,
+        "variantBytes": 216448
+      }
+    }
+  ],
+  "costs": [
+    {
+      "label": "signature-centro-noite-cpu4x",
+      "reps": [
+        {
+          "raf": 301,
+          "drawn": 247,
+          "skipped": 54,
+          "workAvg": 6.94,
+          "workP95": 10.7,
+          "fps": 60.02,
+          "sec": {
+            "tiles": 0.12,
+            "ents": 1.66,
+            "light": 1.09,
+            "amb": 0.01,
+            "battle": 0,
+            "minimap": 0.04
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 25,
+            "staticEnts": 296,
+            "items": 50,
+            "builds": 25,
+            "variants": 1,
+            "variantBuilds": 1,
+            "bytes": 2248384,
+            "variantBytes": 59584
+          }
+        },
+        {
+          "raf": 290,
+          "drawn": 232,
+          "skipped": 58,
+          "workAvg": 6.7,
+          "workP95": 10.7,
+          "fps": 57.6,
+          "sec": {
+            "tiles": 0.13,
+            "ents": 1.63,
+            "light": 1.05,
+            "amb": 0.02,
+            "battle": 0,
+            "minimap": 0
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 25,
+            "staticEnts": 296,
+            "items": 50,
+            "builds": 25,
+            "variants": 1,
+            "variantBuilds": 1,
+            "bytes": 2248384,
+            "variantBytes": 59584
+          }
+        },
+        {
+          "raf": 287,
+          "drawn": 237,
+          "skipped": 50,
+          "workAvg": 7.49,
+          "workP95": 13.7,
+          "fps": 56.94,
+          "sec": {
+            "tiles": 0.16,
+            "ents": 1.6,
+            "light": 1.12,
+            "amb": 0.02,
+            "battle": 0,
+            "minimap": 0.02
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 25,
+            "staticEnts": 296,
+            "items": 50,
+            "builds": 25,
+            "variants": 1,
+            "variantBuilds": 1,
+            "bytes": 2248384,
+            "variantBytes": 59584
+          }
+        }
+      ],
+      "workAvg": 6.94,
+      "workP95": 10.7,
+      "fps": 57.6,
+      "drawn": 237,
+      "skipped": 54,
+      "secEnts": 1.63,
+      "secLight": 1.09,
+      "secTiles": 0.13
+    },
+    {
+      "label": "hybrid-centro-noite-cpu4x",
+      "reps": [
+        {
+          "raf": 295,
+          "drawn": 240,
+          "skipped": 55,
+          "workAvg": 6.51,
+          "workP95": 9.4,
+          "fps": 59.01,
+          "sec": {
+            "tiles": 0.23,
+            "ents": 1.48,
+            "light": 1.06,
+            "amb": 0.01,
+            "battle": 0,
+            "minimap": 0.03
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 20,
+            "staticEnts": 290,
+            "items": 50,
+            "builds": 20,
+            "variants": 1,
+            "variantBuilds": 1,
+            "bytes": 2038560,
+            "variantBytes": 59584
+          }
+        },
+        {
+          "raf": 298,
+          "drawn": 254,
+          "skipped": 44,
+          "workAvg": 6.85,
+          "workP95": 10.2,
+          "fps": 59.29,
+          "sec": {
+            "tiles": 0.14,
+            "ents": 1.48,
+            "light": 1.03,
+            "amb": 0.02,
+            "battle": 0,
+            "minimap": 0
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 20,
+            "staticEnts": 290,
+            "items": 50,
+            "builds": 20,
+            "variants": 1,
+            "variantBuilds": 1,
+            "bytes": 2038560,
+            "variantBytes": 59584
+          }
+        },
+        {
+          "raf": 298,
+          "drawn": 258,
+          "skipped": 40,
+          "workAvg": 6.65,
+          "workP95": 9.5,
+          "fps": 59.23,
+          "sec": {
+            "tiles": 0.13,
+            "ents": 1.32,
+            "light": 1.01,
+            "amb": 0.01,
+            "battle": 0,
+            "minimap": 0.06
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 20,
+            "staticEnts": 290,
+            "items": 50,
+            "builds": 20,
+            "variants": 1,
+            "variantBuilds": 1,
+            "bytes": 2038560,
+            "variantBytes": 59584
+          }
+        }
+      ],
+      "workAvg": 6.65,
+      "workP95": 9.5,
+      "fps": 59.23,
+      "drawn": 254,
+      "skipped": 44,
+      "secEnts": 1.48,
+      "secLight": 1.03,
+      "secTiles": 0.14
+    },
+    {
+      "label": "signature-spawn-dia-cpu4x",
+      "reps": [
+        {
+          "raf": 298,
+          "drawn": 275,
+          "skipped": 23,
+          "workAvg": 5.73,
+          "workP95": 7.4,
+          "fps": 59.27,
+          "sec": {
+            "tiles": 0.09,
+            "ents": 1.51,
+            "light": 0.08,
+            "amb": 0,
+            "battle": 0,
+            "minimap": 0
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 18,
+            "staticEnts": 296,
+            "items": 50,
+            "builds": 18,
+            "variants": 2,
+            "variantBuilds": 2,
+            "bytes": 1775616,
+            "variantBytes": 216448
+          }
+        },
+        {
+          "raf": 301,
+          "drawn": 269,
+          "skipped": 32,
+          "workAvg": 5.69,
+          "workP95": 7.9,
+          "fps": 59.99,
+          "sec": {
+            "tiles": 0.08,
+            "ents": 1.56,
+            "light": 0.1,
+            "amb": 0.01,
+            "battle": 0,
+            "minimap": 0.01
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 18,
+            "staticEnts": 296,
+            "items": 50,
+            "builds": 18,
+            "variants": 2,
+            "variantBuilds": 2,
+            "bytes": 1775616,
+            "variantBytes": 216448
+          }
+        },
+        {
+          "raf": 299,
+          "drawn": 260,
+          "skipped": 39,
+          "workAvg": 5.66,
+          "workP95": 7.9,
+          "fps": 59.53,
+          "sec": {
+            "tiles": 0.11,
+            "ents": 1.54,
+            "light": 0.08,
+            "amb": 0.01,
+            "battle": 0,
+            "minimap": 0
+          },
+          "lowFx": false,
+          "errors": [],
+          "layer": {
+            "segments": 34,
+            "builtSegments": 18,
+            "staticEnts": 296,
+            "items": 50,
+            "builds": 18,
+            "variants": 2,
+            "variantBuilds": 2,
+            "bytes": 1775616,
+            "variantBytes": 216448
+          }
+        }
+      ],
+      "workAvg": 5.69,
+      "workP95": 7.9,
+      "fps": 59.53,
+      "drawn": 269,
+      "skipped": 32,
+      "secEnts": 1.54,
+      "secLight": 0.08,
+      "secTiles": 0.09
+    }
+  ]
+}

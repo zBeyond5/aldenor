@@ -18,6 +18,16 @@ existente sem avisar. Outra IA sem sistema de skills: leia o
 | `github_pages_publishing` | Publicar no GitHub/Pages sem divergência de árvore, CI e link exato servindo a build nova |
 | `independent_validation` | Segunda passada independente em conclusão de alto impacto |
 | `quality_engineering` | Portões de qualidade, regressão e critério de pronto proporcionais ao risco |
+| `aldenor_art_director` | Direção de arte: pilares, alvo aprovado, orçamento de destaque, rejeição interna; mundo/ambiente e pesquisa/licenças como referências |
+| `aldenor_visual_qa` | QA visual binário: captura 390×844, folha de contato, cinza/squint, silhueta, regressão visual |
+| `aldenor_rendering_performance` | FPS/orçamento Canvas 2D: auditoria-fps, custo de partículas, DPR/escala, pré-render, tamanho de build |
+| `pixelfx` | Referência de look p/ VFX pixel; no Aldenor, reimplementar por código, nunca importar |
+| `pixel_art_studio` | Bancada Pillow de protótipo pixel; export é estudo, nunca asset |
+| `frontend_design` | UI distintiva; no Aldenor subordinada ao `DESIGN.md` |
+
+Fora do mirror (só local, externa ao projeto): `context_engineering`
+(genérica, de outra origem) — quem clona o repo não a recebe; o
+roteamento dela no `AGENTS.md` vale só onde ela estiver instalada.
 
 Regras:
 
