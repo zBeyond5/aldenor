@@ -88,25 +88,25 @@ async function invoke(t, { root, bin }, profile, overrides, ...args) {
 test('seleciona imports transitivos e caminhos do bundle a partir de uma alteração staged', async t => {
   const { root, git } = await fixture(t, cwd => {
     writeFileSync(join(cwd, 'core/leaf.js'), 'export const probe = 1;\n');
-    appendFileSync(join(cwd, 'core/tier2.js'), "\nexport { probe }\n  from './leaf.js';\n");
+    appendFileSync(join(cwd, 'src/shared/regras/tier2.js'), "\nexport { probe }\n  from './leaf.js';\n");
   });
   appendFileSync(join(root, 'core/leaf.js'), '// staged\n');
   await git('add', 'core/leaf.js');
   const impact = await analyze(root, 'HEAD');
   assert.equal(impact.mode, 'selected', impact.reason);
   assert.deepEqual(impact.changed, ['core/leaf.js']);
-  assert.deepEqual(impact.paths['tests/combat-core.test.js'],
-    ['core/leaf.js', 'core/tier2.js', 'core/combat.js', 'tests/combat-core.test.js']);
-  assert.ok(!impact.tests.includes('tests/inventory-core.test.js'));
+  assert.deepEqual(impact.paths['tests/shared/combat-core.test.js'],
+    ['core/leaf.js', 'src/shared/regras/tier2.js', 'src/shared/regras/combat.js', 'tests/shared/combat-core.test.js']);
+  assert.ok(!impact.tests.includes('tests/shared/inventory-core.test.js'));
 
   appendFileSync(join(root, 'src/styles.css'), '\n/* interface */\n');
-  assert.deepEqual((await analyze(root)).paths['tests/build-identity.test.js'],
-    ['src/styles.css', 'build.js', 'tests/build-identity.test.js']);
+  assert.deepEqual((await analyze(root)).paths['tests/shared/build-identity.test.js'],
+    ['src/styles.css', 'build.js', 'tests/shared/build-identity.test.js']);
 });
 
 test('faz fallback para mudanças desconhecidas, dinâmicas, renomeações e base inválida', async t => {
   const { root, git } = await fixture(t);
-  const filename = join(root, 'core/inventory.js');
+  const filename = join(root, 'src/shared/regras/inventory.js');
   const original = readFileSync(filename);
   appendFileSync(filename, '\nconst load = name => import(name);\n');
   assert.match((await analyze(root)).reason, /Carregamento opaco ou dinâmico/);
@@ -135,12 +135,12 @@ test('faz fallback para mudanças desconhecidas, dinâmicas, renomeações e bas
 
 test('FAST usa a seleção, captura os dois fluxos e preserva código de falha', async t => {
   const repo = await fixture(t);
-  appendFileSync(join(repo.root, 'core/inventory.js'), '\n// local\n');
+  appendFileSync(join(repo.root, 'src/shared/regras/inventory.js'), '\n// local\n');
   const { outcome, report, markdown, json } = await invoke(t, repo, 'fast', { MCA_FAIL: 'test' }, '--base', 'HEAD');
   assert.equal(outcome.code, 17);
   assert.equal(report.status, 'FAIL');
   const unit = report.tasks.find(item => item.name === 'test');
-  assert.deepEqual(unit.command, ['npm', 'test', '--', 'tests/inventory-core.test.js']);
+  assert.deepEqual(unit.command, ['npm', 'test', '--', 'tests/shared/inventory-core.test.js']);
   assert.deepEqual(JSON.parse(readFileSync(join(dirname(json), unit.stdout), 'utf8')), unit.command.slice(1));
   assert.equal(readFileSync(join(dirname(json), unit.stderr), 'utf8').trim(), 'fixture stderr');
   assert.equal(unit.exitCode, 17);
@@ -187,7 +187,7 @@ test('resolve ESM/CJS literais reais, comentários entre tokens e imports em tem
 
 test('faz fallback para caminhos absolutos, URLs, aliases, loaders indiretos e resolução desconhecida', async t => {
   const { root } = await fixture(t);
-  const inventory = join(root, 'core/inventory.js');
+  const inventory = join(root, 'src/shared/regras/inventory.js');
   const original = readFileSync(inventory, 'utf8');
   const cases = [
     [`import(${JSON.stringify(inventory)});`, /absoluto/],
@@ -213,15 +213,15 @@ test('faz fallback para caminhos absolutos, URLs, aliases, loaders indiretos e r
 
 test('considera mudanças que se cancelam, fontes ignoradas, config, exclusões e arquivos novos', async t => {
   const { root, git } = await fixture(t, cwd => appendFileSync(join(cwd, '.gitignore'), 'ignored*/\n/tests/support/save-codec\n'));
-  const inventory = join(root, 'core/inventory.js');
+  const inventory = join(root, 'src/shared/regras/inventory.js');
   const original = readFileSync(inventory);
   appendFileSync(inventory, '\n// staged\n');
-  await git('add', 'core/inventory.js');
+  await git('add', 'src/shared/regras/inventory.js');
   writeFileSync(inventory, original);
-  assert.deepEqual((await analyze(root)).changed, ['core/inventory.js']);
+  assert.deepEqual((await analyze(root)).changed, ['src/shared/regras/inventory.js']);
   const extra = join(root, 'tests/additional.test.cjs');
   writeFileSync(extra, "require('../core/inventory.js');\n");
-  assert.deepEqual((await analyze(root)).tests, ['tests/additional.test.cjs', 'tests/inventory-core.test.js']);
+  assert.deepEqual((await analyze(root)).tests, ['tests/additional.test.cjs', 'tests/shared/inventory-core.test.js']);
   rmSync(extra);
   const orphan = join(root, 'core/orphan.js');
   writeFileSync(orphan, 'module.exports = 1;\n');
@@ -238,9 +238,9 @@ test('considera mudanças que se cancelam, fontes ignoradas, config, exclusões 
   writeFileSync(shadow, 'module.exports = {};\n');
   assert.match((await analyze(root)).reason, /Descoberta.*tests\/support\/save-codec/);
   rmSync(shadow);
-  await git('update-index', '--assume-unchanged', 'core/quests.js');
+  await git('update-index', '--assume-unchanged', 'src/shared/regras/quests.js');
   assert.match((await analyze(root)).reason, /Entrada especial do índice/);
-  await git('update-index', '--no-assume-unchanged', 'core/quests.js');
+  await git('update-index', '--no-assume-unchanged', 'src/shared/regras/quests.js');
   appendFileSync(join(root, 'package-lock.json'), ' ');
   assert.match((await analyze(root)).reason, /Mudança sem cobertura seletiva.*package-lock/);
   await git('restore', 'package-lock.json');

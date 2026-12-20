@@ -6,8 +6,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateContentCatalog, adaptLegacyCatalog } from "../../core/expansao-conteudo.js";
-import { extractCanonicalData } from "../../server/gen-world-data.mjs";
+import { validateContentCatalog, adaptLegacyCatalog } from "../../src/shared/expansao/expansao-conteudo.js";
+import { extractCanonicalData } from "../../src/coop/protocolo/gen-world-data.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 

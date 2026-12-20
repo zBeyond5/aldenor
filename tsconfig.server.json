@@ -14,10 +14,10 @@
     "moduleDetection": "force"
   },
   "include": [
-    "server/worker.js",
-    "server/room.js",
-    "server/campaign.js",
-    "server/node-server.js",
-    "server/globals.d.ts"
+    "src/coop/servidor/worker.js",
+    "src/coop/servidor/room.js",
+    "src/coop/servidor/campaign.js",
+    "src/coop/servidor/node-server.js",
+    "src/coop/servidor/globals.d.ts"
   ]
 }

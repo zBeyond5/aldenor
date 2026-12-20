@@ -1,6 +1,6 @@
 // Expansão 24: gera docs/expansao/DROPS-24.md (espécie→drop→fonte→uso→teste)
 import { readFileSync, writeFileSync } from "node:fs";
-import { dropsCobertura } from "../../core/expansao-especies.js";
+import { dropsCobertura } from "../../src/shared/expansao/expansao-especies.js";
 const inv = JSON.parse(readFileSync(new URL("../../docs/expansao/INVENTARIO.json", import.meta.url), "utf8"));
 const especies = inv.categorias.especies.map((e) => e.id);
 const cob = dropsCobertura(especies);

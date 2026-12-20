@@ -25,7 +25,7 @@ jogo atual.
   referência e ponto de retorno. Intocável.
 - `core/` — regras determinísticas (combate, loot, quests, RNG,
   save), sem dependência de navegador; solo e coop usam o mesmo.
-- `src/` — cliente Canvas 2D: template, CSS e script do jogo em
+- `src/game/arte` — cliente Canvas 2D: template, CSS e script do jogo em
   arquivos numerados em `src/game/`. Arte 100% por código.
 - `server/` — servidor coop autoritativo (Node local e Cloudflare
   Worker + Durable Objects), mesma lógica nos dois hospedeiros.

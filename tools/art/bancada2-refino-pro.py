@@ -104,7 +104,7 @@ print("atlas refinado:", atlas.size, len(meta["frames"]), "frames")
 
 # --- Kael/Malachar: mesmo mapa de pixels, paleta viva ---
 import re
-src = open("src/game/00-mapas-e-sprites.js").read()
+src = open("src/game/mundo/00-mapas-e-sprites.js").read()
 def grab(name):
     m = re.search(r"var %s = \[(.*?)\];" % name, src, re.S)
     return re.findall(r'"([^"]*)"', m.group(1))

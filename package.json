@@ -15,7 +15,7 @@
     "art:validate": "node tools/art/validate-atlas.mjs",
     "art:pack": "python3 tools/art/pack_atlas.py",
     "art:contact": "node tools/art/contact-sheet.mjs",
-    "pretest": "node tools/materialize-binaries.mjs"
+    "pretest": "node tools/binarios/materialize-binaries.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.55.1",

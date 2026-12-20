@@ -4,16 +4,16 @@
 // explora a 2ª/3ª ativa. Base = mesmas condições sem ramos/passivas.
 // Uso: node tools/expansao/equilibrio.mjs [--json]
 import { readFileSync } from "node:fs";
-import { applyBattleCommand } from "../../core/combat.js";
+import { applyBattleCommand } from "../../src/shared/regras/combat.js";
 import { createCoopBattle, chooseCoopAction, resolveCoopRound,
-  validateCoopChoice, swapCoopWeapon } from "../../core/coop-combat.js";
-import { GameRng } from "../../core/rng.js";
-import { decideTier2IntentOf, decideScriptedBossIntentOf } from "../../core/tier2.js";
-import { ARVORES_CLASSE, ATIVAS_CLASSE } from "../../core/expansao-arvore.js";
-import { derivedStatsOf } from "../../core/classes.js";
-import { parseSoloData, setSoloData } from "../../server/campaign.js";
+  validateCoopChoice, swapCoopWeapon } from "../../src/shared/regras/coop-combat.js";
+import { GameRng } from "../../src/shared/regras/rng.js";
+import { decideTier2IntentOf, decideScriptedBossIntentOf } from "../../src/shared/regras/tier2.js";
+import { ARVORES_CLASSE, ATIVAS_CLASSE } from "../../src/shared/expansao/expansao-arvore.js";
+import { derivedStatsOf } from "../../src/shared/regras/classes.js";
+import { parseSoloData, setSoloData } from "../../src/coop/servidor/campaign.js";
 
-const src = (f) => readFileSync(new URL("../../src/game/" + f, import.meta.url), "utf8");
+const src = (f) => readFileSync(new URL("../../src/game/" + (JSON.parse(readFileSync(new URL("../../src/manifest.json",import.meta.url),"utf8")).game.find(e=>e.endsWith("/"+f))||f), import.meta.url), "utf8");
 export const solo = setSoloData(parseSoloData({
   maps: src("00-mapas-e-sprites.js"), enemies: src("01-animacoes-e-icones.js"),
   missions: src("02-missoes-classes-e-combate.js"),
