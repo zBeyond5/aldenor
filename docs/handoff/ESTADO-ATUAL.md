@@ -709,3 +709,14 @@ e corrija este arquivo na mesma entrega.
   com HUD idêntico após recarregar save. Commits locais c54adb9
   (manifesto) e 971b695 (extração) no clone r01; sem push/merge/
   staging/produção. Rollback: git revert 971b695 / c54adb9.
+
+- Reestruturação 01 publicada (2026-12-19): remoto
+  aldenor-multiplayer em 171aa81 (snapshot dos 24 arquivos do diff
+  sobre c41a8ea; árvore completa de texto 658/658 conferida, sem
+  truncamento; 240 PNGs seguem fora como binário, restaurados pelo
+  materializador). CI run 50564257379 vermelha em npm test, log
+  inacessível sem admin; clone limpo do remoto reproduz 816/816
+  local (Node 24, Pillow presente). Hipótese não provada: runner
+  sem Pillow — o pipeline de arte importa PIL e o workflow não
+  instala dependência Python. Staging segue ef6d3b31, sem deploy
+  nesta rodada; divergência cliente/Worker persiste.
