@@ -1869,7 +1869,8 @@
           ? coop.snapshot.world.questProposal : null;
         ui.quest.hidden = !qp;
         if (!qp) { ui.quest._key = ""; return; }
-        var key = qp.id + ":" + qp.proposedBy + ":" + coop.playerId;
+        var key = qp.id + ":" + qp.proposedBy + ":" + coop.playerId + ":" +
+          (coop.partner ? coop.partner.connected : "");
         if (ui.quest._key !== key) {
           ui.quest._key = key;
           ui.quest.innerHTML = questProposalHtml(coop.snapshot);
@@ -2330,10 +2331,15 @@
       function questProposalHtml(snap) {
         var qp = snap && snap.world && snap.world.questProposal;
         if (!qp) return "";
-        if (qp.proposedBy === coop.playerId)
+        if (qp.proposedBy === coop.playerId) {
+          var partner = partnerOf(snap);
+          var waiting = partner && partner.connected === false
+            ? ' — companheiro desconectado; a proposta fica guardada até ele voltar. '
+            : ' — aguardando seu companheiro aceitar de onde estiver. ';
           return '<div class="log">◆ Missão proposta: <b>' + esc(qp.name) +
-            '</b> — aguardando seu companheiro aceitar de onde estiver. ' +
+            '</b>' + waiting +
             '<button class="act-btn alt" type="button" data-coop="quest-cancel">Cancelar proposta</button></div>';
+        }
         return '<div class="log">◆ <b>' + esc(qp.proposedByName || "Companheiro") +
           '</b> propôs: <b>' + esc(qp.name) + '</b> — ' + esc(qp.objective || "") +
           '<div class="actions dialog-actions">' +

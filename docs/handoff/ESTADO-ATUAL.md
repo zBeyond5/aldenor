@@ -1,9 +1,25 @@
 # Estado atual — Aldenor
 
-Atualizado em **2026-12-19** (B Pro padrão + expansão + desempenho +
-spawn corrigido em bolsões + equipamentos + UI). **Regra:** quem
-entregar qualquer implementação atualiza este arquivo, o BACKLOG e a
-página central do Notion na mesma entrega, com data e commit.
+Atualizado em **2026-12-20** (incorporação da fonte remota +
+proposta coop de 18/12 reaplicada + staging/Worker republicados
+juntos). **Regra:** quem entregar qualquer implementação atualiza
+este arquivo, o BACKLOG e a página central do Notion na mesma
+entrega, com data e commit.
+
+## Incorporação 2026-12-20 (PARTIAL até playtest)
+Decisão do Christyan: incorporar a fonte da outra IA
+(`aldenor-multiplayer` `be0e6a5`) reaplicando a proposta coop de
+2026-12-18, que o snapshot dela não continha. Reaplicado sem
+conflito: erro legível em proposta concorrente, TTL pausado com
+respondedor desconectado (`ttlPausedAt`), banner "proposta fica
+guardada", testes e prova visual 390×844. Suíte **822/822**
+(816 dela confirmados + 6 novos), typechecks e gen --check verdes,
+smoke 15/15 após dispensar o Guia no teste de batalha. Staging +
+Worker republicados da mesma fonte: build `a55830b6`, hash
+normalizado servido = dist, digest cliente = `/health`
+(`f61b63d9…`), contrato coop remoto 13/13 via websocket. Backup
+pré-incorporação em `backup-pre-incorporacao-2026-12-20`. Próximo:
+playtest dele; depois Arena coop sincronizada.
 
 ## Publicação no GitHub — estado real (2026-12-19 noite, PARTIAL)
 

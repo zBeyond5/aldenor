@@ -550,6 +550,19 @@ export function setConnected(state, playerId, connected, now = Date.now(), build
         Object.values(state.players).every((x) => x.id === playerId || x.connected))
       battle.aperto.planStartedAt = now;
   }
+  // Proposta de missão: o TTL pausa enquanto quem deve responder
+  // (o parceiro de quem propôs) está desconectado — pausa segura,
+  // coerente com a sessão pausada. Reconectar devolve exatamente o
+  // tempo que restava; desconectar de novo não reinicia a pausa.
+  const qp = state.world.questProposal;
+  if (qp && qp.proposedBy !== playerId && qp.expiresAt) {
+    if (!connected && !qp.ttlPausedAt) qp.ttlPausedAt = now;
+    else if (connected && qp.ttlPausedAt) {
+      qp.expiresAt += Math.max(0, now - qp.ttlPausedAt);
+      delete qp.ttlPausedAt;
+    } else if (connected && !p.connected && now > qp.expiresAt)
+      qp.expiresAt = now + QUEST_PROPOSAL_TTL_MS; // legado: caiu antes da pausa existir
+  }
   p.connected = connected;
   // r147/L47-2: build de cada aparelho viaja no snapshot p/ o lobby
   // avisar versões diferentes (protocolo incompatível já é barrado).
@@ -707,9 +720,13 @@ export function applyCommand(state, cmd, now = Date.now()) {
     if (prior.fingerprint !== fp) return err("id reutilizado com payload diferente");
     return { ...prior.result, duplicate: true };
   }
-  if (state.world.questProposal?.expiresAt && now > state.world.questProposal.expiresAt &&
-      cmd.type !== "quest.respond")
-    state.world.questProposal = null; // expiração proativa, sem esperar clique
+  // Expiração proativa, sem esperar clique — mas nunca enquanto quem
+  // deve responder está desconectado (TTL pausado, ver setConnected).
+  const _qp = state.world.questProposal;
+  if (_qp?.expiresAt && now > _qp.expiresAt && !_qp.ttlPausedAt &&
+      cmd.type !== "quest.respond" &&
+      Object.values(state.players).every((p) => p.id === _qp.proposedBy || p.connected))
+    state.world.questProposal = null;
   const player = typeof cmd.actorId === "string" && Object.hasOwn(state.players, cmd.actorId) ? state.players[cmd.actorId] : null;
   if (!player) return err("ator desconhecido");
   if (!Object.hasOwn(SCHEMAS, cmd.type) || !SCHEMAS[cmd.type](cmd.payload)) return err("schema inválido");

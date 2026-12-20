@@ -32,6 +32,12 @@ function mode(page) {
   return page.locator('body');
 }
 
+// O Guia contextual (expansão) pode sobrepor a tela; dispensa se presente.
+async function dismissGuide(page) {
+  const skip = page.getByRole('button', { name: 'Pular tudo' });
+  if (await skip.count()) await skip.first().click();
+}
+
 async function advanceDialog(page, nextMode) {
   await expect(mode(page)).toHaveAttribute('data-mode', 'dialog');
   // Duas falas. Cada uma leva no máximo dois comandos, completar e avançar.
@@ -153,6 +159,7 @@ test('batalha Cap I comum: encontro na floresta e ataque pela UI reduz HP do ini
     await page.waitForTimeout(120);
   }
   await expect(mode(page)).toHaveAttribute('data-mode', 'battle');
+  await dismissGuide(page);
   const enemyHP = page.locator('.enemy-hp-num');
   const currentHP = async () => Number((await enemyHP.textContent()).match(/HP (\d+)\//)[1]);
   const before = await currentHP();
