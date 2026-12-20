@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 const source = fileURLToPath(new URL('../../', import.meta.url));
 const root = mkdtempSync(join(tmpdir(), 'mca-02-benchmark-'));
 const scenarios = [
-  ['core/inventory.js', 1],
-  ['core/combat.js', 16],
+  ['src/shared/regras/inventory.js', 1],
+  ['src/shared/regras/combat.js', 16],
   ['src/styles.css', 1],
 ];
 

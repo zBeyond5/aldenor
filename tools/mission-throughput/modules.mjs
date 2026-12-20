@@ -10,7 +10,7 @@ export function moduleReader(root, files, canRead) {
   const require = createRequire(import.meta.url);
   const ts = require('typescript');
   return (source, file) => {
-    const browser = file.startsWith('src/');
+    const browser = file.startsWith('src/game/');
     const syntax = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
     if (syntax.parseDiagnostics.length) throw new Error(`Sintaxe ambígua em ${file}`);
     const dependencies = new Set();

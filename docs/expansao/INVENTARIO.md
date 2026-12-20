@@ -13,8 +13,8 @@ a fonte é o código. IDs estáveis, ordenados, com fonte e dono.
 - `src/game/04-costa-e-minas.js` (fonte) — encontros/loot/lojas Costa e Minas
 - `src/game/22-salvamento.js` (fonte) — save v4: codec, validação, autosave/backup
 - `core/*.js` (fonte) — regras determinísticas puras (Core)
-- `server/campaign.js + server/room.js` (fonte) — coop autoritativo: extração, estado canônico, persistência da dupla
-- `server/data/world-data.js` (gerado) — extração canônica p/ Worker — nunca editar à mão (server/gen-world-data.mjs)
+- `src/coop/servidor/campaign.js + src/coop/servidor/room.js` (fonte) — coop autoritativo: extração, estado canônico, persistência da dupla
+- `src/coop/protocolo/world-data.js` (gerado) — extração canônica p/ Worker — nunca editar à mão (src/coop/protocolo/gen-world-data.mjs)
 - `dist/index.html` (gerado) — bundle do build.js — nunca editar à mão
 - `original/` (legado) — intocável
 
@@ -149,7 +149,7 @@ a fonte é o código. IDs estáveis, ordenados, com fonte e dono.
 - `encontro:verme_do_canal` — src/game/04:MINAS_ENCOUNTERS · dono: campanha
 - `encontro:vigia_da_galeria` — src/game/04:MINAS_ENCOUNTERS · dono: campanha
 - `festival_da_mare` — core/vila-jornada.js:festivalOf · dono: campanha
-- `lua_sangrenta` — core/lua-sangrenta.js · dono: campanha
+- `lua_sangrenta` — src/shared/expansao/lua-sangrenta.js · dono: campanha
 - `mare_baixa` — core/rules.js:mareBaixaOf · dono: campanha
 - `tremor` — core/rules.js:tremorOf · dono: campanha
 

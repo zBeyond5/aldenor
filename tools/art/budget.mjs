@@ -7,11 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MAPAS = ['src/game/00-mapas-e-sprites.js', 'src/game/04-costa-e-minas.js'];
-const DADOS = ['src/game/02-missoes-classes-e-combate.js',
-  'src/game/05-grafo-e-dialogos.js',
-  'src/game/16-dialogos-da-costa-e-de-eldrin.js'];
-const AUDIO = ['src/game/07-audio-e-musica.js'];
+const MAPAS = ['src/game/mundo/00-mapas-e-sprites.js', 'src/game/mundo/04-costa-e-minas.js'];
+const DADOS = ['src/game/combate/02-missoes-classes-e-combate.js',
+  'src/game/mundo/05-grafo-e-dialogos.js',
+  'src/game/mundo/16-dialogos-da-costa-e-de-eldrin.js'];
+const AUDIO = ['src/game/audio/07-audio-e-musica.js'];
 
 function gzipOf(files) {
   return gzipSync(Buffer.concat(files.map((f) => readFileSync(join(root, f))))).length;
@@ -27,17 +27,18 @@ function bytesOf(files) {
 
 export function measureBudgets() {
   const budgets = JSON.parse(readFileSync(join(root, 'tools/art/budgets.json'), 'utf8'));
-  const game = readdirSync(join(root, 'src/game'))
+  const game = readdirSync(join(root, 'src/game'), { recursive: true })
     .filter((f) => f.endsWith('.js')).sort().map((f) => 'src/game/' + f);
   const reserved = new Set([...MAPAS, ...DADOS, ...AUDIO]);
   const codigo = [
     ...game.filter((f) => !reserved.has(f)),
-    ...readdirSync(join(root, 'core')).filter((f) => f.endsWith('.js'))
-      .sort().map((f) => 'core/' + f),
+    ...['regras', 'expansao', 'contratos'].flatMap((d) =>
+      readdirSync(join(root, 'src/shared', d)).filter((f) => f.endsWith('.js'))
+        .sort().map((f) => 'src/shared/' + d + '/' + f)),
     ...readdirSync(join(root, 'src/styles')).filter((f) => f.endsWith('.css'))
       .sort().map((f) => 'src/styles/' + f),
     ...readdirSync(join(root, 'src/title')).sort().map((f) => 'src/title/' + f),
-    'src/index.template.html', 'src/appearance.js',
+    'src/index.template.html', 'src/game/arte/appearance.js',
   ];
   const atlases = walk(join(root, 'dist/assets/atlases'));
   const packs = {};

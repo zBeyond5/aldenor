@@ -1,9 +1,9 @@
 // Expansão 26: regenera matriz de cobertura Guia/arte/acessibilidade.
 import { writeFileSync } from "node:fs";
-import { GUIA_LICOES } from "../../core/expansao-guia.js";
-import { ATIVAS_CLASSE, ARVORES_CLASSE, ESPECS_GLOBAIS } from "../../core/expansao-arvore.js";
-import { ESPECIES_EXPANSAO } from "../../core/expansao-especies.js";
-import { climaTextoRegional } from "../../core/expansao-clima.js";
+import { GUIA_LICOES } from "../../src/shared/expansao/expansao-guia.js";
+import { ATIVAS_CLASSE, ARVORES_CLASSE, ESPECS_GLOBAIS } from "../../src/shared/expansao/expansao-arvore.js";
+import { ESPECIES_EXPANSAO } from "../../src/shared/expansao/expansao-especies.js";
+import { climaTextoRegional } from "../../src/shared/expansao/expansao-clima.js";
 const passivas = Object.entries(ARVORES_CLASSE).flatMap(([c, a]) =>
   Object.entries(a.passivas).map(([id, p]) => ({ classe: c, id, ...p })));
 const condicoes = ["ceu_aberto", "chuva", "neblina", "tempestade", "neve", "cinzas"];

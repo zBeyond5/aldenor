@@ -1,10 +1,10 @@
 // Suporte coop: injeta mundo + dados solo extraídos (mesmo caminho
 // do servidor Node) e monta campanhas/fixtures declaradas.
 import { readFileSync } from "node:fs";
-import * as room from "../../server/room.js";
-import { parseSoloData, setSoloData, refreshPlayer } from "../../server/campaign.js";
+import * as room from "../../src/coop/servidor/room.js";
+import { parseSoloData, setSoloData, refreshPlayer } from "../../src/coop/servidor/campaign.js";
 
-const src = (f) => readFileSync(new URL("../../src/game/" + f, import.meta.url), "utf8");
+const src = (f) => readFileSync(new URL("../../src/game/" + (JSON.parse(readFileSync(new URL("../../src/manifest.json",import.meta.url),"utf8")).game.find(e=>e.endsWith("/"+f))||f), import.meta.url), "utf8");
 export const world = room.setWorldData(room.parseWorldData(src("00-mapas-e-sprites.js")));
 export const solo = setSoloData(parseSoloData({
   maps: src("00-mapas-e-sprites.js"), enemies: src("01-animacoes-e-icones.js"),

@@ -7,5 +7,5 @@
     "strict": false,
     "allowJs": true
   },
-  "include": ["core/**/*.js"]
+  "include": ["src/shared/**/*.js"]
 }

@@ -2861,7 +2861,7 @@
       "restrictions": "nenhuma (arte original do projeto)",
       "seamless": false,
       "source_file": "tools/art/signature_props.py",
-      "source_hash": "6df27fddaf3951075dba804539521d56ff9870eaeec0efe403fd42326d629f99",
+      "source_hash": "c479a6127e7e0cc5e36398178b2171ed0d16ace387b3d395f4cc260ed5ca11bb",
       "sprite": "assets/sprites/signature/props/barrel.png",
       "transformations": [
         "mapa de pixel autoral, luz NW, paleta fechada",
@@ -3121,7 +3121,7 @@
       "restrictions": "nenhuma (arte original do projeto)",
       "seamless": false,
       "source_file": "tools/art/signature_props.py",
-      "source_hash": "6df27fddaf3951075dba804539521d56ff9870eaeec0efe403fd42326d629f99",
+      "source_hash": "c479a6127e7e0cc5e36398178b2171ed0d16ace387b3d395f4cc260ed5ca11bb",
       "sprite": "assets/sprites/signature/props/fence-h.png",
       "transformations": [
         "mapa de pixel autoral, luz NW, paleta fechada",
@@ -3327,7 +3327,7 @@
       "restrictions": "nenhuma (arte original do projeto)",
       "seamless": false,
       "source_file": "tools/art/signature_props.py",
-      "source_hash": "6df27fddaf3951075dba804539521d56ff9870eaeec0efe403fd42326d629f99",
+      "source_hash": "c479a6127e7e0cc5e36398178b2171ed0d16ace387b3d395f4cc260ed5ca11bb",
       "sprite": "assets/sprites/signature/props/firewood.png",
       "transformations": [
         "mapa de pixel autoral, luz NW, paleta fechada",
@@ -3540,7 +3540,7 @@
       "restrictions": "nenhuma (arte original do projeto)",
       "seamless": false,
       "source_file": "tools/art/signature_props.py",
-      "source_hash": "6df27fddaf3951075dba804539521d56ff9870eaeec0efe403fd42326d629f99",
+      "source_hash": "c479a6127e7e0cc5e36398178b2171ed0d16ace387b3d395f4cc260ed5ca11bb",
       "sprite": "assets/sprites/signature/props/grain-sack.png",
       "transformations": [
         "mapa de pixel autoral, luz NW, paleta fechada",
@@ -4022,7 +4022,7 @@
       "restrictions": "nenhuma (arte original do projeto)",
       "seamless": false,
       "source_file": "tools/art/signature_props.py",
-      "source_hash": "6df27fddaf3951075dba804539521d56ff9870eaeec0efe403fd42326d629f99",
+      "source_hash": "c479a6127e7e0cc5e36398178b2171ed0d16ace387b3d395f4cc260ed5ca11bb",
       "sprite": "assets/sprites/signature/props/lantern-post.png",
       "transformations": [
         "mapa de pixel autoral, luz NW, paleta fechada",
@@ -4867,7 +4867,7 @@
       "restrictions": "nenhuma (arte original do projeto)",
       "seamless": false,
       "source_file": "tools/art/signature_props.py",
-      "source_hash": "6df27fddaf3951075dba804539521d56ff9870eaeec0efe403fd42326d629f99",
+      "source_hash": "c479a6127e7e0cc5e36398178b2171ed0d16ace387b3d395f4cc260ed5ca11bb",
       "sprite": "assets/sprites/signature/props/signpost.png",
       "transformations": [
         "mapa de pixel autoral, luz NW, paleta fechada",

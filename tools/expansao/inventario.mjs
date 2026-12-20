@@ -1,16 +1,16 @@
 // Expansão A Ordem de Malachar · prompt 02 (R00): inventário reutilizável
 // por ID, gerado deterministicamente das fontes reais. Nenhuma regra nova:
-// lê a extração canônica existente (server/gen-world-data.mjs, que usa
+// lê a extração canônica existente (src/coop/protocolo/gen-world-data.mjs, que usa
 // parseWorldData/parseSoloData) e literais declarados em src/game/* via
-// extractVar (parser sem eval de server/campaign.js).
+// extractVar (parser sem eval de src/coop/servidor/campaign.js).
 // Uso: node tools/expansao/inventario.mjs [--check]
 //   sem flag: (re)gera docs/expansao/INVENTARIO.json e INVENTARIO.md
 //   --check : falha se o arquivo em disco divergir da geração atual
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { extractCanonicalData } from "../../server/gen-world-data.mjs";
-import { extractVar } from "../../server/campaign.js";
+import { extractCanonicalData } from "../../src/coop/protocolo/gen-world-data.mjs";
+import { extractVar } from "../../src/coop/servidor/campaign.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
@@ -20,8 +20,8 @@ const row = (id, fonte, dono, extra = {}) => ({ id, fonte, dono, ...extra });
 
 export function buildInventory() {
   const { world, solo } = extractCanonicalData();
-  const missoesSrc = read("src/game/02-missoes-classes-e-combate.js");
-  const grafoSrc = read("src/game/05-grafo-e-dialogos.js");
+  const missoesSrc = read("src/game/combate/02-missoes-classes-e-combate.js");
+  const grafoSrc = read("src/game/mundo/05-grafo-e-dialogos.js");
   const classes = extractVar(missoesSrc, "CLASSES");
   const skills = extractVar(missoesSrc, "SKILLS");
   const statusDefs = extractVar(missoesSrc, "STATUS_DEFS");
@@ -47,15 +47,15 @@ export function buildInventory() {
       { nome: e.name, capitulo: e.chapter })));
 
   // Missões: secundárias declaradas + marcas de progresso lidas no código
-  // (quests.<id>) + quests do mundo coop (server/campaign.js defaultWorld).
+  // (quests.<id>) + quests do mundo coop (src/coop/servidor/campaign.js defaultWorld).
   const questIds = new Map();
   for (const q of solo.quests)
     questIds.set(q.id, row(q.id, "src/game/02-missoes-classes-e-combate.js:QUESTS",
       "progresso-salvo", { nome: q.name, recompensa: q.rewardText, alvo: q.target }));
-  const campaignSrc = read("server/campaign.js");
-  for (const src of [missoesSrc, read("src/game/03-progressao-e-cerimonia.js"),
-                     read("src/game/04-costa-e-minas.js"),
-                     read("src/game/16-dialogos-da-costa-e-de-eldrin.js"), campaignSrc]) {
+  const campaignSrc = read("src/coop/servidor/campaign.js");
+  for (const src of [missoesSrc, read("src/game/sistemas/03-progressao-e-cerimonia.js"),
+                     read("src/game/mundo/04-costa-e-minas.js"),
+                     read("src/game/mundo/16-dialogos-da-costa-e-de-eldrin.js"), campaignSrc]) {
     for (const m of src.matchAll(/quests\.([a-z][a-z0-9_]*)/g)) {
       if (!questIds.has(m[1]))
         questIds.set(m[1], row(m[1], "marca quests.* em src/game/*", "progresso-salvo", {}));
@@ -83,7 +83,7 @@ export function buildInventory() {
       { xp: e.xp, ouro: e.gold }));
 
   const eventos = sorted([
-    row("lua_sangrenta", "core/lua-sangrenta.js", "campanha", {}),
+    row("lua_sangrenta", "src/shared/expansao/lua-sangrenta.js", "campanha", {}),
     row("festival_da_mare", "core/vila-jornada.js:festivalOf", "campanha", {}),
     row("mare_baixa", "core/rules.js:mareBaixaOf", "campanha", {}),
     row("tremor", "core/rules.js:tremorOf", "campanha", {}),
@@ -146,16 +146,16 @@ export function buildInventory() {
     versao: 1,
     geradoPor: "tools/expansao/inventario.mjs",
     fontes: [
-      { caminho: "src/game/02-missoes-classes-e-combate.js", tipo: "fonte", papel: "quests, classes, skills, inimigos tier2, itens tier2, status, desafio" },
-      { caminho: "src/game/03-progressao-e-cerimonia.js", tipo: "fonte", papel: "NG+, cerimônia, kit, fechamento Cap. II" },
-      { caminho: "src/game/05-grafo-e-dialogos.js", tipo: "fonte", papel: "grafo do mundo e diálogos" },
-      { caminho: "src/game/06-estado-e-equipamentos.js", tipo: "fonte", papel: "estado inicial (newGame) e equipamentos" },
-      { caminho: "src/game/01-animacoes-e-icones.js", tipo: "fonte", papel: "ENEMIES Cap. I (ficha + apresentação)" },
-      { caminho: "src/game/04-costa-e-minas.js", tipo: "fonte", papel: "encontros/loot/lojas Costa e Minas" },
-      { caminho: "src/game/22-salvamento.js", tipo: "fonte", papel: "save v4: codec, validação, autosave/backup" },
+      { caminho: "src/game/combate/02-missoes-classes-e-combate.js", tipo: "fonte", papel: "quests, classes, skills, inimigos tier2, itens tier2, status, desafio" },
+      { caminho: "src/game/sistemas/03-progressao-e-cerimonia.js", tipo: "fonte", papel: "NG+, cerimônia, kit, fechamento Cap. II" },
+      { caminho: "src/game/mundo/05-grafo-e-dialogos.js", tipo: "fonte", papel: "grafo do mundo e diálogos" },
+      { caminho: "src/game/sistemas/06-estado-e-equipamentos.js", tipo: "fonte", papel: "estado inicial (newGame) e equipamentos" },
+      { caminho: "src/game/arte/01-animacoes-e-icones.js", tipo: "fonte", papel: "ENEMIES Cap. I (ficha + apresentação)" },
+      { caminho: "src/game/mundo/04-costa-e-minas.js", tipo: "fonte", papel: "encontros/loot/lojas Costa e Minas" },
+      { caminho: "src/game/sistemas/22-salvamento.js", tipo: "fonte", papel: "save v4: codec, validação, autosave/backup" },
       { caminho: "core/*.js", tipo: "fonte", papel: "regras determinísticas puras (Core)" },
-      { caminho: "server/campaign.js + server/room.js", tipo: "fonte", papel: "coop autoritativo: extração, estado canônico, persistência da dupla" },
-      { caminho: "server/data/world-data.js", tipo: "gerado", papel: "extração canônica p/ Worker — nunca editar à mão (server/gen-world-data.mjs)" },
+      { caminho: "src/coop/servidor/campaign.js + src/coop/servidor/room.js", tipo: "fonte", papel: "coop autoritativo: extração, estado canônico, persistência da dupla" },
+      { caminho: "src/coop/protocolo/world-data.js", tipo: "gerado", papel: "extração canônica p/ Worker — nunca editar à mão (src/coop/protocolo/gen-world-data.mjs)" },
       { caminho: "dist/index.html", tipo: "gerado", papel: "bundle do build.js — nunca editar à mão" },
       { caminho: "original/", tipo: "legado", papel: "intocável" },
     ],

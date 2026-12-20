@@ -365,13 +365,13 @@ def read_js_maps(path, names):
 
 
 def read_pal():
-    src = open(os.path.join(ROOT, "src/game/00-mapas-e-sprites.js"), encoding="utf-8").read()
+    src = open(os.path.join(ROOT, "src/game/mundo/00-mapas-e-sprites.js"), encoding="utf-8").read()
     block = re.search(r"var PAL = \{(.*?)\};", src, re.S).group(1)
     return dict(re.findall(r'(\w):"(#[0-9A-Fa-f]{6})"', block))
 
 
 def read_equip():
-    src = open(os.path.join(ROOT, "src/game/12-cenario-e-personagens.js"), encoding="utf-8").read()
+    src = open(os.path.join(ROOT, "src/game/mundo/12-cenario-e-personagens.js"), encoding="utf-8").read()
     block = re.search(r"var EQUIP_LAYERS = \{(.*?)\n    \};", src, re.S).group(1)
     layers = {}
     for name, body in re.findall(r"(\w+): \[(.*?)\]", block, re.S):
@@ -547,7 +547,7 @@ def main():
         print(name, img.size, m, "gate:", gate(m, spec["layer"]) or "OK")
 
     # personagem existente, lido do código (nenhuma cópia divergente)
-    maps = read_js_maps(os.path.join(ROOT, "src/game/00-mapas-e-sprites.js"),
+    maps = read_js_maps(os.path.join(ROOT, "src/game/mundo/00-mapas-e-sprites.js"),
                         ["KNIGHT_DOWN", "KNIGHT_SIDE", "KNIGHT_UP", "VILLAGER"])
     pal = read_pal()
     equip = read_equip()

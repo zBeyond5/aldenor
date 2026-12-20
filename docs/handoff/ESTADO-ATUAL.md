@@ -6,6 +6,21 @@ juntos). **Regra:** quem entregar qualquer implementação atualiza
 este arquivo, o BACKLOG e a página central do Notion na mesma
 entrega, com data e commit.
 
+## Reestruturação 02 — arquitetura (2026-12-20, PARTIAL até playtest)
+Autorizada pelo Christyan: renomear, subpastas por domínio, globais
+compartilháveis declarados. `core/` → `src/shared/{regras,expansao,
+contratos}` (fonte única cliente+servidor), `server/` →
+`src/coop/{cliente,servidor,protocolo}`, `src/game/` por domínio
+{mundo,combate,sistemas,arte,ui,audio,coop}, tests/tools em
+subpastas, raiz só convenção (20→10 soltos; tests 316→0, tools
+27→0, game 30→0). Mapa e equivalência de caminhos em
+`docs/arquitetura.md`. Sem mudança de comportamento/save. Portões:
+suíte 822/822, typechecks, smoke 15/15, contrato coop 13/13.
+Staging+Worker republicados da mesma fonte: build `c920bf22`, hash
+normalizado servido = dist, digest cliente = `/health`. Commits
+locais na branch `reestruturacao-02` (79b7249…4f77099 + este
+registro); push agrupado para `aldenor-multiplayer` em lotes.
+
 ## Incorporação 2026-12-20 (PARTIAL até playtest)
 Decisão do Christyan: incorporar a fonte da outra IA
 (`aldenor-multiplayer` `be0e6a5`) reaplicando a proposta coop de
@@ -37,7 +52,7 @@ materializador). **Limitação declarada:** a rota snapshot do
 conector GitHub só sobe UTF-8 — os **240 PNGs** (incl. ícones PWA
 `src/pwa/icon-192.png`/`icon-512.png`) não estão na árvore remota
 como binários; vão em `tools/binaries/png-archive.json` (texto,
-sha256 por arquivo) e `tools/materialize-binaries.mjs` os restaura
+sha256 por arquivo) e `tools/binarios/materialize-binaries.mjs` os restaura
 nos caminhos exatos no `pretest` e no início do `build.js`.
 Provado em checkout limpo só-texto e em clone da branch remota:
 materializa 240 PNGs, build ok, suíte 816/816 (Node 22 e 24).
@@ -179,7 +194,7 @@ externo fechado NW+SE no raster pro, rampa por material do slot
 clusters de anel/amuleto/escudo sem pixel órfão, squash em px
 inteiro com equipamento no mesmo transform, oclusão corrigida
 (parceiro de costas arma atrás; DEF sem segundo escudo). Matriz de
-cobertura fatores+pares críticos em `tests/sprites-10-matriz.test.js`
+cobertura fatores+pares críticos em `tests/arte/sprites-10-matriz.test.js`
 (exaustivo 74,5M loadouts declarado inviável). Suíte 800/800,
 typechecks verdes, smoke 15/15. Staging reversível build `2bfc6a38`
 servida verificada (hash normalizado = dist; rollback `91ee13fd` em
@@ -310,7 +325,7 @@ padrão continua **baseline** até o playtest):
 | B pro (`?art=pro`) | Subconjunto Ninja Adventure CC0 (Pixel-Boy & AAA) recortado/recolorido p/ paleta fechada | 41 frames, atlas 11.042 B |
 | C hybrid (`?art=hybrid`) | B adaptado + originais de bancada (`tools/art/originals.py`) | 73 frames, atlas 19.500 B |
 
-Renderer em `src/game/10b-art-assets.js`: modos
+Renderer em `src/game/arte/10b-art-assets.js`: modos
 `?art=baseline|pro|hybrid` (persiste em `localStorage "aldenor.art"`),
 atlas lazy por pack, camadas declaradas ground→atmosphere, fallback
 baseline se o atlas falhar; só Pedraverde troca de desenho. Pipeline
@@ -349,7 +364,7 @@ segue externa/só local.
 **Limites honestos:** sem playtest no aparelho (B×C×baseline é decisão
 dele), FPS/download só headless/local, desktop segue quebrado (vazio
 azul — fora desta missão), licenças reserva reconfirmar no dia do
-download, `tools/art-lab/` + `tests/art-lab.test.js` não rastreados
+download, `tools/art-lab/` + `tests/arte/art-lab.test.js` não rastreados
 (frente paralela, fora deste commit). Migração dos demais
 biomas/personagens/monstros/UI planejada por impacto×esforço×
 dependência em ondas no relatório `05` — nada migrado além de
