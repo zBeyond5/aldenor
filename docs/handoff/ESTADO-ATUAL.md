@@ -679,3 +679,33 @@ e corrija este arquivo na mesma entrega.
   escuro; agora coluna assentada no piso). Docs/art/18; 30
   capturas olhadas uma a uma; suíte 662/662. Sem staging/push;
   Notion pendente integrador.
+
+- Reestruturação 01 baseline (2026-12-19, PARTIAL): checkout limpo
+  c41a8ea executado com aprovação de Christyan. Materializador
+  restaurou 240/240 PNGs com hashes conferidos; build 2.551.114 B
+  (gzip 657.747); typechecks core/server verdes; gen-world-data
+  --check idêntico (54.890 B); smoke 15/15; suíte 815/816 — falha
+  herdada reproduzida e causa raiz localizada: o manifesto de arte
+  commitado foi gerado com a fonte Ninja Adventure local, mas o
+  build offline de checkout limpo escreve notas "offline: sprite B
+  commitado reusado" (tools/art/process.py:97) e o teste
+  art-pipeline compara bytes com o commitado. É a falha da CI.
+  Extração HUD/save NÃO executada: baseline não verde, conforme a
+  regra da rodada. Correção candidata: manifesto offline
+  normalizar as notas de transformação ou teste comparar sem as
+  notas — decisão e rodada próprias, sem enfraquecer cobertura.
+
+- Reestruturação 01 fechada (2026-12-19, PARTIAL até playtest):
+  causa raiz do manifesto corrigida sem enfraquecer o teste — o
+  build offline reusa sprite E procedência commitados
+  (tools/art/process.py; hash e demais campos seguem comparados
+  byte a byte; teste negativo com sprite adulterado reprova).
+  Suíte 816/816 em checkout sem cache da fonte, typechecks verdes,
+  gen-world-data idêntico, smoke 15/15. Extração HUD/save feita:
+  updateHUD/HUD_ELS/HUD_LAST saíram de 22-salvamento.js para
+  20-painel-e-hud.js (assinatura/cache/DOM idênticos; 5 testes de
+  fronteira reapontados). Build 2.551.234 B (+120 do comentário),
+  gzip 657.747 B igual. Capturas 390×844 B Pro exploração/batalha
+  com HUD idêntico após recarregar save. Commits locais c54adb9
+  (manifesto) e 971b695 (extração) no clone r01; sem push/merge/
+  staging/produção. Rollback: git revert 971b695 / c54adb9.

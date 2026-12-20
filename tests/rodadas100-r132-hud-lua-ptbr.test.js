@@ -7,12 +7,12 @@ test("r132: fmtNum pt-BR é fonte única e cobre HUD/loja/menu/coop", () => {
   const estado = src("06-estado-e-equipamentos.js");
   assert.match(estado, /function fmtNum\(n\)[\s\S]*toLocaleString\("pt-BR"\)/);
   assert.equal((1234567).toLocaleString("pt-BR"), "1.234.567");
-  for (const f of ["20-painel-e-hud.js", "21-menu.js", "22-salvamento.js", "25-multiplayer-flag.js"])
+  for (const f of ["20-painel-e-hud.js", "21-menu.js", "25-multiplayer-flag.js"])
     assert.ok(src(f).includes("fmtNum("), f + " sem fmtNum");
-  assert.ok(!src("22-salvamento.js").includes('hudSet("gold", E.hudGold, String(S.gold))'));
+  assert.ok(!src("20-painel-e-hud.js").includes('hudSet("gold", E.hudGold, String(S.gold))'));
 });
 test("r132: HUD da Lua legível e cena aria nomeia aviso/ativa", () => {
-  const hud = src("22-salvamento.js");
+  const hud = src("20-painel-e-hud.js");
   assert.ok(hud.includes('"● Lua Sangrenta"') && hud.includes('"◐ Lua esta noite"'));
   assert.ok(hud.includes('"lua sangrenta"') && hud.includes("lua sangrenta esta noite"));
   const css = readCss();

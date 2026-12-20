@@ -41,6 +41,24 @@ def _entry(base: dict, img: Image.Image, sprite_rel: str) -> dict:
     return base
 
 
+_COMMITTED_TRANSFORMATIONS: dict[str, list[str]] | None = None
+
+
+def _committed_transformations(repo: Path) -> dict[str, list[str]]:
+    """Procedencia do manifesto commitado, por id (cache de modulo)."""
+    global _COMMITTED_TRANSFORMATIONS
+    if _COMMITTED_TRANSFORMATIONS is None:
+        path = repo / "assets" / "manifests" / "assets.json"
+        _COMMITTED_TRANSFORMATIONS = {}
+        if path.exists():
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            for asset in manifest.get("assets", []):
+                if asset.get("transformations"):
+                    _COMMITTED_TRANSFORMATIONS[asset["id"]] = (
+                        asset["transformations"])
+    return _COMMITTED_TRANSFORMATIONS
+
+
 def process_all(repo: Path = REPO, out_root: Path | None = None,
                 source_dir: Path | None = None, offline: bool = False) -> list[dict]:
     out_root = out_root or repo
@@ -94,7 +112,17 @@ def process_all(repo: Path = REPO, out_root: Path | None = None,
                 f"semitransparentes corrigidos: {stats['semi_transparent_fixed']}")
         elif offline and (repo / sprite_rel).exists():
             img = Image.open(repo / sprite_rel).convert("RGBA")
-            transformations.append("offline: sprite B commitado reusado sem novo recolor")
+            # Reusa sprite E procedencia commitados: a nota de stats do
+            # caminho com fonte nao e reproduzivel sem a fonte, e escrever
+            # nota diferente faria o manifesto offline divergir do
+            # commitado por desenho. Hash e demais campos seguem
+            # recalculados e comparados byte a byte pelo teste.
+            committed = _committed_transformations(repo).get(frame["id"])
+            if committed:
+                transformations = list(committed)
+            else:
+                transformations.append(
+                    "offline: sprite B commitado reusado sem novo recolor")
             stats = {}
         else:
             raise FileNotFoundError(

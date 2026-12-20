@@ -8,6 +8,6 @@ test('r24: ferramenta de auditoria de toque válida e barras com progressbar',()
   assert.match(tpl,new RegExp('id="'+id+'" role="progressbar"'));
  const css=readCss();
  assert.doesNotMatch(css,/\.cmd-secondary \.act-btn \{[^}]*font-size: 11px/);
- const hud=fs.readFileSync('src/game/22-salvamento.js','utf8');
+ const hud=fs.readFileSync('src/game/20-painel-e-hud.js','utf8');
  assert.match(hud,/aria-valuenow/);
 });

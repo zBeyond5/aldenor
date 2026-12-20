@@ -10,7 +10,7 @@ test('HUD: clima+horario visiveis junto do HP', () => {
   const css = ler('src/styles/09-hud.css');
   assert.match(css, /\.hud \.phase\{display:inline-block!important/);
   assert.doesNotMatch(css, /\.hud \.phase\{display:none/);
-  const hud = ler('src/game/22-salvamento.js');
+  const hud = ler('src/game/20-painel-e-hud.js');
   assert.match(hud, /climaRegional/);
   assert.match(hud, /Céu aberto/);
   assert.match(hud, /Tempestade/);
