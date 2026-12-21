@@ -251,3 +251,11 @@
         body.one-hand #btnQuick{right:auto;left:calc(28px + var(--safe-l));
           bottom:calc(28px + var(--safe-b))}
       }
+      /* Missão aceita (2026-12-21): placa central, sem bloquear toque; 3s opaca + 2s fade. */
+      .missao-aceita{position:absolute;z-index:96;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 48px));text-align:center;background:rgba(20,16,12,.92);border:2px solid var(--gold-dark);border-radius:var(--radius);box-shadow:0 14px 36px rgba(0,0,0,.55);padding:20px 18px 18px}
+      .missao-aceita::before{content:"◆";display:block;color:var(--gold);font-size:15px;margin-bottom:10px}
+      .ma-titulo{font-family:var(--font-pixel);font-size:clamp(16px,5vw,19px);line-height:1.5;letter-spacing:2px;color:var(--parch)}
+      .ma-nome{margin-top:10px;padding-top:10px;border-top:1px solid var(--gold-dark);font-size:16px;font-weight:700;color:var(--gold);overflow-wrap:break-word}
+      .ma-nome:empty{display:none}
+      .missao-aceita.play{animation:missao-aceita-fade 5s linear forwards}
+      @keyframes missao-aceita-fade{0%{opacity:1}60%{opacity:1}100%{opacity:0}}

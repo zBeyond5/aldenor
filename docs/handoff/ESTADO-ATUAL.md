@@ -6,6 +6,20 @@ juntos). **Regra:** quem entregar qualquer implementação atualiza
 este arquivo, o BACKLOG e a página central do Notion na mesma
 entrega, com data e commit.
 
+## Anúncio "Missão aceita" (2026-12-21, PARTIAL até playtest)
+Pedido do dono: ao aceitar uma missão, placa central "MISSÃO ACEITA"
+com o nome da missão, 3 s opaca e 2 s ficando translúcida até sumir.
+Detector único por transição de estado em
+`src/game/ui/19-loja-objetivos-e-minimapa.js` (principal + 11 missões
+conhecidas; load com missão ativa não anuncia), placa em
+`src/index.template.html` + `src/styles/09-hud.css` (fade CSS de 5 s:
+opacidade cheia até 60%, zero em 100%), sem bloquear toque. Teste
+`tests/ui/ui-missao-aceita.test.js`. Orçamento de código 625k->627k
+gzip com registro em `tools/art/budgets.json` (medido 625.776).
+Branch `colab/zmigos-aprendiz`, PR para `aldenor-multiplayer`.
+Pendente: playtest no aparelho e página central do Notion (sem acesso
+nesta entrega).
+
 ## Reestruturação 02 — arquitetura (2026-12-20, PARTIAL até playtest)
 Autorizada pelo Christyan: renomear, subpastas por domínio, globais
 compartilháveis declarados. `core/` → `src/shared/{regras,expansao,
