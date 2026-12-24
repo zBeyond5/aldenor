@@ -1028,9 +1028,11 @@
       } else if (spec.weapon === "adaga") {
         g.fillRect(hx, hy - 7, 3, 9); g.fillStyle = "#C9A66B"; g.fillRect(hx - 2, hy + 1, 7, 2);
       } else if (spec.weapon === "maca") {
-        g.fillStyle = "#61493A"; g.fillRect(hx + 1, hy - 8, 3, 12);
-        g.fillStyle = "#C9A66B"; g.fillRect(hx - 2, hy - 15, 9, 8);
-        g.fillStyle = "#F2C063"; g.fillRect(hx, hy - 13, 5, 4);
+        g.fillStyle = "#61493A"; g.fillRect(hx + 1, hy - 16, 3, 12);
+        g.fillStyle = "#C9A66B"; g.beginPath();
+        g.ellipse(hx + 2, hy + 1, 7, 8, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#61493A"; g.beginPath();
+        g.ellipse(hx + 2, hy, 2.5, 2.5, 0, 0, Math.PI * 2); g.fill();
       } else if (spec.weapon === "cajado") {
         g.fillStyle = "#61493A"; g.fillRect(hx + 2, hy - 18, 3, 24);
         g.globalAlpha = 0.35; g.fillStyle = spec.accent;

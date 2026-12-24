@@ -166,33 +166,54 @@
         h += '<p class="menu-note">Os ramos desta classe ainda estão em preparação. ' +
           'Ataque, defesa, itens e dupla seguem acessíveis; nenhum botão vazio aqui.</p>';
       }
-      prev.ramos.forEach(function (r) {
+      var habCores = ["#3fae8a", "#e06a5a", "#c9a227", "#8a7fd6"];
+      if (prev.ramos.length) h += '<div class="hab-tree">';
+      prev.ramos.forEach(function (r, ri) {
         var det = (catalogo[classId].detalhes || {})[r.id] || {};
-        h += '<div class="talent-row"><span><b>' + (det.nome || r.id) + '</b>' +
-          (r.escolhido ? ' <span class="chip done">Ramo ativo</span>'
-            : r.desbloqueavel ? ' <span class="talent-state">Disponível pelo marco.</span>'
-            : ' <span class="talent-state">Bloqueado: complete uma conquista regional.</span>') +
-          '<br><span class="tdesc">' + (det.texto || "") + '</span></span>' +
+        var ramoCat = (catalogo[classId].ramos || []).filter(function (x) { return x.id === r.id; })[0] || r;
+        h += '<section class="hab-col" style="--rc:' + habCores[ri % 4] + '">' +
+          '<h3>' + (det.nome || r.id) + '</h3>' +
+          (r.escolhido ? '<span class="chip done">Ramo ativo</span>'
+            : r.desbloqueavel ? '<span class="talent-state">Disponível pelo marco.</span>'
+            : '<span class="talent-state">Bloqueado: complete uma conquista regional.</span>') +
+          '<p class="tdesc">' + (det.texto || "") + '</p>' +
           (r.escolhido ? "" : '<button class="act-btn gold buy" data-act="ramo-' + r.id +
             '" type="button"' + (r.desbloqueavel ? "" : " disabled") + '>Escolher ramo</button>') +
-          '</div>';
+          '<div class="hab-list">';
+        (ramoCat.ativas || [ramoCat.ativa]).slice().sort(function (a, b) {
+          return ((AldenorCore.ATIVAS_CLASSE[a] || {}).nivel || 0) -
+            ((AldenorCore.ATIVAS_CLASSE[b] || {}).nivel || 0);
+        }).forEach(function (sk) {
+          var at = AldenorCore.ATIVAS_CLASSE[sk]; if (!at) return;
+          var on = r.escolhido && (!at.nivel || S.lvl >= at.nivel);
+          var req = on ? "Liberada."
+            : "Requisito:" + (!r.escolhido ? " escolher este ramo" : "") +
+              (at.nivel && S.lvl < at.nivel ? (!r.escolhido ? " e" : "") + " nível " + at.nivel : "") + ".";
+          h += '<details class="hab-card' + (on ? " on" : " off") + '"><summary>' +
+            icoSvg(at.icone) + '<b>' + at.nome + '</b> <span class="hab-meta">' +
+            (at.nivel ? "nv. " + at.nivel : "marco") + " · " + at.mp + " MP · recarga " +
+            at.recarga + '</span><br><span class="tdesc">' + at.aviso + '</span></summary>' +
+            '<p class="tdesc">' + at.aviso + " " + (at.consumo || "") + "<br>" + req + '</p></details>';
+        });
         r.passivas.forEach(function (pid) {
           var pd = (catalogo[classId].passivas || {})[pid] || {};
           var comprada = cst.passivas.indexOf(pid) >= 0;
           var eq = cst.equipadas.indexOf(pid) >= 0;
-          h += '<div class="talent-row"><span><b>' + (pd.nome || pid) + '</b> · ' +
-            (pd.texto || "") +
+          h += '<div class="hab-card' + (r.escolhido ? " on" : " off") + '"><b>' + (pd.nome || pid) +
+            '</b> · ' + (pd.texto || "") +
             (eq ? ' <span class="chip done">Equipada</span>'
               : comprada ? ' <span class="talent-state">Comprada.</span>'
               : !r.escolhido ? ' <span class="talent-state">Bloqueada pelo ramo.</span>'
               : cst.pontos < 1 ? ' <span class="talent-state">Custa 1 ponto de classe.</span>'
               : ' <span class="talent-state">Antes: sem efeito.</span>') +
-            '</span><button class="act-btn' + (eq ? " alt" : " gold") +
+            '<br><button class="act-btn' + (eq ? " alt" : " gold") +
             '" data-act="passiva-' + pid + '" type="button"' +
             ((!eq && (!r.escolhido || (!comprada && cst.pontos < 1))) ? " disabled" : "") + '>' +
             (eq ? "Desequipar" : comprada ? "Equipar" : "Comprar (1)") + '</button></div>';
         });
+        h += '</div></section>';
       });
+      if (prev.ramos.length) h += '</div>';
       if (cst.passivas.length)
         h += '<button class="act-btn alt" data-act="reembolso-classe" type="button">' +
           'Reembolsar passivas (' + cst.passivas.length + ' ponto(s))</button>';

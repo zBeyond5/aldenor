@@ -419,7 +419,7 @@
           S.msg = "Os feridos precisam de faixas. Fale com a Irmã Lúcia, no acampamento, primeiro.";
         } else if (!costaMark("costa_objetivo_classe")) {
           setCostaMark("costa_objetivo_classe", "done");
-          S.msg = "Você ajuda Lúcia a retirar os feridos do abrigo. O Afogado vem pela saída — acerte em cheio com a maça.";
+          S.msg = "Você ajuda Lúcia a retirar os feridos do abrigo. O Afogado vem pela saída — toque forte no alaúde.";
           sfx("heal"); scheduleAutosave();
         } else S.msg = "O abrigo está vazio; os feridos já foram retirados.";
         renderPanel(); return true;
@@ -863,7 +863,7 @@
         borinLines.push({ id: null, who: "Borin, o ferreiro",
           text: "Os mineiros me traziam uma liga clara que segurava bem o fio e o rebite." });
         borinLines.push({ id: null, who: "Borin, o ferreiro",
-          text: "Traga uma peça das Minas e um Minério do Amanhecer. Reforço a peça uma vez. Para as peças da Costa, ainda uso Fibra Costeira. E separei Cajado de Cristal e Maça da Mina para quem descer." });
+          text: "Traga uma peça das Minas e um Minério do Amanhecer. Reforço a peça uma vez. Para as peças da Costa, ainda uso Fibra Costeira. E separei Cajado de Cristal e Alaúde da Mina para quem descer." });
       }
       startDialog(borinLines, function (choice) {
         if (choice === "depois") S.msg = "Borin continua na forja. Fale com ele de novo para aceitar a missão dos goblins quando quiser.";

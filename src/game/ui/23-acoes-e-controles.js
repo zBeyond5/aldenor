@@ -56,7 +56,7 @@
       else if (act === "stance") battleAct("stance");
       else if (["muralha", "quebra_guarda", "passo_recuado", "marca_caca",
         "cortina_fumaca", "lamina_retorno", "laco_gelo", "descarga_arcana",
-        "elo_luz", "selo_aurora"].indexOf(act) >= 0) battleAct(act);
+        "elo_luz", "selo_aurora", "verso_calmante", "refrao_protetor", "nota_desafinada", "vaia_plateia", "piada_mortal", "hino_batalha", "balada_heroi", "encore"].indexOf(act) >= 0) battleAct(act);
       else if (act === "elixir") battleAct("elixir");
       else if (act === "tonico") battleAct("tonico");
       else if (act === "balsamo") battleAct("balsamo");

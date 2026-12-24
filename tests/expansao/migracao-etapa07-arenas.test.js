@@ -29,7 +29,7 @@ test("etapa7 heroi inteiro e inferior preenchida so no pro", () => {
   assert.match(cenas, /primeiro plano organico e baixo/);
   assert.match(cenas, /heroi inteiro/);
   assert.match(loop, /janela mais larga \(heroi inteiro/);
-  assert.match(loop, /var winW = proBattle \? 376 : 361;/);
+  assert.match(loop, /var winW = \(arenaBattle\.allies \|\| \[\]\)\.length \? 376 : 320;/); // cena maior no retrato (playtest Miguel)
   assert.match(loop, /placa do inimigo fora do HUD/);
   assert.match(cenas, /inferior preenchida — macro, textura e bordas/);
   assert.match(cenas, /no pro o piso continua exato na borda da cena/);

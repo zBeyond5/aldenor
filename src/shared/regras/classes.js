@@ -9,7 +9,7 @@ export const CLASSES = [
   { id: "patrulheiro", mult: { hp: 0.85, mp: 0.90, atk: 1.05, def: 0.85 }, weapons: ["arco", "adaga"], baseCrit: 0.25, magicPowerFactor: null },
   { id: "mago", mult: { hp: 0.75, mp: 1.50, atk: 0.85, def: 0.75 }, weapons: ["cajado"], baseCrit: 0.05, magicPowerFactor: 1.4 },
   { id: "ladino", mult: { hp: 0.85, mp: 0.90, atk: 1.15, def: 0.80 }, weapons: ["adaga"], baseCrit: 0.15, magicPowerFactor: null },
-  { id: "clerigo", mult: { hp: 1.00, mp: 1.30, atk: 0.85, def: 1.10 }, weapons: ["maca"], baseCrit: 0.05, magicPowerFactor: null },
+  { id: "clerigo", mult: { hp: 1.00, mp: 1.35, atk: 0.95, def: 1.00 }, weapons: ["maca"], baseCrit: 0.15, magicPowerFactor: null },
 ];
 export const WEAPON_RANGES = {
   espada: { range: [0, 0], mpCost: 0, counter: true },

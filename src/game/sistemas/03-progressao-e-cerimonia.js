@@ -371,7 +371,7 @@
       adaga_de_cacador:          { name: "Adaga de Caçador",          weaponType: "adaga",  stats: { atk: 1, def: 0, hp: 0, mp: 0 } },
       cajado_de_carvalho:        { name: "Cajado de Carvalho",        weaponType: "cajado", stats: { atk: 0, def: 0, hp: 1, mp: 1 } },
       adaga_gemea_do_amanhecer:  { name: "Adaga Gêmea do Amanhecer",  weaponType: "adaga",  stats: { atk: 1, def: 0, hp: 0, mp: 0 } },
-      maca_do_amanhecer:         { name: "Maça do Amanhecer",         weaponType: "maca",   stats: { atk: 0, def: 1, hp: 0, mp: 0 } }
+      maca_do_amanhecer:         { name: "Alaúde do Amanhecer",         weaponType: "maca",   stats: { atk: 0, def: 1, hp: 0, mp: 0 } }
     };
     var CLASS_CEREMONY = {
       cavaleiro:   { line1: "Cavaleiro — defensor com espada.", line2: "Aguenta mais golpes, mas tem pouco MP.",
@@ -394,13 +394,13 @@
                      kit: ["adaga_gemea_do_amanhecer"], consumable: null,
                      quest: "Recupere o cofre de Tomas.",
                      questShort: "Recuperar o cofre de Tomas" },
-      clerigo:     { line1: "Clérigo — curandeiro com maça.", line2: "Pode curar, mas causa menos dano físico.",
-                     weaponLabel: "Maça do Amanhecer", signature: "cura",
+      clerigo:     { line1: "Bardo — músico com alaúde.", line2: "Cura cantando e encanta com crítico alto.",
+                     weaponLabel: "Alaúde do Amanhecer", signature: "cura",
                      kit: ["maca_do_amanhecer"], consumable: { name: "Poção Maior", counter: "potionsMaior" },
-                     quest: "Procure Irmã Lúcia e ajude-a a curar os feridos do naufrágio.",
-                     questShort: "Curar os feridos com Irmã Lúcia" }
+                     quest: "Procure Irmã Lúcia e cante para acalmar os feridos do naufrágio.",
+                     questShort: "Cantar para os feridos com Irmã Lúcia" }
     };
-    var WEAPON_TYPE_LABELS = { espada: "Espada", arco: "Arco", adaga: "Adaga", cajado: "Cajado", maca: "Maça" };
+    var WEAPON_TYPE_LABELS = { espada: "Espada", arco: "Arco", adaga: "Adaga", cajado: "Cajado", maca: "Alaúde" };
     function itemWeaponType(it) {
       if (!it || it.slot !== "espada") return null;
       return WEAPON_TYPE_LABELS[it.weaponType] ? it.weaponType : "espada"; // loot Amanhecer = espada

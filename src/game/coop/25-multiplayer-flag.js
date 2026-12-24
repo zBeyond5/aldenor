@@ -36,7 +36,7 @@
       };
       var CLASS_LABEL = {
         cavaleiro: "Cavaleiro", patrulheiro: "Patrulheiro", mago: "Mago",
-        ladino: "Ladino", clerigo: "Clérigo"
+        ladino: "Ladino", clerigo: "Bardo"
       };
 
       /* ---------- estado da sessão ---------- */
@@ -2974,7 +2974,7 @@
       }
 
       /* ----- ações contextuais (custos/alcance/motivos) ----- */
-      var WEAPON_LABEL = { espada: "Espada", adaga: "Adaga", maca: "Maça",
+      var WEAPON_LABEL = { espada: "Espada", adaga: "Adaga", maca: "Alaúde",
         arco: "Arco", cajado: "Cajado" };
       var SKILL_DEFS = [
         { skill: "mag", label: "Bola de Fogo", mp: 4, target: "foe" },
@@ -3089,23 +3089,28 @@
           sigPayload, sigReason, sig ? sig.mp + " MP · alcance " + sig.range : ""));
         /* Expansão 11/13-16: ativas novas do ramo desbloqueado. */
         ((AldenorCore.ARVORES_CLASSE[mine.classId] || {}).ramos || []).forEach(function (ramo) {
-          if ((mine.ramosClasse || []).indexOf(ramo.ativa) < 0) return;
-          var at = AldenorCore.ATIVAS_CLASSE[ramo.ativa];
-          var rec = ((mine.recargas || {})[ramo.ativa] || 0) > 0;
-          var payload = { action: "skill", skill: ramo.ativa };
-          if (["muralha", "elo_luz"].indexOf(ramo.ativa) >= 0)
+         (ramo.ativas || [ramo.ativa]).forEach(function (sk) {
+          var at = AldenorCore.ATIVAS_CLASSE[sk];
+          if ((mine.ramosClasse || []).indexOf(ramo.id) < 0 || (at.nivel && mine.level < at.nivel)) return;
+          var rec = ((mine.recargas || {})[sk] || 0) > 0;
+          var payload = { action: "skill", skill: sk };
+          var suporte = ["muralha", "elo_luz", "verso_calmante", "refrao_protetor", "hino_batalha"].indexOf(sk) >= 0;
+          if (suporte)
             payload.allyId = partner && partner.hp > 0 &&
-              (ramo.ativa === "elo_luz" || partner.hp < mine.hp) ? partner.id : mine.id;
-          else if (ramo.ativa !== "cortina_fumaca")
+              (sk !== "muralha" || partner.hp < mine.hp) ? partner.id : mine.id;
+          else if (sk !== "cortina_fumaca")
             payload.targetId = target && target.id;
           var reason = rec ? at.nome + " em recarga"
             : mine.mp < at.mp ? "MP insuficiente (" + at.mp + ")"
-            : ramo.ativa === "quebra_guarda" && dist !== 0 ? "exige contato (distância 0)"
-            : ramo.ativa === "lamina_retorno" && dist > 1 ? "arremesso curto (distância 0–1)"
-            : !target && ["muralha", "elo_luz", "cortina_fumaca"].indexOf(ramo.ativa) < 0
-              ? "sem alvo vivo" : null;
-          defs.push(def("skill-" + ramo.ativa, at.nome, "skills", payload, reason,
+            : sk === "quebra_guarda" && dist !== 0 ? "exige contato (distância 0)"
+            : sk === "lamina_retorno" && dist > 1 ? "arremesso curto (distância 0–1)"
+            : sk === "piada_mortal" && target && !target.marca && !target.selo &&
+              !target.vulneravel && !((target.efeitos || {}).enfraquecer > 0)
+              ? "exige alvo enfraquecido ou marcado"
+            : !target && !suporte && sk !== "cortina_fumaca" ? "sem alvo vivo" : null;
+          defs.push(def("skill-" + sk, at.nome, "skills", payload, reason,
             at.mp + " MP · recarga " + at.recarga + " · " + at.aviso));
+         });
         });
         defs.push(def("recuar", "Recuar", "skills",
           { action: "recuar", targetId: target && target.id },

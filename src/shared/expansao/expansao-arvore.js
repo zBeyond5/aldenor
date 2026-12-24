@@ -371,9 +371,28 @@ export const ATIVAS_CLASSE = {
     alvo: "inimigo vivo", alcance: "distância 0-2",
     inicio: "imediato: dano sagrado 0,8× magia (luz) e selo no chão sob o alvo",
     duracao: "selo até o primeiro golpe aliado elegível ou 2 turnos",
-    consumo: "o atacante do próximo golpe aliado (inclusive o próprio Clérigo) ganha barreira -25%",
+    consumo: "o atacante do próximo golpe aliado (inclusive o próprio Bardo) ganha barreira -25%",
     limite: "um selo por alvo; conversão de excesso uma vez por encontro; recarga de 2 turnos completos",
     aviso: "Selo no chão: quem golpear a seguir é protegido pela aurora." },
+  verso_calmante: { id: "verso_calmante", classe: "clerigo", nome: "Verso Calmante", mp: 3, recarga: 3, nivel: 8, icone: "elo",
+    alvo: "alvo", alcance: "0-2", inicio: "imediato", duracao: "ver aviso", consumo: "ver aviso", limite: "recarga", aviso: "Cura 6 HP/turno por 3 turnos." },
+  refrao_protetor: { id: "refrao_protetor", classe: "clerigo", nome: "Refrão Protetor", mp: 4, recarga: 3, nivel: 16, icone: "escudo",
+    alvo: "usuário ou parceiro vivo", alcance: "—", inicio: "imediato: refrão ergue barreira (-40%)",
+    duracao: "barreira até o próximo impacto; eco até o próximo golpe do alvo",
+    consumo: "o próximo golpe do alvo é +50% e consome o eco", limite: "um eco por alvo; recarga de 3 turnos",
+    aviso: "Barreira -40%; próximo golpe +50%." },
+  nota_desafinada: { id: "nota_desafinada", classe: "clerigo", nome: "Nota Desafinada", mp: 3, recarga: 2, nivel: 8, icone: "faisca",
+    alvo: "alvo", alcance: "0-2", inicio: "imediato", duracao: "ver aviso", consumo: "ver aviso", limite: "recarga", aviso: "Dano de som + enfraquecer." },
+  vaia_plateia: { id: "vaia_plateia", classe: "clerigo", nome: "Vaia da Plateia", mp: 4, recarga: 3, nivel: 12, icone: "faisca",
+    alvo: "alvo", alcance: "0-2", inicio: "imediato", duracao: "ver aviso", consumo: "ver aviso", limite: "recarga", aviso: "Dano em engajados; 30% atordoa." },
+  piada_mortal: { id: "piada_mortal", classe: "clerigo", nome: "Piada Mortal", mp: 6, recarga: 4, nivel: 24, icone: "faisca",
+    alvo: "alvo", alcance: "0-2", inicio: "imediato", duracao: "ver aviso", consumo: "ver aviso", limite: "recarga", aviso: "2,2×ATK crítico em enfraquecido/marcado." },
+  hino_batalha: { id: "hino_batalha", classe: "clerigo", nome: "Hino de Batalha", mp: 3, recarga: 3, nivel: 8, icone: "elo",
+    alvo: "alvo", alcance: "0-2", inicio: "imediato", duracao: "ver aviso", consumo: "ver aviso", limite: "recarga", aviso: "Próximo golpe do alvo é crítico." },
+  balada_heroi: { id: "balada_heroi", classe: "clerigo", nome: "Balada do Herói", mp: 4, recarga: 4, nivel: 16, icone: "lamina",
+    alvo: "alvo", alcance: "0-2", inicio: "imediato", duracao: "ver aviso", consumo: "ver aviso", limite: "recarga", aviso: "Aliado ganha golpe extra fraco já." },
+  encore: { id: "encore", classe: "clerigo", nome: "Encore!", mp: 4, recarga: 4, nivel: 20, icone: "elo",
+    alvo: "alvo", alcance: "0-2", inicio: "imediato", duracao: "ver aviso", consumo: "ver aviso", limite: "recarga", aviso: "Repete o espírito da última habilidade." },
 };
 export const ATIVAS_CAVALEIRO = { muralha: ATIVAS_CLASSE.muralha,
   quebra_guarda: ATIVAS_CLASSE.quebra_guarda };
@@ -452,20 +471,25 @@ export const ARVORES_CLASSE = {
   },
   clerigo: {
     ramos: [
-      { id: "elo_luz", ativa: "elo_luz", passivas: ["purificacao", "amparo"] },
-      { id: "selo_aurora", ativa: "selo_aurora", passivas: ["alvorada", "misericordia"] },
+      { id: "elo_luz", ativa: "elo_luz", ativas: ["elo_luz", "verso_calmante", "refrao_protetor"], passivas: ["purificacao", "amparo"] },
+      { id: "selo_aurora", ativa: "selo_aurora", ativas: ["selo_aurora", "nota_desafinada", "vaia_plateia", "piada_mortal"], passivas: ["alvorada", "misericordia"] },
+      { id: "lenda", ativa: "hino_batalha", ativas: ["hino_batalha", "balada_heroi", "encore"], passivas: ["plateia", "virtuose"] },
     ],
     detalhes: {
-      elo_luz: { nome: "Ramo do Elo de Luz",
-        texto: "Ativa Elo de Luz (3 MP, recarga 2): protege (-35%) e limpa um estado removível pela prioridade fixa." },
-      selo_aurora: { nome: "Ramo do Selo da Aurora",
-        texto: "Ativa Selo da Aurora (3 MP, recarga 2): dano sagrado; o próximo golpe aliado concede barreira -25% ao atacante." },
+      elo_luz: { nome: "Ramo da Canção",
+        texto: "Elo (marco), Verso Calmante (nv.8), Refrão Protetor (nv.16)." },
+      selo_aurora: { nome: "Ramo da Zombaria",
+        texto: "Selo (marco), Nota (nv.8), Vaia (nv.12), Piada Mortal (nv.24)." },
+      lenda: { nome: "Ramo da Lenda",
+        texto: "Hino (nv.8), Balada (nv.16), Encore! (nv.20)." },
     },
     passivas: {
       purificacao: { nome: "Purificação", texto: "Elo protege mais (-50%) quando remove um estado." },
       amparo: { nome: "Amparo", texto: "Elo protege mais (+15%) em alvo com pouca vida (≤35%)." },
       alvorada: { nome: "Alvorada", texto: "Selo da Aurora +25% contra alvo íntegro." },
       misericordia: { nome: "Misericórdia", texto: "Barreira excedente do Selo vira +2 MP, uma vez por encontro." },
+      plateia: { nome: "Plateia", texto: "Hino de Batalha também devolve 2 MP ao alvo." },
+      virtuose: { nome: "Virtuose", texto: "Balada do Herói e Encore! causam +25% de dano." },
     },
   },
 };
@@ -478,20 +502,30 @@ export function classeAtivaErro(skill, p, alvo) {
   if (p.classId !== at.classe) return at.nome + " é de outra classe";
   if (p.ceremony === false || p.classChosen === false)
     return at.nome + " só após a cerimônia de Eldrin";
-  if (!(p.ramosClasse || []).includes(skill))
+  const ramoDa = ((ARVORES_CLASSE[at.classe] || {}).ramos || [])
+    .find(r => (r.ativas || [r.ativa]).includes(skill));
+  if (ramoDa && !(p.ramosClasse || []).includes(ramoDa.id))
     return "desbloqueie o ramo " + at.nome + " com um marco regional";
+  if (!ramoDa && !(p.ramosClasse || []).includes(skill))
+    return "desbloqueie o ramo " + at.nome + " com um marco regional";
+  if (at.nivel && (p.level || 1) < at.nivel)
+    return at.nome + " desbloqueia no nível " + at.nivel;
   if (((p.recargas || {})[skill] || 0) > 0) return at.nome + " em recarga";
   if (p.mp < at.mp) return "MP insuficiente para " + at.nome;
   const dist = alvo ? (alvo.distance ?? alvo.distancia ?? 0) : 0;
   const precisaFoe = ["quebra_guarda", "passo_recuado", "marca_caca",
-    "lamina_retorno", "laco_gelo", "descarga_arcana", "selo_aurora"].includes(skill);
+    "lamina_retorno", "laco_gelo", "descarga_arcana", "selo_aurora",
+    "nota_desafinada", "vaia_plateia", "piada_mortal", "balada_heroi", "encore"].includes(skill);
   if (precisaFoe && (!alvo || alvo.hp <= 0)) return "Escolha um inimigo vivo.";
   if (skill === "quebra_guarda" && dist !== 0)
     return "Quebra-Guarda exige contato (distância 0).";
   if (skill === "lamina_retorno" && dist > 1)
     return "Lâmina de Retorno é arremesso curto (distância 0-1).";
-  if ((skill === "muralha" || skill === "elo_luz") && alvo && alvo.hp <= 0)
+  if (["muralha", "elo_luz", "verso_calmante", "refrao_protetor", "hino_batalha"].includes(skill) && alvo && alvo.hp <= 0)
     return "Alvo caído não recebe " + at.nome + ".";
+  if (skill === "piada_mortal" && alvo && !alvo.marca && !alvo.selo &&
+      !alvo.vulneravel && !((alvo.efeitos || {}).enfraquecer > 0))
+    return "Piada Mortal exige alvo enfraquecido ou marcado.";
   return null;
 }
 /** @deprecated alias do 11. @param {string} skill @param {any} p @param {any} alvo */
