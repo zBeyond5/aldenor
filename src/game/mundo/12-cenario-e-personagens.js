@@ -2225,19 +2225,21 @@
         ".............N..",
         ".............a..",
         EQ_, EQ_, EQ_],
+      /* alaude: braco fino pra cima, corpo redondo embaixo */
       maca: [EQ_,
-        EQ_,
-        EQ_,
-        EQ_,
-        "............aaa.",
-        "...........aWad.",
-        "............aaa.",
-        "............t...",
-        "............t...",
-        "............t...",
-        "............t...",
-        "............a...",
-        EQ_, EQ_, EQ_, EQ_]
+        ".............dd.",
+        ".............t..",
+        ".............t..",
+        ".............t..",
+        ".............t..",
+        "............tt..",
+        "...........aaa..",
+        "..........aWaa..",
+        "..........aaad..",
+        "..........a.da..",
+        "..........aaa...",
+        "...........a....",
+        EQ_, EQ_, EQ_]
     };
     /* equipamentos-100exec: o equipamento e UMA silhueta composta
        antes do drawSprite. Antes cada slot era um sprite separado e
