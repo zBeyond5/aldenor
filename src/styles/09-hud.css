@@ -20,14 +20,14 @@
       .hud .fill.hp.low{background:#E09AA0}
       .hud .fill.mp{background:#9B84B5}
       .hud .fill.xp{background:var(--bronze-400,#D9B878)}
-      .hud .bar-hp .track,.hud .bar-mp .track{height:13px;padding:3px;box-sizing:border-box;
-        background:repeating-linear-gradient(90deg,#4A4238 0 6px,#3A332B 6px 12px,#57493A 12px 15px);
+      html[data-art] .hud .bar-hp .track,html[data-art] .hud .bar-mp .track{height:13px;padding:3px;box-sizing:border-box;
+        background:linear-gradient(#0B0908,#0B0908) content-box,repeating-linear-gradient(90deg,#4A4238 0 6px,#3A332B 6px 12px,#57493A 12px 15px);
         box-shadow:inset 0 0 0 2px #171310,0 2px 4px rgba(10,8,6,.65);
         clip-path:polygon(0 3px,12px 3px,12px 0,36px 0,36px 3px,72px 3px,72px 0,100% 0,100% calc(100% - 3px),72px calc(100% - 3px),72px 100%,36px 100%,36px calc(100% - 3px),12px calc(100% - 3px),12px 100%,0 100%)}
-      .hud .bar-mp .track{height:11px}
-      .hud .fill.hp{background:repeating-linear-gradient(90deg,#D93636 0 7px,#B81F24 7px 9px);box-shadow:inset 0 2px #FF7A6B,inset 0 -2px #6E0F14}
-      .hud .fill.hp.low{background:repeating-linear-gradient(90deg,#A31E24 0 7px,#701116 7px 9px)}
-      .hud .fill.mp{background:repeating-linear-gradient(90deg,#8B6FC7 0 7px,#6E52A8 7px 9px);box-shadow:inset 0 2px #C4AEE8,inset 0 -2px #3E2A66}
+      html[data-art] .hud .bar-mp .track{height:11px}
+      html[data-art] .hud .bar-hp .fill.hp{background:repeating-linear-gradient(90deg,#D93636 0 7px,#B81F24 7px 9px);box-shadow:inset 0 2px #FF7A6B,inset 0 -2px #6E0F14}
+      html[data-art] .hud .bar-hp .fill.hp.low{background:repeating-linear-gradient(90deg,#A31E24 0 7px,#701116 7px 9px)}
+      html[data-art] .hud .bar-mp .fill.mp{background:repeating-linear-gradient(90deg,#8B6FC7 0 7px,#6E52A8 7px 9px);box-shadow:inset 0 2px #C4AEE8,inset 0 -2px #3E2A66}
       .hud-ico{display:inline-block;width:13px;height:12px;filter:drop-shadow(1px 0 #171310) drop-shadow(-1px 0 #171310) drop-shadow(0 1px #171310)}
       .hud-ico.heart{background:#D93636;clip-path:polygon(15% 0,38% 0,50% 18%,62% 0,85% 0,100% 18%,100% 42%,50% 100%,0 42%,0 18%)}
       .hud-ico.drop{background:#8B6FC7;clip-path:polygon(50% 0,85% 45%,92% 72%,70% 100%,30% 100%,8% 72%,15% 45%)}
