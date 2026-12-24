@@ -372,7 +372,7 @@
             AldenorCore.ARVORES_CLASSE[S.player.class].ramos.forEach(function (ramo) {
              (ramo.ativas || [ramo.ativa]).forEach(function (sk) {
               var at = AldenorCore.ATIVAS_CLASSE[sk];
-              if (ramosC.indexOf(ramo.id) < 0 && !(at.nivel && S.lvl >= at.nivel)) return;
+              if (ramosC.indexOf(ramo.id) < 0 || (at.nivel && S.lvl < at.nivel)) return;
               var rec = ((b._recargas || {})[sk] || 0) > 0;
               var semAlvo = (sk === "quebra_guarda" && (!foeSel || foeSel.hp <= 0 || (foeSel.distance || 0) !== 0)) ||
                 (sk === "lamina_retorno" && (!foeSel || foeSel.hp <= 0 || (foeSel.distance || 0) > 1));

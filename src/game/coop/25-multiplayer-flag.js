@@ -3091,7 +3091,7 @@
         ((AldenorCore.ARVORES_CLASSE[mine.classId] || {}).ramos || []).forEach(function (ramo) {
          (ramo.ativas || [ramo.ativa]).forEach(function (sk) {
           var at = AldenorCore.ATIVAS_CLASSE[sk];
-          if ((mine.ramosClasse || []).indexOf(ramo.id) < 0 && !(at.nivel && mine.level >= at.nivel)) return;
+          if ((mine.ramosClasse || []).indexOf(ramo.id) < 0 || (at.nivel && mine.level < at.nivel)) return;
           var rec = ((mine.recargas || {})[sk] || 0) > 0;
           var payload = { action: "skill", skill: sk };
           var suporte = ["muralha", "elo_luz", "verso_calmante", "refrao_protetor", "hino_batalha"].indexOf(sk) >= 0;

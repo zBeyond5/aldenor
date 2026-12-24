@@ -502,10 +502,14 @@ export function classeAtivaErro(skill, p, alvo) {
   if (p.classId !== at.classe) return at.nome + " é de outra classe";
   if (p.ceremony === false || p.classChosen === false)
     return at.nome + " só após a cerimônia de Eldrin";
-  if (at.nivel) { if ((p.level || 1) < at.nivel)
-    return at.nome + " desbloqueia no nível " + at.nivel; }
-  else if (!(p.ramosClasse || []).includes(skill))
+  const ramoDa = ((ARVORES_CLASSE[at.classe] || {}).ramos || [])
+    .find(r => (r.ativas || [r.ativa]).includes(skill));
+  if (ramoDa && !(p.ramosClasse || []).includes(ramoDa.id))
     return "desbloqueie o ramo " + at.nome + " com um marco regional";
+  if (!ramoDa && !(p.ramosClasse || []).includes(skill))
+    return "desbloqueie o ramo " + at.nome + " com um marco regional";
+  if (at.nivel && (p.level || 1) < at.nivel)
+    return at.nome + " desbloqueia no nível " + at.nivel;
   if (((p.recargas || {})[skill] || 0) > 0) return at.nome + " em recarga";
   if (p.mp < at.mp) return "MP insuficiente para " + at.nome;
   const dist = alvo ? (alvo.distance ?? alvo.distancia ?? 0) : 0;

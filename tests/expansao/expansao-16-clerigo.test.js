@@ -165,6 +165,8 @@ test('bardo: ativas por nível solo (verso/nota/piada/hino/encore)', async () =>
   const run = (s, action, skill) => applyBattleCommand(s, cmd(action, skill), new GameRng(42));
   // nível insuficiente recusa
   assert.equal(run(estado({ level: 6 }), 'skill', 'verso_calmante').ok, false);
+  // ramo não escolhido recusa mesmo com nível (playtest Miguel)
+  assert.equal(run(estado({ level: 24 }), 'skill', 'hino_batalha').ok, false);
   // Verso cura por turno
   const v = estado({ level: 8, hp: 50 }); assert.equal(run(v, 'skill', 'verso_calmante').ok, true);
   assert.ok(v.player.hp > 50 - 20, 'verso pulsou');
@@ -176,12 +178,12 @@ test('bardo: ativas por nível solo (verso/nota/piada/hino/encore)', async () =>
   assert.equal(run(n, 'skill', 'piada_mortal').ok, true);
   assert.ok(hpAntes - n.foes[0].hp >= 30, 'piada mortal doeu');
   // Hino: próximo golpe crítico amplificado
-  const h = estado({ level: 8 }); run(h, 'skill', 'hino_batalha');
+  const h = estado({ level: 8, ramosClasse: ['lenda'] }); run(h, 'skill', 'hino_batalha');
   const sem = estado({ level: 8 }); run(sem, 'attack');
   run(h, 'attack');
   assert.ok(h.foes[0].hp < sem.foes[0].hp, 'hino amplificou');
   // Encore repete cura
-  const e = estado({ level: 20, hp: 50 }); run(e, 'sig');
+  const e = estado({ level: 20, hp: 50, ramosClasse: ['lenda'] }); run(e, 'sig');
   const hpE = e.player.hp; assert.equal(run(e, 'skill', 'encore').ok, true);
   assert.ok(e.player.hp > hpE - 20, 'encore curou de novo');
 });
