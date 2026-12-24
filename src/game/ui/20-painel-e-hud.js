@@ -897,7 +897,7 @@
       hudSet("hpTxt", E.hudHpTxt, S.hp + "/" + hudMaxHp);
       hudWidth("hpW", E.hudHp, Math.max(0, Math.min(100, 100 * S.hp / hudMaxHp)));
       var low = S.hp / hudMaxHp <= 0.3;
-      if (HUD_LAST.hpLow !== low) { HUD_LAST.hpLow = low; E.hudHp.classList.toggle("low", low); }
+      if (HUD_LAST.hpLow !== low) { HUD_LAST.hpLow = low; E.hudHp.classList.toggle("low", low); var hb = E.hudHp.closest(".bar"); if (hb) hb.classList.toggle("low", low); }
       hudSet("mpTxt", E.hudMpTxt, S.mp + "/" + hudMaxMp);
       hudWidth("mpW", E.hudMp, Math.max(0, Math.min(100, 100 * S.mp / Math.max(1, hudMaxMp))));
       hudSet("xpTxt", E.hudXpTxt, fmtNum(S.xp) + "/" + fmtNum(need));
