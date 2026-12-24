@@ -583,40 +583,43 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
        hybrid, signature e padrao abaixo intactos. */
     /* 1o mundo: floresta pixelada em camadas (Miguel) */
     function battlePixelForest(m, base) {
-      /* grade grossa de 8px, degraus duros, verde em toda fase */
-      var P = ["0A2013 E4F0B0 8FC46E 2E6B3A",
-        "0C2114 F0D9A0 6FA653 26522E",
-        "04140E 7FA88A 2E5C46 122E22",
-        "0A1810 C98A7A 3E5C3A 16281A"][m].split(" ")
-        .map(function (c) { return "#" + c; }), x, y;
+      /* arvores reconheciveis em pixels grossos: copa redonda em
+         degraus + tronco fino, camadas longe/meio/perto */
+      var P = ["0A2013 E4F0B0 8FC46E 2E6B3A 5E4632",
+        "0C2114 F0D9A0 6FA653 26522E 54402C",
+        "04140E 7FA88A 2E5C46 122E22 2A2018",
+        "0A1810 C98A7A 3E5C3A 16281A 33241C"][m].split(" ")
+        .map(function (c) { return "#" + c; }), x;
       var R = function (x, y, w, h, c) { ctx.fillStyle = P[c];
         ctx.fillRect(x, y, w, h); };
       R(0, 0, 480, base, 1);
-      /* clarão em blocos entre os troncos */
-      for (x = 0; x < 480; x += 8) for (y = 48; y < base; y += 8)
-        if (hash(x, y) > .72) R(x, y, 8, 8, 2);
-      [[40, 16, 2, 419], [56, 24, 3, 421], [88, 32, 0, 431]]
-        .forEach(function (L, li) {
-          for (x = li * 24 - 16; x < 480; x += L[0]) {
-            var tx = x + Math.floor(hash(x, L[3]) * 3) * 8;
-            var top = 32 + li * 8 + Math.floor(hash(x, L[3] + 2) * 4) * 8;
-            R(tx, top, L[1], base - top, L[2]);
-            R(tx - 16, top - 16, L[1] + 32, 16, L[2]);
-            R(tx - 8, top - 24, L[1] + 16, 8, L[2]);
-            if (li > 0) { R(tx + L[1], top + 40, 24, 8, L[2]);
-              R(tx + L[1] + 16, top + 32, 8, 8, L[2]); }
-            if (li > 1) R(tx - 24, top + 64, 24, 8, 0);
-          }
+      /* copa: massa arredondada em degraus de 8px */
+      var copa = function (cx, cy, r, c) {
+        [.7, 1.25, 1.6, 1.75, 1.55, 1.15, .65].forEach(function (w, i) {
+          R(Math.round((cx - w * r / 2) / 8) * 8,
+            cy - r + i * Math.max(8, r / 3.5),
+            Math.round(w * r / 8) * 8, Math.max(8, r / 3.5) + 1, c);
         });
-      for (x = 0; x < 480; x += 24) {
-        var dh = 40 + Math.floor(hash(x, 439) * 4) * 8;
-        R(x, 0, 24, dh, 0); R(x + 8, dh, 8, 8, 0);
-        R(x, base - 16 - Math.floor(hash(x, 443) * 2) * 8, 24, 16, 0);
-      }
-      for (x = 0; x < 480; x += 8) for (y = 40; y < base - 8; y += 8)
-        if (hash(x + 7, y + 3) > .86) R(x, y, 8, 8, hash(x, y) > .5 ? 2 : 3);
-      R(0, 16, 32, base - 16, 0); R(448, 16, 32, base - 16, 0);
-      R(32, 64, 16, 8, 0); R(432, 64, 16, 8, 0);
+      };
+      var arvore = function (cx, cy, r, c, tronco) {
+        R(cx - 4, cy, tronco, base - cy, 4);
+        R(cx - 4, cy + r * .4, tronco + 16, 8, 4);
+        copa(cx, cy, r, c);
+      };
+      /* longe: arvorezinhas claras com luz entre elas */
+      for (x = 8; x < 480; x += 56)
+        arvore(x + Math.floor(hash(x, 419) * 3) * 8,
+          80 + Math.floor(hash(x, 421) * 3) * 8, 24, 2, 8);
+      /* meio: arvores medias verdes */
+      for (x = 32; x < 480; x += 96)
+        arvore(x + Math.floor(hash(x, 431) * 3) * 8,
+          72 + Math.floor(hash(x, 433) * 3) * 8, 36, 3, 8);
+      /* perto: silhuetas escuras grandes nas bordas */
+      arvore(16, 64, 48, 0, 16); arvore(464, 56, 56, 0, 16);
+      arvore(144, 48, 36, 0, 8); arvore(344, 48, 36, 0, 8);
+      /* dossel escuro recortado no topo + arbustos na base */
+      for (x = 0; x < 480; x += 64)
+        copa(x + 16 + Math.floor(hash(x, 443) * 4) * 8, base - 4, 20, 0);
     }
     function battleProSky(m) {
       var sky = [["#6E93A6", "#A8C4C2", "#E6E1C0"],
