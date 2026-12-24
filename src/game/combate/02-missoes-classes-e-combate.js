@@ -41,8 +41,8 @@
         mult: { hp: 0.75, mp: 1.50, atk: 0.85, def: 0.75 }, weapons: ["cajado"], baseCrit: 0.05, magicPowerFactor: 1.4 },
       { id: "ladino",      name: "Ladino",      role: ["Tem ATK alto.", "Possui DEF baixa."],
         mult: { hp: 0.85, mp: 0.90, atk: 1.15, def: 0.80 }, weapons: ["adaga"], baseCrit: 0.15, magicPowerFactor: null },
-      { id: "clerigo",     name: "Clérigo",     role: ["Consegue curar.", "Causa menos dano físico."],
-        mult: { hp: 1.00, mp: 1.30, atk: 0.85, def: 1.10 }, weapons: ["maca"], baseCrit: 0.05, magicPowerFactor: null }
+      { id: "clerigo",     name: "Bardo",       role: ["Cura cantando.", "Encanta com crítico alto."],
+        mult: { hp: 1.00, mp: 1.35, atk: 0.95, def: 1.00 }, weapons: ["maca"], baseCrit: 0.15, magicPowerFactor: null }
     ];
     var CLASS_IDS = CLASSES.map(function (c) { return c.id; });
     function classById(id) {
@@ -76,7 +76,7 @@
       { id: "tiro_potente",    name: "Tiro Potente",    class: "patrulheiro", type: "fisico", cost: { mp: 4, cooldown: 0 }, target: "inimigo",  range: [1, 2], power: 1.8, effect: null, unlockLevel: 4, desc: "Flecha potente: causa lentidão e perfura a couraça de chefes." },
       { id: "bola_de_fogo",    name: "Bola de Fogo",    class: "mago",        type: "magico", cost: { mp: 4, cooldown: 0 }, target: "inimigo",  range: [0, 2], power: 1.0, effect: null, unlockLevel: 4, desc: "Explosão de fogo; no Cap. II aplica queimadura." },
       { id: "golpe_furtivo",   name: "Golpe Furtivo",   class: "ladino",      type: "fisico", cost: { mp: 4, cooldown: 0 }, target: "inimigo",  range: [0, 0], power: 1.6, effect: null, unlockLevel: 4, desc: "Golpe forte no engajado; aplica veneno." },
-      { id: "cura",            name: "Cura",            class: "clerigo",     type: "cura",   cost: { mp: 5, cooldown: 0 }, target: "usuario",  range: [0, 0], power: 1.0, effect: null, unlockLevel: 4, desc: "Restaura até 18 de HP." }
+      { id: "cura",            name: "Canção Restauradora", class: "clerigo",     type: "cura",   cost: { mp: 5, cooldown: 0 }, target: "usuario",  range: [0, 0], power: 1.0, effect: null, unlockLevel: 4, desc: "Canta. Restaura até 18 de HP." }
     ];
     /* Inimigos Tier 2 (Costa/Minas): catálogo separado dos encontros
        do Capítulo I — sem sprite nem spawn nesta fase. */
@@ -125,12 +125,12 @@
       { id: "arco_do_recruta",   name: "Arco do Recruta",   category: "arma",       slot: "espada",   weaponType: "arco",   range: [1, 2], rarity: 0, stats: { atk: 1 },         effect: null, source: "Inicial · Patrulheiro", upgradeStat: "atk" },
       { id: "cajado_do_recruta", name: "Cajado do Recruta", category: "arma",       slot: "espada",   weaponType: "cajado", range: [0, 2], rarity: 0, stats: { hp: 1, mp: 1 },   effect: null, source: "Inicial · Mago", upgradeStat: "hp" },
       { id: "adaga_do_recruta",  name: "Adaga do Recruta",  category: "arma",       slot: "espada",   weaponType: "adaga",  range: [0, 0], rarity: 0, stats: { atk: 1 },         effect: null, source: "Inicial · Ladino e reserva do Patrulheiro", upgradeStat: "atk" },
-      { id: "maca_do_recruta",   name: "Maça do Recruta",   category: "arma",       slot: "espada",   weaponType: "maca",   range: [0, 0], rarity: 0, stats: { def: 1 },         effect: null, source: "Inicial · Clérigo", upgradeStat: "def" },
+      { id: "maca_do_recruta",   name: "Alaúde do Recruta",   category: "arma",       slot: "espada",   weaponType: "maca",   range: [0, 0], rarity: 0, stats: { def: 1 },         effect: null, source: "Inicial · Bardo", upgradeStat: "def" },
       { id: "espada_salina",     name: "Espada Salina",     category: "arma",       slot: "espada",   weaponType: "espada", range: [0, 0], rarity: 1, stats: { atk: 2 },         effect: null, source: "Costa", upgradeStat: "atk" },
       { id: "arco_da_mare",      name: "Arco da Maré",      category: "arma",       slot: "espada",   weaponType: "arco",   range: [1, 2], rarity: 1, stats: { def: 1 },         effect: null, source: "Costa", upgradeStat: "atk" },
       { id: "cajado_de_cristal", name: "Cajado de Cristal", category: "arma",       slot: "espada",   weaponType: "cajado", range: [0, 2], rarity: 1, stats: { mp: 2 },          effect: null, source: "Minas", upgradeStat: "atk" },
       { id: "adaga_da_mare",     name: "Adaga da Maré",     category: "arma",       slot: "espada",   weaponType: "adaga",  range: [0, 0], rarity: 1, stats: { def: 1 },         effect: null, source: "Costa", upgradeStat: "atk" },
-      { id: "maca_da_mina",      name: "Maça da Mina",      category: "arma",       slot: "espada",   weaponType: "maca",   range: [0, 0], rarity: 1, stats: { atk: 2 },         effect: null, source: "Minas", upgradeStat: "atk" },
+      { id: "maca_da_mina",      name: "Alaúde da Mina",      category: "arma",       slot: "espada",   weaponType: "maca",   range: [0, 0], rarity: 1, stats: { atk: 2 },         effect: null, source: "Minas", upgradeStat: "atk" },
       { id: "colete_da_costa",   name: "Colete da Costa",   category: "armadura",   slot: "armadura", weaponType: null,     range: null,   rarity: 0, stats: { hp: 3 },          effect: null, source: "Costa", upgradeStat: "hp" },
       { id: "manto_da_mare",     name: "Manto da Maré",     category: "armadura",   slot: "armadura", weaponType: null,     range: null,   rarity: 1, stats: { mp: 2 },          effect: null, source: "Costa", upgradeStat: "mp" },
       { id: "couraca_da_mina",   name: "Couraça da Mina",   category: "armadura",   slot: "armadura", weaponType: null,     range: null,   rarity: 1, stats: { def: 2 },         effect: null, source: "Minas", upgradeStat: "def" },

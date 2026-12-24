@@ -1685,7 +1685,7 @@
         "id": "clerigo",
         "fonte": "src/game/02:CLASSES (+ core/classes.js)",
         "dono": "catalogo-imutavel",
-        "nome": "Clérigo",
+        "nome": "Bardo",
         "armas": [
           "maca"
         ]
@@ -1740,7 +1740,7 @@
         "id": "cura",
         "fonte": "src/game/02:SKILLS",
         "dono": "catalogo-imutavel",
-        "nome": "Cura",
+        "nome": "Canção Restauradora",
         "classe": "clerigo",
         "efeito": null
       },
@@ -1951,7 +1951,7 @@
         "id": "maca_da_mina",
         "fonte": "src/game/02:ITEMS_TIER2",
         "dono": "catalogo-imutavel",
-        "nome": "Maça da Mina",
+        "nome": "Alaúde da Mina",
         "slot": "espada"
       },
       {
@@ -1964,7 +1964,7 @@
         "id": "maca_do_recruta",
         "fonte": "src/game/02:ITEMS_TIER2",
         "dono": "catalogo-imutavel",
-        "nome": "Maça do Recruta",
+        "nome": "Alaúde do Recruta",
         "slot": "espada"
       },
       {

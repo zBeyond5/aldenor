@@ -419,7 +419,7 @@
           S.msg = "Os feridos precisam de faixas. Fale com a Irmã Lúcia, no acampamento, primeiro.";
         } else if (!costaMark("costa_objetivo_classe")) {
           setCostaMark("costa_objetivo_classe", "done");
-          S.msg = "Você ajuda Lúcia a retirar os feridos do abrigo. O Afogado vem pela saída — acerte em cheio com a maça.";
+          S.msg = "Você ajuda Lúcia a retirar os feridos do abrigo. O Afogado vem pela saída — toque forte no alaúde.";
           sfx("heal"); scheduleAutosave();
         } else S.msg = "O abrigo está vazio; os feridos já foram retirados.";
         renderPanel(); return true;

@@ -32,7 +32,7 @@
       patrulheiro: "Mire enquanto ela está longe. Se outro inimigo encostar, puxe a adaga.",
       mago: "Derreta a crosta da galeria. Do outro lado, o cajado alcança o Afogado. Guarde dois pontos de mana para cada ataque.",
       ladino: "Espere a junção da carapaça ficar exposta. Examine o cofre de perto: é o exame, não um golpe, que revela como soltá-lo.",
-      clerigo: "Lúcia precisa de ajuda com os feridos. Quando o Afogado vier, acerte em cheio com a maça."
+      clerigo: "Lúcia precisa de ajuda com os feridos. Quando o Afogado vier, toque forte no alaúde."
     };
     /* Pools específicos por raridade (0 Comum, 1 Incomum); nas demais
        faixas entra o pool nativo do Amanhecer da raridade sorteada. */

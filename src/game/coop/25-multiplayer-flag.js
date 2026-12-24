@@ -36,7 +36,7 @@
       };
       var CLASS_LABEL = {
         cavaleiro: "Cavaleiro", patrulheiro: "Patrulheiro", mago: "Mago",
-        ladino: "Ladino", clerigo: "Clérigo"
+        ladino: "Ladino", clerigo: "Bardo"
       };
 
       /* ---------- estado da sessão ---------- */
@@ -2974,7 +2974,7 @@
       }
 
       /* ----- ações contextuais (custos/alcance/motivos) ----- */
-      var WEAPON_LABEL = { espada: "Espada", adaga: "Adaga", maca: "Maça",
+      var WEAPON_LABEL = { espada: "Espada", adaga: "Adaga", maca: "Alaúde",
         arco: "Arco", cajado: "Cajado" };
       var SKILL_DEFS = [
         { skill: "mag", label: "Bola de Fogo", mp: 4, target: "foe" },

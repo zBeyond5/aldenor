@@ -371,7 +371,7 @@ export const ATIVAS_CLASSE = {
     alvo: "inimigo vivo", alcance: "distância 0-2",
     inicio: "imediato: dano sagrado 0,8× magia (luz) e selo no chão sob o alvo",
     duracao: "selo até o primeiro golpe aliado elegível ou 2 turnos",
-    consumo: "o atacante do próximo golpe aliado (inclusive o próprio Clérigo) ganha barreira -25%",
+    consumo: "o atacante do próximo golpe aliado (inclusive o próprio Bardo) ganha barreira -25%",
     limite: "um selo por alvo; conversão de excesso uma vez por encontro; recarga de 2 turnos completos",
     aviso: "Selo no chão: quem golpear a seguir é protegido pela aurora." },
 };
