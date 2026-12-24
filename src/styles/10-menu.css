@@ -196,3 +196,16 @@
         border-radius:0; margin:9px 0}
       .panel[data-mode]:has(>.menu-head) .prog-fill{display:block; height:100%; background:var(--m-bronze)}
       .panel[data-mode]:has(>.menu-head) summary{text-transform:none}      .panel[data-mode]:has(>.menu-head) .talent-row .act-btn{margin-left:auto}.panel[data-mode]:has(>.menu-head) .menu-head{margin:0 -22px;box-shadow:0 1px 0 var(--m-line)}
+
+      /* Skill tree legível: colunas por ramo, escura sem cadeado */
+      .hab-tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:10px 0}
+      .hab-col{min-width:0}
+      .hab-col h3{color:var(--rc);margin:0 0 4px;font-size:17px}
+      .hab-list{display:grid;gap:8px;border-left:2px solid var(--rc);margin:10px 0 0 8px;padding-left:12px}
+      .hab-card{position:relative;border:1px solid var(--m-line);border-radius:10px;padding:10px 12px;color:var(--m-ink)}
+      .hab-card::before{content:"";position:absolute;left:-17px;top:16px;width:8px;height:8px;border-radius:50%;background:var(--rc)}
+      .hab-card.on{border-color:var(--rc);box-shadow:0 0 0 1px var(--rc)}
+      .hab-card.off{opacity:.45;filter:grayscale(.85)}
+      .hab-card summary{cursor:pointer;list-style:none}
+      .hab-card summary::-webkit-details-marker{display:none}
+      .hab-meta{color:var(--rc);font-size:13px;font-weight:700;white-space:nowrap}
