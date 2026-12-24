@@ -583,30 +583,40 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
        hybrid, signature e padrao abaixo intactos. */
     /* 1o mundo: floresta pixelada em camadas (Miguel) */
     function battlePixelForest(m, base) {
-      var P = ["0E2417 DCE8A8 7FAE6B 2E5C38",
-        "1C1A12 E8C184 9A7A44 3E3420",
-        "060F14 33503E 22402E 12241A",
-        "160A10 6E3A3A 4E2830 2A141E"][m].split(" ")
-        .map(function (c) { return "#" + c; }), x;
+      /* grade grossa de 8px, degraus duros, verde em toda fase */
+      var P = ["0A2013 E4F0B0 8FC46E 2E6B3A",
+        "0C2114 F0D9A0 6FA653 26522E",
+        "04140E 7FA88A 2E5C46 122E22",
+        "0A1810 C98A7A 3E5C3A 16281A"][m].split(" ")
+        .map(function (c) { return "#" + c; }), x, y;
       var R = function (x, y, w, h, c) { ctx.fillStyle = P[c];
         ctx.fillRect(x, y, w, h); };
       R(0, 0, 480, base, 1);
-      [[26, 8, 2, 419], [34, 12, 3, 421], [52, 18, 0, 431]]
+      /* clarão em blocos entre os troncos */
+      for (x = 0; x < 480; x += 8) for (y = 48; y < base; y += 8)
+        if (hash(x, y) > .72) R(x, y, 8, 8, 2);
+      [[40, 16, 2, 419], [56, 24, 3, 421], [88, 32, 0, 431]]
         .forEach(function (L, li) {
-          for (x = li * 14 - 10; x < 480; x += L[0]) {
-            var tx = x + Math.floor(hash(x, L[3]) * 3) * 4;
-            var top = 30 + li * 8 + Math.floor(hash(x, L[3] + 2) * 6) * 4;
+          for (x = li * 24 - 16; x < 480; x += L[0]) {
+            var tx = x + Math.floor(hash(x, L[3]) * 3) * 8;
+            var top = 32 + li * 8 + Math.floor(hash(x, L[3] + 2) * 4) * 8;
             R(tx, top, L[1], base - top, L[2]);
-            R(tx - 8, top - 12, L[1] + 16, 16, L[2]);
-            if (li > 1) R(tx + L[1], top + 36, 16, 4, 0);
+            R(tx - 16, top - 16, L[1] + 32, 16, L[2]);
+            R(tx - 8, top - 24, L[1] + 16, 8, L[2]);
+            if (li > 0) { R(tx + L[1], top + 40, 24, 8, L[2]);
+              R(tx + L[1] + 16, top + 32, 8, 8, L[2]); }
+            if (li > 1) R(tx - 24, top + 64, 24, 8, 0);
           }
         });
-      for (x = 0; x < 480; x += 16) {
-        var dh = 34 + Math.floor(hash(x, 439) * 6) * 4;
-        R(x, 0, 16, dh, 0); R(x + 4, dh, 8, 4, 0);
-        R(x, base - 12 - Math.floor(hash(x, 443) * 3) * 4, 12, 12, 3);
+      for (x = 0; x < 480; x += 24) {
+        var dh = 40 + Math.floor(hash(x, 439) * 4) * 8;
+        R(x, 0, 24, dh, 0); R(x + 8, dh, 8, 8, 0);
+        R(x, base - 16 - Math.floor(hash(x, 443) * 2) * 8, 24, 16, 0);
       }
-      R(6, 20, 22, base - 20, 0); R(452, 20, 22, base - 20, 0);
+      for (x = 0; x < 480; x += 8) for (y = 40; y < base - 8; y += 8)
+        if (hash(x + 7, y + 3) > .86) R(x, y, 8, 8, hash(x, y) > .5 ? 2 : 3);
+      R(0, 16, 32, base - 16, 0); R(448, 16, 32, base - 16, 0);
+      R(32, 64, 16, 8, 0); R(432, 64, 16, 8, 0);
     }
     function battleProSky(m) {
       var sky = [["#6E93A6", "#A8C4C2", "#E6E1C0"],
@@ -663,28 +673,18 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
       ctx.lineTo(480, 214); ctx.closePath(); ctx.fill();
     }
     function battleProPine(x, h, base, cor, corLuz, seed) {
-      ctx.fillStyle = "#3A2A1C";
-      ctx.beginPath();
-      ctx.moveTo(x - h * 0.035, base); ctx.lineTo(x - h * 0.018, base - h * 0.3);
-      ctx.lineTo(x + h * 0.018, base - h * 0.3); ctx.lineTo(x + h * 0.045, base);
-      ctx.closePath(); ctx.fill();
+      var q = function (v) { return Math.round(v / 8) * 8; };
+      ctx.fillStyle = "#2A1E14";
+      ctx.fillRect(q(x) - 4, q(base - h * .3), 8, q(h * .3));
       for (var t = 0; t < 4; t++) {
-        var w = h * (0.58 - t * 0.115), yB = base - h * (0.16 + t * 0.2);
-        var yT = yB - h * 0.3, j = (hash(seed, t) - 0.5) * h * 0.05;
-        ctx.fillStyle = cor; ctx.beginPath();
-        ctx.moveTo(x - w / 2, yB);
-        ctx.lineTo(x - w * 0.3, yB - h * 0.07);
-        ctx.lineTo(x + j, yT);
-        ctx.lineTo(x + w * 0.32, yB - h * 0.06);
-        ctx.lineTo(x + w / 2, yB);
-        ctx.lineTo(x + w * 0.2, yB + h * 0.025);
-        ctx.lineTo(x - w * 0.18, yB + h * 0.025);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = corLuz; ctx.beginPath(); /* luz NW */
-        ctx.moveTo(x - w / 2, yB); ctx.lineTo(x + j, yT);
-        ctx.lineTo(x - w * 0.12, yB - h * 0.05);
-        ctx.lineTo(x - w * 0.34, yB + h * 0.01);
-        ctx.closePath(); ctx.fill();
+        var w = q(h * (.58 - t * .115)), yB = q(base - h * (.16 + t * .2));
+        ctx.fillStyle = cor;
+        ctx.fillRect(q(x - w / 2), yB - 8, w, 8);
+        ctx.fillRect(q(x - w * .36), yB - 24, q(w * .72), 16);
+        ctx.fillRect(q(x) - 8, yB - q(h * .3), 16, q(h * .3) - 24);
+        ctx.fillStyle = corLuz;
+        ctx.fillRect(q(x - w / 2), yB - 8, 16, 8);
+        ctx.fillRect(q(x - w * .36), yB - 24, 8, 16);
       }
     }
     function battleProGround(biome, m, y0, y1, cont) {
@@ -1443,9 +1443,9 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
            mesmos lugares, ceu continuo, tres planos de valor,
            chao continuo e ambiente proprio por bioma/horario. */
         var pm = battleMode();
-        var pfar = ["#5E7A5E", "#5E5638", "#1C3040", "#3A1C26"][pm];
-        var pmid = ["#3E5C3B", "#4E4A2C", "#16263A", "#2A1420"][pm];
-        var pnear = ["#2A4429", "#33301E", "#0F1E16", "#1E0E16"][pm];
+        var pfar = ["#5E7A5E", "#4E6B3E", "#1C3040", "#2E3A2A"][pm];
+        var pmid = ["#3E5C3B", "#36522E", "#16263A", "#22301E"][pm];
+        var pnear = ["#2A4429", "#1E3A22", "#0F1E16", "#14241A"][pm];
         var pluz = ["rgba(255,243,196,0.20)", "rgba(255,170,90,0.22)",
           "rgba(185,214,232,0.14)", "rgba(224,90,78,0.16)"][pm];
         battleProSky(pm);
@@ -1771,13 +1771,16 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
       if (biome === "costa" || biome === "vila" || biome === "floresta")
         battlePixelForest(m, biome === "costa" ? 164 : 214);
 /*341 palco por bioma (x80-400)*/
-      var far = ["#4A6B4A","#4E4A34","#16263A","#2A1420"][m];
-      var near = ["#2E4429","#33301E","#101E14","#1E0E16"][m];
+      var far = ["#4A6B4A","#42603A","#16263A","#2E3A2A"][m];
+      var near = ["#2E4429","#1E3A22","#101E14","#14241A"][m];
       var pine = function (x, h, c, base) { base = base || 210; ctx.fillStyle = c;
-        ctx.fillRect(x - 3, base - h * .28, 6, h * .28);
-        for (var t = 0; t < 3; t++) { var w = h * (.62 - t * .16), y = base - h * (.24 + t * .24);
-          ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x, y - h * .34);
-          ctx.lineTo(x + w / 2, y); ctx.closePath(); ctx.fill(); } };
+        var q = function (v) { return Math.round(v / 8) * 8; };
+        ctx.fillRect(q(x) - 4, q(base - h * .28), 8, q(h * .28));
+        for (var t = 0; t < 3; t++) { var w = q(h * (.62 - t * .16)),
+          y = q(base - h * (.24 + t * .24));
+          ctx.fillRect(q(x - w / 2), y - 8, w, 8);
+          ctx.fillRect(q(x - w * .34), y - 24, q(w * .68), 16);
+          ctx.fillRect(q(x) - 8, y - q(h * .34), 16, q(h * .34) - 24); } };
       if (biome === "costa" || biome === "lago") {
         ctx.fillStyle = ["#294C60","#5E4A52","#122236","#3A1622"][m];
         ctx.fillRect(0, 164, 480, 46);
