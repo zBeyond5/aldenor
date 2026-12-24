@@ -29,9 +29,15 @@ test('16: tabela, Cura mantida, ramos/passivas e prioridade do Elo', async () =>
   assert.deepEqual(a.ELO_PRIORIDADE.slice(0, 3),
     ['atordoamento', 'congelar_dormir', 'veneno']);
   assert.deepEqual(a.ARVORES_CLASSE.clerigo.ramos.map(r => r.id),
-    ['elo_luz', 'selo_aurora']);
+    ['elo_luz', 'selo_aurora', 'lenda']);
   assert.deepEqual(a.ARVORES_CLASSE.clerigo.ramos.flatMap(r => r.passivas),
-    ['purificacao', 'amparo', 'alvorada', 'misericordia']);
+    ['purificacao', 'amparo', 'alvorada', 'misericordia', 'plateia', 'virtuose']);
+  for (const [id, nivel] of [['verso_calmante', 8], ['refrao_protetor', 16],
+    ['nota_desafinada', 8], ['vaia_plateia', 12], ['piada_mortal', 24],
+    ['hino_batalha', 8], ['balada_heroi', 16], ['encore', 20]]) {
+    assert.equal(a.ATIVAS_CLASSE[id].nivel, nivel, id);
+    assert.equal(a.ATIVAS_CLASSE[id].classe, 'clerigo', id);
+  }
 });
 
 test('16: Elo protege e limpa um estado pela prioridade; HP cheio ok', async () => {
@@ -151,4 +157,31 @@ test('16: dupla — Elo no parceiro, alvo caído, dois Clérigos, resgate', asyn
   coop.resolveCoopRound(b2, new GameRng(42));
   assert.equal(b2.players.bia.hp, 0, 'Elo não ressuscita');
   assert.equal(b2.players.ana.mp, mpAna, 'sem gasto em alvo caído');
+});
+
+test('bardo: ativas por nível solo (verso/nota/piada/hino/encore)', async () => {
+  const { applyBattleCommand } = await import('../../src/shared/regras/combat.js');
+  const { GameRng } = await import('../../src/shared/regras/rng.js');
+  const run = (s, action, skill) => applyBattleCommand(s, cmd(action, skill), new GameRng(42));
+  // nível insuficiente recusa
+  assert.equal(run(estado({ level: 6 }), 'skill', 'verso_calmante').ok, false);
+  // Verso cura por turno
+  const v = estado({ level: 8, hp: 50 }); assert.equal(run(v, 'skill', 'verso_calmante').ok, true);
+  assert.ok(v.player.hp > 50 - 20, 'verso pulsou');
+  // Nota enfraquece; Piada exige enfraquecido/marcado
+  const n = estado({ level: 24 }); assert.equal(run(n, 'skill', 'piada_mortal').ok, false);
+  assert.equal(run(n, 'skill', 'nota_desafinada').ok, true);
+  assert.ok(n.foes[0].efeitos.enfraquecer > 0, 'nota enfraqueceu');
+  const hpAntes = n.foes[0].hp;
+  assert.equal(run(n, 'skill', 'piada_mortal').ok, true);
+  assert.ok(hpAntes - n.foes[0].hp >= 30, 'piada mortal doeu');
+  // Hino: próximo golpe crítico amplificado
+  const h = estado({ level: 8 }); run(h, 'skill', 'hino_batalha');
+  const sem = estado({ level: 8 }); run(sem, 'attack');
+  run(h, 'attack');
+  assert.ok(h.foes[0].hp < sem.foes[0].hp, 'hino amplificou');
+  // Encore repete cura
+  const e = estado({ level: 20, hp: 50 }); run(e, 'sig');
+  const hpE = e.player.hp; assert.equal(run(e, 'skill', 'encore').ok, true);
+  assert.ok(e.player.hp > hpE - 20, 'encore curou de novo');
 });

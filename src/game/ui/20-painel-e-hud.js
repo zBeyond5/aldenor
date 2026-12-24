@@ -370,9 +370,9 @@
           var ramosC = ((S.expansao.jogador.arvore.classe || {}).ramos || []);
           if (ceremonyDone() && S.player && AldenorCore.ARVORES_CLASSE[S.player.class]) {
             AldenorCore.ARVORES_CLASSE[S.player.class].ramos.forEach(function (ramo) {
-              var sk = ramo.ativa;
-              if (ramosC.indexOf(sk) < 0) return;
+             (ramo.ativas || [ramo.ativa]).forEach(function (sk) {
               var at = AldenorCore.ATIVAS_CLASSE[sk];
+              if (ramosC.indexOf(ramo.id) < 0 && !(at.nivel && S.lvl >= at.nivel)) return;
               var rec = ((b._recargas || {})[sk] || 0) > 0;
               var semAlvo = (sk === "quebra_guarda" && (!foeSel || foeSel.hp <= 0 || (foeSel.distance || 0) !== 0)) ||
                 (sk === "lamina_retorno" && (!foeSel || foeSel.hp <= 0 || (foeSel.distance || 0) > 1));
@@ -381,6 +381,7 @@
                 ' type="button" title="' + at.aviso + " " + at.consumo + '" aria-label="' +
                 at.nome + ": " + at.aviso + '">' + icoSvg(at.icone) + at.nome.toUpperCase() +
                 (rec ? " · recarga" : "") + ' <span class="mp-cost">' + at.mp + ' MP</span></button>';
+             });
             });
           }
           var recHint = !foeSel ? "" : "Recuar: sai da zona engajada (distância 1), mas " +
