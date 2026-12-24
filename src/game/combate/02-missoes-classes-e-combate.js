@@ -175,7 +175,7 @@
     var ELEMENT_LABELS = { fogo: "Fogo", gelo: "Gelo", luz: "Luz", sombra: "Sombra" };
     var ELEMENT_OPPOSITE = { fogo: "gelo", gelo: "fogo", luz: "sombra", sombra: "luz" };
     /* Armas regionais: elemento e status do ataque básico. Armas
-       de recruta e presentes da cerimônia são neutros. Maça da
+       de recruta e presentes da cerimônia são neutros. Alaúde da
        Mina (r63): fogo/queimadura da brasa — sem isso o Clérigo
        era a única classe que nunca abria cadeado. */
     var WEAPON_ELEMENT_STATUS = {
