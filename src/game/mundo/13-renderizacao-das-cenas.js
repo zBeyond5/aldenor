@@ -581,6 +581,33 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
        ceu em degrade continuo (sem faixas), silhuetas distantes
        onduladas, chao continuo sem listra/quadriculacao. Baseline,
        hybrid, signature e padrao abaixo intactos. */
+    /* 1o mundo: floresta pixelada em camadas (Miguel) */
+    function battlePixelForest(m, base) {
+      var P = ["0E2417 DCE8A8 7FAE6B 2E5C38",
+        "1C1A12 E8C184 9A7A44 3E3420",
+        "060F14 33503E 22402E 12241A",
+        "160A10 6E3A3A 4E2830 2A141E"][m].split(" ")
+        .map(function (c) { return "#" + c; }), x;
+      var R = function (x, y, w, h, c) { ctx.fillStyle = P[c];
+        ctx.fillRect(x, y, w, h); };
+      R(0, 0, 480, base, 1);
+      [[26, 8, 2, 419], [34, 12, 3, 421], [52, 18, 0, 431]]
+        .forEach(function (L, li) {
+          for (x = li * 14 - 10; x < 480; x += L[0]) {
+            var tx = x + Math.floor(hash(x, L[3]) * 3) * 4;
+            var top = 30 + li * 8 + Math.floor(hash(x, L[3] + 2) * 6) * 4;
+            R(tx, top, L[1], base - top, L[2]);
+            R(tx - 8, top - 12, L[1] + 16, 16, L[2]);
+            if (li > 1) R(tx + L[1], top + 36, 16, 4, 0);
+          }
+        });
+      for (x = 0; x < 480; x += 16) {
+        var dh = 34 + Math.floor(hash(x, 439) * 6) * 4;
+        R(x, 0, 16, dh, 0); R(x + 4, dh, 8, 4, 0);
+        R(x, base - 12 - Math.floor(hash(x, 443) * 3) * 4, 12, 12, 3);
+      }
+      R(6, 20, 22, base - 20, 0); R(452, 20, 22, base - 20, 0);
+    }
     function battleProSky(m) {
       var sky = [["#6E93A6", "#A8C4C2", "#E6E1C0"],
         ["#5E4258", "#C97E4A", "#F2BC7E"],
@@ -1447,6 +1474,8 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
           battleProTreeLine(pm, 190, 34, pfar, 37);
           battleProTreeLine(pm, 204, 24, pmid, 41);
         }
+        if (biome !== "lago")
+          battlePixelForest(pm, biome === "costa" ? 158 : 214);
         if (biome === "vila") {
           /* casas do modelo: parede marfim quente, vigas, telhado
              terracota com cumeeira e beiral, janela acesa a noite */
@@ -1739,6 +1768,8 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
         ctx.fillStyle = "rgba(255,255,255,0.75)";
         ctx.fillRect(300, 36, 64, 10); ctx.fillRect(322, 28, 36, 10); ctx.fillRect(120, 66, 48, 8);
       }
+      if (biome === "costa" || biome === "vila" || biome === "floresta")
+        battlePixelForest(m, biome === "costa" ? 164 : 214);
 /*341 palco por bioma (x80-400)*/
       var far = ["#4A6B4A","#4E4A34","#16263A","#2A1420"][m];
       var near = ["#2E4429","#33301E","#101E14","#1E0E16"][m];
