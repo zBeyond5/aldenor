@@ -118,7 +118,7 @@ export function scriptedVictoryOf(bossHp) { return bossHp <= 0; }
 
 /**
  * Decisão de loot Tier 2 (sem conceder): normal 40%, chefe e
- * elite 100%, raridade 55/25/12/6/2, pool regional por
+ * elite 100%, raridade 70/20/7/2/1, pool regional por
  * raridade; fora do pool, peça do Amanhecer não obtida ou
  * Fragmento se completa. Ordem de RNG do legado preservada.
  * @param {any} state {obtained} @param {string} enemyId
@@ -128,7 +128,7 @@ export function scriptedVictoryOf(bossHp) { return bossHp <= 0; }
 export function rollTier2LootOf(state, enemyId, isBoss, pools, isElite, rng, dawnSlotIds) {
   if (!isBoss && !isElite && rng.next("loot") >= 0.40) return null;
   let roll = rng.next("loot") * 100, rarity = 0;
-  const weights = [55, 25, 12, 6, 2];
+  const weights = [70, 20, 7, 2, 1];
   while (rarity < 4 && roll >= weights[rarity]) { roll -= weights[rarity]; rarity++; }
   const pool = pools && pools[enemyId] && pools[enemyId][String(rarity)];
   if (pool && pool.length)

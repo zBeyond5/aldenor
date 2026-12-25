@@ -167,7 +167,7 @@
       return g.ok ? g.line : null;
     }
     /* Loot da Costa: normal 40% de um item; Rainha sempre um
-       equipamento. Raridade nas faixas nativas 55/25/12/6/2. */
+       equipamento. Raridade nas faixas nativas 70/20/7/2/1. */
     function rollTier2Loot(enemyId, isBoss, pools, isElite) {
       ensureLootState(); ensureBagState();
       S.lastLoot = null;

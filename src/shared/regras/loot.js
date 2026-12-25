@@ -16,7 +16,7 @@ export const SLOT_DEFS = [
   { id: "anel", label: "Anel", atk: 2, def: 0, hp: 0, mp: 1 },
 ];
 export const RARITY_MULT = [1.0, 1.2, 1.4, 1.7, 2.0];
-const WEIGHTS = [55, 25, 12, 6, 2];
+const WEIGHTS = [70, 20, 7, 2, 1];
 
 /** @param {any} state jogador com pity/obtained/inventory/fragments/nextItemId/level
  *  @param {boolean} isBoss @param {any} rng */
