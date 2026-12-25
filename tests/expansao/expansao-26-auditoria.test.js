@@ -15,12 +15,12 @@ test("26 desligar dicas nao remove aviso de combate",()=>{
  assert.ok(E.especieIntent("besouro_de_ambar",0).aviso.length>10);
 });
 test("26 15 ativas, 20 passivas, 8 especs com icone/texto",()=>{
- const novas=Object.values(A.ATIVAS_CLASSE);assert.equal(novas.length,10);
+ const novas=Object.values(A.ATIVAS_CLASSE);assert.equal(novas.length,18);
  for(const a of novas)for(const k of["nome","icone","alvo","alcance","inicio","duracao","consumo","limite","aviso"])assert.ok(a[k],a.id+"."+k);
  const src=fs.readFileSync(path.join(__dirname,"../../src/game/combate/02-missoes-classes-e-combate.js"),"utf8");
  for(const id of["golpe_giratorio","tiro_potente","bola_de_fogo","golpe_furtivo"])assert.ok(src.includes(id),id);
  let passivas=0;for(const c of Object.values(A.ARVORES_CLASSE))for(const p of Object.values(c.passivas)){passivas++;assert.ok(p.nome&&p.texto);}
- assert.equal(passivas,20);assert.equal(A.ESPECS_GLOBAIS.length,8);
+ assert.equal(passivas,22);assert.equal(A.ESPECS_GLOBAIS.length,8);
 });
 test("26 especies/climas: ficha, sprite, icone+texto sem so-cor",()=>{
  assert.equal(E.ESPECIES_EXPANSAO.length,11);

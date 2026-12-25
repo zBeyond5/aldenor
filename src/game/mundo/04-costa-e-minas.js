@@ -32,7 +32,7 @@
       patrulheiro: "Mire enquanto ela está longe. Se outro inimigo encostar, puxe a adaga.",
       mago: "Derreta a crosta da galeria. Do outro lado, o cajado alcança o Afogado. Guarde dois pontos de mana para cada ataque.",
       ladino: "Espere a junção da carapaça ficar exposta. Examine o cofre de perto: é o exame, não um golpe, que revela como soltá-lo.",
-      clerigo: "Lúcia precisa de ajuda com os feridos. Quando o Afogado vier, acerte em cheio com a maça."
+      clerigo: "Lúcia precisa de ajuda com os feridos. Quando o Afogado vier, toque forte no alaúde."
     };
     /* Pools específicos por raridade (0 Comum, 1 Incomum); nas demais
        faixas entra o pool nativo do Amanhecer da raridade sorteada. */
@@ -167,7 +167,7 @@
       return g.ok ? g.line : null;
     }
     /* Loot da Costa: normal 40% de um item; Rainha sempre um
-       equipamento. Raridade nas faixas nativas 55/25/12/6/2. */
+       equipamento. Raridade nas faixas nativas 70/20/7/2/1. */
     function rollTier2Loot(enemyId, isBoss, pools, isElite) {
       ensureLootState(); ensureBagState();
       S.lastLoot = null;
@@ -467,7 +467,7 @@
                              "1": ["couraca_da_mina", "maca_da_mina", "cajado_de_cristal", "anel_da_mina"] }
     };
     /* Oferta do Borin após o Fragmento da Maré: armas da Costa,
-       Colete e Fibra, mais Cajado de Cristal e Maça da Mina
+       Colete e Fibra, mais Cajado de Cristal e Alaúde da Mina
        antecipados (a Costa só tem armas regionais para 3 classes)
        e o Bálsamo da Mina. */
     var BORIN_STOCK = [
@@ -475,7 +475,7 @@
       { id: "arco_da_mare", price: 60, desc: "Arco incomum: DEF +1, alcance 1–2, luz e enfraquecer no básico." },
       { id: "adaga_da_mare", price: 60, desc: "Adaga incomum: DEF +1, sombra e sangramento no básico." },
       { id: "cajado_de_cristal", price: 60, desc: "Cajado incomum: MP máx +2, alcance 0–2 (2 MP por ataque), gelo e congelar/dormir no básico." },
-      { id: "maca_da_mina", price: 60, desc: "Maça incomum: ATK +2, fogo e queimadura no básico." },
+      { id: "maca_da_mina", price: 60, desc: "Alaúde incomum: ATK +2, fogo e queimadura no básico." },
       { id: "colete_da_costa", price: 35, desc: "Torso comum: HP máx +3." },
       { id: "fibra_costeira", price: 16, desc: "Material: reforça equipamento da Costa." },
       { id: "balsamo_da_mina", price: 18, desc: "Restaura 15 de HP e 1 de MP." }

@@ -404,12 +404,12 @@
             <span class="lvl">NÍVEL <span id="hudLvl">1</span></span>
           </div>
           <div class="hud-bars">
-            <div class="bar">
-              <label><span class="tag-hp">HP</span><span class="num" id="hudHpTxt">32/32</span></label>
+            <div class="bar bar-hp">
+              <label><span class="hud-ico heart" aria-hidden="true"></span><span class="tag-hp">HP</span><span class="num" id="hudHpTxt">32/32</span></label>
               <span class="track"><span class="fill hp" id="hudHp" role="progressbar" aria-label="HP do herói" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="width:100%"></span></span>
             </div>
-            <div class="bar">
-              <label><span class="tag-mp">MP</span><span class="num" id="hudMpTxt">10/10</span></label>
+            <div class="bar bar-mp">
+              <label><span class="hud-ico drop" aria-hidden="true"></span><span class="tag-mp">MP</span><span class="num" id="hudMpTxt">10/10</span></label>
               <span class="track"><span class="fill mp" id="hudMp" role="progressbar" aria-label="MP do herói" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="width:100%"></span></span>
             </div>
           </div>
@@ -435,6 +435,7 @@
           <div id="objectiveDetail" hidden></div>
         </div>
         <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+        <div class="missao-aceita" id="missaoAceita" role="status" aria-live="polite" hidden><div class="ma-titulo">MISSÃO ACEITA</div><div class="ma-nome" id="missaoAceitaNome"></div></div>
         <div id="anunciador" class="sr-only" aria-live="polite" role="status"></div>
         <section class="screen" id="endScreen" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
           <div class="kicker" id="endKicker">FIM</div>

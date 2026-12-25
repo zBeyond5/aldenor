@@ -234,6 +234,37 @@
       return null;
     }
     var lastObjQuest = null, lastObjBoss = null;
+    /* Missão aceita: anúncio central por transição de estado (cobre
+       diálogo, Costa/Minas/Farol e snapshot coop). 1ª leitura é linha
+       de base: load com missão ativa não anuncia. Fade no CSS. */
+    var MISSAO_NOMES = {};
+    ("slimes=Slimes demais!|goblins=Ferramentas roubadas|shrooms=Cogumelos da lua|" +
+     "fumaca_nas_montanhas=Fumaça nas montanhas|o_coracao_da_mina=O Coração da Mina|" +
+     "o_turno_que_nao_voltou=O turno que não voltou|o_bau_do_capataz=O baú do capataz|" +
+     "a_luz_que_nao_apaga=A luz que não apaga|a_rainha_do_farol=A Rainha do farol|" +
+     "o_farol_apagado=O farol apagado|destrocos_de_familia=Destroços de família")
+      .split("|").forEach(function (par) { var i = par.indexOf("=");
+        MISSAO_NOMES[par.slice(0, i)] = par.slice(i + 1); });
+    var lastQuestStates = null, missaoAceitaTimer = null;
+    function mostrarMissaoAceita(nome) {
+      var el = document.getElementById("missaoAceita"); if (!el) return;
+      document.getElementById("missaoAceitaNome").textContent = nome || "";
+      el.hidden = false; el.classList.remove("play");
+      void el.offsetWidth; el.classList.add("play");
+      clearTimeout(missaoAceitaTimer);
+      missaoAceitaTimer = setTimeout(function () {
+        el.hidden = true; el.classList.remove("play"); }, 5000);
+    }
+    function detectarMissaoAceita() {
+      var atual = { __principal: S.quest ? "active" : "none" };
+      Object.keys(MISSAO_NOMES).forEach(function (id) {
+        atual[id] = (S.quests && S.quests[id]) || "none"; });
+      if (lastQuestStates) Object.keys(atual).forEach(function (id) {
+        if (atual[id] === "active" && lastQuestStates[id] !== "active")
+          mostrarMissaoAceita(id === "__principal"
+            ? "A Lâmina do Amanhecer" : MISSAO_NOMES[id]); });
+      lastQuestStates = atual;
+    }
     function updateObjectiveChip() {
       if (!S) return;
       var t = objectiveTarget(), side = sideObjective(); if (side && !side.ready && S.mapId !== "vila") side = null;
@@ -248,8 +279,8 @@
               document.getElementById("objectiveChip"), !side.ready); }
         sideEl.hidden = !side;
       }
+      detectarMissaoAceita();
       if (lastObjQuest === false && S.quest) {
-        pushToast("◆ Missão aceita: A Lâmina do Amanhecer");
         // r55: a linha secundária só aparece no detalhe do chip;
         // o aviso único torna as missões da vila descobríveis.
         if (QUESTS.some(function (q) { return S.quests[q.id] === "none"; }))

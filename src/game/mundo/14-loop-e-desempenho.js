@@ -256,16 +256,18 @@
              menor. Baseline/padrao: janela e posicao do modelo. */
           var proBattle = typeof artMode !== "undefined" &&
             artMode === "pro";
-          if (proBattle) topReserve = 42;
-          var winW = proBattle ? 376 : 361;
-          var s = Math.min(CAM.cssW / winW, 1.12,
+          if (proBattle) topReserve = 36;
+          /* playtest Miguel: cena maior no retrato — janela mais
+             estreita (heroi x90 e inimigo ~x240-308 cabem; aliados
+             mantem janela larga) e escala em dezesseis avos */
+          var winW = (arenaBattle.allies || []).length ? 376 : 320;
+          var s = Math.min(CAM.cssW / winW, 1.4,
             Math.max(0.3, (regionH - topReserve) / (BATTLE_H - skyCrop)));
-          s = Math.max(0.5, Math.floor(s * 4) / 4); /* escala em quartos: pixel uniforme */
-
-          var sceneY = topReserve + Math.min(proBattle ? 64 : 14,
+          s = Math.max(0.5, Math.floor(s * 16) / 16);
+          var sceneY = topReserve + Math.min(proBattle ? 80 : 40,
             Math.max(0, (regionH - topReserve - (BATTLE_H - skyCrop) * s) / 2));
           bk = s * k; CAM.battleScale = s;
-          bX = ((CAM.cssW - winW * s) / 2 - (proBattle ? 38 : 40) * s) * k;
+          bX = ((CAM.cssW - winW * s) / 2 - 40 * s) * k;
           bY = (sceneY - skyCrop * s) * k;
           drawBattlePortraitFill(battleBiome(), bX, BATTLE_W * bk,
             sceneY * k, (BATTLE_H - skyCrop) * bk, regionH * k);

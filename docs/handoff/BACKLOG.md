@@ -9,6 +9,10 @@ evidência não entra. Caminhos `~/workspace/...` citados abaixo são
 do ambiente original do Luke — trate como referência histórica,
 não como caminho válido na sua máquina.
 
+## Anúncio Missão aceita (2026-12-21, PARTIAL)
+- ✅ Placa central 3 s opaca + 2 s fade, detector por transição cobrindo principal + 11 missões, teste direcionado; branch `colab/zmigos-aprendiz`, PR para `aldenor-multiplayer`.
+- ⏳ Playtest no aparelho; Notion aguardando acesso.
+
 ## Equipamento 32×32 com LOD (2026-12-19, PARTIAL)
 - ✅ Integrado batalha/arena 32×32 + LOD 16 exploração, genérico/Lua/armas/poses, regra no AGENTS.md; suíte 816/816, smoke 15/15; staging `6583fa69` verificado, rollback `27d5bb2e`; validador 4,5/10 reprova (mão/cabo, escudo, pose, Lua).
 - ⏳ Playtest de Christyan; frente nomeada: mão+cabo+guarda, escudo com respiro, vista da batalha, acentos Lua; decisão push/merge.

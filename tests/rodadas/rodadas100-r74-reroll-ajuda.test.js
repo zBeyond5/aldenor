@@ -5,9 +5,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"); const path = require("node:path");
 const read = p => fs.readFileSync(path.join(__dirname, "..", "..", p), "utf8");
 test("chance de piorar calculada dos pesos e mostrada solo/coop", () => {
-  const weights = [55,25,12,6,2];
+  const weights = [70,20,7,2,1];
   const chance = r => weights.slice(0,r).reduce((a,b)=>a+b,0);
-  assert.deepEqual([0,1,2,3,4].map(chance), [0,55,80,92,98]);
+  assert.deepEqual([0,1,2,3,4].map(chance), [0,70,90,97,99]);
   assert.match(read("src/game/sistemas/06-estado-e-equipamentos.js"), /function rerollWorsenChance/);
   assert.match(read("src/game/ui/21-menu.js"), /de sair raridade menor/);
   assert.match(read("src/game/coop/25-multiplayer-flag.js"), /nunca piora no coop/);

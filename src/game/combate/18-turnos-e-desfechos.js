@@ -359,7 +359,7 @@
              "swap-weapon", "balsamo", "tonico", "rum", "incapacitado",
              "muralha", "quebra_guarda", "passo_recuado", "marca_caca",
              "cortina_fumaca", "lamina_retorno", "laco_gelo",
-             "descarga_arcana", "elo_luz", "selo_aurora"]
+             "descarga_arcana", "elo_luz", "selo_aurora", "verso_calmante", "refrao_protetor", "nota_desafinada", "vaia_plateia", "piada_mortal", "hino_batalha", "balada_heroi", "encore"]
             .indexOf(act) < 0) return false;
         return typeof AldenorCore !== "undefined" && !!AldenorCore.LocalGameAdapter &&
           typeof ensureRng === "function";
@@ -392,7 +392,7 @@
           arvoreUso: b._arvoreUso || (b._arvoreUso = {}),
           ramosClasse: ((((S.expansao || {}).jogador || {}).arvore || {}).classe || {}).ramos ? S.expansao.jogador.arvore.classe.ramos.slice() : [],
           passivasClasse: ((((S.expansao || {}).jogador || {}).arvore || {}).classe || {}).equipadas ? S.expansao.jogador.arvore.classe.equipadas.slice() : [],
-          recargas: b._recargas || (b._recargas = {}), muralha: b._muralha || null,
+          recargas: b._recargas || (b._recargas = {}), muralha: b._muralha || null, bardo: b._bardo || (b._bardo = {}),
           respiracao: !!b._respiracao, abordagem: !!b._abordagem,
           desvioPronto: !!b._desvioPronto, concentracao: !!b._concentracao,
           ceremony: typeof ceremonyDone === "function" ? ceremonyDone() : false,
@@ -465,7 +465,7 @@
       };
       var skillActs = ["brutal", "storm", "mag", "healspell", "stance", "muralha",
         "quebra_guarda", "passo_recuado", "marca_caca", "cortina_fumaca",
-        "lamina_retorno", "laco_gelo", "descarga_arcana", "elo_luz", "selo_aurora"];
+        "lamina_retorno", "laco_gelo", "descarga_arcana", "elo_luz", "selo_aurora", "verso_calmante", "refrao_protetor", "nota_desafinada", "vaia_plateia", "piada_mortal", "hino_batalha", "balada_heroi", "encore"];
       var action = skillActs.indexOf(act) >= 0 ? "skill"
         : { atk: "attack", defend: "defend", pot: "potion",
             potmaior: "potion_maior", ess: "essence", elixir: "elixir", flee: "flee", sig: "sig",
@@ -593,7 +593,7 @@
       } else b.poisonTurns = 0;
       b.heroDefending = !!state.defending; b._muralha = p.muralha || null; b._recargas = p.recargas || {};
       b._respiracao = !!p.respiracao; b._abordagem = !!p.abordagem;
-      b._desvioPronto = !!p.desvioPronto; b._concentracao = !!p.concentracao;
+      b._desvioPronto = !!p.desvioPronto; b._concentracao = !!p.concentracao; b._bardo = p.bardo || {};
       b.stance = p.stance || 0;
       var won = state.phase === "won", fled = state.phase === "fled";
       var dead = state.phase === "lost";

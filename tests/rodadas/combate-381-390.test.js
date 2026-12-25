@@ -19,5 +19,5 @@ test('381-390 idle dessincronizado e golpe alinhado a curva',()=>{
 test('381-390 anel unico e respiro da cena limitado',()=>{
  const s=read('src/game/mundo/13-renderizacao-das-cenas.js');
  assert.doesNotMatch(s,/ellipse\(240, 262, 132, 28/);
- assert.match(read('src/game/mundo/14-loop-e-desempenho.js'),/Math\.min\(proBattle \? 64 : 14,/); // etapa 7: respiro do modelo preservado fora do pro; cena pro centrada
+ assert.match(read('src/game/mundo/14-loop-e-desempenho.js'),/Math\.min\(proBattle \? 80 : 40,/); // cena maior no retrato (playtest Miguel)
 });

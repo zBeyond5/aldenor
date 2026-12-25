@@ -361,7 +361,7 @@ proprietário, e pela falha transacional não exercitada em E2E.
   sustentar/erguer/martelo, avançar sem consumir etapa),
   transição no limiar 68 e vitória roteirizada, pools
   COSTA/MINAS, decisão de loot Tier 2 (40%/chefe/elite,
-  raridade 55/25/12/6/2, fragmento), decisões de
+  raridade 70/20/7/2/1, fragmento), decisões de
   grant/claim pendingLoot e recompensas elite/aperto.
 - Legado delega: decideIntent Cap II, decideBossIntent,
   rollTier2Loot e recompensas Cap II — labels, textos e

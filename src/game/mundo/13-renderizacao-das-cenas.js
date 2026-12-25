@@ -581,6 +581,46 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
        ceu em degrade continuo (sem faixas), silhuetas distantes
        onduladas, chao continuo sem listra/quadriculacao. Baseline,
        hybrid, signature e padrao abaixo intactos. */
+    /* 1o mundo: floresta pixelada em camadas (Miguel) */
+    function battlePixelForest(m, base) {
+      /* arvores reconheciveis em pixels grossos: copa redonda em
+         degraus + tronco fino, camadas longe/meio/perto */
+      var P = ["0A2013 E4F0B0 8FC46E 2E6B3A 5E4632",
+        "0C2114 F0D9A0 6FA653 26522E 54402C",
+        "04140E 7FA88A 2E5C46 122E22 2A2018",
+        "0A1810 C98A7A 3E5C3A 16281A 33241C"][m].split(" ")
+        .map(function (c) { return "#" + c; }), x;
+      var R = function (x, y, w, h, c) { ctx.fillStyle = P[c];
+        ctx.fillRect(x, y, w, h); };
+      R(0, 0, 480, base, 1);
+      /* copa: massa arredondada em degraus de 8px */
+      var copa = function (cx, cy, r, c) {
+        [.7, 1.25, 1.6, 1.75, 1.55, 1.15, .65].forEach(function (w, i) {
+          R(Math.round((cx - w * r / 2) / 8) * 8,
+            cy - r + i * Math.max(8, r / 3.5),
+            Math.round(w * r / 8) * 8, Math.max(8, r / 3.5) + 1, c);
+        });
+      };
+      var arvore = function (cx, cy, r, c, tronco) {
+        R(cx - 4, cy, tronco, base - cy, 4);
+        R(cx - 4, cy + r * .4, tronco + 16, 8, 4);
+        copa(cx, cy, r, c);
+      };
+      /* longe: arvorezinhas claras com luz entre elas */
+      for (x = 8; x < 480; x += 56)
+        arvore(x + Math.floor(hash(x, 419) * 3) * 8,
+          80 + Math.floor(hash(x, 421) * 3) * 8, 24, 2, 8);
+      /* meio: arvores medias verdes */
+      for (x = 32; x < 480; x += 96)
+        arvore(x + Math.floor(hash(x, 431) * 3) * 8,
+          72 + Math.floor(hash(x, 433) * 3) * 8, 36, 3, 8);
+      /* perto: silhuetas escuras grandes nas bordas */
+      arvore(16, 64, 48, 0, 16); arvore(464, 56, 56, 0, 16);
+      arvore(144, 48, 36, 0, 8); arvore(344, 48, 36, 0, 8);
+      /* dossel escuro recortado no topo + arbustos na base */
+      for (x = 0; x < 480; x += 64)
+        copa(x + 16 + Math.floor(hash(x, 443) * 4) * 8, base - 4, 20, 0);
+    }
     function battleProSky(m) {
       var sky = [["#6E93A6", "#A8C4C2", "#E6E1C0"],
         ["#5E4258", "#C97E4A", "#F2BC7E"],
@@ -636,28 +676,18 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
       ctx.lineTo(480, 214); ctx.closePath(); ctx.fill();
     }
     function battleProPine(x, h, base, cor, corLuz, seed) {
-      ctx.fillStyle = "#3A2A1C";
-      ctx.beginPath();
-      ctx.moveTo(x - h * 0.035, base); ctx.lineTo(x - h * 0.018, base - h * 0.3);
-      ctx.lineTo(x + h * 0.018, base - h * 0.3); ctx.lineTo(x + h * 0.045, base);
-      ctx.closePath(); ctx.fill();
+      var q = function (v) { return Math.round(v / 8) * 8; };
+      ctx.fillStyle = "#2A1E14";
+      ctx.fillRect(q(x) - 4, q(base - h * .3), 8, q(h * .3));
       for (var t = 0; t < 4; t++) {
-        var w = h * (0.58 - t * 0.115), yB = base - h * (0.16 + t * 0.2);
-        var yT = yB - h * 0.3, j = (hash(seed, t) - 0.5) * h * 0.05;
-        ctx.fillStyle = cor; ctx.beginPath();
-        ctx.moveTo(x - w / 2, yB);
-        ctx.lineTo(x - w * 0.3, yB - h * 0.07);
-        ctx.lineTo(x + j, yT);
-        ctx.lineTo(x + w * 0.32, yB - h * 0.06);
-        ctx.lineTo(x + w / 2, yB);
-        ctx.lineTo(x + w * 0.2, yB + h * 0.025);
-        ctx.lineTo(x - w * 0.18, yB + h * 0.025);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = corLuz; ctx.beginPath(); /* luz NW */
-        ctx.moveTo(x - w / 2, yB); ctx.lineTo(x + j, yT);
-        ctx.lineTo(x - w * 0.12, yB - h * 0.05);
-        ctx.lineTo(x - w * 0.34, yB + h * 0.01);
-        ctx.closePath(); ctx.fill();
+        var w = q(h * (.58 - t * .115)), yB = q(base - h * (.16 + t * .2));
+        ctx.fillStyle = cor;
+        ctx.fillRect(q(x - w / 2), yB - 8, w, 8);
+        ctx.fillRect(q(x - w * .36), yB - 24, q(w * .72), 16);
+        ctx.fillRect(q(x) - 8, yB - q(h * .3), 16, q(h * .3) - 24);
+        ctx.fillStyle = corLuz;
+        ctx.fillRect(q(x - w / 2), yB - 8, 16, 8);
+        ctx.fillRect(q(x - w * .36), yB - 24, 8, 16);
       }
     }
     function battleProGround(biome, m, y0, y1, cont) {
@@ -1416,9 +1446,9 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
            mesmos lugares, ceu continuo, tres planos de valor,
            chao continuo e ambiente proprio por bioma/horario. */
         var pm = battleMode();
-        var pfar = ["#5E7A5E", "#5E5638", "#1C3040", "#3A1C26"][pm];
-        var pmid = ["#3E5C3B", "#4E4A2C", "#16263A", "#2A1420"][pm];
-        var pnear = ["#2A4429", "#33301E", "#0F1E16", "#1E0E16"][pm];
+        var pfar = ["#5E7A5E", "#4E6B3E", "#1C3040", "#2E3A2A"][pm];
+        var pmid = ["#3E5C3B", "#36522E", "#16263A", "#22301E"][pm];
+        var pnear = ["#2A4429", "#1E3A22", "#0F1E16", "#14241A"][pm];
         var pluz = ["rgba(255,243,196,0.20)", "rgba(255,170,90,0.22)",
           "rgba(185,214,232,0.14)", "rgba(224,90,78,0.16)"][pm];
         battleProSky(pm);
@@ -1447,6 +1477,8 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
           battleProTreeLine(pm, 190, 34, pfar, 37);
           battleProTreeLine(pm, 204, 24, pmid, 41);
         }
+        if (biome !== "lago")
+          battlePixelForest(pm, biome === "costa" ? 158 : 214);
         if (biome === "vila") {
           /* casas do modelo: parede marfim quente, vigas, telhado
              terracota com cumeeira e beiral, janela acesa a noite */
@@ -1739,14 +1771,19 @@ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle="#B08D57";ctx.lineWidth=2;ctx.begi
         ctx.fillStyle = "rgba(255,255,255,0.75)";
         ctx.fillRect(300, 36, 64, 10); ctx.fillRect(322, 28, 36, 10); ctx.fillRect(120, 66, 48, 8);
       }
+      if (biome === "costa" || biome === "vila" || biome === "floresta")
+        battlePixelForest(m, biome === "costa" ? 164 : 214);
 /*341 palco por bioma (x80-400)*/
-      var far = ["#4A6B4A","#4E4A34","#16263A","#2A1420"][m];
-      var near = ["#2E4429","#33301E","#101E14","#1E0E16"][m];
+      var far = ["#4A6B4A","#42603A","#16263A","#2E3A2A"][m];
+      var near = ["#2E4429","#1E3A22","#101E14","#14241A"][m];
       var pine = function (x, h, c, base) { base = base || 210; ctx.fillStyle = c;
-        ctx.fillRect(x - 3, base - h * .28, 6, h * .28);
-        for (var t = 0; t < 3; t++) { var w = h * (.62 - t * .16), y = base - h * (.24 + t * .24);
-          ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x, y - h * .34);
-          ctx.lineTo(x + w / 2, y); ctx.closePath(); ctx.fill(); } };
+        var q = function (v) { return Math.round(v / 8) * 8; };
+        ctx.fillRect(q(x) - 4, q(base - h * .28), 8, q(h * .28));
+        for (var t = 0; t < 3; t++) { var w = q(h * (.62 - t * .16)),
+          y = q(base - h * (.24 + t * .24));
+          ctx.fillRect(q(x - w / 2), y - 8, w, 8);
+          ctx.fillRect(q(x - w * .34), y - 24, q(w * .68), 16);
+          ctx.fillRect(q(x) - 8, y - q(h * .34), 16, q(h * .34) - 24); } };
       if (biome === "costa" || biome === "lago") {
         ctx.fillStyle = ["#294C60","#5E4A52","#122236","#3A1622"][m];
         ctx.fillRect(0, 164, 480, 46);
@@ -2685,12 +2722,18 @@ ctx.restore();
       var equipPose = idle ? { aL: idle.backDx, aR: idle.handDy, handDy: idle.handDy }
         : { aL: 0, aR: 0, handDy: 0 };
       if (heroPose !== "fallen") {
+        ctx.save();
+        if (squashP > 0) {
+          ctx.translate(92 + (b.pLunge || 0), 298);
+          ctx.scale(1 / (1 + squashP), 1 / (1 - squashP));
+          ctx.translate(-(92 + (b.pLunge || 0)), -298);
+        }
         drawEquipmentOverlay(90 + (b.pLunge || 0), 298 + heroBob, 5, false,
           equipPose, "side", heroSpr, false, null,
           heroPose === "def" ? "escudo" : null);
-        
         drawClassWeaponOverlay(90 + (b.pLunge || 0), 298 + heroBob, 5, false,
           idle ? { aR: idle.handDy } : null);
+        ctx.restore();
       }
       var flashP = juiceFlashOf("hero");
       if (flashP > 0) {

@@ -5,13 +5,13 @@ a fonte é o código. IDs estáveis, ordenados, com fonte e dono.
 
 ## Fontes (fonte × legado × gerado)
 
-- `src/game/02-missoes-classes-e-combate.js` (fonte) — quests, classes, skills, inimigos tier2, itens tier2, status, desafio
-- `src/game/03-progressao-e-cerimonia.js` (fonte) — NG+, cerimônia, kit, fechamento Cap. II
-- `src/game/05-grafo-e-dialogos.js` (fonte) — grafo do mundo e diálogos
-- `src/game/06-estado-e-equipamentos.js` (fonte) — estado inicial (newGame) e equipamentos
-- `src/game/01-animacoes-e-icones.js` (fonte) — ENEMIES Cap. I (ficha + apresentação)
-- `src/game/04-costa-e-minas.js` (fonte) — encontros/loot/lojas Costa e Minas
-- `src/game/22-salvamento.js` (fonte) — save v4: codec, validação, autosave/backup
+- `src/game/combate/02-missoes-classes-e-combate.js` (fonte) — quests, classes, skills, inimigos tier2, itens tier2, status, desafio
+- `src/game/sistemas/03-progressao-e-cerimonia.js` (fonte) — NG+, cerimônia, kit, fechamento Cap. II
+- `src/game/mundo/05-grafo-e-dialogos.js` (fonte) — grafo do mundo e diálogos
+- `src/game/sistemas/06-estado-e-equipamentos.js` (fonte) — estado inicial (newGame) e equipamentos
+- `src/game/arte/01-animacoes-e-icones.js` (fonte) — ENEMIES Cap. I (ficha + apresentação)
+- `src/game/mundo/04-costa-e-minas.js` (fonte) — encontros/loot/lojas Costa e Minas
+- `src/game/sistemas/22-salvamento.js` (fonte) — save v4: codec, validação, autosave/backup
 - `core/*.js` (fonte) — regras determinísticas puras (Core)
 - `src/coop/servidor/campaign.js + src/coop/servidor/room.js` (fonte) — coop autoritativo: extração, estado canônico, persistência da dupla
 - `src/coop/protocolo/world-data.js` (gerado) — extração canônica p/ Worker — nunca editar à mão (src/coop/protocolo/gen-world-data.mjs)

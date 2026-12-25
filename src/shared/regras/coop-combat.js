@@ -307,7 +307,7 @@ export function validateCoopChoice(battle, playerId, choice) {
   const needsFoe = ["attack", "recuar", "duo"].includes(choice.action) ||
     (choice.action === "skill" && ["brutal", "storm", "mag", "fireball", "quebra_guarda",
       "passo_recuado", "marca_caca", "lamina_retorno", "laco_gelo", "descarga_arcana",
-      "selo_aurora"].includes(choice.skill)) ||
+      "selo_aurora", "nota_desafinada", "vaia_plateia", "piada_mortal", "balada_heroi", "encore"].includes(choice.skill)) ||
     (choice.action === "sig" && p.classId !== "clerigo" && p.classId !== "cavaleiro");
   if (needsFoe && (!foe || foe.hp <= 0)) return "alvo inválido";
   const dist = foe ? p.distances[foe.id] ?? 0 : 0;
@@ -352,7 +352,7 @@ export function validateCoopChoice(battle, playerId, choice) {
     return "sincronia insuficiente para o Golpe em Dupla";
   if (choice.action === "skill") {
     if (ATIVAS_CLASSE[choice.skill]) {
-      const alvo = ["muralha", "elo_luz"].includes(choice.skill)
+      const alvo = ["muralha", "elo_luz", "verso_calmante", "refrao_protetor", "hino_batalha"].includes(choice.skill)
         ? (choice.allyId ? battle.players[choice.allyId] : p)
         : (foe ? { ...foe, distance: dist } : null);
       const cavErro = classeAtivaErro(choice.skill, p, alvo);
@@ -590,6 +590,8 @@ export function resolveCoopRound(battle, rng, now) {
         log("Selo da Aurora: " + p.name + " ganha barreira -25%.");
       }
     }
+    if (p.bardo?.hino && dmg > 0) { dmg = Math.round(dmg * 1.5); p.bardo.hino = false; opts.crit = true; log("Hino de Batalha: crítico de " + p.name + "!"); }
+    if (p.bardo?.refrao && dmg > 0) { dmg = Math.round(dmg * 1.5); p.bardo.refrao = false; log("Eco do Refrão: golpe de " + p.name + " +50%."); }
     if (p.abordagem && dmg > 0) {
       const emb = (p.passivasClasse || []).includes("emboscada");
       dmg = Math.max(1, Math.round(dmg * (emb ? 1.35 : 1.15)));
@@ -715,7 +717,7 @@ export function resolveCoopRound(battle, rng, now) {
       } else log(p.name + ": alvo caído não é curado (use Resgate); sem gasto.");
     } else if (c.action === "sig" && p.classId === "clerigo") {
       const t = c.allyId ? battle.players[c.allyId] : p;
-      if (t && t.hp > 0) { p.mp -= 5; healAlly(t, 18, p.name + " conjura Cura"); }
+      if (t && t.hp > 0) { p.mp -= 5; healAlly(t, 18, p.name + " canta a Canção Restauradora"); (p.bardo || (p.bardo = {})).ultima = "cura"; }
       else log(p.name + ": alvo caído não é curado (use Resgate); sem gasto.");
     } else if (c.action === "skill" && c.skill === "elo_luz") {
       const t = c.allyId ? battle.players[c.allyId] : p;
@@ -736,6 +738,19 @@ export function resolveCoopRound(battle, rng, now) {
           Math.round(reducaoElo * 100) + "%)" +
           (removido ? " e limpa " + STATUS_DEFS_OF[removido].label : "") + ".");
         events.push({ type: "elo_luz", actorId: p.id, data: { target: t.id, removido: removido || null } });
+      }
+    } else if (c.action === "skill" && ["verso_calmante", "refrao_protetor", "hino_batalha"].includes(c.skill)) {
+      const t = c.allyId ? battle.players[c.allyId] : p;
+      if (!t || t.hp <= 0) log(p.name + ": alvo caído não recebe a canção (use Resgate); sem gasto.");
+      else {
+        p.mp -= arvoreCustoAtiva(SKILL_COSTS[c.skill], p.especs || [], p.arvoreUso || (p.arvoreUso = {}));
+        (p.recargas || (p.recargas = {}))[c.skill] = ATIVAS_CLASSE[c.skill].recarga + 1;
+        const bd = t.bardo || (t.bardo = {});
+        if (c.skill === "verso_calmante") { bd.verso = 3; log(p.name + " canta o Verso Calmante para " + t.name + " (6 HP/turno, 3 turnos)."); }
+        else if (c.skill === "refrao_protetor") { t.muralha = { reducao: Math.max(t.muralha?.reducao || 0, 0.4), fonte: "refrao", de: p.id }; bd.refrao = true; log(p.name + " ergue o Refrão Protetor sobre " + t.name + " (barreira -40%, eco +50%)."); }
+        else { bd.hino = true; if ((p.passivasClasse || []).includes("plateia")) t.mp = Math.min(t.maxMp, t.mp + 2); log(p.name + " inspira " + t.name + " com o Hino de Batalha (crítico garantido)."); }
+        (p.bardo || (p.bardo = {})).ultima = c.skill;
+        events.push({ type: c.skill, actorId: p.id, data: { target: t.id } });
       }
     } else if (c.action === "skill" && c.skill === "muralha") {
       p.mp -= arvoreCustoAtiva(SKILL_COSTS.muralha, p.especs || [], p.arvoreUso || (p.arvoreUso = {}));
@@ -767,7 +782,7 @@ export function resolveCoopRound(battle, rng, now) {
     log("Golpe em Dupla sem confirmação do parceiro vira ataque comum.");
   const attackers = players.filter((p) => p.hp > 0 &&
     ["attack", "skill", "sig", "duo"].includes(p.choice.action) &&
-    !(p.choice.action === "skill" && ["healspell", "heal", "stance", "muralha", "passo_recuado", "cortina_fumaca", "elo_luz"].includes(p.choice.skill)) &&
+    !(p.choice.action === "skill" && ["healspell", "heal", "stance", "muralha", "passo_recuado", "cortina_fumaca", "elo_luz", "verso_calmante", "refrao_protetor", "hino_batalha"].includes(p.choice.skill)) &&
     !(p.choice.action === "sig" && p.classId === "clerigo"));
   const tieSlot = battle.round % 2 === 1 ? 0 : 1; // alterna, sem privilegiar anfitrião
   attackers.sort((a, b) =>
@@ -894,6 +909,39 @@ export function resolveCoopRound(battle, rng, now) {
           { halfDef: true, ability: true, element: "luz",
             label: p.name + " usa Selo da Aurora (selo no chão)", skill: c.skill });
         if (foe.hp > 0) foe.selo = { de: p.id, turnos: 2, fresca: true };
+      } else if (["nota_desafinada", "vaia_plateia", "piada_mortal", "balada_heroi", "encore"].includes(c.skill)) {
+        (p.recargas || (p.recargas = {}))[c.skill] = ATIVAS_CLASSE[c.skill].recarga + 1;
+        const virt = (p.passivasClasse || []).includes("virtuose") ? 1.25 : 1;
+        const ally = partnerOf(battle, p.id);
+        if (c.skill === "nota_desafinada")
+          hitFoe(p, foe, p.magicAtk * 0.8 * weak, { halfDef: true, ability: true, statusId: "enfraquecer",
+            label: p.name + " toca a Nota Desafinada", skill: c.skill });
+        else if (c.skill === "vaia_plateia")
+          for (const f of aliveFoes(battle).filter(x => (p.distances[x.id] ?? 0) === 0))
+            hitFoe(p, f, p.magicAtk * 0.6 * weak, { halfDef: true, ability: true,
+              statusId: rng.chance("combat", 0.3) ? "atordoamento" : null,
+              label: p.name + " comanda a Vaia da Plateia", skill: c.skill });
+        else if (c.skill === "piada_mortal")
+          hitFoe(p, foe, p.atk * 2.2 * weak, { phys: true, ability: true, crit: true,
+            label: p.name + " conta a Piada Mortal", skill: c.skill });
+        else if (c.skill === "balada_heroi") {
+          const heroi = ally && ally.hp > 0 ? ally : p;
+          hitFoe(heroi, foe, heroi.atk * 0.6 * virt, { phys: true, ability: true,
+            label: "Balada do Herói: golpe extra de " + heroi.name, skill: c.skill });
+        } else {
+          const ult = ally?.bardo?.ultima || p.bardo?.ultima;
+          if (ult === "cura" || ult === "elo_luz" || ult === "verso_calmante") {
+            const t = ally && ally.hp > 0 ? ally : p;
+            const healed = Math.min(18, t.maxHp - t.hp); t.hp += healed;
+            log("Encore! A canção se repete: " + t.name + " recupera " + healed + " HP.");
+            events.push({ type: "heal", actorId: p.id, data: { target: t.id, healed } });
+          } else if (ult)
+            hitFoe(p, foe, p.magicAtk * 0.8 * virt * weak, { halfDef: true, ability: true,
+              label: p.name + " pede Encore! (bis)", skill: c.skill });
+          else { p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.35), fonte: "encore", de: p.id };
+            log("Encore! Sem habilidade anterior, a plateia vira barreira (-35%) para " + p.name + "."); }
+        }
+        if (c.skill !== "encore") (p.bardo || (p.bardo = {})).ultima = c.skill;
       } else if (c.skill === "storm") {
         const roll = rng.int("combat", 0, 5);
         hitFoe(p, foe, (p.magicAtk + 13 + roll) * weak,
@@ -1183,7 +1231,11 @@ export function resolveCoopRound(battle, rng, now) {
   if (battle.aperto) battle.aperto.planStartedAt = typeof now === "number" ? now : null;
   for (const p of players) { p.choice = null; p.defending = false; p.swapped = false;
     p.muralha = null; if (p.arvoreUso) p.arvoreUso.replicaTurno = false;
-    for (const k of Object.keys(p.recargas || {})) if (p.recargas[k] > 0) p.recargas[k]--; }
+    for (const k of Object.keys(p.recargas || {})) if (p.recargas[k] > 0) p.recargas[k]--;
+    if (p.bardo?.verso > 0 && p.hp > 0) { p.bardo.verso--;
+      const hv = Math.min(6, p.maxHp - p.hp); p.hp += hv;
+      if (hv > 0) { log("Verso Calmante: " + p.name + " recupera " + hv + " HP.");
+        events.push({ type: "heal", data: { target: p.id, healed: hv } }); } } }
   decideCoopIntents(battle, rng);
   events.push({ type: "round.plan", data: { round: battle.round, synchrony: battle.synchrony } });
   return { ok: true, events };

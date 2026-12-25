@@ -21,7 +21,7 @@ test('drawSpritePro sem bevel por celula nem gradiente sobre o sprite', () => {
 
 test('blit e batalha em escala uniforme, destino inteiro', () => {
   assert.match(src14, /1 \+ Math\.round\(CAM\.x - CAM\.rx\)/);
-  assert.match(src14, /Math\.floor\(s \* 4\) \/ 4/);
+  assert.match(src14, /Math\.floor\(s \* 16\) \/ 16/); // cena maior no retrato (playtest Miguel)
   assert.match(src12, /Math\.round\(w \* 18 \/ 16\)/);
   assert.match(src12, /if \(w !== 16 \|\| h !== 16\)/);
 });

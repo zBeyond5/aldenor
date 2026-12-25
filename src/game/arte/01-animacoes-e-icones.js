@@ -743,7 +743,8 @@
       capataz_possuido:  { fam: "humanoide",  periodo: 2020, pesado: 1 },
       mineira_afogada:   { fam: "humanoide", periodo: 1980, arma: 1, pesado: 1 },
       verme_de_brasa:    { fam: "quadrupede", periodo: 1520, reptil: 1 },
-      forjador_cego:     { fam: "forjador",   periodo: 3250, boss: 1, aura: "#d66d33", auraTipo: "brasa" }
+      forjador_cego:     { fam: "forjador",   periodo: 3250, boss: 1, aura: "#d66d33", auraTipo: "brasa" },
+      besouro_de_ambar:{fam:"besouro",periodo:1650}
     };
     function mobProfile(key) {
       return MOB_PROFILES[key] || { fam: "humanoide", periodo: 1700 };
@@ -902,6 +903,10 @@
         "|" + (opts.faseExtra || 0);
       var memo = mobPoseMemo[memoKey];
       if (memo) return memo;
+      if (fam === "besouro")
+        return mobPoseMemo[memoKey] = { map: base, dx: 0,
+          dy: [0,-3,-3,0][passo%4], sx: 1, sy: 1, aura: null,
+          sombra: elite ? 1.12 : 1, fam: fam, boss: boss, elite: elite };
       var amp = elite ? 1.35 : 1;
       var H = base.length, W = base[0].length;
       /* Faixas pelo CONTEÚDO, não pela grade: sprite com linhas

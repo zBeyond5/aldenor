@@ -3,7 +3,7 @@
  * Regras puras extraídas (CORE Fase 3) — mesma fórmula do cliente,
  * sem DOM/Canvas/storage. Paridade coberta por testes.
  */
-export const RARITY_WEIGHTS = [55, 25, 12, 6, 2];
+export const RARITY_WEIGHTS = [70, 20, 7, 2, 1];
 export const PITY = { rare: 20, epic: 40, legendary: 75 };
 
 /** dmg = max(1, round(bruto * 8/(8+DEF))) — fórmula única do jogo. */

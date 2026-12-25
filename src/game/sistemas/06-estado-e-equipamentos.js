@@ -222,7 +222,7 @@
       { name: "Lendário", mult: 2.0, color: "#c97e0a" },
       { name: "Mítico",   mult: 2.4, color: "#ff2a4a" }
     ];
-    var RARITY_WEIGHTS = [55, 25, 12, 6, 2];
+    var RARITY_WEIGHTS = [70, 20, 7, 2, 1];
     var DAWN_SLOTS = [
       { id: "espada",   label: "Espada",   atk: 3, def: 0, hp: 0, mp: 0 },
       { id: "armadura", label: "Armadura", atk: 0, def: 2, hp: 6, mp: 0 },
@@ -360,8 +360,8 @@
       scheduleAutosave(); // desequipar também é mutação relevante
     }
     /* Chance (%) de o reroll sair com raridade MENOR (r74, L3-4):
-       pesos 55/25/12/6/2 — Incomum 55, Raro 80, Épico 92,
-       Lendário 98. A tela mostra antes de gastar os 3 Fragmentos. */
+       pesos 70/20/7/2/1 — Incomum 70, Raro 90, Épico 97,
+       Lendário 99. A tela mostra antes de gastar os 3 Fragmentos. */
     function rerollWorsenChance(rarity) {
       var s = 0;
       for (var i = 0; i < rarity && i < RARITY_WEIGHTS.length; i++) s += RARITY_WEIGHTS[i];

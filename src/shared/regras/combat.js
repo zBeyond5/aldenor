@@ -572,6 +572,8 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
         text += " (Selo da Aurora: barreira -25%)";
       }
     }
+    if (p.bardo?.hino && dmg > 0) { dmg = Math.round(dmg * 1.5); p.bardo.hino = false; opts.crit = true; text += " (Hino de Batalha: crítico!)"; }
+    if (p.bardo?.refrao && dmg > 0) { dmg = Math.round(dmg * 1.5); p.bardo.refrao = false; text += " (eco do Refrão +50%)"; }
     if (p.abordagem && dmg > 0) {
       const emb = (p.passivasClasse || []).includes("emboscada");
       dmg = Math.max(1, Math.round(dmg * (emb ? 1.35 : 1.15)));
@@ -698,7 +700,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
     if (sig.id === "cura") {
       const h = Math.min(18, p.maxHp - p.hp); p.hp += h;
       log(`Cura fecha seus ferimentos: +${h} de HP.`);
-      events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h, skill: "cura" } });
+      events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h, skill: "cura" } }); (p.bardo || (p.bardo = {})).ultima = "cura";
     } else {
       const element = weaponMeta ? weaponMeta.element : null;
       const statusId = { golpe_giratorio: "atordoamento", tiro_potente: "lentidao",
@@ -832,6 +834,46 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
         { kind: "magic", element: "luz", skill });
       if (foe.hp > 0) foe.selo = { de: p.id, turnos: 2, fresca: true };
       events.push({ type: "selo_aurora", actorId: cmd.actorId, data: { target: foe.id } });
+    } else if (["verso_calmante", "refrao_protetor", "hino_batalha"].includes(skill)) {
+      (p.recargas || (p.recargas = {}))[skill] = ATIVAS_CLASSE[skill].recarga + 1;
+      const bd = p.bardo || (p.bardo = {});
+      if (skill === "verso_calmante") { bd.verso = 3; log("Verso Calmante: canção suave cura 6 HP por turno, por 3 turnos."); }
+      else if (skill === "refrao_protetor") { p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.4), fonte: "refrao" }; bd.refrao = true; log("Refrão Protetor: barreira -40% e eco de +50% no seu próximo golpe."); }
+      else { bd.hino = true; if ((p.passivasClasse || []).includes("plateia")) p.mp = Math.min(p.maxMp, p.mp + 2); log("Hino de Batalha: seu próximo golpe é crítico!"); }
+      events.push({ type: skill, actorId: cmd.actorId, data: { target: p.id } });
+    } else if (["nota_desafinada", "vaia_plateia", "piada_mortal", "balada_heroi", "encore"].includes(skill)) {
+      (p.recargas || (p.recargas = {}))[skill] = ATIVAS_CLASSE[skill].recarga + 1;
+      const virt = (p.passivasClasse || []).includes("virtuose") ? 1.25 : 1;
+      if (skill === "nota_desafinada") {
+        const dmgN = impactDamage(foe, magic * 0.8 * heroRawFactor(), null, true, 0.6);
+        hitEnemy(foe, dmgN, `Nota Desafinada! ${dmgN} de dano de som no ${foeName(foe)} — vergonha enfraquece!`, { kind: "magic", skill, statusId: "enfraquecer" });
+      } else if (skill === "vaia_plateia") {
+        for (const f of s.foes.filter(x => x.hp > 0 && x.distance === 0)) {
+          const dmgV = impactDamage(f, magic * 0.6 * heroRawFactor(), null, true, 0.6);
+          hitEnemy(f, dmgV, `Vaia da Plateia! ${dmgV} de dano no ${foeName(f)}!`, { kind: "magic", skill,
+            statusId: rng.chance("combat", 0.3) ? "atordoamento" : null });
+        }
+      } else if (skill === "piada_mortal") {
+        const dmgP = impactDamage(foe, p.atk * 2.2 * heroRawFactor(), null, false, 0.6);
+        hitEnemy(foe, dmgP, `Piada Mortal! ${dmgP} de dano no ${foeName(foe)} — a casa vem abaixo!`, { kind: "phys", skill, crit: true });
+      } else if (skill === "balada_heroi") {
+        const dmgB = impactDamage(foe, p.atk * 0.6 * virt * heroRawFactor(), null, false, 0.6);
+        hitEnemy(foe, dmgB, `Balada do Herói! Golpe extra de ${dmgB} no ${foeName(foe)}!`, { kind: "phys", skill });
+      } else {
+        const ult = p.bardo?.ultima;
+        if (ult === "cura" || ult === "elo_luz" || ult === "verso_calmante") {
+          const h = Math.min(18, p.maxHp - p.hp); p.hp += h;
+          log(`Encore! A canção se repete: +${h} de HP.`);
+          events.push({ type: "heal", actorId: cmd.actorId, data: { healed: h, skill } });
+        } else if (ult) {
+          const dmgE = impactDamage(foe, magic * 0.8 * virt * heroRawFactor(), null, true, 0.6);
+          hitEnemy(foe, dmgE, `Encore! Bis de ${dmgE} de dano no ${foeName(foe)}!`, { kind: "magic", skill });
+        } else {
+          p.muralha = { reducao: Math.max(p.muralha?.reducao || 0, 0.35), fonte: "encore" };
+          log("Encore! Sem habilidade anterior, a plateia vira barreira (-35%).");
+        }
+      }
+      events.push({ type: skill, actorId: cmd.actorId, data: { target: foe.id } });
     } else if (skill === "brutal") {
       interrupted = !!(foe.intent && foe.intent.type === "heavy");
       const roll = rng.int("combat", 0, 3);
@@ -860,6 +902,7 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       log("Postura de Ferro! Sua DEF aumenta em 4 até o fim da batalha.");
       events.push({ type: "stance", actorId: cmd.actorId, data: { defBonus: 4 } });
     }
+    if (skill !== "encore") (p.bardo || (p.bardo = {})).ultima = skill;
   } else if (action === "attack") {
     const type = p.weaponType;
     p.mp -= Math.max(0, WEAPON_RANGES[type].mpCost -
@@ -1109,6 +1152,9 @@ function applyTier2Turn(s, cmd, rng, events, finishVictory, victoryReached) {
       else if (--f[k].turnos <= 0) f[k] = null; }
   for (const k of Object.keys(p.recargas || {}))
     if (p.recargas[k] > 0) p.recargas[k]--;
+  if (p.bardo?.verso > 0 && p.hp > 0) { p.bardo.verso--;
+    const hv = Math.min(6, p.maxHp - p.hp); p.hp += hv;
+    if (hv > 0) { log(`Verso Calmante: +${hv} de HP.`); events.push({ type: "heal", actorId: cmd.actorId, data: { healed: hv, skill: "verso_calmante" } }); } }
   if (p.hp > 0 && victoryReached()) return finishVictory();
   if (p.hp <= 0) {
     p.hp = 0; s.phase = "lost";

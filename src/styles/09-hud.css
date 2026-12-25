@@ -20,6 +20,33 @@
       .hud .fill.hp.low{background:#E09AA0}
       .hud .fill.mp{background:#9B84B5}
       .hud .fill.xp{background:var(--bronze-400,#D9B878)}
+      /* moldura de pedra continua: sem recorte destrutivo (o clip
+         serrilhado abria buracos); pedra em toda a volta via fundo
+         em camadas + juntas verticais, cantos chanfrados em degrau */
+      html[data-art] .hud .bar-hp,html[data-art] .hud .bar-mp{position:relative;padding-left:30px}
+      html[data-art] .hud .bar-hp label,html[data-art] .hud .bar-mp label{padding-left:2px}
+      html[data-art] .hud .hud-ico{position:absolute;left:0;top:15px;z-index:2}
+      html[data-art] .hud .bar-mp .hud-ico{top:17px}
+      html[data-art] .hud .bar-hp .track,html[data-art] .hud .bar-mp .track{height:24px;padding:6px;box-sizing:border-box;margin-left:-8px;
+        background:linear-gradient(#050403,#050403) content-box,
+        repeating-linear-gradient(90deg,transparent 0 22px,rgba(10,8,6,.55) 22px 24px) padding-box,
+        linear-gradient(#A08C6E 0 3px,#6E5F4C 3px 6px,#4A4034 6px calc(100% - 6px),#2A231B calc(100% - 6px)) padding-box;
+        box-shadow:inset 0 0 0 2px #171310,0 3px 5px rgba(10,8,6,.7);
+        clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px)}
+      html[data-art] .hud .bar-mp .track{height:20px;padding:5px}
+      html[data-art] .hud .bar-hp .fill.hp{background:repeating-linear-gradient(90deg,#D93636 0 8px,#B81F24 8px 10px);box-shadow:inset 0 3px #FF7A6B,inset 0 -3px #6E0F14}
+      html[data-art] .hud .bar-hp .fill.hp.low{background:repeating-linear-gradient(90deg,#A31E24 0 8px,#701116 8px 10px)}
+      html[data-art] .hud .bar-mp .fill.mp{background:repeating-linear-gradient(90deg,#8B6FC7 0 8px,#6E52A8 8px 10px);box-shadow:inset 0 3px #C4AEE8,inset 0 -3px #3E2A66}
+      .hud-ico{position:relative;display:inline-block;width:26px;height:26px;vertical-align:-7px}
+      .hud-ico::before{content:"";position:absolute;inset:0;background:linear-gradient(#8A7A63 0 4px,#5C5042 4px 9px,#3A332B 9px 20px,#241E17 20px);clip-path:polygon(6px 0,20px 0,26px 6px,26px 20px,20px 26px,6px 26px,0 20px,0 6px)}
+      .hud-ico::after{content:"";position:absolute;inset:6px}
+      .hud-ico.heart::after{background:#D93636;clip-path:polygon(15% 0,38% 0,50% 18%,62% 0,85% 0,100% 18%,100% 42%,50% 100%,0 42%,0 18%)}
+      .hud-ico.drop::after{background:#8B6FC7;clip-path:polygon(50% 0,85% 45%,92% 72%,70% 100%,30% 100%,8% 72%,15% 45%)}
+      .hud .bar-hp.low .heart{animation:hud-heart 1s steps(2) infinite}
+      .hud .bar-hp.low .heart::after{background:linear-gradient(105deg,transparent 44%,#171310 45% 54%,transparent 55%),#7E161C}
+      @keyframes hud-heart{50%{transform:scale(1.12)}}
+      @media (prefers-reduced-motion:reduce){.hud .low .heart{animation:none}}
+      body.reduce-motion .heart{animation:none!important}
       /* Ouro fora do permanente; clima+horario sempre legiveis
          junto do HP (playtest: sumiram na B Pro). */
       .hud .gold-chip{display:none!important}
@@ -251,3 +278,11 @@
         body.one-hand #btnQuick{right:auto;left:calc(28px + var(--safe-l));
           bottom:calc(28px + var(--safe-b))}
       }
+      /* Missão aceita (2026-12-21): placa central, sem bloquear toque; 3s opaca + 2s fade. */
+      .missao-aceita{position:absolute;z-index:96;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 48px));text-align:center;background:rgba(20,16,12,.92);border:2px solid var(--gold-dark);border-radius:var(--radius);box-shadow:0 14px 36px rgba(0,0,0,.55);padding:20px 18px 18px}
+      .missao-aceita::before{content:"◆";display:block;color:var(--gold);font-size:15px;margin-bottom:10px}
+      .ma-titulo{font-family:var(--font-pixel);font-size:clamp(16px,5vw,19px);line-height:1.5;letter-spacing:2px;color:var(--parch)}
+      .ma-nome{margin-top:10px;padding-top:10px;border-top:1px solid var(--gold-dark);font-size:16px;font-weight:700;color:var(--gold);overflow-wrap:break-word}
+      .ma-nome:empty{display:none}
+      .missao-aceita.play{animation:missao-aceita-fade 5s linear forwards}
+      @keyframes missao-aceita-fade{0%{opacity:1}60%{opacity:1}100%{opacity:0}}
